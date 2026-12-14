@@ -34,6 +34,33 @@ caps its own frames at 176; the MTU request is a hint, not a contract). It lives
 outside this package, in the app's `core/` layer, and will be the only code that
 knows about `flutter_blue_plus`.
 
+## Connecting — from the upstream protocol document
+
+`docs/companion_protocol.md` ("BLE Connection") specifies the sequence, so the
+connection code follows it rather than inventing one:
+
+1. Scan for devices advertising the service UUID
+   `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`; optionally filter by a name
+   containing "MeshCore".
+2. Connect GATT and discover the RX characteristic
+   `6E400002-B5A3-F393-E0A9-E50E24DCCA9E` (app writes) and TX
+   `6E400003-B5A3-F393-E0A9-E50E24DCCA9E` (firmware writes, app listens).
+3. Enable notifications on TX before sending anything.
+4. Request MTU 512; write with response, not without.
+5. Initial commands, in order: `CMD_APP_START`, `CMD_DEVICE_QUERY`,
+   `CMD_SET_DEVICE_TIME`, `CMD_GET_CONTACTS`, `CMD_GET_CHANNEL` for each slot,
+   then `CMD_SYNC_NEXT_MESSAGE` until `PACKET_NO_MORE_MSGS` (`0x0A`).
+6. Listen for pushes, notably `PACKET_MESSAGES_WAITING` (`0x83`) and adverts.
+
+The link may drop when idle: reconnect with exponential backoff
+(`companion_protocol.md:84`). The default BLE pairing PIN is `123456`
+(`docs/faq.md:688-689`), and the same PIN is reported in `PACKET_DEVICE_INFO`
+bytes 4–7 as a 32-bit little-endian integer (`companion_protocol.md:703`).
+Two hardware notes from `docs/faq.md`: a Heltec V3 has a small coil antenna
+with a very short Bluetooth range (6.6), and a radio running repeater firmware
+cannot be connected over Bluetooth at all — only BLE *companion* firmware can
+(6.4) — so both test Heltecs must be flashed with companion firmware.
+
 ## Framing
 
 A host frame is one type byte followed by a payload. Integers in payloads are
@@ -54,11 +81,11 @@ pushes `0x80–0x90`.
   adverts — so they are never mistaken for the answer to a command;
 - `errors` reports malformed frames instead of dropping them.
 
-**Provisional — resolved by ticket #8.** Firmware source names the response and
-push ranges, but whether more than one command may be outstanding at a time has
-not been confirmed against hardware. The session assumes one at a time and
-serialises callers; if hardware disproves that, `MeshcoreSession` changes and
-callers do not.
+**One command at a time — confirmed.** The protocol document's "Command-Response
+Matching" section says to send one command, wait for the response before the
+next, match it by response type, and allow a timeout of about five seconds
+(`companion_protocol.md:110-139`). `MeshcoreSession` serialises callers;
+per-command response-type matching lands with each command encoder.
 
 ## What the session will grow
 
@@ -71,8 +98,9 @@ Not implemented yet, listed so nothing is invented before it is needed:
   channel-slot count and contact cap are build-time firmware flags, never
   hardcoded.
 - **Queue drain**: the radio holds 16 messages in RAM and hands them over one
-  `SYNC_NEXT_MESSAGE` at a time; the loop terminates on the firmware's
-  "no more messages" response (**unverified**: exact code from source).
+  `SYNC_NEXT_MESSAGE` at a time; `PACKET_NO_MORE_MSGS` (`0x0A`) ends the loop
+  (`companion_protocol.md:431`). `PACKET_MESSAGES_WAITING` (`0x83`) is the push
+  that says something new arrived.
 - **Chunking** of text over 160 bytes into sequenced frames.
 - **Retry / acknowledgement** handling: the firmware suggests a timeout in the
   `SENT` response and reports confirmation as a push; the app must not invent
@@ -98,8 +126,12 @@ with them.
 
 Tracked as evidence gaps, not assumptions:
 
-1. Response ordering — can two commands be outstanding at once? (ticket #8)
-2. The exact "no more messages" response code that ends a queue drain. (#8)
-3. Whether the firmware allows the MTU to stay below 176 on some radios. (#8)
-4. Whether group-message sends need the same acknowledgement path as direct
+1. Whether the firmware allows the MTU to stay below 176 on some radios. (#8)
+2. Whether group-message sends need the same acknowledgement path as direct
    messages. (#8)
+3. Whether a drained queue entry carries the sender's 6-byte prefix — the
+   payload layout in `docs/payloads.md` needs checking against `MyMesh.cpp`.
+   (#8)
+
+Resolved from the upstream document (no hardware needed): command ordering
+(one at a time) and the queue-drain termination code (`0x0A`).
