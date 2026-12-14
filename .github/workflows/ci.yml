@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify formatting
+        run: >-
+          dart format --output=none --set-exit-if-changed
+          lib test
+          packages/meshcore_protocol/lib packages/meshcore_protocol/test
+
+      - name: Analyze the app
+        run: flutter analyze
+
+      - name: Analyze the protocol package
+        run: dart analyze packages/meshcore_protocol
+
+      - name: Test the app
+        run: flutter test --coverage
+
+      - name: Test the protocol package
+        working-directory: packages/meshcore_protocol
+        run: |
+          dart pub get
+          dart test
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
+  android-build:
+    name: Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build the debug APK
+        run: flutter build apk --debug
