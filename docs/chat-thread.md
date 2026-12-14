@@ -1,81 +1,97 @@
 # The chat thread
 
-The MeshOS captures never open a conversation: there are no bubbles, no
-composer, no delivery ticks and no channel-versus-direct layout to copy. This is
-the design for that screen in Meshbase, in the dark-only theme of ADR-0002.
+Grounded in the `chat threads.mp4` capture of the reference app
+(`_research/meshos-frames/INDEX-chat-threads.md`), which shows: an empty
+`Public Chat`, the chat list, a direct thread with one failed message, the
+`#Public` participants screen, `Channel info`, and the channel overflow menu.
+
+**What the capture never shows** — and so what remains our design, not a copy:
+an incoming bubble, any channel message, sender names or avatars in a thread,
+message grouping or date dividers, delivered ticks, max bubble width (only a
+single short bubble), long-press message actions, an unread divider, or a
+confirmation dialog. Those are flagged in the index and it applies here.
 
 ## Layout
 
-```text
-┌────────────────────────────────────┐
-│ ←  # public            ⋮           │  app bar: name, overflow
-│    Names in channels are claimed,  │  channel only: one warning line
-│    not verified.                   │
-├────────────────────────────────────┤
-│                                    │
-│              hi there   14:02  ✓✓  │  own message, right, status ticks
-│                                    │
-│  anna                   14:03      │  channel only: sender name above
-│  ┌──────────────┐                  │
-│  │ hello mesh   │                  │  claimed, no tick
-│  └──────────────┘                  │
-│                                    │
-│        14:05                       │  date/time divider on gaps > 5 min
-├────────────────────────────────────┤
-│ [ Message                        ] │  composer, multiline
-│ 160 bytes left              [ ➤ ]  │  live UTF-8 byte counter
-└────────────────────────────────────┘
-```
+A pushed route: no bottom navigation, back arrow, dark body. Messages are
+bottom-anchored above the composer.
 
-- **Direction carries meaning**: own messages right, everyone else's left. No
-  avatar in a direct thread; the contact's name is in the app bar.
-- **Channel threads name the sender** above each bubble and never show a
-  delivery tick — a group message has no per-recipient acknowledgement, so a
-  tick would be a lie.
-- **The app bar carries a one-line honesty note** in channel threads: names are
-  claimed, not verified. It is not a modal, not something to dismiss.
-- **Time** appears on the last bubble of a group; a gap over five minutes gets a
-  centred divider. Timestamps come from the radio when it gives one and from the
-  app clock otherwise (see `docs/message-store.md`).
+- **App bar** — channel thread: a circular speech-bubble avatar, the channel
+  title, no subtitle, a participants action and the overflow. Direct thread: no
+  avatar, the contact title with the lane as subtitle (`Path: Direct`), overflow
+  only.
+- **Bubble** — own messages right-aligned in the reference's blue (`#0C449E`),
+  22 px corners with 6 px on the bubble's "tail" corner; incoming bubbles mirror
+  it on the left. The metadata row lives **inside** the bubble at the bottom
+  right: delivery state and `HH:MM`.
+- **Empty state** — a large outlined speech bubble and the title in words:
+  `No messages in <title>`.
+- **Composer** — a pill field (raised surface, radius 24) with the placeholder
+  `Message <title>...` and a separate circular send button. Disabled until there
+  is text; the field keeps its text after a failed send.
 
-## Delivery state, direct messages only
+The reference puts a location-pin glyph inside the field. We omit it until the
+protocol action behind it is confirmed (AGENTS.md, "Evidence, not assumption").
 
-| State | Icon | Meaning |
+## Delivery state — direct messages only
+
+| State | Inside the bubble | Meaning |
 | --- | --- | --- |
 | `queued` | clock | persisted, not yet accepted by the radio |
 | `sent` | single check | the radio accepted the frame |
 | `acknowledged` | double check | the radio confirmed delivery |
-| `failed` | error, in the danger token | no confirmation: tap the bubble to retry |
+| `failed` | red cross | no confirmation: tap the bubble to retry |
 
-The icon is a status *the radio reported*, never an estimate. `Acknowledged` is
-the label; "delivered" would claim more than the protocol proves. A failed
-message stays in place and is retried by tapping it.
+The reference only ever shows the failed state (a red `✕` before the time). The
+other three are our addition, and they are tied to what the radio reports — the
+label for the last is `Acknowledged`, never "delivered".
 
-## Composer
+Channel bubbles never show a per-recipient tick: the host protocol's channel
+message carries a channel index and no sender identity, so a tick would claim
+exactly what the protocol cannot prove. The thread carries one honest line —
+"Names in channels are claimed, not verified." — instead.
 
-- Multiline field, send button disabled while empty or over the limit.
-- The counter is in **UTF-8 bytes**, not characters: the firmware limit is
-  `MAX_TEXT_LEN` = 160 bytes and an emoji is four of them. It shows "N bytes
-  left" and the send button disables at zero.
-- A message over the limit is not silently split. Splitting would turn one
-  message into two on the air; instead the composer refuses to send and says
-  why.
-- The field keeps its text after a failed send so nothing typed is lost.
+## What follows the capture
 
-## Empty and error states
+- **Channel overflow** — Channel info · Path hash size · Region scope · Share my
+  LoRa contact · Signed messages · Clear all messages.
+- **Direct overflow** — Request telemetry · Set path · Reset outgoing path · Path
+  hash size · Fix flood mode.
+- **Channel info** — hero avatar and name, a short description, then Linking
+  (LoRa, Internet `Not available on this channel`), Signed messages (`Sign my
+  messages` / `Only messages from my contacts`), Notifications (mute / on), This
+  channel (Nickname, Key, Path hash size, Region scope, Share my LoRa contact,
+  Clear messages) and Actions (Remove channel), destructive rows in the danger
+  token.
+- **Participants** — `#<name>` with `Channel Hash: <byte>` and the participant
+  count; empty state `No participants found`; no composer.
 
-- Empty thread: "No messages yet" with a line saying history lives on this
-  device.
-- Radio disconnected: a thin non-blocking bar under the app bar — "Radio not
-  connected; messages will queue" — and the composer stays enabled so a message
-  can be written now and sent on reconnect.
-- Catching up after connect: "Catching up…" above the list, no percentage.
+The reference's Airlink rows (`AirLink` linking, `Share my AirLink contact`) are
+deliberately absent — Meshbase does not implement or mention Airlink.
+
+## Improvements over the reference
+
+- The channel warning line, because the protocol cannot authenticate a sender.
+- A live UTF-8 **byte counter** (`N bytes left`), turning into the explicit error
+  at zero: the firmware limit is 160 bytes and an emoji is four of them. An
+  over-limit message is not silently split.
+- The `queued → sent → acknowledged` states and a tap-to-retry failure.
+- Colour comes from the theme tokens (`MeshbaseColors.ownBubble` etc.) rather
+  than raw literals.
 
 ## Prototype
 
-`lib/features/chats/chat_thread_page.dart` implements this layout against an
+`lib/features/chats/chat_thread_page.dart` implements the thread against an
 in-memory `ChatMessageView` model, with widget tests in
-`test/chat_thread_test.dart` covering: channel warning + sender names + no
-ticks, direct-message ticks, failed send retried by tap, the byte counter
-disabling send, and the empty state. The model is deliberately not the SQLite
-row type — the UI depends on what a thread shows, not on the store's columns.
+`test/chat_thread_test.dart`: channel warning/sender names/no ticks, direct
+lane + delivery states, failed-tap retry, byte counter and oversize block, the
+per-conversation placeholder, empty state by name, disconnected bar, and the
+overflow menus per thread kind.
+
+## Open questions
+
+1. Whether the channel message text arrives with the sender name already
+   prefixed (the reference shows a participants screen, so some name exists) —
+   verify against firmware before rendering `senderName`.
+2. What the location-pin composer action does.
+3. Bubble rendering for incoming messages, which the capture never shows.

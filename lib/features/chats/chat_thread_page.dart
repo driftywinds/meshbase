@@ -35,8 +35,10 @@ class ChatMessageView {
   final String? senderName;
 }
 
-/// A conversation: channel or direct message. One layout for both; the
-/// differences are named in `docs/chat-thread.md`.
+/// A pushed conversation route: no bottom navigation, back arrow, title and
+/// optional subtitle, overflow in the app bar. Layout follows
+/// `_research/meshos-frames/INDEX-chat-threads.md`, with the improvements
+/// named in `docs/chat-thread.md`.
 class ChatThreadPage extends StatefulWidget {
   const ChatThreadPage({
     required this.title,
@@ -46,6 +48,7 @@ class ChatThreadPage extends StatefulWidget {
     this.connected = true,
     this.onSend,
     this.onRetry,
+    this.onMenuSelected,
     super.key,
   });
 
@@ -60,6 +63,7 @@ class ChatThreadPage extends StatefulWidget {
 
   final ValueChanged<String>? onSend;
   final ValueChanged<ChatMessageView>? onRetry;
+  final ValueChanged<String>? onMenuSelected;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -110,6 +114,23 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     widget.onSend?.call(text);
   }
 
+  List<String> get _menuItems => widget.isChannel
+      ? const <String>[
+          Strings.channelInfo,
+          Strings.pathHashSize,
+          Strings.regionScope,
+          Strings.shareMyContact,
+          Strings.signedMessages,
+          Strings.clearAllMessages,
+        ]
+      : const <String>[
+          Strings.requestTelemetry,
+          Strings.setPath,
+          Strings.resetOutgoingPath,
+          Strings.pathHashSize,
+          Strings.fixFloodMode,
+        ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -117,21 +138,44 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: <Widget>[
-            Text(widget.title),
-            if (widget.subtitle != null)
-              Text(
-                widget.subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
+            if (widget.isChannel) ...<Widget>[
+              const _ChannelAvatar(),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(widget.title, overflow: TextOverflow.ellipsis),
+                  if (widget.subtitle != null)
+                    Text(
+                      widget.subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: MeshbaseColors.textSecondary,
+                      ),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
-        actions: const <Widget>[
-          IconButton(icon: Icon(Icons.more_vert), onPressed: null),
+        actions: <Widget>[
+          if (widget.isChannel)
+            const IconButton(
+              icon: Icon(Icons.group_outlined),
+              tooltip: Strings.participantsTooltip,
+              onPressed: null,
+            ),
+          PopupMenuButton<String>(
+            tooltip: Strings.moreTooltip,
+            onSelected: widget.onMenuSelected,
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              for (final item in _menuItems)
+                PopupMenuItem<String>(value: item, child: Text(item)),
+            ],
+          ),
         ],
       ),
       body: Column(
@@ -141,7 +185,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             const _NoticeBar(text: Strings.radioDisconnectedBar),
           Expanded(
             child: _messages.isEmpty
-                ? const _EmptyThread()
+                ? _EmptyThread(title: widget.title)
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -187,7 +231,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
@@ -196,24 +240,72 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     controller: _controller,
                     minLines: 1,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: Strings.composerHint,
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      hintText: Strings.messagePlaceholder(widget.title),
+                      filled: true,
+                      fillColor: MeshbaseColors.surfaceRaised,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(24)),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: IconButton(
-                    icon: const Icon(Icons.send),
-                    tooltip: Strings.sendTooltip,
-                    onPressed: _canSend ? _send : null,
-                  ),
-                ),
+                const SizedBox(width: 8),
+                _SendButton(enabled: _canSend, onPressed: _send),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.enabled, required this.onPressed});
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: Strings.sendTooltip,
+      onPressed: enabled ? onPressed : null,
+      style: IconButton.styleFrom(
+        backgroundColor: enabled
+            ? MeshbaseColors.textPrimary
+            : MeshbaseColors.surfaceRaised,
+        foregroundColor: enabled
+            ? MeshbaseColors.ground
+            : MeshbaseColors.textSecondary,
+      ),
+      icon: const Icon(Icons.send),
+    );
+  }
+}
+
+class _ChannelAvatar extends StatelessWidget {
+  const _ChannelAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: const BoxDecoration(
+        color: MeshbaseColors.surfaceRaised,
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        Icons.chat_bubble_outline,
+        size: 18,
+        color: MeshbaseColors.textPrimary,
       ),
     );
   }
@@ -242,7 +334,9 @@ class _NoticeBar extends StatelessWidget {
 }
 
 class _EmptyThread extends StatelessWidget {
-  const _EmptyThread();
+  const _EmptyThread({required this.title});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -254,19 +348,15 @@ class _EmptyThread extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             const Icon(
-              Icons.forum_outlined,
-              size: 40,
+              Icons.chat_bubble_outline,
+              size: 56,
               color: MeshbaseColors.textSecondary,
             ),
             const SizedBox(height: 12),
-            Text(Strings.threadNoMessages, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
             Text(
-              Strings.threadNoMessagesBody,
+              Strings.threadEmpty(title),
+              style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
-              ),
             ),
           ],
         ),
@@ -309,26 +399,70 @@ class _MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
     final out = message.isOutbound;
     final status = message.status;
-    final showStatus = out && !isChannel && status != null;
     final failed = status == MessageStatus.failed;
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.75;
 
     final bubble = Container(
-      constraints: const BoxConstraints(maxWidth: 320),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       decoration: BoxDecoration(
-        color: out ? MeshbaseColors.surfaceRaised : MeshbaseColors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        message.text,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: MeshbaseColors.textPrimary,
+        color: out ? MeshbaseColors.ownBubble : MeshbaseColors.surfaceRaised,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(22),
+          topRight: const Radius.circular(22),
+          bottomLeft: Radius.circular(out ? 22 : 6),
+          bottomRight: Radius.circular(out ? 6 : 22),
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            message.text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: MeshbaseColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (failed)
+                const Padding(
+                  padding: EdgeInsets.only(right: 3),
+                  child: Icon(
+                    Icons.close,
+                    size: 14,
+                    color: MeshbaseColors.danger,
+                  ),
+                )
+              else if (!isChannel && status != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 3),
+                  child: Tooltip(
+                    message: _statusLabel(status),
+                    child: Icon(
+                      _statusIcon(status),
+                      size: 14,
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  ),
+                ),
+              Text(
+                _formatTime(message.time),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: MeshbaseColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       child: Column(
         crossAxisAlignment: out
             ? CrossAxisAlignment.end
@@ -345,31 +479,6 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
           GestureDetector(onTap: failed ? onRetry : null, child: bubble),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                _formatTime(message.time),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
-              ),
-              if (showStatus)
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Tooltip(
-                    message: _statusLabel(status),
-                    child: Icon(
-                      _statusIcon(status),
-                      size: 14,
-                      color: failed
-                          ? MeshbaseColors.danger
-                          : MeshbaseColors.textSecondary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ],
       ),
     );
