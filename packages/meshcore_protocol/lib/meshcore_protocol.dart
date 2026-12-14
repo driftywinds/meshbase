@@ -9,6 +9,7 @@
 /// ship inside the app.
 library;
 
+export 'src/commands.dart';
 export 'src/frame.dart';
 export 'src/messages.dart';
 export 'src/packets.dart';

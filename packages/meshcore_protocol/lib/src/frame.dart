@@ -38,6 +38,24 @@ abstract final class Command {
 
   /// Returns device information, including firmware version and limits.
   static const int deviceQuery = 22;
+
+  /// Returns the radio's clock.
+  static const int getDeviceTime = 5;
+
+  /// Sets the radio's clock.
+  static const int setDeviceTime = 6;
+
+  /// Requests the next queued inbound message.
+  static const int syncNextMessage = 10;
+
+  /// Returns battery voltage and storage use.
+  static const int getBattery = 20;
+
+  /// Reads one channel slot.
+  static const int getChannel = 31;
+
+  /// Creates or updates one channel slot.
+  static const int setChannel = 32;
 }
 
 /// Splits the host type space by firmware range.
