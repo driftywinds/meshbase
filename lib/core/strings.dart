@@ -28,4 +28,25 @@ abstract final class Strings {
       'later release.';
 
   static const comingSoon = 'Coming soon';
+
+  // Chat thread
+  static const threadNoMessages = 'No messages yet';
+  static const threadNoMessagesBody =
+      'History is kept on this device, because the radio stores none.';
+  static const channelWarning = 'Names in channels are claimed, not verified.';
+  static const composerHint = 'Message';
+  static const sendTooltip = 'Send';
+  static const retryTooltip = 'Not sent. Tap to retry.';
+  static const radioDisconnectedBar =
+      'Radio not connected; messages will queue.';
+  static const catchingUp = 'Catching up…';
+
+  static String bytesLeft(int left) => '$left bytes left';
+  static const messageTooLong = 'Message is longer than 160 bytes';
+
+  // Delivery states, direct messages only.
+  static const statusQueued = 'Queued';
+  static const statusSent = 'Sent';
+  static const statusAcknowledged = 'Acknowledged';
+  static const statusFailed = 'Not sent';
 }
