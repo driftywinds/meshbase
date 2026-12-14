@@ -50,6 +50,31 @@ supersedes them.
 - **Secrets never enter the repo.** The release keystore exists only in GitHub
   Actions secrets.
 
+## Evidence, not assumption
+
+MeshCore is a radio protocol. A guessed byte, timeout or limit does not raise an
+exception — it produces silence on the air and hours of confusion. Nothing here
+may be assumed, estimated, or filled in with a plausible default.
+
+- **Every opcode, frame layout, constant, limit and timing is traced to a
+  primary source** and cited next to the code that depends on it: the firmware
+  (`examples/companion_radio/MyMesh.cpp`, `src/...`), the protocol docs
+  (`docs/companion_protocol.md`, `docs/packet_format.md`), or a capture from
+  real hardware. The pinned reference is upstream `meshcore-dev/MeshCore` at
+  firmware **v1.19.0 / code 14**; when the pin moves, it moves in the same
+  commit as the code following it.
+- **When a fact cannot be established, stop and say so.** Open a research
+  ticket or state plainly that it is unverified. Never invent a value to keep
+  moving, and never let a test encode a guess.
+- **Firmware beats documentation.** The protocol doc lags the implementation by
+  ~20 commands. Where they disagree, follow the source and record the
+  divergence where it is handled.
+- **The interface may not claim what the radio cannot report.** No invented
+  position accuracy, signal strength, delivery guarantee, sender verification or
+  timing estimate. If the protocol does not carry it, the UI does not show it.
+- **Test numbers are copied from source or captured from hardware**, never
+  written to make a test pass.
+
 ## Environment
 
 | Tool | Path | Notes |
