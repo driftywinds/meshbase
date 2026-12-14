@@ -1,0 +1,165 @@
+# AGENTS.md
+
+Meshbase is a Flutter Android client for **MeshCore** mesh radios: a modern
+Material 3 replacement for the reference client's interface, driven by the
+firmware's companion protocol over Bluetooth. Every task is one work item with
+one owner and one verification path, and nothing lands without a test and a
+green PR.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `driftywinds/meshbase`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context. See `docs/agents/domain.md`.
+
+## Hard constraints
+
+These are decisions already made. Do not "fix" them without an ADR that
+supersedes them.
+
+- **No Airlink.** The reference app has an Airlink feature; Meshbase does not
+  implement, mention or scaffold it. Do not invent an equivalent.
+- **Clean-room protocol.** Never depend on, vendor or copy `meshcore_dart`
+  (`wel97459/meshcore.dart`) — it is **GPL-3.0** and would relicense this app.
+  The firmware and every official client library are **MIT**. Implement from
+  `examples/companion_radio/MyMesh.cpp` and `docs/companion_protocol.md`.
+- **The firmware is the spec.** The protocol doc lags the implementation (doc:
+  v1.12.0+, firmware HEAD: v1.19.0 / code 14, ~20 commands undocumented). When
+  they disagree, `MyMesh.cpp` wins and the divergence is written down.
+- **Nothing about the hardware is constant.** Channel slots are 1, 8 or 40 and
+  the contact cap is 100, both build-time firmware flags surfaced by
+  `DEVICE_INFO`. Read them at connect time; never hardcode.
+- **The radio keeps no history.** The companion radio holds a 16-entry RAM
+  queue drained by `SYNC_NEXT_MESSAGE`. Chat history, unread counts and
+  scrollback belong to the app, which is therefore the system of record.
+- **176 bytes is the ceiling.** One host frame per BLE write, 176 bytes
+  including the type byte; message text is 160 bytes. Chunking is our job.
+- **Group messages are unauthenticated.** No sender signature; the sender name
+  is spoofable. Never render a channel message as verified.
+- **Secrets never enter the repo.** The release keystore exists only in GitHub
+  Actions secrets.
+
+## Environment
+
+| Tool | Path | Notes |
+| --- | --- | --- |
+| Flutter SDK | `W:\repos\OTDA\.tmp\flutter-sdk\flutter` | Reuse this SDK. Do not download another. |
+| Android SDK | `W:\repos\meshbase\.tooling\android-sdk` | Git-ignored; export `ANDROID_HOME`. |
+| Java | Temurin 17 | Required by the Android Gradle Plugin. |
+| `gh` | Authenticated as `driftywinds` | `repo` + `workflow` scopes; the tracker and releases go through it. |
+
+CI pins one Flutter version string in every workflow; local builds use the SDK
+above. A version skew between the two is a bug in CI, not in the app.
+
+## Layout
+
+```text
+lib/
+  app/         theme, router, shell, bottom navigation
+  features/    chats/ contacts/ map/ settings/ connect/
+  core/        database, transport, models, l10n
+packages/
+  meshcore_protocol/   pure Dart, no Flutter imports, golden-byte tested
+test/                  unit, widget, protocol vectors, fixtures
+docs/                  ADRs, agent docs, architecture
+```
+
+The protocol package must stay Flutter-free so it can be tested on the Dart VM
+and reused by a desktop or web build later.
+
+## The loop
+
+### Roles
+
+- **Lead** — owns the goal, scope, plan, integration and the final answer.
+- **Builder** — implements on one branch, adds tests, hands back proof. A
+  builder never merges its own change.
+- **Reviewer** — read-only. Checks the diff against the plan and this file.
+- **Release owner** — tags, dispatches the release, verifies assets.
+
+One agent may hold several roles. The lead always owns the final answer.
+
+### Stages
+
+| Stage | Do | Done when |
+| --- | --- | --- |
+| **Intake** | Restate the goal in one sentence; check branch and tree; name the owner. | Goal, lane and owner are written down. |
+| **Recon** | Read this file, the glossary, relevant ADRs and the existing pattern before inventing one. List files, APIs and tests you expect to touch. | Touchpoints and unknowns are listed; no edit has started. |
+| **Plan** | Choose the smallest reversible change; name the test that will prove it; decide what is out of scope. | Plan and proof are written; rollback is obvious. |
+| **Build** | Branch. Implement, add tests, run the formatter. Keep unrelated cleanups out. | Diff is scoped and tests cover the change. |
+| **Prove** | Run the cheapest checks locally, then the real gate: the PR's `analyze-and-test` job. | Green CI, or a documented exception. |
+| **Review** | Compare diff to plan. Check error paths, permissions, offline behaviour, docs. | Approved, or a concrete change list. |
+| **Land** | Squash-merge, delete the branch, sync `main`. | `main` contains the change and the tree is clean. |
+| **Record** | Update docs, glossary, ADRs and the issue when behaviour or vocabulary changed. | The record explains what shipped and how it was proved. |
+
+### Lanes
+
+| Lane | Path |
+| --- | --- |
+| **Code** | Branch → PR → CI → review → squash-merge. |
+| **Docs** | Branch → PR → merge. Nothing runs, but links and tables are checked. |
+| **Research** | Primary sources, then a note under `_research/` (git-ignored) or `docs/`. No code. |
+| **Release** | Tag on `main`, dispatch the workflow, verify assets and notes. |
+
+## Commits and pull requests
+
+- **One logical change per commit.** Conventional Commits: `feat:`, `fix:`,
+  `test:`, `docs:`, `refactor:`, `perf:`, `chore:`, `ci:`.
+- **Big feature → branch + PR**, squash-merged. Small fix → PR as well; nothing
+  goes straight to `main`.
+- Never force-push `main`. Never rewrite shared history.
+- A PR body says what changed, why, how it was proved (commands and CI run),
+  what it deliberately does not do, and shows screenshots for UI work.
+
+## Testing
+
+- Every behaviour ships with a test. A bug fix starts with a failing test.
+- Protocol code is tested against golden byte vectors derived from firmware
+  frames; the transport is a fake, so the whole protocol suite runs without
+  hardware in CI.
+- Every screen gets widget tests for its empty, loading, populated and error
+  states.
+- Database tests run on `sqflite_common_ffi`; no test touches a real radio.
+- CI runs `dart format --set-exit-if-changed`, `flutter analyze`,
+  `flutter test --coverage` and an Android release build on every PR.
+
+## Release
+
+- Trigger: pushing a tag `vX.Y.Z`, or `workflow_dispatch` with a tag input.
+- `versionName` comes from the tag, `versionCode` from the run number, and the
+  tag is compiled into the app as `--dart-define=MESHBASE_BUILD=<version>`.
+- Default artifact is a single **arm64-v8a** APK. Manual dispatch additionally
+  offers `armeabi-v7a`, `x86_64`, a universal APK and an AAB.
+- Every release is published as a **prerelease** with `SHA256SUMS`.
+- Signing material arrives as `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+  A CI release build refuses to produce an unsigned artifact.
+
+## Handoff
+
+Every handoff — to a reviewer, a subagent or the next session — carries:
+
+```text
+Goal:
+Scope / non-goals:
+Branch + commit:
+Files touched:
+Proof (commands, CI run, read-back):
+Open questions / risks:
+```
+
+## Definition of done
+
+- The issue's acceptance criteria are met, and anything deferred is named.
+- Tests cover the new behaviour and the failure mode.
+- `dart format`, `flutter analyze` and `flutter test` pass locally and in CI.
+- Docs, glossary and ADRs match what the code now does.
+- The diff contains no secrets, no build output and no unrelated formatting.
