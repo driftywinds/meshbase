@@ -61,4 +61,69 @@ abstract final class Strings {
   static const statusSent = 'Sent';
   static const statusAcknowledged = 'Acknowledged';
   static const statusFailed = 'Not sent';
+
+  // Chat list
+  static const channelsSection = 'Channels';
+  static const directMessagesSection = 'Direct messages';
+  static const noMessagesYet = 'No messages yet';
+  static const newChatTooltip = 'New chat';
+  static const newChatTitle = 'New direct message';
+  static const noChatContacts = 'No contacts to message yet.';
+  static const you = 'You';
+
+  // Contacts
+  static const contactsSearchHint = 'Search contacts';
+  static const noContactsMatch = 'No contacts match that search';
+  static const contactType = 'Type';
+  static const publicKeyLabel = 'Public key';
+  static const lastHeardLabel = 'Last heard';
+  static const positionLabel = 'Position';
+  static const messageAction = 'Message';
+  static const resetPathAction = 'Reset path';
+  static const removeContactAction = 'Remove contact';
+  static const cancelAction = 'Cancel';
+  static const removeAction = 'Remove';
+  static const removeContactConfirmTitle = 'Remove this contact?';
+  static const removeContactConfirmBody =
+      'The contact is removed from the radio and this device. Its message '
+      'history stays on this device.';
+  static const copiedToClipboard = 'Copied';
+  static const pathUnknown = 'Path: Flood (unknown)';
+  static String contactCount(int count) =>
+      count == 1 ? '1 contact' : '$count contacts';
+
+  // Settings
+  static const appTab = 'App';
+  static const meshCoreTab = 'MeshCore';
+  static const sectionDevice = 'Device';
+  static const sectionRadio = 'Radio';
+  static const sectionBatteryStorage = 'Battery & storage';
+  static const sectionNetwork = 'Network';
+  static const sectionAppearance = 'Appearance';
+  static const sectionAbout = 'About';
+  static const themeLabel = 'Theme';
+  static const themeDark = 'Dark';
+  static const versionLabel = 'Version';
+  static const licencesLabel = 'Licences';
+  static const firmwareLabel = 'Firmware';
+  static const nodeNameLabel = 'Node name';
+  static const deviceLabel = 'Device';
+  static const connectionLabel = 'Connection';
+  static const connected = 'Connected';
+  static const disconnected = 'Disconnected';
+  static const connecting = 'Connecting';
+  static const demoRadioNote =
+      'Demo radio — sample data until a MeshCore radio is connected.';
+  static const frequencyLabel = 'Frequency';
+  static const bandwidthLabel = 'Bandwidth';
+  static const spreadingFactorLabel = 'Spreading factor';
+  static const codingRateLabel = 'Coding rate';
+  static const txPowerLabel = 'TX power';
+  static const pathHashModeLabel = 'Path hash mode';
+  static const batteryLabel = 'Battery';
+  static const storageLabel = 'Storage';
+  static const channelSlotsLabel = 'Channel slots';
+  static const contactCapLabel = 'Contact cap';
+  static const aboutBody =
+      'Meshbase is an open-source Android client for MeshCore mesh radios.';
 }

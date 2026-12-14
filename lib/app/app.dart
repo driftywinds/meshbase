@@ -1,12 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_model.dart';
 import '../core/strings.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
 
 /// The application shell. One dark theme only: see ADR-0002.
-class MeshbaseApp extends StatelessWidget {
-  const MeshbaseApp({super.key});
+class MeshbaseApp extends StatefulWidget {
+  const MeshbaseApp({this.model, super.key});
+
+  /// Injected by tests; the app creates the demo model when omitted.
+  final AppModel? model;
+
+  @override
+  State<MeshbaseApp> createState() => _MeshbaseAppState();
+}
+
+class _MeshbaseAppState extends State<MeshbaseApp> {
+  late final AppModel _model = widget.model ?? AppModel.demo();
+  late final bool _ownsModel = widget.model == null;
+
+  @override
+  void dispose() {
+    if (_ownsModel) _model.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +34,7 @@ class MeshbaseApp extends StatelessWidget {
       theme: MeshbaseTheme.dark(),
       darkTheme: MeshbaseTheme.dark(),
       themeMode: ThemeMode.dark,
-      home: const HomeShell(),
+      home: HomeShell(model: _model),
     );
   }
 }
