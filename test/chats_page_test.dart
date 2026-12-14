@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/chats_page.dart';
+
+Widget _app(AppModel model) => MaterialApp(
+  theme: MeshbaseTheme.dark(),
+  home: ChatsPage(model: model),
+);
+
+void main() {
+  group('chat list', () {
+    testWidgets('shows channels and direct conversations with previews', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      await tester.pumpWidget(_app(model));
+
+      expect(find.text(Strings.channelsSection), findsOneWidget);
+      expect(find.text(Strings.directMessagesSection), findsOneWidget);
+      expect(find.text('Public'), findsOneWidget);
+      expect(find.text('Ops'), findsOneWidget);
+      expect(find.text('MC C'), findsOneWidget);
+      // Inbound channel previews carry the claimed sender name of the latest
+      // message (the last message in Ops is Anne's).
+      expect(find.text('anne: bringing the spare antenna'), findsOneWidget);
+      // Own messages are marked as yours.
+      expect(find.text('You: loud and clear from here'), findsOneWidget);
+      // The unread badge on Ops.
+      expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets('tapping a channel opens its thread and clears its unread', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      await tester.pumpWidget(_app(model));
+
+      await tester.tap(find.text('Ops'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('north'), findsOneWidget);
+      expect(find.text('Net check at 20:00'), findsOneWidget);
+      expect(model.unreadFor('channel:ops'), 0);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsNothing);
+    });
+
+    testWidgets('sending in a direct thread appends to the model', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      await tester.pumpWidget(_app(model));
+
+      await tester.tap(find.text('MC C'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'on my way');
+      await tester.pump();
+      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.pump();
+
+      expect(find.text('on my way'), findsOneWidget);
+      expect(model.messagesFor('contact:mc-c').last.text, 'on my way');
+    });
+
+    testWidgets('the new-chat button starts a conversation from a contact', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      await tester.pumpWidget(_app(model));
+
+      await tester.tap(find.byTooltip(Strings.newChatTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.newChatTitle), findsOneWidget);
+
+      await tester.tap(find.text('Anne').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('the new client looks good'), findsOneWidget);
+    });
+
+    testWidgets('a disconnected radio shows the queueing notice', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      model.connection = RadioConnection.disconnected;
+      await tester.pumpWidget(_app(model));
+
+      expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+    });
+  });
+}
