@@ -10,5 +10,7 @@
 library;
 
 export 'src/frame.dart';
+export 'src/messages.dart';
+export 'src/packets.dart';
 export 'src/session.dart';
 export 'src/transport.dart';

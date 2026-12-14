@@ -40,19 +40,6 @@ abstract final class Command {
   static const int deviceQuery = 22;
 }
 
-/// Response codes the radio returns for a command.
-///
-/// Source: `examples/companion_radio/MyMesh.cpp` (`RESP_CODE_*`).
-abstract final class ResponseCode {
-  static const int ok = 0;
-  static const int unsupportedCommand = 1;
-  static const int notFound = 2;
-  static const int tableFull = 3;
-  static const int badState = 4;
-  static const int fileIoError = 5;
-  static const int illegalArgument = 6;
-}
-
 /// Splits the host type space by firmware range.
 ///
 /// Source: `examples/companion_radio/MyMesh.cpp` — responses `RESP_CODE_*` are

@@ -87,6 +87,21 @@ next, match it by response type, and allow a timeout of about five seconds
 (`companion_protocol.md:110-139`). `MeshcoreSession` serialises callers;
 per-command response-type matching lands with each command encoder.
 
+## What is implemented
+
+- **Packet codes and error codes** (`PacketCode`, `ErrorCode`), transcribed from
+  the upstream "Packet Types" table.
+- **Received-message parsers** for contact and channel messages, standard and
+  V3 forms, including the 6-byte public-key prefix on contact messages, the
+  optional 4-byte signature when text type is 2, and the V3 SNR byte (signed,
+  divided by four). Covered by byte-level tests built from the documented
+  layouts.
+- **Device info parser** for the v3 layout — firmware version, contact cap
+  (wire value × 2), channel slots, BLE PIN, build/model/version strings,
+  client-repeat byte and path-hash mode. A short payload throws instead of
+  guessing.
+- **Battery and storage parser**.
+
 ## What the session will grow
 
 Not implemented yet, listed so nothing is invented before it is needed:
@@ -129,9 +144,9 @@ Tracked as evidence gaps, not assumptions:
 1. Whether the firmware allows the MTU to stay below 176 on some radios. (#8)
 2. Whether group-message sends need the same acknowledgement path as direct
    messages. (#8)
-3. Whether a drained queue entry carries the sender's 6-byte prefix — the
-   payload layout in `docs/payloads.md` needs checking against `MyMesh.cpp`.
-   (#8)
 
 Resolved from the upstream document (no hardware needed): command ordering
-(one at a time) and the queue-drain termination code (`0x0A`).
+(one at a time), the queue-drain termination code (`0x0A`), and inbound sender
+identity — contact messages carry the sender's 6-byte public-key prefix; channel
+messages carry a channel index and **no sender identity**. That last one is why
+the UI must never present a channel sender as verified.
