@@ -1,7 +1,33 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Signing material is injected by CI as `android/key.properties` plus the
+// keystore it points at. Neither is ever committed: see .gitignore and AGENTS.md.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+
+// A CI release — a tag push or a manual dispatch — must be signed. Producing an
+// unsigned artifact and publishing it silently is worse than failing the run.
+val isCiRelease = System.getenv("GITHUB_ACTIONS") == "true" &&
+    (
+        System.getenv("GITHUB_REF_TYPE") == "tag" ||
+            System.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        )
+if (isCiRelease && !hasReleaseKeystore) {
+    throw GradleException(
+        "Refusing to build a release in CI without signing material: " +
+            "android/key.properties is missing. Configure ANDROID_KEYSTORE_BASE64, " +
+            "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.",
+    )
 }
 
 android {
@@ -15,25 +41,37 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.dw.meshbase"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Read from the toolchain rather than pinned here, so an SDK bump is
+        // visible in one place.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // Supplied by CI as --build-name / --build-number, which Flutter writes
+        // into local.properties; the tag decides the version name.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                // Local release builds are signed with the debug key so
+                // `flutter run --release` works on a developer machine.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
