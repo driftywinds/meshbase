@@ -52,12 +52,27 @@ supersedes them.
 | Tool | Path | Notes |
 | --- | --- | --- |
 | Flutter SDK | `W:\repos\OTDA\.tmp\flutter-sdk\flutter` | Reuse this SDK. Do not download another. |
-| Android SDK | `W:\repos\meshbase\.tooling\android-sdk` | Git-ignored; export `ANDROID_HOME`. |
+| Android SDK | **none, by design** | Never install one. APKs are built only in GitHub Actions. |
 | Java | Temurin 17 | Required by the Android Gradle Plugin. |
 | `gh` | Authenticated as `driftywinds` | `repo` + `workflow` scopes; the tracker and releases go through it. |
 
-CI pins one Flutter version string in every workflow; local builds use the SDK
-above. A version skew between the two is a bug in CI, not in the app.
+The local SDK is **Flutter 3.50.3 / Dart 3.14.3**, which is current stable on
+this machine. CI pins the same version string in every workflow. A version skew
+between the two is a bug in CI, not in the app.
+
+**There is no Android SDK on this machine and there must not be one.** It is
+several hundred megabytes of platform and build-tools that will not fit, so
+`flutter build apk` is expected to fail here and that is not a bug to fix. The
+local gate is `dart format`, `flutter analyze` and `flutter test`; the APK is the
+PR's CI job. A local Android build is never proof.
+
+**`dart.exe` on this box cannot write outside `W:`.** An AV/EDR rule denies
+unsigned binaries access to `C:\`, `%APPDATA%`, `%LOCALAPPDATA%` and `%TEMP%`
+(`cmd.exe` and `java.exe` are signed and unaffected). Flutter's tool state,
+pub cache and temp directories must therefore be redirected onto `W:` before
+invoking `flutter.bat`, or it exits with "failed to write `.flutter_tool_state`".
+`tool/dev-env.ps1` sets that environment; source it first when a command fails
+for that reason.
 
 ## Layout
 
@@ -129,7 +144,8 @@ One agent may hold several roles. The lead always owns the final answer.
   states.
 - Database tests run on `sqflite_common_ffi`; no test touches a real radio.
 - CI runs `dart format --set-exit-if-changed`, `flutter analyze`,
-  `flutter test --coverage` and an Android release build on every PR.
+  `flutter test --coverage` and an Android release build on every PR. The
+  Android step only ever runs on GitHub's runners, never locally.
 
 ## Release
 
