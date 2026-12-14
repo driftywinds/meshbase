@@ -16,7 +16,7 @@ void main() {
       expect(PacketCode.deviceInfo, 0x0D);
       expect(PacketCode.contactMsgRecvV3, 0x10);
       expect(PacketCode.channelMsgRecvV3, 0x11);
-      expect(PacketCode.messagesWaiting, 0x83);
+      expect(PushCode.messagesWaiting, 0x83);
     });
   });
 

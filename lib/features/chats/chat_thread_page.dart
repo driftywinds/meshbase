@@ -4,36 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../core/chat_message.dart';
 import '../../core/strings.dart';
 
-/// The state of an outbound direct message, as the radio reported it.
-enum MessageStatus { queued, sent, acknowledged, failed }
-
-/// One message as the thread needs it. Deliberately not the store's row type:
-/// the UI depends on what a thread shows, not on the database's columns.
-@immutable
-class ChatMessageView {
-  const ChatMessageView({
-    required this.id,
-    required this.text,
-    required this.isOutbound,
-    required this.time,
-    this.status,
-    this.senderName,
-  });
-
-  final String id;
-  final String text;
-  final bool isOutbound;
-  final DateTime time;
-
-  /// Null for inbound messages and for channel messages, which have no
-  /// per-recipient acknowledgement.
-  final MessageStatus? status;
-
-  /// The sender's claimed name; present on channel messages only.
-  final String? senderName;
-}
+export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
 /// A pushed conversation route: no bottom navigation, back arrow, title and
 /// optional subtitle, overflow in the app bar. Layout follows

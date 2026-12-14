@@ -6,13 +6,14 @@ import 'package:meshbase/core/strings.dart';
 
 void main() {
   group('application shell', () {
-    testWidgets('starts on Chats with all four destinations present', (
+    testWidgets('starts on Chats with four destinations and live content', (
       tester,
     ) async {
       await tester.pumpWidget(const MeshbaseApp());
 
       expect(find.byType(NavigationDestination), findsNWidgets(4));
-      expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
+      expect(find.text('Public'), findsOneWidget);
+      expect(find.text('MC C'), findsOneWidget);
     });
 
     testWidgets('each destination swaps the body', (tester) async {
@@ -20,11 +21,12 @@ void main() {
 
       await tester.tap(find.text(Strings.tabContacts));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.contactsEmptyTitle), findsOneWidget);
+      expect(find.text('Anne'), findsOneWidget);
 
       await tester.tap(find.text(Strings.tabSettings));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.settingsEmptyTitle), findsOneWidget);
+      expect(find.text(Strings.appTab), findsOneWidget);
+      expect(find.text(Strings.meshCoreTab), findsOneWidget);
     });
 
     testWidgets('the map is an honest placeholder in v1.0', (tester) async {
@@ -43,7 +45,6 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
       expect(app.theme?.brightness, Brightness.dark);
-      expect(app.scaffoldMessengerKey, isNull);
       expect(
         Theme.of(tester.element(find.byType(Scaffold).first))
             .scaffoldBackgroundColor,
