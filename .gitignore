@@ -79,3 +79,7 @@ app.*.map.json
 # Local toolchain (SDKs, keystores, scratch installs)
 .tooling/
 *.mp4
+
+# Local research captures (video frames, screenshots) — reference only, never shipped
+_research/
+
