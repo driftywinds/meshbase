@@ -22,3 +22,13 @@ talking to your radio over Bluetooth.
 ## Development
 
 Flutter SDK and Android toolchain paths are documented in `AGENTS.md`.
+
+## Not in Meshbase
+
+- **Airlink** — never implemented, never mentioned in the product.
+- **MeshOS cloud features** — internet messaging and advert assist, the MeshOS
+  global channel, spam blocker, wardrive, the community map and MeshOS observer
+  toggles. They depend on MeshOS's own backend, not on the MeshCore protocol.
+- **A map, for now** — the Maps tab ships as a placeholder in v1.0.
+
+These are deliberate exclusions, not gaps; please do not "restore" them.
