@@ -1,0 +1,42 @@
+// Applied to every build in the composite, including Flutter's included
+// :gradle build. That build otherwise resolves its Kotlin plugin from the
+// Gradle Plugin Portal and Maven Central directly, and shared CI runner IPs are
+// rate-limited there. Without this, `flutter build apk` dies on a cold runner
+// with "Could not find org.jetbrains.kotlin:kotlin-stdlib".
+//
+// Installed by CI as ~/.gradle/init.d/meshbase-mirrors.gradle. It is not part of
+// the app; it only decides where Gradle is allowed to look.
+beforeSettings { settings ->
+    def pluginMirrors = [
+        "https://maven.aliyun.com/repository/gradle-plugin",
+        "https://repo1.maven.org/maven2",
+        "https://maven-central.storage-download.googleapis.com/maven2/",
+    ]
+    def projectMirrors = [
+        "https://repo1.maven.org/maven2",
+        "https://maven-central.storage-download.googleapis.com/maven2/",
+    ]
+
+    settings.pluginManagement.repositories.clear()
+    settings.pluginManagement.repositories {
+        pluginMirrors.each { mirror -> maven { url = uri(mirror) } }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    // Flutter's included build asks for the Kotlin DSL plugin by its marker,
+    // which lives only on the Gradle Plugin Portal. Resolve the implementation
+    // module from Maven Central when that marker is requested.
+    settings.pluginManagement.resolutionStrategy.eachPlugin {
+        if (requested.id.id == 'org.gradle.kotlin.kotlin-dsl' && requested.version != null) {
+            useModule("org.gradle.kotlin:gradle-kotlin-dsl-plugins:${requested.version}")
+        }
+    }
+
+    settings.dependencyResolutionManagement.repositories.clear()
+    settings.dependencyResolutionManagement.repositories {
+        projectMirrors.each { mirror -> maven { url = uri(mirror) } }
+        google()
+        mavenCentral()
+    }
+}

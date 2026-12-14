@@ -1,0 +1,27 @@
+# Analyzer configuration for the app.
+#
+# The base set is `flutter_lints`; the rules below are the ones this project
+# actually relies on. See AGENTS.md: tests and analysis are the local proof.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - .tooling/**
+  errors:
+    # Building across an await is a real bug in a screen that holds a radio.
+    use_build_context_synchronously: error
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_catches_without_on_clauses: true
+    cancel_subscriptions: true
+    close_sinks: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    unawaited_futures: true
+    # Single-line ifs read better in a widget tree.
+    curly_braces_in_flow_control_structures: false

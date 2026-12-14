@@ -1,0 +1,15 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  errors:
+    # This package is protocol code: an accidental dynamic is a bug waiting.
+    avoid_dynamic_calls: error
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_catches_without_on_clauses: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    unawaited_futures: true
