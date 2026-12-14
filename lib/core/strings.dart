@@ -28,4 +28,37 @@ abstract final class Strings {
       'later release.';
 
   static const comingSoon = 'Coming soon';
+
+  // Chat thread
+  static String threadEmpty(String title) => 'No messages in $title';
+  static String messagePlaceholder(String title) => 'Message $title...';
+  static const channelWarning = 'Names in channels are claimed, not verified.';
+  static const sendTooltip = 'Send';
+  static const retryTooltip = 'Not sent. Tap to retry.';
+  static const radioDisconnectedBar =
+      'Radio not connected; messages will queue.';
+  static const catchingUp = 'Catching up…';
+  static const participantsTooltip = 'Participants';
+  static const moreTooltip = 'More';
+
+  // Thread overflow menus (see docs/chat-thread.md)
+  static const channelInfo = 'Channel info';
+  static const pathHashSize = 'Path hash size';
+  static const regionScope = 'Region scope';
+  static const shareMyContact = 'Share my LoRa contact';
+  static const signedMessages = 'Signed messages';
+  static const clearAllMessages = 'Clear all messages';
+  static const requestTelemetry = 'Request telemetry';
+  static const setPath = 'Set path';
+  static const resetOutgoingPath = 'Reset outgoing path';
+  static const fixFloodMode = 'Fix flood mode';
+
+  static String bytesLeft(int left) => '$left bytes left';
+  static const messageTooLong = 'Message is longer than 160 bytes';
+
+  // Delivery states, direct messages only.
+  static const statusQueued = 'Queued';
+  static const statusSent = 'Sent';
+  static const statusAcknowledged = 'Acknowledged';
+  static const statusFailed = 'Not sent';
 }

@@ -26,6 +26,9 @@ abstract final class MeshbaseColors {
 
   /// Destructive actions and failed sends.
   static const danger = Color(0xFFE5615F);
+
+  /// Outbound message bubbles, taken from the reference thread capture.
+  static const ownBubble = Color(0xFF0C449E);
 }
 
 abstract final class MeshbaseTheme {
