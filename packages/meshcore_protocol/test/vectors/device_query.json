@@ -1,0 +1,5 @@
+{
+  "name": "device query with target protocol version 3",
+  "source": "meshcore-dev/MeshCore v1.19.0, examples/companion_radio/MyMesh.cpp (CMD_DEVICE_QUERY = 0x16, request is [0x16, app_target_ver])",
+  "frame_hex": "16 03"
+}
