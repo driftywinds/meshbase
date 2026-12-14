@@ -53,6 +53,16 @@ abstract final class ResponseCode {
   static const int illegalArgument = 6;
 }
 
+/// Splits the host type space by firmware range.
+///
+/// Source: `examples/companion_radio/MyMesh.cpp` — responses `RESP_CODE_*` are
+/// `0x00–0x1D`, and pushes `PUSH_CODE_*` are `0x80–0x90`. A type outside both
+/// ranges is not something the firmware is known to send.
+abstract final class FrameKind {
+  static bool isResponse(int type) => type >= 0x00 && type <= 0x1D;
+  static bool isPush(int type) => type >= 0x80 && type <= 0x90;
+}
+
 /// One host frame: a type byte and its payload.
 ///
 /// Construction validates the two firmware limits that apply to every frame, so

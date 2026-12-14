@@ -4,6 +4,11 @@
 /// package owns the bytes: framing, command encoding and response decoding.
 /// It must never import Flutter, so it can be tested on the Dart VM and reused
 /// by other front ends.
+///
+/// Test doubles live in `package:meshcore_protocol/testing.dart` so they never
+/// ship inside the app.
 library;
 
 export 'src/frame.dart';
+export 'src/session.dart';
+export 'src/transport.dart';
