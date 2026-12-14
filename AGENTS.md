@@ -27,6 +27,9 @@ supersedes them.
 
 - **No Airlink.** The reference app has an Airlink feature; Meshbase does not
   implement, mention or scaffold it. Do not invent an equivalent.
+- **Dark only.** v1.0 ships a single hand-tuned dark theme (ADR-0002). Do not
+  add a light theme, a `ThemeMode` switch or an auto-following system mode, and
+  never write a raw colour where a theme token exists.
 - **Clean-room protocol.** Never depend on, vendor or copy `meshcore_dart`
   (`wel97459/meshcore.dart`) — it is **GPL-3.0** and would relicense this app.
   The firmware and every official client library are **MIT**. Implement from
