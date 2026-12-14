@@ -25,6 +25,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # The protocol package is a separate pub package: without its own
+      # resolution the analyzer cannot see `package:test` in its test files.
+      - name: Install protocol package dependencies
+        working-directory: packages/meshcore_protocol
+        run: dart pub get
+
       - name: Verify formatting
         run: >-
           dart format --output=none --set-exit-if-changed
@@ -42,9 +48,7 @@ jobs:
 
       - name: Test the protocol package
         working-directory: packages/meshcore_protocol
-        run: |
-          dart pub get
-          dart test
+        run: dart test
 
       - name: Upload coverage
         if: always()
@@ -75,5 +79,42 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Gradle resolves its own plugin classpath (Kotlin DSL and the Flutter
+      # plugin loader) from Maven Central on every cold run, and Maven Central
+      # rate-limits shared runner IPs. Caching the resolution means most runs do
+      # not ask at all; the mirror init script covers the cold one.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/**/*.gradle.kts', 'android/gradle.properties', 'pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Install Gradle repository mirrors
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp tool/gradle/mirrors.init.gradle ~/.gradle/init.d/meshbase-mirrors.gradle
+
       - name: Build the debug APK
-        run: flutter build apk --debug
+        shell: bash
+        env:
+          GRADLE_OPTS: >-
+            -Dorg.gradle.internal.repository.max.retries=6
+            -Dorg.gradle.internal.repository.initial.backoff=2000
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --debug 2>&1 | tee /tmp/android-build.log; then
+              exit 0
+            fi
+            if grep -qE '429|Too Many Requests|Could not resolve|Could not find|Could not GET' /tmp/android-build.log; then
+              echo "::warning::Gradle repository failure on attempt $attempt, retrying"
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit 1
+          done
+          exit 1
