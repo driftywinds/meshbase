@@ -502,11 +502,12 @@ class RadioController implements RadioLink {
   }
 
   ContactType _contactType(int type) => switch (type) {
+    0 => ContactType.unknown,
     1 => ContactType.chat,
     2 => ContactType.repeater,
     3 => ContactType.roomServer,
     4 => ContactType.sensor,
-    _ => ContactType.chat,
+    _ => ContactType.unknown,
   };
 
   /// Adds [message] to a scratch thread map during the handshake.

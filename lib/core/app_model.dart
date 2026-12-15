@@ -16,7 +16,7 @@ abstract interface class RadioLink {
   });
 }
 
-enum ContactType { chat, repeater, roomServer, sensor }
+enum ContactType { chat, repeater, roomServer, sensor, unknown }
 
 @immutable
 class RadioDevice {
@@ -136,6 +136,7 @@ class ContactView {
     ContactType.repeater => 'Repeater',
     ContactType.roomServer => 'Room server',
     ContactType.sensor => 'Sensor',
+    ContactType.unknown => 'Unknown',
   };
 
   String get pathLabel {

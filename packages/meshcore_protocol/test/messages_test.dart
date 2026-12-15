@@ -36,7 +36,7 @@ void main() {
       expect(message.textType, 0);
       expect(message.timestamp, 0x12345678);
       expect(message.text, 'hi');
-      expect(message.signature, isNull);
+      expect(message.senderPrefix, isNull);
       expect(message.snr, isNull);
     });
 
@@ -67,17 +67,17 @@ void main() {
       expect(message.text, '');
     });
 
-    test('text type 2 carries a four-byte signature', () {
+    test('text type 2 carries the four-byte sender prefix', () {
       final frame = Frame(PacketCode.contactMsgRecv, <int>[
         0x01, 0x02, 0x03, 0x04, 0x05, 0x06,
         0x00, 0x02, // text type 2
         0x00, 0x00, 0x00, 0x00,
-        0xAA, 0xBB, 0xCC, 0xDD, // signature
+        0xAA, 0xBB, 0xCC, 0xDD, // sender prefix
         ...'signed'.codeUnits,
       ]);
       final message = parseReceivedMessage(frame) as ContactMessage;
       expect(
-        message.signature,
+        message.senderPrefix,
         Uint8List.fromList(<int>[0xAA, 0xBB, 0xCC, 0xDD]),
       );
       expect(message.text, 'signed');

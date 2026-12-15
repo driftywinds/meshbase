@@ -25,7 +25,7 @@ final class ContactMessage extends ReceivedMessage {
     required this.textType,
     required this.timestamp,
     required this.text,
-    this.signature,
+    this.senderPrefix,
     super.snr,
   });
 
@@ -35,7 +35,9 @@ final class ContactMessage extends ReceivedMessage {
   /// Encoded path length byte as the radio reported it.
   final int pathLength;
 
-  /// Text type byte; 2 carries a 4-byte signature after the timestamp.
+  /// Text type byte; 2 (`TXT_TYPE_SIGNED_PLAIN`) carries the sender's 4-byte
+  /// public-key prefix after the timestamp, not a signature.
+  /// Source: `src/helpers/BaseChatMesh.cpp:249` (`text_ofs = 9` for signed).
   final int textType;
 
   /// Unix seconds, 32-bit little-endian.
@@ -44,8 +46,10 @@ final class ContactMessage extends ReceivedMessage {
   /// The message text, UTF-8.
   final String text;
 
-  /// Present only when [textType] is 2 (doc bytes 13–16, V3: 16–19).
-  final Uint8List? signature;
+  /// The sender's claimed 4-byte public-key prefix; present only when
+  /// [textType] is 2 (doc bytes 13–16, V3: 16–19). The host frame does not
+  /// carry a verifiable signature.
+  final Uint8List? senderPrefix;
 }
 
 /// A channel message (`PACKET_CHANNEL_MSG_RECV`, 0x08, or `…_V3`, 0x11).
@@ -173,9 +177,9 @@ ContactMessage _parseContact(Frame frame, {required bool v3}) {
   offset += 2;
   final timestamp = data.readUint32(offset);
   offset += 4;
-  Uint8List? signature;
+  Uint8List? senderPrefix;
   if (textType == 2) {
-    signature = data.readBytes(offset, 4);
+    senderPrefix = data.readBytes(offset, 4);
     offset += 4;
   }
   final text = data.readUtf8(offset);
@@ -185,7 +189,7 @@ ContactMessage _parseContact(Frame frame, {required bool v3}) {
     textType: textType,
     timestamp: timestamp,
     text: text,
-    signature: signature,
+    senderPrefix: senderPrefix,
     snr: snr,
   );
 }
