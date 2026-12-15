@@ -1,6 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/link_service.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+
+import 'radio_controller_test.dart' show scriptedTransport;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,5 +32,26 @@ void main() {
       (calls.first.arguments as Map<Object?, Object?>)['name'],
       'Heltec V3',
     );
+  });
+
+  test('the keepalive notification names the node, not the board', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(linkServiceChannel, (MethodCall call) async {
+          calls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(linkServiceChannel, null),
+    );
+
+    final controller = RadioController(AppModel());
+    await controller.attach(scriptedTransport());
+    await Future<void>.delayed(Duration.zero);
+
+    final start = calls.lastWhere((MethodCall c) => c.method == 'start');
+    expect((start.arguments as Map<Object?, Object?>)['name'], 'drifty');
+    await controller.disconnect();
   });
 }
