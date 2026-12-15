@@ -4,12 +4,14 @@ import 'package:meshbase/app/app.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/strings.dart';
 
+import 'fixtures.dart';
+
 void main() {
   group('application shell', () {
     testWidgets('starts on Chats with four destinations and live content', (
       tester,
     ) async {
-      await tester.pumpWidget(const MeshbaseApp());
+      await tester.pumpWidget(MeshbaseApp(model: testModel()));
 
       expect(find.byType(NavigationDestination), findsNWidgets(4));
       expect(find.text('Public'), findsOneWidget);
@@ -17,7 +19,7 @@ void main() {
     });
 
     testWidgets('each destination swaps the body', (tester) async {
-      await tester.pumpWidget(const MeshbaseApp());
+      await tester.pumpWidget(MeshbaseApp(model: testModel()));
 
       await tester.tap(find.text(Strings.tabContacts));
       await tester.pumpAndSettle();

@@ -145,8 +145,7 @@ class _RadioButton extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  bool get _radioConnected =>
-      model.connection == RadioConnection.connected && !model.demoMode;
+  bool get _radioConnected => model.connection == RadioConnection.connected;
 
   @override
   Widget build(BuildContext context) {

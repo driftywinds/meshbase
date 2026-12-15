@@ -3,10 +3,12 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/chat_message.dart';
 
+import 'fixtures.dart';
+
 void main() {
   group('AppModel', () {
     test('sending appends an outbound message to the thread', () {
-      final model = AppModel.demo();
+      final model = testModel();
       final before = model.messagesFor('contact:mc-c').length;
 
       final message = model.sendMessage('contact:mc-c', 'hello');
@@ -18,13 +20,13 @@ void main() {
     });
 
     test('a channel send has no delivery status', () {
-      final model = AppModel.demo();
+      final model = testModel();
       final message = model.sendMessage('channel:public', 'hi all');
       expect(message.status, isNull);
     });
 
     test('markRead clears the unread count for that thread only', () {
-      final model = AppModel.demo();
+      final model = testModel();
       expect(model.unreadFor('channel:ops'), 2);
       model.markRead('channel:ops');
       expect(model.unreadFor('channel:ops'), 0);
@@ -32,7 +34,7 @@ void main() {
     });
 
     test('removing a contact leaves its messages alone', () {
-      final model = AppModel.demo();
+      final model = testModel();
       final count = model.messagesFor('contact:mc-c').length;
       model.removeContact('mc-c');
       expect(model.contactById('mc-c'), isNull);
@@ -40,7 +42,7 @@ void main() {
     });
 
     test('empty channels are hidden except the Public channel', () {
-      final model = AppModel.demo();
+      final model = testModel();
       model.replaceContacts(model.contacts);
       // Add an empty, named channel and an empty chat contact.
       model.ensureChannel(
@@ -64,7 +66,7 @@ void main() {
     });
 
     test('when a channel receives a message it joins the chat list', () {
-      final model = AppModel.demo();
+      final model = testModel();
       model.ensureChannel(
         const ChatChannelView(id: '40', name: 'Channel 2', hash: 0),
       );
@@ -84,7 +86,7 @@ void main() {
     test(
       'the chat list carries channels first, then contacts with messages',
       () {
-        final model = AppModel.demo();
+        final model = testModel();
         final keys = model.chatList.map((e) => e.key).toList();
         expect(keys.first, 'channel:public');
         expect(keys, containsAll(<String>['channel:ops', 'contact:mc-c']));

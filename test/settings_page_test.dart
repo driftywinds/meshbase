@@ -6,6 +6,8 @@ import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
 
+import 'fixtures.dart';
+
 Widget _app(AppModel model) => MaterialApp(
   theme: MeshbaseTheme.dark(),
   home: SettingsPage(model: model),
@@ -20,14 +22,14 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(Strings.meshCoreTab));
       await tester.pumpAndSettle();
 
-      expect(find.text('Heltec V3 (demo)'), findsOneWidget);
+      expect(find.text('Heltec V3'), findsOneWidget);
       expect(find.text('v1.19.0'), findsOneWidget);
       expect(find.text('drifty'), findsOneWidget);
       expect(find.text('867.200 MHz'), findsOneWidget);
@@ -42,7 +44,7 @@ void main() {
     });
 
     testWidgets('the App tab shows the theme and about rows', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       expect(find.text(Strings.themeLabel), findsOneWidget);
@@ -53,7 +55,7 @@ void main() {
     });
 
     testWidgets('a disconnected radio is stated plainly', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       model.connection = RadioConnection.disconnected;
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
@@ -63,45 +65,45 @@ void main() {
       expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
     });
 
-    testWidgets('a demo model shows the demo banner', (tester) async {
-      final model = AppModel.demo();
+    testWidgets('an empty model shows no radio data and explains why', (
+      tester,
+    ) async {
+      final model = AppModel();
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(Strings.meshCoreTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.demoRadioNote), findsOneWidget);
+      expect(find.text(Strings.settingsEmptyBody), findsOneWidget);
+      expect(find.text(Strings.deviceLabel), findsNothing);
     });
 
-    testWidgets(
-      'a connected real radio hides the demo banner and offers disconnect',
-      (tester) async {
-        tester.view.physicalSize = const Size(800, 2400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final model = AppModel.demo();
-        model.demoMode = false;
-        final controller = RadioController(model);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: MeshbaseTheme.dark(),
-            home: SettingsPage(model: model, controller: controller),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.meshCoreTab));
-        await tester.pumpAndSettle();
+    testWidgets('a connected radio offers disconnect and shows its details', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final model = testModel();
+      final controller = RadioController(model);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SettingsPage(model: model, controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.pumpAndSettle();
 
-        expect(find.text(Strings.demoRadioNote), findsNothing);
-        expect(
-          find.text(Strings.connectedTo(model.device.name)),
-          findsOneWidget,
-        );
-        expect(find.text(Strings.disconnectAction), findsOneWidget);
-        expect(find.text(Strings.connectRadio), findsNothing);
-      },
-    );
+      expect(
+        find.text(Strings.connectedTo(model.device!.name)),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.disconnectAction), findsOneWidget);
+      expect(find.text(Strings.connectRadio), findsNothing);
+    });
   });
 }

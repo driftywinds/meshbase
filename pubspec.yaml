@@ -1,7 +1,7 @@
 name: meshbase
 description: "Meshbase — a modern Android client for MeshCore mesh radios."
 publish_to: 'none'
-version: 0.4.1+4
+version: 0.5.0+5
 
 environment:
   sdk: ^3.14.3

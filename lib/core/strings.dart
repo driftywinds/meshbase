@@ -112,8 +112,6 @@ abstract final class Strings {
   static const connected = 'Connected';
   static const disconnected = 'Disconnected';
   static const connecting = 'Connecting';
-  static const demoRadioNote =
-      'Demo radio — sample data until a MeshCore radio is connected.';
   static const frequencyLabel = 'Frequency';
   static const bandwidthLabel = 'Bandwidth';
   static const spreadingFactorLabel = 'Spreading factor';
@@ -130,8 +128,8 @@ abstract final class Strings {
   // Connect
   static const connectRadio = 'Connect radio';
   static const connectRadioBody =
-      'Pair a MeshCore companion radio over Bluetooth. The demo data stays '
-      'visible until a radio is connected.';
+      'Pair a MeshCore companion radio over Bluetooth. Chats, contacts and '
+      'history are kept on this phone.';
   static const scanForRadios = 'Scan for radios';
   static const scanningForRadios = 'Scanning…';
   static const noRadiosFound =

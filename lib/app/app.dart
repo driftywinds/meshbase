@@ -13,7 +13,7 @@ import 'theme/meshbase_theme.dart';
 class MeshbaseApp extends StatefulWidget {
   const MeshbaseApp({this.model, this.store, super.key});
 
-  /// Injected by tests; the app creates the demo model when omitted.
+  /// Injected by tests; the app creates an empty model when omitted.
   final AppModel? model;
 
   /// The on-device SQLite store; null in tests, so no plugin is needed.
@@ -24,7 +24,7 @@ class MeshbaseApp extends StatefulWidget {
 }
 
 class _MeshbaseAppState extends State<MeshbaseApp> {
-  late final AppModel _model = widget.model ?? AppModel.demo();
+  late final AppModel _model = widget.model ?? AppModel();
   late final bool _ownsModel = widget.model == null;
   late final RadioController _controller = RadioController(
     _model,
@@ -43,7 +43,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     try {
       await _controller.restore();
     } on Object {
-      // A failed restore leaves the demo seed in place; the app stays usable.
+      // A failed restore leaves the empty model in place; the app stays usable.
     }
   }
 

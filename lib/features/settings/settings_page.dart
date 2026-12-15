@@ -15,7 +15,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.4.1';
+  static const String appVersion = '0.5.0';
 
   @override
   Widget build(BuildContext context) {
@@ -100,19 +100,18 @@ class _MeshCoreTab extends StatelessWidget {
       listenable: model,
       builder: (BuildContext context, Widget? _) {
         final device = model.device;
+        final connected = model.connection == RadioConnection.connected;
         return ListView(
           children: <Widget>[
-            if (model.connection != RadioConnection.connected)
-              const _SectionNote(Strings.radioDisconnectedBar)
-            else if (model.demoMode)
-              const _SectionNote(Strings.demoRadioNote),
-            if (controller != null &&
-                model.connection == RadioConnection.connected &&
-                !model.demoMode)
+            if (device == null)
+              const _SectionNote(Strings.settingsEmptyBody)
+            else if (!connected)
+              const _SectionNote(Strings.radioDisconnectedBar),
+            if (controller != null && connected && device != null)
               ListTile(
                 leading: const Icon(Icons.bluetooth_connected),
-                title: Text(Strings.connectedTo(model.device.name)),
-                subtitle: Text(model.device.firmware),
+                title: Text(Strings.connectedTo(device.name)),
+                subtitle: Text(device.firmware),
                 trailing: TextButton(
                   onPressed: () => unawaited(controller!.disconnect()),
                   child: const Text(Strings.disconnectAction),
@@ -130,56 +129,67 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                 ),
               ),
-            const _SectionHeader(Strings.sectionDevice),
-            _ValueRow(label: Strings.deviceLabel, value: device.name),
-            _ValueRow(label: Strings.firmwareLabel, value: device.firmware),
-            _ValueRow(label: Strings.nodeNameLabel, value: device.nodeName),
-            _ValueRow(
-              label: Strings.publicKeyLabel,
-              value: device.publicKeyPrefix,
-            ),
-            _ValueRow(
-              label: Strings.connectionLabel,
-              value: switch (model.connection) {
-                RadioConnection.connected => Strings.connected,
-                RadioConnection.disconnected => Strings.disconnected,
-                RadioConnection.connecting => Strings.connecting,
-              },
-            ),
-            const _SectionHeader(Strings.sectionRadio),
-            _ValueRow(
-              label: Strings.frequencyLabel,
-              value: device.frequencyLabel,
-            ),
-            _ValueRow(
-              label: Strings.bandwidthLabel,
-              value: device.bandwidthLabel,
-            ),
-            _ValueRow(
-              label: Strings.spreadingFactorLabel,
-              value: 'SF${device.sf}',
-            ),
-            _ValueRow(label: Strings.codingRateLabel, value: '${device.cr}/5'),
-            _ValueRow(
-              label: Strings.txPowerLabel,
-              value: '${device.txPowerDbm} dBm',
-            ),
-            _ValueRow(
-              label: Strings.pathHashModeLabel,
-              value: '${device.pathHashMode + 1} byte',
-            ),
-            const _SectionHeader(Strings.sectionBatteryStorage),
-            _ValueRow(label: Strings.batteryLabel, value: device.batteryLabel),
-            _ValueRow(label: Strings.storageLabel, value: device.storageLabel),
-            const _SectionHeader(Strings.sectionNetwork),
-            _ValueRow(
-              label: Strings.channelSlotsLabel,
-              value: '${device.channelSlots}',
-            ),
-            _ValueRow(
-              label: Strings.contactCapLabel,
-              value: '${device.contactCap}',
-            ),
+            if (device != null) ...<Widget>[
+              const _SectionHeader(Strings.sectionDevice),
+              _ValueRow(label: Strings.deviceLabel, value: device.name),
+              _ValueRow(label: Strings.firmwareLabel, value: device.firmware),
+              _ValueRow(label: Strings.nodeNameLabel, value: device.nodeName),
+              _ValueRow(
+                label: Strings.publicKeyLabel,
+                value: device.publicKeyPrefix,
+              ),
+              _ValueRow(
+                label: Strings.connectionLabel,
+                value: switch (model.connection) {
+                  RadioConnection.connected => Strings.connected,
+                  RadioConnection.disconnected => Strings.disconnected,
+                  RadioConnection.connecting => Strings.connecting,
+                },
+              ),
+              const _SectionHeader(Strings.sectionRadio),
+              _ValueRow(
+                label: Strings.frequencyLabel,
+                value: device.frequencyLabel,
+              ),
+              _ValueRow(
+                label: Strings.bandwidthLabel,
+                value: device.bandwidthLabel,
+              ),
+              _ValueRow(
+                label: Strings.spreadingFactorLabel,
+                value: 'SF${device.sf}',
+              ),
+              _ValueRow(
+                label: Strings.codingRateLabel,
+                value: '${device.cr}/5',
+              ),
+              _ValueRow(
+                label: Strings.txPowerLabel,
+                value: '${device.txPowerDbm} dBm',
+              ),
+              _ValueRow(
+                label: Strings.pathHashModeLabel,
+                value: '${device.pathHashMode + 1} byte',
+              ),
+              const _SectionHeader(Strings.sectionBatteryStorage),
+              _ValueRow(
+                label: Strings.batteryLabel,
+                value: device.batteryLabel,
+              ),
+              _ValueRow(
+                label: Strings.storageLabel,
+                value: device.storageLabel,
+              ),
+              const _SectionHeader(Strings.sectionNetwork),
+              _ValueRow(
+                label: Strings.channelSlotsLabel,
+                value: '${device.channelSlots}',
+              ),
+              _ValueRow(
+                label: Strings.contactCapLabel,
+                value: '${device.contactCap}',
+              ),
+            ],
           ],
         );
       },
