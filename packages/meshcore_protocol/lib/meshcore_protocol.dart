@@ -10,6 +10,7 @@
 library;
 
 export 'src/bytes.dart';
+export 'src/cayenne_lpp.dart';
 export 'src/client.dart';
 export 'src/commands.dart';
 export 'src/frame.dart';

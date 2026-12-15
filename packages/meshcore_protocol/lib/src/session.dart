@@ -4,6 +4,24 @@ import 'dart:typed_data';
 import 'frame.dart';
 import 'transport.dart';
 
+/// The radio did not answer a command within the protocol's response window.
+///
+/// The upstream companion protocol asks clients to allow about five seconds per
+/// response and to move on when it expires
+/// (`docs/companion_protocol.md` "Command-Response Matching").
+final class MeshcoreTimeoutException implements Exception {
+  const MeshcoreTimeoutException(this.command, this.timeout);
+
+  /// The command opcode that went unanswered.
+  final int command;
+  final Duration timeout;
+
+  @override
+  String toString() =>
+      'MeshcoreTimeoutException: no response to command 0x'
+      '${command.toRadixString(16)} within ${timeout.inMilliseconds} ms';
+}
+
 /// One conversation with one companion radio.
 ///
 /// The radio answers a command with a response frame and may also push frames
@@ -11,17 +29,22 @@ import 'transport.dart';
 /// elsewhere. Pushes are therefore routed to [pushes] and never mistaken for a
 /// reply; a request resolves with the next *response* frame.
 ///
-/// **Provisional.** Firmware source names the response range (0x00–0x1D) and the
-/// push range (0x80–0x90), but whether more than one command may be outstanding
-/// at a time has not been confirmed against hardware. This session assumes one
-/// at a time and serialises callers behind [request]; ticket #8 resolves that
-/// question and, if the assumption is wrong, this class changes rather than the
-/// callers.
+/// Commands are queued and sent **one at a time**: the protocol document
+/// ("Command Queue Management") requires it, and the firmware keeps only one
+/// pending slot per request type and emits contact iterator frames between
+/// commands. Each command waits at most [responseTimeout] for its response.
+/// A timeout fails the caller and the queue moves on. The protocol has no
+/// request ids, so a late response cannot be told apart from the next command's
+/// reply; callers must surface the timeout (and the owner should treat the link
+/// as unhealthy) rather than silently retrying the same command.
 final class MeshcoreSession {
-  MeshcoreSession(this.transport) {
+  MeshcoreSession(
+    this.transport, {
+    this.responseTimeout = const Duration(seconds: 5),
+  }) {
     _subscription = transport.inbound.listen(
       _onBytes,
-      onDone: _onClosed,
+      onDone: _onTransportDone,
       onError: _errors.add,
     );
   }
@@ -29,12 +52,22 @@ final class MeshcoreSession {
   /// The link this session drives.
   final MeshcoreTransport transport;
 
+  /// How long one command may wait for its response. Confirmed by
+  /// `docs/companion_protocol.md` ("Command-Response Matching"): typically
+  /// 5 seconds.
+  final Duration responseTimeout;
+
   final _buffered = <Frame>[];
   final _waiting = <Completer<Frame>>[];
   final _pushes = StreamController<Frame>.broadcast();
   final _errors = StreamController<Object>.broadcast();
+  final _done = Completer<void>();
   late final StreamSubscription<Uint8List> _subscription;
+  final _queue = <Future<void> Function()>[];
+  bool _active = false;
+  bool _running = false;
   bool _closed = false;
+  bool _transportGone = false;
 
   /// Unsolicited frames: acknowledgements, inbound messages, adverts.
   Stream<Frame> get pushes => _pushes.stream;
@@ -42,12 +75,72 @@ final class MeshcoreSession {
   /// Frames that arrived malformed. They never vanish silently.
   Stream<Object> get errors => _errors.stream;
 
+  /// Completes when the transport goes away or [close] is called, so the
+  /// owner of the link can report a dropped radio.
+  Future<void> get done => _done.future;
+
+  bool get isClosed => _closed;
+
+  /// Runs [action] with exclusive use of the link: no other command is sent
+  /// until it completes. Used for request/response sequences such as the
+  /// contact iterator (`CONTACTS_START` … `END_OF_CONTACTS`), which must not
+  /// be interleaved with another command.
+  Future<T> runExclusive<T>(Future<T> Function() action) {
+    if (_closed || _transportGone) {
+      return Future<T>.error(StateError('cannot use a closed MeshcoreSession'));
+    }
+    final completer = Completer<T>();
+    _queue.add(() async {
+      if (_closed || _transportGone) {
+        completer.completeError(
+          StateError('cannot use a closed MeshcoreSession'),
+        );
+        return;
+      }
+      try {
+        completer.complete(await action());
+      } on Object catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    _pumpQueue();
+    return completer.future;
+  }
+
+  void _pumpQueue() {
+    if (_running || _queue.isEmpty) return;
+    _running = true;
+    _active = true;
+    final task = _queue.removeAt(0);
+    Future<void>.sync(task).whenComplete(() {
+      _active = false;
+      _running = false;
+      _pumpQueue();
+    });
+  }
+
   /// Sends [frame] and resolves with the next response frame.
   ///
-  /// Throws [StateError] when the session is closed, and rethrows whatever
-  /// [MeshcoreTransport.send] throws.
-  Future<Frame> request(Frame frame) async {
-    if (_closed) {
+  /// Commands are serialised behind [runExclusive]; the call fails with
+  /// [MeshcoreTimeoutException] when no response arrives within
+  /// [responseTimeout]. Throws [StateError] when the session is closed, and
+  /// rethrows whatever [MeshcoreTransport.send] throws.
+  Future<Frame> request(Frame frame) =>
+      runExclusive(() => requestWithinExclusive(frame));
+
+  /// Like [request], but for use inside [runExclusive] — the caller already
+  /// holds the link. Calling it outside an exclusive section is an error.
+  Future<Frame> requestWithinExclusive(Frame frame) {
+    if (!_active) {
+      throw StateError(
+        'requestWithinExclusive() must run inside runExclusive()',
+      );
+    }
+    return _sendRequest(frame);
+  }
+
+  Future<Frame> _sendRequest(Frame frame) async {
+    if (_closed || _transportGone) {
       throw StateError('cannot send on a closed MeshcoreSession');
     }
     final completer = _registerWaiter();
@@ -60,7 +153,17 @@ final class MeshcoreSession {
       }
       rethrow;
     }
-    return completer.future;
+    return _awaitResponse(completer, frame.type);
+  }
+
+  Future<Frame> _awaitResponse(Completer<Frame> completer, int command) {
+    return completer.future.timeout(
+      responseTimeout,
+      onTimeout: () {
+        _waiting.remove(completer);
+        throw MeshcoreTimeoutException(command, responseTimeout);
+      },
+    );
   }
 
   /// Sends [frame] without waiting for a response.
@@ -77,12 +180,14 @@ final class MeshcoreSession {
   /// Resolves with the next response frame without sending anything.
   ///
   /// Used for responses that arrive as a sequence after one command — the
-  /// contact iterator (`CONTACTS_START`, `CONTACT`…, `END_OF_CONTACTS`).
+  /// contact iterator (`CONTACTS_START`, `CONTACT`…, `END_OF_CONTACTS`) —
+  /// inside [runExclusive]. It waits at most [responseTimeout].
   Future<Frame> nextResponse() {
     if (_closed) {
       throw StateError('cannot read from a closed MeshcoreSession');
     }
-    return _registerWaiter().future;
+    final completer = _registerWaiter();
+    return _awaitResponse(completer, -1);
   }
 
   Completer<Frame> _registerWaiter() {
@@ -100,18 +205,19 @@ final class MeshcoreSession {
     if (_closed) return;
     _closed = true;
     await _subscription.cancel();
-    for (final waiter in _waiting) {
-      if (!waiter.isCompleted) {
-        waiter.completeError(
-          StateError('session closed before a reply arrived'),
-        );
-      }
-    }
-    _waiting.clear();
+    _failWaiters('session closed before a reply arrived');
     _buffered.clear();
+    if (!_done.isCompleted) _done.complete();
     await _pushes.close();
     await _errors.close();
     await transport.close();
+  }
+
+  void _failWaiters(String message) {
+    for (final waiter in _waiting) {
+      if (!waiter.isCompleted) waiter.completeError(StateError(message));
+    }
+    _waiting.clear();
   }
 
   void _onBytes(Uint8List bytes) {
@@ -135,15 +241,9 @@ final class MeshcoreSession {
     }
   }
 
-  void _onClosed() {
-    if (_closed) return;
-    for (final waiter in _waiting) {
-      if (!waiter.isCompleted) {
-        waiter.completeError(
-          StateError('transport closed before a reply arrived'),
-        );
-      }
-    }
-    _waiting.clear();
+  void _onTransportDone() {
+    _transportGone = true;
+    _failWaiters('transport closed before a reply arrived');
+    if (!_done.isCompleted) _done.complete();
   }
 }

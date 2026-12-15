@@ -89,5 +89,91 @@ void main() {
 
       await session.close();
     });
+
+    test('completes done when the transport goes away', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+
+      await transport.close();
+      await session.done;
+
+      await session.close();
+    });
+
+    test('sends concurrent commands one at a time', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+
+      final first = session.request(Frame(Command.appStart, <int>[3]));
+      final second = session.request(Frame(Command.getDeviceTime));
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(1));
+      expect(transport.sent.single[0], Command.appStart);
+
+      transport.emit(<int>[0x00]);
+      expect(await first, Frame(0x00));
+
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(2));
+      expect(transport.sent.last[0], Command.getDeviceTime);
+      transport.emit(<int>[0x09, 5, 0, 0, 0]);
+      expect(await second, Frame(0x09, <int>[5, 0, 0, 0]));
+      await session.close();
+    });
+
+    test('times out an unanswered command and moves on', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(
+        transport,
+        responseTimeout: const Duration(milliseconds: 20),
+      );
+
+      final unanswered = session.request(Frame(Command.appStart, <int>[3]));
+      await expectLater(unanswered, throwsA(isA<MeshcoreTimeoutException>()));
+
+      final next = session.request(Frame(Command.getDeviceTime));
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(2));
+      transport.emit(<int>[0x09, 7, 0, 0, 0]);
+      expect(await next, Frame(0x09, <int>[7, 0, 0, 0]));
+      await session.close();
+    });
+
+    test('the contact iterator holds the link until its end frame', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+      final client = MeshcoreClient(session);
+      transport.onSend = (List<int> frame) {
+        if (frame[0] == Command.getContacts) {
+          transport.emit(<int>[0x02, 0, 0, 0, 0]);
+        }
+      };
+
+      final contacts = client.getContacts();
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(1));
+      expect(transport.sent.single[0], Command.getContacts);
+
+      final other = session.request(Frame(Command.getDeviceTime));
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(1));
+
+      transport.emit(<int>[0x04, 0, 0, 0, 0]);
+      expect(await contacts, isEmpty);
+
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(2));
+      transport.emit(<int>[0x09, 1, 0, 0, 0]);
+      expect(await other, Frame(0x09, <int>[1, 0, 0, 0]));
+      await session.close();
+    });
+
+    test('requestWithinExclusive refuses to run outside the link lock', () {
+      final session = MeshcoreSession(FakeTransport());
+      expect(
+        () => session.requestWithinExclusive(Frame(Command.appStart)),
+        throwsStateError,
+      );
+    });
   });
 }
