@@ -102,9 +102,8 @@ class _ContactsPageState extends State<ContactsPage> {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     Strings.contactCount(all.length),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: MeshbaseColors.textSecondary,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: MeshbaseColors.textSecondary),
                   ),
                 ),
               ),

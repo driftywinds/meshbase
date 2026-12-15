@@ -104,9 +104,8 @@ class StatusBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: foreground),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: foreground),
             ),
           ),
         ],
@@ -200,10 +199,8 @@ class SectionHeader extends StatelessWidget {
       ),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: MeshbaseColors.accent,
-          letterSpacing: 0.6,
-        ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: MeshbaseColors.accent, letterSpacing: 0.6),
       ),
     );
   }
@@ -241,10 +238,8 @@ class MeshChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              letterSpacing: 0.2,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: color, letterSpacing: 0.2),
           ),
         ],
       ),

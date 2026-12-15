@@ -166,9 +166,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text(Strings.copiedToClipboard)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text(Strings.copiedToClipboard)));
   }
 
   Future<void> _showMessageActions(ChatMessageView message) async {
@@ -408,7 +407,14 @@ class _MenuRow extends StatelessWidget {
           color: destructive ? color : MeshbaseColors.textSecondary,
         ),
         const SizedBox(width: MeshbaseSpace.md),
-        Text(label, style: TextStyle(color: color)),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color),
+          ),
+        ),
       ],
     );
   }
@@ -653,9 +659,8 @@ class _DaySeparator extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: MeshbaseColors.textSecondary,
-          ),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: MeshbaseColors.textSecondary),
         ),
       ),
     );
@@ -755,7 +760,7 @@ class _MessageRow extends StatelessWidget {
                 ? CrossAxisAlignment.end
                 : CrossAxisAlignment.start,
             children: <Widget>[
-              if (header != null) header,
+              ?header,
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: failed ? onRetry : null,
@@ -793,10 +798,7 @@ class _MessageRow extends StatelessWidget {
                 SizedBox(
                   width: _avatarSize,
                   child: lastInGroup
-                      ? MeshAvatar(
-                          seed: claimedName ?? '',
-                          size: _avatarSize,
-                        )
+                      ? MeshAvatar(seed: claimedName ?? '', size: _avatarSize)
                       : null,
                 ),
                 const SizedBox(width: MeshbaseSpace.sm),
@@ -990,7 +992,11 @@ class _BubbleContent extends StatelessWidget {
           return Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[label, const SizedBox(width: _gap), meta],
+            children: <Widget>[
+              label,
+              const SizedBox(width: _gap),
+              meta,
+            ],
           );
         }
         if (lines.length > 1 && lastWidth + _gap + metaWidth <= maxWidth) {

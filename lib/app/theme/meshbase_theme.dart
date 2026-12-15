@@ -77,38 +77,14 @@ class MeshbaseTone {
   /// as well as on its own background, so one pair colours an avatar and the
   /// name beside it.
   static const List<MeshbaseTone> palette = <MeshbaseTone>[
-    MeshbaseTone(
-      background: Color(0xFF1F3A5F),
-      foreground: Color(0xFF9CC7FF),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF3B2A5E),
-      foreground: Color(0xFFC9B3FF),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF4A2340),
-      foreground: Color(0xFFFFADD6),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF4D2A22),
-      foreground: Color(0xFFFFB4A0),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF4A3A14),
-      foreground: Color(0xFFF0CD6E),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF1E4430),
-      foreground: Color(0xFF8FE0AE),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF13434A),
-      foreground: Color(0xFF7ED8E6),
-    ),
-    MeshbaseTone(
-      background: Color(0xFF3A3F47),
-      foreground: Color(0xFFC4CAD2),
-    ),
+    MeshbaseTone(background: Color(0xFF1F3A5F), foreground: Color(0xFF9CC7FF)),
+    MeshbaseTone(background: Color(0xFF3B2A5E), foreground: Color(0xFFC9B3FF)),
+    MeshbaseTone(background: Color(0xFF4A2340), foreground: Color(0xFFFFADD6)),
+    MeshbaseTone(background: Color(0xFF4D2A22), foreground: Color(0xFFFFB4A0)),
+    MeshbaseTone(background: Color(0xFF4A3A14), foreground: Color(0xFFF0CD6E)),
+    MeshbaseTone(background: Color(0xFF1E4430), foreground: Color(0xFF8FE0AE)),
+    MeshbaseTone(background: Color(0xFF13434A), foreground: Color(0xFF7ED8E6)),
+    MeshbaseTone(background: Color(0xFF3A3F47), foreground: Color(0xFFC4CAD2)),
   ];
 
   /// The same seed always yields the same tone, across runs and devices
@@ -304,31 +280,31 @@ abstract final class MeshbaseTheme {
         space: 1,
         thickness: 1,
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: MeshbaseColors.surfaceRaised,
-        hintStyle: const TextStyle(color: MeshbaseColors.textSecondary),
-        contentPadding: const EdgeInsets.symmetric(
+        hintStyle: TextStyle(color: MeshbaseColors.textSecondary),
+        contentPadding: EdgeInsets.symmetric(
           horizontal: MeshbaseSpace.lg,
           vertical: 14,
         ),
-        border: const OutlineInputBorder(
+        border: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide.none,
         ),
-        enabledBorder: const OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide.none,
         ),
-        focusedBorder: const OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide(color: MeshbaseColors.accent, width: 1.5),
         ),
-        errorBorder: const OutlineInputBorder(
+        errorBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide(color: MeshbaseColors.danger),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
+        focusedErrorBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide(color: MeshbaseColors.danger, width: 1.5),
         ),

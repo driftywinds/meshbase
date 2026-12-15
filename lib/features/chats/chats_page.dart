@@ -286,40 +286,43 @@ class _ThreadRow extends StatelessWidget {
               : MeshbaseColors.textSecondary,
         ),
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (message != null)
-            Text(
-              formatListTimestamp(message.time),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: hasUnread
-                    ? MeshbaseColors.accent
-                    : MeshbaseColors.textSecondary,
-              ),
-            ),
-          if (hasUnread) ...<Widget>[
-            const SizedBox(height: 4),
-            Container(
-              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: MeshbaseColors.accent,
-                borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
-              ),
-              child: Text(
-                '$unread',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: MeshbaseColors.ground,
-                  letterSpacing: 0,
+      trailing: SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (message != null)
+              Text(
+                formatListTimestamp(message.time),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: hasUnread
+                      ? MeshbaseColors.accent
+                      : MeshbaseColors.textSecondary,
                 ),
               ),
-            ),
+            if (hasUnread) ...<Widget>[
+              const SizedBox(height: 4),
+              Container(
+                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: MeshbaseColors.accent,
+                  borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+                ),
+                child: Text(
+                  '$unread',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: MeshbaseColors.ground,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       onTap: () {
         model.markRead(key);
