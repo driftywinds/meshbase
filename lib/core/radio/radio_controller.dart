@@ -423,6 +423,24 @@ class RadioController implements RadioLink {
     await store?.replaceChannels(model.channels);
   }
 
+  Future<ChannelInfo> channelInfo(int index) =>
+      _requireClient().getChannel(index);
+
+  /// Sends a channel data datagram; flood unless a direct path is supplied.
+  Future<void> sendChannelData({
+    required int channelIndex,
+    required int dataType,
+    required List<int> payload,
+    int pathLenEncoded = 0xFF,
+    List<int> path = const <int>[],
+  }) => _requireClient().sendChannelData(
+    channelIndex: channelIndex,
+    pathLenEncoded: pathLenEncoded,
+    path: path,
+    dataType: dataType,
+    payload: payload,
+  );
+
   ContactView _contactView(Contact c) {
     final hex = hexOf(c.pubkey);
     final id = hex.substring(0, 12);
