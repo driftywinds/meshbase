@@ -310,13 +310,13 @@ class _MeshCoreTab extends StatelessWidget {
     if (text == null) return;
     if (!context.mounted) return;
     final pin = int.tryParse(text);
-    if (pin == null) {
+    if (pin == null || (pin != 0 && (pin < 100000 || pin > 999999))) {
       _snack(context, Strings.invalidValue);
       return;
     }
     try {
       await controller.setPin(pin);
-      if (context.mounted) _snack(context, Strings.changeApplied);
+      if (context.mounted) _snack(context, Strings.pinTakesEffectAtBoot);
     } on Object catch (error) {
       if (context.mounted) _snack(context, '$error');
     }

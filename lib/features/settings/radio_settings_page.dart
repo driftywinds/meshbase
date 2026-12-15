@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -5,6 +7,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../contacts/node_tools.dart' show showFloodScopeDialog;
 import 'input_dialog.dart';
 
 /// Edits the settings living on the radio: radio parameters, advert, network
@@ -81,12 +84,53 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   }) async {
     final device = _controller.model.device;
     if (device == null) return;
-    await _controller.setRadioParams(
-      freqKhz: freqKhz ?? device.freqKhz,
-      bandwidthHz: bwHz ?? device.bwHz,
-      spreadingFactor: sf ?? device.sf,
-      codingRate: cr ?? device.cr,
-      repeat: repeat ?? device.repeat,
+    final nextFreq = freqKhz ?? device.freqKhz;
+    final nextBw = bwHz ?? device.bwHz;
+    final nextSf = sf ?? device.sf;
+    final nextCr = cr ?? device.cr;
+    final nextRepeat = repeat ?? device.repeat;
+    // Validation bounds from `CMD_SET_RADIO_PARAMS`
+    // (`MyMesh.cpp:1415-1450`): freq 150000-2500000, bw 7000-500000,
+    // sf 5-12, cr 5-8, and a repeat frequency inside an allowed range.
+    if (nextFreq < 150000 || nextFreq > 2500000) {
+      _snack('${Strings.invalidValue}: ${Strings.freqRangeHint}');
+      return;
+    }
+    if (nextBw < 7000 || nextBw > 500000) {
+      _snack('${Strings.invalidValue}: ${Strings.bwRangeHint}');
+      return;
+    }
+    if (nextSf < 5 || nextSf > 12) {
+      _snack('${Strings.invalidValue}: ${Strings.sfRangeHint}');
+      return;
+    }
+    if (nextCr < 5 || nextCr > 8) {
+      _snack('${Strings.invalidValue}: ${Strings.crRangeHint}');
+      return;
+    }
+    if (nextRepeat) {
+      final ranges = _repeatRanges;
+      if (ranges == null) {
+        _snack(Strings.repeatNeedsAllowedFrequency);
+        return;
+      }
+      final allowed = ranges.any(
+        (RepeatFrequencyRange r) =>
+            nextFreq >= r.lowerKhz && nextFreq <= r.upperKhz,
+      );
+      if (!allowed) {
+        _snack(Strings.repeatNeedsAllowedFrequency);
+        return;
+      }
+    }
+    await _run(
+      () => _controller.setRadioParams(
+        freqKhz: nextFreq,
+        bandwidthHz: nextBw,
+        spreadingFactor: nextSf,
+        codingRate: nextCr,
+        repeat: nextRepeat,
+      ),
     );
   }
 
@@ -158,7 +202,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 () => _editInt(
                   Strings.spreadingFactorLabel,
                   '${device.sf}',
-                  (int v) => _run(() => _setParams(sf: v)),
+                  (int v) => _editInt(
+                    Strings.spreadingFactorLabel,
+                    '${device.sf}',
+                    (int value) => _setParams(sf: value),
+                  ),
                 ),
               ),
               _row(
@@ -167,25 +215,20 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 () => _editInt(
                   Strings.codingRateLabel,
                   '${device.cr}',
-                  (int v) => _run(() => _setParams(cr: v)),
+                  (int v) => _setParams(cr: v),
                 ),
               ),
               SwitchListTile(
                 title: const Text(Strings.repeatRow),
                 value: device.repeat,
-                onChanged: _busy
-                    ? null
-                    : (bool v) => _run(() => _setParams(repeat: v)),
+                onChanged: _busy ? null : (bool v) => _setParams(repeat: v),
               ),
               _row(
                 Strings.txPowerLabel,
                 '${device.txPowerDbm} dBm',
-                () => _editInt(
-                  Strings.txPowerRow,
-                  '${device.txPowerDbm}',
-                  (int v) => _run(() => _controller.setTxPower(v)),
-                ),
+                () => _editTxPower(device),
               ),
+              _row(Strings.deviceTimeRow, '', () => _showDeviceTime()),
               const _Header(Strings.sectionDevice),
               _row(
                 Strings.nodeNameLabel,
@@ -221,7 +264,13 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 () => _editInt(
                   Strings.pathHashModeRow,
                   '${device.pathHashMode}',
-                  (int v) => _run(() => _controller.setPathHashMode(v)),
+                  (int v) async {
+                    if (v < 0 || v > 2) {
+                      _snack(Strings.invalidValue);
+                      return;
+                    }
+                    await _run(() => _controller.setPathHashMode(v));
+                  },
                 ),
               ),
               _row(
@@ -229,6 +278,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 (_scope?.name ?? '').isEmpty ? '—' : _scope!.name!,
                 () => _editFloodScope(),
               ),
+              _row(Strings.sessionScopeRow, '', () => _editSessionScope()),
               _row(
                 Strings.autoAddRow,
                 _autoAdd == null
@@ -293,7 +343,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       _snack(Strings.invalidValue);
       return;
     }
-    await _run(() => _setParams(freqKhz: (mhz * 1000).round()));
+    await _setParams(freqKhz: (mhz * 1000).round());
   }
 
   Future<void> _editBandwidth(RadioDevice device) async {
@@ -310,7 +360,72 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       _snack(Strings.invalidValue);
       return;
     }
-    await _run(() => _setParams(bwHz: (khz * 1000).round()));
+    await _setParams(bwHz: (khz * 1000).round());
+  }
+
+  Future<void> _editTxPower(RadioDevice device) async {
+    final text = await promptText(
+      context,
+      title: Strings.txPowerRow,
+      initial: '${device.txPowerDbm}',
+      hint:
+          '-9 to ${device.maxTxPowerDbm > 0 ? device.maxTxPowerDbm : 'board max'} dBm',
+      keyboardType: const TextInputType.numberWithOptions(signed: true),
+    );
+    if (text == null) return;
+    final value = int.tryParse(text);
+    final max = device.maxTxPowerDbm;
+    if (value == null || value < -9 || (max > 0 && value > max)) {
+      _snack(Strings.txPowerRangeError);
+      return;
+    }
+    await _run(() => _controller.setTxPower(value));
+  }
+
+  Future<void> _showDeviceTime() async {
+    try {
+      final seconds = await _controller.getDeviceTime();
+      if (!mounted) return;
+      final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      final setNow = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text(Strings.timeReadTitle),
+          content: Text(_formatDateTime(time)),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(Strings.cancelAction),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(Strings.setTimeToNowAction),
+            ),
+          ],
+        ),
+      );
+      if (setNow == true) {
+        await _run(
+          () => _controller.setDeviceTime(
+            DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          ),
+          done: Strings.timeSet,
+        );
+      }
+    } on Object catch (error) {
+      _snack('$error');
+    }
+  }
+
+  Future<void> _editSessionScope() async {
+    await showFloodScopeDialog(context, _controller);
+    await _loadExtras();
+  }
+
+  String _formatDateTime(DateTime time) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${time.year}-${two(time.month)}-${two(time.day)} '
+        '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
   }
 
   Future<void> _editNodeName(String initial) async {
@@ -320,7 +435,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       initial: initial,
     );
     if (text == null) return;
-    if (text.isEmpty || text.codeUnits.length > 31) {
+    if (text.isEmpty || utf8.encode(text).length > 31) {
       _snack(Strings.invalidValue);
       return;
     }
@@ -340,8 +455,13 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final parts = text.split(',');
     final lat = parts.length == 2 ? double.tryParse(parts[0].trim()) : null;
     final lon = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
-    if (lat == null || lon == null) {
-      _snack(Strings.invalidValue);
+    if (lat == null ||
+        lon == null ||
+        lat < -90 ||
+        lat > 90 ||
+        lon < -180 ||
+        lon > 180) {
+      _snack('${Strings.invalidValue}: ${Strings.locationRangeHint}');
       return;
     }
     await _run(() async {
@@ -378,7 +498,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     }
     final name = parts[0].trim();
     final key = parseHexBytes(parts[1].trim(), length: 16);
-    if (key == null) {
+    if (key == null ||
+        name.isEmpty ||
+        utf8.encode(name).length > 30 ||
+        name.contains('\u0000')) {
       _snack(Strings.invalidValue);
       return;
     }
@@ -402,7 +525,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final parts = text.split(',');
     final mask = parts.length == 2 ? int.tryParse(parts[0].trim()) : null;
     final hops = parts.length == 2 ? int.tryParse(parts[1].trim()) : null;
-    if (mask == null || hops == null) {
+    if (mask == null ||
+        hops == null ||
+        mask < 0 ||
+        mask > 255 ||
+        hops < 0 ||
+        hops > 64) {
       _snack(Strings.invalidValue);
       return;
     }
@@ -433,6 +561,19 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       _snack(Strings.invalidValue);
       return;
     }
+    final manual = values[0]!;
+    final telemetry = values[1]!;
+    final advertPolicy = values[2]!;
+    final multiAcks = values[3]!;
+    if ((manual != 0 && manual != 1) ||
+        telemetry < 0 ||
+        telemetry > 63 ||
+        (advertPolicy != 0 && advertPolicy != 1) ||
+        multiAcks < 0 ||
+        multiAcks > 255) {
+      _snack(Strings.invalidValue);
+      return;
+    }
     await _run(
       () => _controller.setOtherParams(
         manualAddContacts: values[0] != 0,
@@ -457,7 +598,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final parts = text.split(',');
     final rx = parts.length == 2 ? int.tryParse(parts[0].trim()) : null;
     final af = parts.length == 2 ? int.tryParse(parts[1].trim()) : null;
-    if (rx == null || af == null) {
+    if (rx == null ||
+        af == null ||
+        rx < 0 ||
+        rx > 20000 ||
+        af < 0 ||
+        af > 9000) {
       _snack(Strings.invalidValue);
       return;
     }

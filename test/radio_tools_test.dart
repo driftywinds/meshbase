@@ -155,6 +155,55 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('radio settings refuses an out-of-range frequency', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+      final before = transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .length;
+
+      await tester.tap(find.text(Strings.frequencyLabel));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '3000.000');
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(Strings.freqRangeHint), findsOneWidget);
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setRadioParams)
+            .length,
+        before,
+      );
+    });
+
+    testWidgets('radio settings refuses repeat outside the allowed ranges', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+      final before = transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .length;
+
+      await tester.tap(find.widgetWithText(SwitchListTile, Strings.repeatRow));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.repeatNeedsAllowedFrequency), findsOneWidget);
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setRadioParams)
+            .length,
+        before,
+      );
+    });
+
     testWidgets('the CLI console shows the reply', (tester) async {
       final (controller, _) = (await tester.runAsync(_connected))!;
       await tester.pumpWidget(_app(CliConsolePage(controller: controller)));

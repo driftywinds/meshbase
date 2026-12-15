@@ -149,6 +149,7 @@ class RadioController implements RadioLink {
       telemetryMode: self.telemetryMode,
       manualAddContacts: self.manualAddContacts != 0,
       repeat: device.clientRepeat ?? false,
+      maxTxPowerDbm: self.maxTxPowerDbm,
     );
 
     final store = this.store;
@@ -239,6 +240,7 @@ class RadioController implements RadioLink {
       telemetryMode: self.telemetryMode,
       manualAddContacts: self.manualAddContacts != 0,
       repeat: info.clientRepeat ?? device.repeat,
+      maxTxPowerDbm: self.maxTxPowerDbm,
     );
     model.updateDevice(merged);
     await store?.saveDevice(merged);
@@ -339,6 +341,11 @@ class RadioController implements RadioLink {
 
   Future<RadioStats> getStats(int statsType) =>
       _requireClient().getStats(statsType);
+
+  Future<int> getDeviceTime() => _requireClient().getDeviceTime();
+
+  Future<void> setDeviceTime(int unixSeconds) =>
+      _requireClient().setDeviceTime(unixSeconds);
 
   Future<void> reboot() => _requireClient().reboot();
 

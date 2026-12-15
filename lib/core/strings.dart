@@ -346,5 +346,20 @@ abstract final class Strings {
   static const scopeApplied = 'Scope set for this session';
   static const floodScopeAction = 'Flood scope';
   static const pathHashModeSaved = 'Path hash mode saved';
+  static const pinTakesEffectAtBoot =
+      'The new PIN is saved and becomes active after the radio reboots.';
+  static const deviceTimeRow = 'Device time';
+  static const setTimeToNowAction = 'Set to phone time';
+  static const timeReadTitle = 'Radio clock';
+  static const timeSet = 'Radio clock set';
+  static const repeatNeedsAllowedFrequency =
+      'Repeat is only allowed on an allowed repeat frequency.';
+  // Bounds from the firmware's CMD_SET_RADIO_PARAMS / TX power handlers.
+  static const freqRangeHint = '150.000 to 2500.000 MHz';
+  static const bwRangeHint = '7.000 to 500.000 kHz';
+  static const sfRangeHint = 'SF 5 to 12';
+  static const crRangeHint = 'CR 5 to 8';
+  static const locationRangeHint = 'Latitude ±90, longitude ±180 degrees';
+  static const txPowerRangeError = 'TX power is outside the radio range';
   static String statsSeconds(int seconds) => '${seconds}s';
 }
