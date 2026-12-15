@@ -76,7 +76,7 @@ void main() {
       expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
       expect(find.byTooltip(Strings.statusSent), findsOneWidget);
       expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
-      // The failed state is the reference's red cross inside the bubble.
+      // The failed state is the red cross inside the bubble.
       expect(find.byIcon(Icons.close), findsOneWidget);
       expect(find.byTooltip(Strings.statusFailed), findsNothing);
       // Direct threads have no channel avatar and no participants action.

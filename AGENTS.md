@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Meshbase is a Flutter Android client for **MeshCore** mesh radios: a modern
-Material 3 replacement for the reference client's interface, driven by the
-firmware's companion protocol over Bluetooth. Every task is one work item with
+Material 3 client driven by the firmware's companion protocol over Bluetooth.
+Every task is one work item with
 one owner and one verification path, and nothing lands without a test and a
 green PR.
 
@@ -25,8 +25,6 @@ Single-context. See `docs/agents/domain.md`.
 These are decisions already made. Do not "fix" them without an ADR that
 supersedes them.
 
-- **No Airlink.** The reference app has an Airlink feature; Meshbase does not
-  implement, mention or scaffold it. Do not invent an equivalent.
 - **Dark only.** v1.0 ships a single hand-tuned dark theme (ADR-0002). Do not
   add a light theme, a `ThemeMode` switch or an auto-following system mode, and
   never write a raw colour where a theme token exists.

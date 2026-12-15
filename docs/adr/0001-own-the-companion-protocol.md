@@ -10,7 +10,7 @@ is a small, early (0.2.0) hobby project that does not cover most of the
 firmware's commands. Upstream firmware and every official client library
 (`meshcore.js`, `meshcore_py`, `meshcore-cli`) are **MIT** and the protocol is
 documented in `docs/companion_protocol.md` with the firmware source as the
-authority. The app also needs behaviour the reference clients do not model —
+authority. The app also needs behaviour the official client libraries do not model —
 chunking at 176 bytes, app-owned history, and per-radio capability discovery.
 
 **Considered Options**
