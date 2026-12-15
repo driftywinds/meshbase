@@ -39,6 +39,48 @@ void main() {
       expect(model.messagesFor('contact:mc-c').length, count);
     });
 
+    test('empty channels are hidden except the Public channel', () {
+      final model = AppModel.demo();
+      model.replaceContacts(model.contacts);
+      // Add an empty, named channel and an empty chat contact.
+      model.ensureChannel(
+        const ChatChannelView(id: '40', name: 'Channel 2', hash: 0),
+      );
+      model.ensureContact(
+        const ContactView(
+          id: '010203040506',
+          name: 'Fresh',
+          type: ContactType.chat,
+          publicKeyHex: '010203040506',
+        ),
+      );
+
+      final keys = model.chatList.map((e) => e.key).toList();
+      expect(keys, isNot(contains('channel:40')));
+      // A chat contact is a DM row even with no messages yet.
+      expect(keys, contains('contact:010203040506'));
+      // The public channel is always a row.
+      expect(keys, contains('channel:public'));
+    });
+
+    test('when a channel receives a message it joins the chat list', () {
+      final model = AppModel.demo();
+      model.ensureChannel(
+        const ChatChannelView(id: '40', name: 'Channel 2', hash: 0),
+      );
+      expect(model.chatList.map((e) => e.key), isNot(contains('channel:40')));
+      model.addMessage(
+        'channel:40',
+        ChatMessageView(
+          id: 'x1',
+          text: 'hello',
+          isOutbound: false,
+          time: DateTime(2026, 1, 1),
+        ),
+      );
+      expect(model.chatList.map((e) => e.key), contains('channel:40'));
+    });
+
     test(
       'the chat list carries channels first, then contacts with messages',
       () {

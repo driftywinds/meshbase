@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
 
@@ -61,5 +62,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
     });
+
+    testWidgets('a demo model shows the demo banner', (tester) async {
+      final model = AppModel.demo();
+      await tester.pumpWidget(_app(model));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.demoRadioNote), findsOneWidget);
+    });
+
+    testWidgets(
+      'a connected real radio hides the demo banner and offers disconnect',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final model = AppModel.demo();
+        model.demoMode = false;
+        final controller = RadioController(model);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: SettingsPage(model: model, controller: controller),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.meshCoreTab));
+        await tester.pumpAndSettle();
+
+        expect(find.text(Strings.demoRadioNote), findsNothing);
+        expect(
+          find.text(Strings.connectedTo(model.device.name)),
+          findsOneWidget,
+        );
+        expect(find.text(Strings.disconnectAction), findsOneWidget);
+        expect(find.text(Strings.connectRadio), findsNothing);
+      },
+    );
   });
 }

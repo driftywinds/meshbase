@@ -33,7 +33,28 @@ class ChatsPage extends StatelessWidget {
             .toList();
 
         return Scaffold(
-          appBar: AppBar(title: const Text(Strings.tabChats)),
+          appBar: AppBar(
+            title: const Text(Strings.tabChats),
+            actions: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: Tooltip(
+                  message: model.demoMode
+                      ? Strings.notConnectedTooltip
+                      : Strings.connectedTooltip,
+                  child: Icon(
+                    model.demoMode
+                        ? Icons.bluetooth_disabled
+                        : Icons.bluetooth_connected,
+                    size: 20,
+                    color: model.demoMode
+                        ? MeshbaseColors.textSecondary
+                        : MeshbaseColors.accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton(
             tooltip: Strings.newChatTooltip,
             onPressed: () => _pickContact(context),

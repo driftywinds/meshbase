@@ -82,6 +82,9 @@ class RadioController implements RadioLink {
     final self = result.self;
     final channels = <ChatChannelView>[];
     for (final c in result.channels) {
+      // Empty channel slots are returned by the firmware too; they are not
+      // conversations, so only named channels enter the app model.
+      if (c.name.isEmpty) continue;
       channels.add(
         ChatChannelView(
           id: '${c.index}',

@@ -141,4 +141,8 @@ abstract final class Strings {
       'Bluetooth permission is needed to scan for radios.';
   static String connectingTo(String name) => 'Connecting to $name…';
   static const connectFailed = 'Could not connect';
+  static const disconnectAction = 'Disconnect';
+  static String connectedTo(String name) => 'Connected to $name';
+  static const notConnectedTooltip = 'No radio connected';
+  static const connectedTooltip = 'Radio connected';
 }
