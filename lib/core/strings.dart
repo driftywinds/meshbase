@@ -88,6 +88,7 @@ abstract final class Strings {
       'The contact is removed from the radio and this device. Its message '
       'history stays on this device.';
   static const copiedToClipboard = 'Copied';
+  static const copyAction = 'Copy';
   static const pathUnknown = 'Path: Flood (unknown)';
   static String contactCount(int count) =>
       count == 1 ? '1 contact' : '$count contacts';
@@ -149,4 +150,79 @@ abstract final class Strings {
   static String connectedTo(String name) => 'Connected to $name';
   static const notConnectedTooltip = 'No radio connected';
   static const connectedTooltip = 'Radio connected';
+
+  // Radio settings, tools and maintenance.
+  static const sectionTools = 'Tools';
+  static const sectionMaintenance = 'Maintenance';
+  static const sectionAdvanced = 'Advanced';
+  static const radioSettingsTitle = 'Radio settings';
+  static const cliConsoleTitle = 'CLI console';
+  static const statsTitle = 'Statistics';
+  static const customVarsTitle = 'Custom variables';
+  static const saveAction = 'Save';
+  static const sendAction = 'Send';
+  static const refreshAction = 'Refresh';
+  static const cliHint = 'CLI command';
+  static const cliWelcome = 'Commands run on the radio; replies appear here.';
+  static const cliErrorPrefix = 'Error: ';
+  static const repeatRow = 'Client repeat';
+  static const txPowerRow = 'TX power (dBm)';
+  static const advertLocationRow = 'Advert location';
+  static const advertLocationHint = 'Latitude, longitude in decimal degrees';
+  static const sendAdvertZeroHop = 'Send advert (zero-hop)';
+  static const sendAdvertFlood = 'Send advert (flood)';
+  static const pathHashModeRow = 'Path hash mode';
+  static const pathHashModeHint = '0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes';
+  static const floodScopeRow = 'Default flood scope';
+  static const floodScopeHint = 'Name,16-byte key in hex (empty clears)';
+  static const autoAddRow = 'Auto-add config';
+  static const autoAddHint =
+      'Mask (bit0 overwrite, bit1 chat, bit2 repeater, bit3 room, bit4 sensor), '
+      'max hops';
+  static const otherParamsRow = 'Other parameters';
+  static const otherParamsHint =
+      'manual add (0/1), telemetry mode, advert location policy, multi-acks';
+  static const tuningRow = 'Tuning parameters';
+  static const tuningHint = 'RX delay, airtime factor (milli-units)';
+  static const allowedRepeatRow = 'Allowed repeat frequencies';
+  static const noRepeatRanges = 'No repeat ranges reported';
+  static const pinRow = 'BLE PIN';
+  static const pinHint = 'Six digits, or 0';
+  static const exportPrivateKeyRow = 'Export private key';
+  static const importPrivateKeyRow = 'Import private key';
+  static const privateKeyHint = '128 hex characters';
+  static const exportedKeyTitle = 'Private key';
+  static const disabledFeature = 'This radio firmware disables that feature.';
+  static const rebootRow = 'Reboot radio';
+  static const rebootConfirmTitle = 'Reboot the radio?';
+  static const rebootConfirmBody =
+      'The radio restarts and the Bluetooth link drops.';
+  static const factoryResetRow = 'Factory reset';
+  static const factoryResetConfirmTitle = 'Factory-reset the radio?';
+  static const factoryResetConfirmBody =
+      'This erases the radio\'s contacts, channels and settings.';
+  static const customVarsEmpty = 'The radio reports no custom variables.';
+  static const statsCore = 'Core';
+  static const statsRadio = 'Radio';
+  static const statsPackets = 'Packets';
+  static const uptimeRow = 'Uptime';
+  static const errFlagsRow = 'Error flags';
+  static const outboundQueueRow = 'Outbound queue';
+  static const noiseFloorRow = 'Noise floor';
+  static const lastRssiRow = 'Last RSSI';
+  static const lastSnrRow = 'Last SNR';
+  static const txAirRow = 'TX airtime';
+  static const rxAirRow = 'RX airtime';
+  static const recvRow = 'Received';
+  static const sentRow = 'Sent';
+  static const sentFloodRow = 'Sent flood';
+  static const sentDirectRow = 'Sent direct';
+  static const recvFloodRow = 'Received flood';
+  static const recvDirectRow = 'Received direct';
+  static const recvErrorsRow = 'Receive errors';
+  static const invalidValue = 'Not a valid value';
+  static const noRadioForTools = 'Connect a radio to use its tools.';
+  static const changeApplied = 'Saved';
+  static const loadFailed = 'Could not read that from the radio';
+  static String statsSeconds(int seconds) => '${seconds}s';
 }

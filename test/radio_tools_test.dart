@@ -1,0 +1,194 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/settings/radio_settings_page.dart';
+import 'package:meshbase/features/settings/settings_page.dart';
+import 'package:meshbase/features/tools/cli_console_page.dart';
+import 'package:meshbase/features/tools/custom_vars_page.dart';
+import 'package:meshbase/features/tools/stats_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:meshcore_protocol/testing.dart';
+
+import 'radio_controller_test.dart' show scriptedTransport;
+
+List<int> le16(int value) => <int>[value & 0xFF, (value >> 8) & 0xFF];
+
+List<int> le32(int value) => <int>[
+  value & 0xFF,
+  (value >> 8) & 0xFF,
+  (value >> 16) & 0xFF,
+  (value >> 24) & 0xFF,
+];
+
+Widget _app(Widget home) =>
+    MaterialApp(theme: MeshbaseTheme.dark(), home: home);
+
+void _bigScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Attaches a controller to the scripted handshake transport and layers the
+/// tool/stat responses on top of it.
+Future<(RadioController, FakeTransport)> _connected() async {
+  final controller = RadioController(AppModel());
+  final transport = scriptedTransport();
+  final base = transport.onSend!;
+  transport.onSend = (Uint8List frame) {
+    switch (frame[0]) {
+      case Command.getAutoAddConfig:
+        transport.emit(<int>[0x19, 0x1F, 3]);
+      case Command.getTuningParams:
+        transport.emit(<int>[0x17, ...le32(500), ...le32(1500)]);
+      case Command.getDefaultFloodScope:
+        transport.emit(<int>[0x1C]);
+      case Command.getAllowedRepeatFreq:
+        transport.emit(<int>[0x1A, ...le32(433000), ...le32(433000)]);
+      case Command.runCliCommand:
+        transport.emit(<int>[0x1D, ...'ver 1.19.0'.codeUnits]);
+      case Command.getStats:
+        if (frame[1] == 0) {
+          transport.emit(<int>[
+            0x18,
+            0,
+            ...le16(4100),
+            ...le32(3600),
+            ...le16(0),
+            0,
+          ]);
+        } else if (frame[1] == 1) {
+          transport.emit(<int>[
+            0x18,
+            1,
+            ...le16(0xFFF0),
+            0xBE,
+            0xF4,
+            ...le32(10),
+            ...le32(20),
+          ]);
+        } else {
+          transport.emit(<int>[
+            0x18,
+            2,
+            ...le32(11),
+            ...le32(22),
+            ...le32(33),
+            ...le32(44),
+            ...le32(55),
+            ...le32(66),
+            ...le32(77),
+          ]);
+        }
+      case Command.getCustomVars:
+        transport.emit(<int>[0x15, ...'gps:1,gps_interval:30'.codeUnits]);
+      case Command.setRadioParams:
+        transport.emit(<int>[0x00]);
+      default:
+        base(frame);
+    }
+  };
+  await controller.attach(transport);
+  return (controller, transport);
+}
+
+void main() {
+  group('radio settings and tools', () {
+    testWidgets('the MeshCore tab lists the tools once a radio is connected', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, _) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(
+        _app(SettingsPage(model: controller.model, controller: controller)),
+      );
+      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.radioSettingsTitle), findsOneWidget);
+      expect(find.text(Strings.cliConsoleTitle), findsOneWidget);
+      expect(find.text(Strings.statsTitle), findsOneWidget);
+      expect(find.text(Strings.customVarsTitle), findsOneWidget);
+
+      await tester.tap(find.text(Strings.cliConsoleTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.cliWelcome), findsOneWidget);
+    });
+
+    testWidgets('radio settings loads the extras and writes new frequency', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('mask 31'), findsOneWidget);
+      expect(find.textContaining('433.000 MHz'), findsOneWidget);
+
+      await tester.tap(find.text(Strings.frequencyLabel));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '868.000');
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+
+      final setFrames = transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .toList();
+      expect(setFrames, isNotEmpty);
+      expect(
+        setFrames.last,
+        Commands.setRadioParams(
+          freqKhz: 868000,
+          bandwidthHz: 62500,
+          spreadingFactor: 7,
+          codingRate: 5,
+          repeat: false,
+        ).encode(),
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the CLI console shows the reply', (tester) async {
+      final (controller, _) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(CliConsolePage(controller: controller)));
+
+      await tester.enterText(find.byType(TextField), 'ver');
+      await tester.tap(find.text(Strings.sendAction));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.textContaining('ver 1.19.0'), findsOneWidget);
+    });
+
+    testWidgets('statistics renders core, radio and packet values', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, _) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(StatsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('4100 mV'), findsOneWidget);
+      expect(find.text('3600s'), findsOneWidget);
+      expect(find.text('-3.00 dB'), findsOneWidget);
+      expect(find.text('77'), findsOneWidget);
+    });
+
+    testWidgets('custom variables lists values from the radio', (tester) async {
+      final (controller, _) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(CustomVarsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('gps'), findsOneWidget);
+      expect(find.text('gps_interval'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
+    });
+  });
+}

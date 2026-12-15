@@ -124,6 +124,13 @@ class RadioController implements RadioLink {
       storageUsedKb: battery.usedStorageKb,
       storageTotalKb: battery.totalStorageKb,
       pathHashMode: device.pathHashMode ?? 0,
+      latE6: self.latE6,
+      lonE6: self.lonE6,
+      multiAcks: self.multiAcks,
+      advertLocationPolicy: self.advertLocationPolicy,
+      telemetryMode: self.telemetryMode,
+      manualAddContacts: self.manualAddContacts != 0,
+      repeat: device.clientRepeat ?? false,
     );
 
     final store = this.store;
@@ -171,6 +178,160 @@ class RadioController implements RadioLink {
     );
     model.setConnection(RadioConnection.disconnected);
     return true;
+  }
+
+  MeshcoreClient _requireClient() {
+    final client = _client;
+    if (client == null) {
+      throw StateError('No radio connected');
+    }
+    return client;
+  }
+
+  /// Re-reads the radio's own state after a settings write.
+  Future<void> refreshSelf() async {
+    final client = _requireClient();
+    final self = await client.appStart();
+    final info = await client.deviceQuery();
+    final battery = await client.getBattery();
+    final device = model.device;
+    if (device == null) return;
+    // Preserve the limits the hardware reported at handshake: not every
+    // firmware build fills them in DEVICE_INFO again.
+    final merged = RadioDevice(
+      name: device.name,
+      firmware: device.firmware,
+      nodeName: self.nodeName,
+      publicKeyHex: self.publicKeyHex,
+      channelSlots: info.maxChannels ?? device.channelSlots,
+      contactCap: info.maxContacts ?? device.contactCap,
+      freqKhz: self.freqKhz,
+      bwHz: self.bandwidthHz,
+      sf: self.spreadingFactor,
+      cr: self.codingRate,
+      txPowerDbm: self.txPowerDbm,
+      batteryMv: battery.millivolts,
+      storageUsedKb: battery.usedStorageKb,
+      storageTotalKb: battery.totalStorageKb,
+      pathHashMode: info.pathHashMode ?? device.pathHashMode,
+      latE6: self.latE6,
+      lonE6: self.lonE6,
+      multiAcks: self.multiAcks,
+      advertLocationPolicy: self.advertLocationPolicy,
+      telemetryMode: self.telemetryMode,
+      manualAddContacts: self.manualAddContacts != 0,
+      repeat: info.clientRepeat ?? device.repeat,
+    );
+    model.updateDevice(merged);
+    await store?.saveDevice(merged);
+  }
+
+  Future<void> setRadioParams({
+    required int freqKhz,
+    required int bandwidthHz,
+    required int spreadingFactor,
+    required int codingRate,
+    required bool repeat,
+  }) async {
+    await _requireClient().setRadioParams(
+      freqKhz: freqKhz,
+      bandwidthHz: bandwidthHz,
+      spreadingFactor: spreadingFactor,
+      codingRate: codingRate,
+      repeat: repeat,
+    );
+    await refreshSelf();
+  }
+
+  Future<void> setTxPower(int dbm) async {
+    await _requireClient().setTxPower(dbm);
+    await refreshSelf();
+  }
+
+  Future<void> setAdvertName(String name) async {
+    await _requireClient().setAdvertName(name);
+    await refreshSelf();
+  }
+
+  Future<void> setAdvertLatLon({required int latE6, required int lonE6}) async {
+    await _requireClient().setAdvertLatLon(latE6: latE6, lonE6: lonE6);
+  }
+
+  Future<void> sendSelfAdvert({required bool flood}) =>
+      _requireClient().sendSelfAdvert(flood: flood);
+
+  Future<void> setPathHashMode(int mode) async {
+    await _requireClient().setPathHashMode(mode);
+    await refreshSelf();
+  }
+
+  Future<void> setDefaultFloodScope({String? name, List<int>? key}) =>
+      _requireClient().setDefaultFloodScope(name: name, key: key);
+
+  Future<FloodScope> getDefaultFloodScope() =>
+      _requireClient().getDefaultFloodScope();
+
+  Future<void> setFloodScopeKey({List<int>? key, bool unscoped = false}) =>
+      _requireClient().setFloodScopeKey(key: key, unscoped: unscoped);
+
+  Future<AutoAddConfig> getAutoAddConfig() =>
+      _requireClient().getAutoAddConfig();
+
+  Future<void> setAutoAddConfig(int configMask, int maxHops) =>
+      _requireClient().setAutoAddConfig(configMask, maxHops);
+
+  Future<List<RepeatFrequencyRange>> getAllowedRepeatFreq() =>
+      _requireClient().getAllowedRepeatFreq();
+
+  Future<void> setOtherParams({
+    required bool manualAddContacts,
+    int? telemetryMode,
+    int? advertLocationPolicy,
+    int? multiAcks,
+  }) async {
+    await _requireClient().setOtherParams(
+      manualAddContacts: manualAddContacts,
+      telemetryMode: telemetryMode,
+      advertLocationPolicy: advertLocationPolicy,
+      multiAcks: multiAcks,
+    );
+    await refreshSelf();
+  }
+
+  Future<TuningParams> getTuningParams() => _requireClient().getTuningParams();
+
+  Future<void> setTuningParams({
+    required int rxDelayMilli,
+    required int airtimeFactorMilli,
+  }) => _requireClient().setTuningParams(
+    rxDelayMilli: rxDelayMilli,
+    airtimeFactorMilli: airtimeFactorMilli,
+  );
+
+  Future<Map<String, String>> getCustomVars() =>
+      _requireClient().getCustomVars();
+
+  Future<void> setCustomVar(String nameValue) =>
+      _requireClient().setCustomVar(nameValue);
+
+  Future<void> setPin(int pin) => _requireClient().setPin(pin);
+
+  Future<String> runCli(String command) =>
+      _requireClient().runCliCommand(command);
+
+  Future<RadioStats> getStats(int statsType) =>
+      _requireClient().getStats(statsType);
+
+  Future<void> reboot() => _requireClient().reboot();
+
+  Future<void> factoryReset() => _requireClient().factoryReset();
+
+  Future<List<int>?> exportPrivateKey() => _requireClient().exportPrivateKey();
+
+  Future<bool> importPrivateKey(List<int> key) async {
+    final ok = await _requireClient().importPrivateKey(key);
+    if (ok) await refreshSelf();
+    return ok;
   }
 
   ContactView _contactView(Contact c) {
