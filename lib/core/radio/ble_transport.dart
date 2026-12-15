@@ -115,7 +115,9 @@ final class BleMeshcoreTransport implements MeshcoreTransport {
   static Future<BleMeshcoreTransport> connect(BluetoothDevice device) async {
     await device.connect(
       license: License.nonprofit,
-      timeout: const Duration(seconds: 20),
+      // A first-time connection waits for Android's pairing dialog; the
+      // default timeout is too short for someone typing the radio's PIN.
+      timeout: const Duration(seconds: 60),
       mtu: 512,
     );
 

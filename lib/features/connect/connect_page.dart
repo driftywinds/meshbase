@@ -108,6 +108,13 @@ class _ConnectPageState extends State<ConnectPage> {
             ),
           ),
           const SizedBox(height: 16),
+          Text(
+            Strings.pairingHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: MeshbaseColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _scanning ? null : _scan,
             icon: _scanning

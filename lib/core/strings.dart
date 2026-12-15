@@ -140,6 +140,9 @@ abstract final class Strings {
   static const bluetoothPermissionDenied =
       'Bluetooth permission is needed to scan for radios.';
   static String connectingTo(String name) => 'Connecting to $name…';
+  static const pairingHint =
+      'If your phone asks to pair, enter the radio\'s PIN. The default is '
+      '123456; a radio with a screen shows its own code.';
   static const connectFailed = 'Could not connect';
   static const disconnectAction = 'Disconnect';
   static const disconnectConfirmTitle = 'Disconnect from radio?';

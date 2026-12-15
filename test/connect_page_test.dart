@@ -127,6 +127,7 @@ void main() {
 
     expect(find.text(Strings.bluetoothPermissionDenied), findsOneWidget);
     expect(scanner.started, isFalse);
+    expect(find.text(Strings.pairingHint), findsOneWidget);
   });
 
   testWidgets('a failed connection shows an error and stays on the page', (
