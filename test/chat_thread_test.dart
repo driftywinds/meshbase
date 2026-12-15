@@ -187,6 +187,140 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
+    testWidgets('consecutive messages from one sender share a single name', (
+      tester,
+    ) async {
+      final noon = _today(12);
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: '# public',
+            isChannel: true,
+            messages: <ChatMessageView>[
+              for (var i = 0; i < 3; i++)
+                ChatMessageView(
+                  id: 'a$i',
+                  text: 'anna says $i',
+                  isOutbound: false,
+                  senderName: 'anna',
+                  time: noon.add(Duration(seconds: 10 * i)),
+                ),
+              ChatMessageView(
+                id: 'b0',
+                text: 'ben replies',
+                isOutbound: false,
+                senderName: 'ben',
+                time: noon.add(const Duration(seconds: 40)),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // One header for the three-message group, one for the next sender.
+      expect(find.text('anna'), findsOneWidget);
+      expect(find.text('ben'), findsOneWidget);
+      expect(find.text('anna says 0'), findsOneWidget);
+      expect(find.text('anna says 2'), findsOneWidget);
+    });
+
+    testWidgets('each calendar day gets its own separator', (tester) async {
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1, 12);
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'old',
+                text: 'from yesterday',
+                isOutbound: false,
+                time: yesterday,
+              ),
+              ChatMessageView(
+                id: 'new',
+                text: 'from today',
+                isOutbound: false,
+                time: _today(12),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+    });
+
+    testWidgets('a long press offers copy, and retry for a failed message', (
+      tester,
+    ) async {
+      final retried = <String>[];
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            onRetry: (ChatMessageView message) => retried.add(message.id),
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'ok',
+                text: 'delivered text',
+                isOutbound: true,
+                status: MessageStatus.sent,
+                time: _today(12),
+              ),
+              ChatMessageView(
+                id: 'bad',
+                text: 'failed text',
+                isOutbound: true,
+                status: MessageStatus.failed,
+                time: _today(13),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.longPress(find.text('delivered text'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.copyAction), findsOneWidget);
+      expect(find.text(Strings.retrySendAction), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.text('failed text'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.retrySendAction), findsOneWidget);
+      await tester.tap(find.text(Strings.retrySendAction));
+      await tester.pumpAndSettle();
+      expect(retried, <String>['bad']);
+    });
+
+    testWidgets('a failed message says how to retry', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'bad',
+                text: 'failed text',
+                isOutbound: true,
+                status: MessageStatus.failed,
+                time: _today(12),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text(Strings.retryTooltip), findsOneWidget);
+    });
+
     testWidgets('the overflow menu offers the right actions per thread kind', (
       tester,
     ) async {
@@ -225,6 +359,12 @@ void main() {
       expect(find.text(Strings.channelInfo), findsNothing);
     });
   });
+}
+
+/// Today at [hour]:00, so a "Today" label holds whenever the test runs.
+DateTime _today(int hour) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day, hour);
 }
 
 IconButton _sendButton(WidgetTester tester) {

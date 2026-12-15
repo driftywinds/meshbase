@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/cli_transcript_page.dart';
@@ -36,7 +38,10 @@ class ContactDetailPage extends StatelessWidget {
         if (contact == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(child: Text(Strings.contactsEmptyTitle)),
+            body: const EmptyState(
+              icon: Icons.person_off_outlined,
+              title: Strings.contactsEmptyTitle,
+            ),
           );
         }
         final theme = Theme.of(context);
@@ -70,101 +75,62 @@ class ContactDetailPage extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 24),
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.xl,
+                  MeshbaseSpace.lg,
+                  MeshbaseSpace.xl,
+                  MeshbaseSpace.lg,
+                ),
+                child: Column(
                   children: <Widget>[
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: MeshbaseColors.surfaceRaised,
-                      foregroundColor: MeshbaseColors.textPrimary,
-                      child: Text(
-                        contact.name.trim().isEmpty
-                            ? '?'
-                            : contact.name.trim()[0].toUpperCase(),
-                        style: theme.textTheme.titleLarge,
-                      ),
+                    MeshAvatar(
+                      seed: contact.name,
+                      size: 80,
+                      icon: switch (contact.type) {
+                        ContactType.repeater => Icons.cell_tower,
+                        ContactType.roomServer => Icons.forum_outlined,
+                        ContactType.sensor => Icons.sensors,
+                        ContactType.chat || ContactType.unknown => null,
+                      },
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(contact.name, style: theme.textTheme.titleLarge),
-                          const SizedBox(height: 2),
-                          Text(
-                            contact.typeLabel,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: MeshbaseColors.textSecondary,
-                            ),
+                    const SizedBox(height: MeshbaseSpace.md),
+                    Text(
+                      contact.name,
+                      style: theme.textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: MeshbaseSpace.sm),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: MeshbaseSpace.sm,
+                      runSpacing: MeshbaseSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        MeshChip(label: contact.typeLabel),
+                        if (contact.favourite)
+                          const MeshChip(
+                            label: Strings.favouriteLabel,
+                            icon: Icons.star,
+                            color: MeshbaseColors.onAccentContainer,
+                            background: MeshbaseColors.accentContainer,
                           ),
-                        ],
-                      ),
+                      ],
                     ),
+                    if (contact.lastAdvert != null) ...<Widget>[
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      Text(
+                        'Heard ${formatAge(contact.lastAdvert!)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                   ],
                 ),
               ),
-              _InfoRow(label: Strings.contactType, value: contact.typeLabel),
-              _InfoRow(
-                label: Strings.lastHeardLabel,
-                value: contact.lastAdvert == null
-                    ? '—'
-                    : _formatDateTime(contact.lastAdvert!),
-              ),
-              _InfoRow(
-                label: Strings.lastModifiedLabel,
-                value: contact.lastmod == 0
-                    ? '—'
-                    : _formatDateTime(
-                        DateTime.fromMillisecondsSinceEpoch(
-                          contact.lastmod * 1000,
-                        ),
-                      ),
-              ),
-              _InfoRow(
-                label: Strings.connectionLabel,
-                value: contact.pathLabel,
-              ),
-              if (!contact.pathUnknown) ...<Widget>[
-                _InfoRow(
-                  label: Strings.pathHashSizeLabel,
-                  value: '${contact.pathHashSize} byte',
-                ),
-                _InfoRow(
-                  label: Strings.pathBytesLabel,
-                  value: hexOrDash(contact.outPathHex),
-                ),
-              ],
-              _InfoRow(
-                label: Strings.flagsLabel,
-                value: flagLabels.isEmpty ? '—' : flagLabels.join(', '),
-              ),
-              if (contact.latE6 != null && contact.lonE6 != null)
-                _InfoRow(
-                  label: Strings.positionLabel,
-                  value:
-                      '${(contact.latE6! / 1e6).toStringAsFixed(5)}, '
-                      '${(contact.lonE6! / 1e6).toStringAsFixed(5)}',
-                ),
-              _InfoRow(
-                label: Strings.publicKeyLabel,
-                value: contact.publicKeyHex,
-                trailing: IconButton(
-                  icon: const Icon(Icons.copy, size: 18),
-                  tooltip: Strings.copiedToClipboard,
-                  onPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(text: contact.publicKeyHex),
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(Strings.copiedToClipboard)),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
               if (canMessage)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: MeshbaseSpace.gutter,
+                  ),
                   child: FilledButton.icon(
                     onPressed: () => _openThread(context, contact),
                     icon: const Icon(Icons.forum_outlined),
@@ -196,8 +162,84 @@ class ContactDetailPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              const SectionHeader(Strings.contactDetailsSection),
+              MeshCard(
+                children: <Widget>[
+                  _InfoRow(
+                    label: Strings.contactType,
+                    value: contact.typeLabel,
+                  ),
+                  _InfoRow(
+                    label: Strings.lastHeardLabel,
+                    value: contact.lastAdvert == null
+                        ? '—'
+                        : _formatDateTime(contact.lastAdvert!),
+                  ),
+                  _InfoRow(
+                    label: Strings.lastModifiedLabel,
+                    value: contact.lastmod == 0
+                        ? '—'
+                        : _formatDateTime(
+                            DateTime.fromMillisecondsSinceEpoch(
+                              contact.lastmod * 1000,
+                            ),
+                          ),
+                  ),
+                  _InfoRow(
+                    label: Strings.connectionLabel,
+                    value: contact.pathLabel,
+                  ),
+                  if (!contact.pathUnknown) ...<Widget>[
+                    _InfoRow(
+                      label: Strings.pathHashSizeLabel,
+                      value: '${contact.pathHashSize} byte',
+                    ),
+                    _InfoRow(
+                      label: Strings.pathBytesLabel,
+                      value: hexOrDash(contact.outPathHex),
+                      monospace: true,
+                    ),
+                  ],
+                  _InfoRow(
+                    label: Strings.flagsLabel,
+                    value: flagLabels.isEmpty ? '—' : flagLabels.join(', '),
+                  ),
+                  if (contact.latE6 != null && contact.lonE6 != null)
+                    _InfoRow(
+                      label: Strings.positionLabel,
+                      value:
+                          '${(contact.latE6! / 1e6).toStringAsFixed(5)}, '
+                          '${(contact.lonE6! / 1e6).toStringAsFixed(5)}',
+                    ),
+                  _InfoRow(
+                    label: Strings.publicKeyLabel,
+                    value: contact.publicKeyHex,
+                    monospace: true,
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy, size: 18),
+                      tooltip: Strings.copiedToClipboard,
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(text: contact.publicKeyHex),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(Strings.copiedToClipboard),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.lg),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  0,
+                  MeshbaseSpace.gutter,
+                  0,
+                ),
                 child: OutlinedButton.icon(
                   onPressed: () => _resetPath(context, contact),
                   icon: const Icon(Icons.link_off),
@@ -205,7 +247,12 @@ class ContactDetailPage extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.sm,
+                  MeshbaseSpace.gutter,
+                  0,
+                ),
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: MeshbaseColors.danger,
@@ -216,79 +263,91 @@ class ContactDetailPage extends StatelessWidget {
                 ),
               ),
               if (controller != null) ...<Widget>[
-                const _ToolHeader(Strings.contactToolsSection),
-                _tool(
-                  Icons.refresh,
-                  Strings.refreshContactAction,
-                  connected ? () => _refresh(context, contact) : null,
-                ),
-                _tool(
-                  Icons.sensors,
-                  Strings.telemetryAction,
-                  connected ? () => _requestTelemetry(context, contact) : null,
-                ),
-                _tool(
-                  Icons.timeline,
-                  Strings.tracePathAction,
-                  connected && !contact.pathUnknown && contact.hopCount > 0
-                      ? () => _tracePath(context, contact)
-                      : connected
-                      ? () => _snack(context, Strings.tracePathNeedsPath)
-                      : null,
-                ),
-                _tool(
-                  Icons.route_outlined,
-                  Strings.pathDiscoveryAction,
-                  connected ? () => _discoverPath(context, contact) : null,
-                ),
-                _tool(
-                  Icons.timeline,
-                  Strings.advertPathAction,
-                  connected ? () => _showAdvertPath(context, contact) : null,
-                ),
-                if (contact.type == ContactType.roomServer ||
-                    contact.type == ContactType.repeater ||
-                    contact.type == ContactType.sensor) ...<Widget>[
-                  _tool(
-                    Icons.login,
-                    Strings.statusAction,
-                    connected ? () => _requestStatus(context, contact) : null,
-                  ),
-                  _tool(
-                    Icons.login,
-                    Strings.loginAction,
-                    connected ? () => _login(context, contact) : null,
-                  ),
-                  _tool(
-                    Icons.logout,
-                    Strings.logoutAction,
-                    connected ? () => _logout(context, contact) : null,
-                  ),
-                  _tool(
-                    Icons.terminal,
-                    Strings.cliTranscriptAction,
-                    () => _openCli(context, contact),
-                  ),
-                ],
-                _tool(
-                  Icons.code,
-                  Strings.binaryAction,
-                  connected ? () => _binaryRequest(context, contact) : null,
-                ),
-                _tool(
-                  Icons.security,
-                  Strings.anonAction,
-                  connected ? () => _anonymousRequest(context, contact) : null,
-                ),
-                _tool(
-                  Icons.share_outlined,
-                  Strings.shareContactAction,
-                  connected ? () => _share(context, contact) : null,
-                ),
-                _tool(
-                  Icons.file_upload_outlined,
-                  Strings.exportContactAction,
-                  connected ? () => _export(context, contact) : null,
+                const SectionHeader(Strings.contactToolsSection),
+                MeshCard(
+                  children: <Widget>[
+                    _tool(
+                      Icons.refresh,
+                      Strings.refreshContactAction,
+                      connected ? () => _refresh(context, contact) : null,
+                    ),
+                    _tool(
+                      Icons.sensors,
+                      Strings.telemetryAction,
+                      connected
+                          ? () => _requestTelemetry(context, contact)
+                          : null,
+                    ),
+                    _tool(
+                      Icons.timeline,
+                      Strings.tracePathAction,
+                      connected && !contact.pathUnknown && contact.hopCount > 0
+                          ? () => _tracePath(context, contact)
+                          : connected
+                          ? () => _snack(context, Strings.tracePathNeedsPath)
+                          : null,
+                    ),
+                    _tool(
+                      Icons.route_outlined,
+                      Strings.pathDiscoveryAction,
+                      connected ? () => _discoverPath(context, contact) : null,
+                    ),
+                    _tool(
+                      Icons.timeline,
+                      Strings.advertPathAction,
+                      connected
+                          ? () => _showAdvertPath(context, contact)
+                          : null,
+                    ),
+                    if (contact.type == ContactType.roomServer ||
+                        contact.type == ContactType.repeater ||
+                        contact.type == ContactType.sensor) ...<Widget>[
+                      _tool(
+                        Icons.login,
+                        Strings.statusAction,
+                        connected
+                            ? () => _requestStatus(context, contact)
+                            : null,
+                      ),
+                      _tool(
+                        Icons.login,
+                        Strings.loginAction,
+                        connected ? () => _login(context, contact) : null,
+                      ),
+                      _tool(
+                        Icons.logout,
+                        Strings.logoutAction,
+                        connected ? () => _logout(context, contact) : null,
+                      ),
+                      _tool(
+                        Icons.terminal,
+                        Strings.cliTranscriptAction,
+                        () => _openCli(context, contact),
+                      ),
+                    ],
+                    _tool(
+                      Icons.code,
+                      Strings.binaryAction,
+                      connected ? () => _binaryRequest(context, contact) : null,
+                    ),
+                    _tool(
+                      Icons.security,
+                      Strings.anonAction,
+                      connected
+                          ? () => _anonymousRequest(context, contact)
+                          : null,
+                    ),
+                    _tool(
+                      Icons.share_outlined,
+                      Strings.shareContactAction,
+                      connected ? () => _share(context, contact) : null,
+                    ),
+                    _tool(
+                      Icons.file_upload_outlined,
+                      Strings.exportContactAction,
+                      connected ? () => _export(context, contact) : null,
+                    ),
+                  ],
                 ),
               ],
             ],
@@ -302,8 +361,8 @@ class ContactDetailPage extends StatelessWidget {
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
+      enabled: onTap != null,
       onTap: onTap,
-      dense: true,
     );
   }
 
@@ -733,36 +792,29 @@ class ContactDetailPage extends StatelessWidget {
   }
 }
 
-class _ToolHeader extends StatelessWidget {
-  const _ToolHeader(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
-      ),
-    );
-  }
-}
-
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.trailing});
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.trailing,
+    this.monospace = false,
+  });
 
   final String label;
   final String value;
   final Widget? trailing;
+  final bool monospace;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(
+        MeshbaseSpace.lg,
+        MeshbaseSpace.md,
+        MeshbaseSpace.sm,
+        MeshbaseSpace.md,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -770,17 +822,14 @@ class _InfoRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: MeshbaseColors.textSecondary,
-                  ),
-                ),
+                Text(label, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 2),
                 SelectableText(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: MeshbaseColors.textPrimary,
+                    fontFamily: monospace ? 'monospace' : null,
+                    fontSize: monospace ? 13 : null,
                   ),
                 ),
               ],

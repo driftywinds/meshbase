@@ -45,28 +45,54 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     }
   }
 
+  /// How long the first frame may wait for the local store. Reading SQLite is
+  /// quick; a store that does not answer must not hold the app on a spinner.
+  static const Duration _restoreTimeout = Duration(seconds: 8);
+
+  /// How long the background reconnect to the last radio may take before the
+  /// app stops waiting for it. The user can always connect by hand.
+  static const Duration _reconnectTimeout = Duration(seconds: 25);
+
+  /// Boot waits only for what lives on the phone. Reaching the radio over
+  /// Bluetooth can take a minute or never answer (radio off, out of range,
+  /// Bluetooth disabled), so it runs after the first frame, never before it.
   Future<void> _boot() async {
     try {
-      await _controller.restore();
-      await _autoReconnect();
+      await _controller.restore().timeout(_restoreTimeout);
     } on Object {
-      // Radio off, permissions missing or a bad store: the app stays usable
-      // and the user can connect manually.
+      // A bad or slow store: the app stays usable with an empty model.
     }
-    if (mounted) setState(() => _booting = false);
+    if (!mounted) return;
+    setState(() => _booting = false);
+    unawaited(_reconnectInBackground());
+  }
+
+  Future<void> _reconnectInBackground() async {
+    try {
+      await _autoReconnect().timeout(_reconnectTimeout);
+    } on Object {
+      // Radio off, permissions missing or no answer in time: stay usable and
+      // let the user connect manually.
+    }
   }
 
   /// Tries the last radio this phone connected to. A failure is silent; the
   /// onboarding or Chats screen still offers the connect button.
   Future<void> _autoReconnect() async {
     final saved = await _controller.rememberedRadio();
-    if (saved == null) return;
+    if (saved == null || !mounted) return;
     final radio = DiscoveredRadio(
       id: saved.id,
       name: saved.name,
       device: BluetoothDevice.fromId(saved.id),
     );
     final transport = await BleRadioScanner().connect(radio);
+    // This may finish long after the timeout above. By then the app can be
+    // gone, or the user can have connected another way: let go of the link.
+    if (!mounted || _model.connection != RadioConnection.disconnected) {
+      await transport.close();
+      return;
+    }
     await _controller.attach(transport);
   }
 

@@ -1,0 +1,122 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
+import 'package:meshbase/core/strings.dart';
+
+Widget _app(Widget child) => MaterialApp(
+  theme: MeshbaseTheme.dark(),
+  home: Scaffold(body: child),
+);
+
+void main() {
+  group('MeshbaseTone', () {
+    test('is stable for a seed, ignoring case and surrounding space', () {
+      expect(
+        identical(MeshbaseTone.of('anna'), MeshbaseTone.of('  ANNA ')),
+        isTrue,
+      );
+    });
+
+    test('always yields a palette entry', () {
+      const seeds = <String>['', 'a', '# public', 'North repeater', '🛰'];
+      for (final seed in seeds) {
+        expect(MeshbaseTone.palette, contains(MeshbaseTone.of(seed)));
+      }
+    });
+  });
+
+  group('initialOf', () {
+    test('uses the first visible character, upper-cased', () {
+      expect(initialOf('anne'), 'A');
+      expect(initialOf('  élan'), 'É');
+    });
+
+    test('skips a channel hash and falls back to a question mark', () {
+      expect(initialOf('# public'), 'P');
+      expect(initialOf('   '), '?');
+      expect(initialOf('#'), '?');
+    });
+  });
+
+  testWidgets('EmptyState shows title, body and action', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        EmptyState(
+          icon: Icons.forum_outlined,
+          title: 'Nothing here',
+          body: 'Come back later',
+          action: FilledButton(onPressed: () {}, child: const Text('Act')),
+        ),
+      ),
+    );
+    expect(find.text('Nothing here'), findsOneWidget);
+    expect(find.text('Come back later'), findsOneWidget);
+    expect(find.text('Act'), findsOneWidget);
+  });
+
+  testWidgets('StatusBanner shows its text', (tester) async {
+    await tester.pumpWidget(
+      _app(const StatusBanner(text: 'Radio offline', tone: BannerTone.warning)),
+    );
+    expect(find.text('Radio offline'), findsOneWidget);
+  });
+
+  testWidgets('MeshCard lays its rows out with a hairline between them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const MeshCard(
+          children: <Widget>[Text('one'), Text('two'), Text('three')],
+        ),
+      ),
+    );
+    expect(find.text('one'), findsOneWidget);
+    expect(find.text('three'), findsOneWidget);
+    expect(find.byType(Divider), findsNWidgets(2));
+  });
+
+  testWidgets('MeshCard can drop its dividers', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const MeshCard(
+          dividers: false,
+          children: <Widget>[Text('one'), Text('two')],
+        ),
+      ),
+    );
+    expect(find.byType(Divider), findsNothing);
+  });
+
+  testWidgets('ValueRow shows its label and value and handles a tap', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(ValueRow(label: 'Gain', value: '12 dB', onTap: () => taps++)),
+    );
+    expect(find.text('Gain'), findsOneWidget);
+    expect(find.text('12 dB'), findsOneWidget);
+    await tester.tap(find.text('Gain'));
+    expect(taps, 1);
+  });
+
+  testWidgets('LoadFailure shows the error and retries on demand', (
+    tester,
+  ) async {
+    var retries = 0;
+    await tester.pumpWidget(
+      _app(LoadFailure(error: 'timed out', onRetry: () => retries++)),
+    );
+    expect(find.text(Strings.loadFailed), findsOneWidget);
+    expect(find.text('timed out'), findsOneWidget);
+    await tester.tap(find.text(Strings.refreshAction));
+    expect(retries, 1);
+  });
+
+  testWidgets('LoadingView shows a progress indicator', (tester) async {
+    await tester.pumpWidget(_app(const LoadingView()));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+}

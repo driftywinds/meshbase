@@ -7,7 +7,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppStore? store;
   try {
-    store = await AppStore.open();
+    // A store that never opens must not keep the app from starting.
+    store = await AppStore.open().timeout(const Duration(seconds: 10));
   } on Object catch (error) {
     // If the database cannot open, the app still runs with an in-memory model.
     debugPrint('Meshbase: could not open the history store: $error');

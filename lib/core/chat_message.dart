@@ -56,3 +56,78 @@ String formatMessageTime(DateTime time) {
   final minute = time.minute.toString().padLeft(2, '0');
   return '$hour:$minute';
 }
+
+const List<String> _weekdays = <String>[
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+const List<String> _months = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// True when both instants fall on the same calendar day (local time).
+bool isSameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// The whole days between the calendar dates of [from] and [to], ignoring the
+/// time of day (so 23:59 to 00:01 is one day).
+int _calendarDaysBetween(DateTime from, DateTime to) {
+  final a = DateTime.utc(from.year, from.month, from.day);
+  final b = DateTime.utc(to.year, to.month, to.day);
+  return b.difference(a).inDays;
+}
+
+/// The label of a day separator inside a thread: `Today`, `Yesterday`, then
+/// `Mon 12 Oct`, with the year added once it is not the current one.
+String formatDayLabel(DateTime day, {DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final diff = _calendarDaysBetween(day, current);
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  final base =
+      '${_weekdays[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
+  return day.year == current.year ? base : '$base ${day.year}';
+}
+
+/// The compact timestamp on a chat-list row: the time today, `Yesterday`, the
+/// weekday within the last week, then `12 Oct` (with the year when it is not
+/// the current one).
+String formatListTimestamp(DateTime time, {DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final diff = _calendarDaysBetween(time, current);
+  if (diff <= 0) return formatMessageTime(time);
+  if (diff == 1) return 'Yesterday';
+  if (diff < 7) return _weekdays[time.weekday - 1];
+  final base = '${time.day} ${_months[time.month - 1]}';
+  return time.year == current.year ? base : '$base ${time.year}';
+}
+
+/// How long ago [time] was, for a node row: `just now`, `12m ago`, `3h ago`,
+/// `Yesterday`, then the date as in [formatListTimestamp].
+String formatAge(DateTime time, {DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final elapsed = current.difference(time);
+  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m ago';
+  if (elapsed.inHours < 24 && isSameDay(time, current)) {
+    return '${elapsed.inHours}h ago';
+  }
+  return formatListTimestamp(time, now: current);
+}

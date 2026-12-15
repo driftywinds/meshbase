@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/meshbase_theme.dart';
+import '../widgets/mesh_widgets.dart';
 
 /// A screen that states plainly what is not here yet.
 ///
@@ -22,39 +22,9 @@ class PlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(icon, size: 40, color: MeshbaseColors.textSecondary),
-                const SizedBox(height: 16),
-                Text(
-                  headline,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: MeshbaseColors.textPrimary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: MeshbaseColors.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      body: EmptyState(icon: icon, title: headline, body: body),
     );
   }
 }

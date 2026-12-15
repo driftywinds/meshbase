@@ -7,6 +7,7 @@ import '../../features/chats/chats_page.dart';
 import '../../features/contacts/contacts_page.dart';
 import '../../features/map/map_page.dart';
 import '../../features/settings/settings_page.dart';
+import '../theme/meshbase_theme.dart';
 
 /// The four fixed destinations, in reference order: Chats, Contacts, Map,
 /// Settings. Pushed sub-routes hide the bar; the shell does not.
@@ -39,29 +40,57 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selected,
         onDestinationSelected: (int index) => setState(() => _selected = index),
-        destinations: const <NavigationDestination>[
+        destinations: <NavigationDestination>[
           NavigationDestination(
-            icon: Icon(Icons.forum_outlined),
-            selectedIcon: Icon(Icons.forum),
+            icon: _ChatsIcon(model: widget.model, icon: Icons.forum_outlined),
+            selectedIcon: _ChatsIcon(model: widget.model, icon: Icons.forum),
             label: Strings.tabChats,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.badge_outlined),
             selectedIcon: Icon(Icons.badge),
             label: Strings.tabContacts,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.map_outlined),
             selectedIcon: Icon(Icons.map),
             label: Strings.tabMap,
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
             label: Strings.tabSettings,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The Chats destination icon, carrying the total of unread messages.
+class _ChatsIcon extends StatelessWidget {
+  const _ChatsIcon({required this.model, required this.icon});
+
+  final AppModel model;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: model,
+      builder: (BuildContext context, Widget? _) {
+        var unread = 0;
+        for (final entry in model.chatList) {
+          unread += model.unreadFor(entry.key);
+        }
+        return Badge(
+          isLabelVisible: unread > 0,
+          label: Text(unread > 99 ? '99+' : '$unread'),
+          backgroundColor: MeshbaseColors.accent,
+          textColor: MeshbaseColors.ground,
+          child: Icon(icon),
+        );
+      },
     );
   }
 }
