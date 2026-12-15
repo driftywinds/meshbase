@@ -45,17 +45,125 @@ abstract final class Command {
   /// Sets the radio's clock.
   static const int setDeviceTime = 6;
 
+  /// Sends an advert for this node; optional second byte 1 means flood.
+  static const int sendSelfAdvert = 7;
+
+  /// Sets the advertised node name (up to 31 bytes).
+  static const int setAdvertName = 8;
+
+  /// Adds or updates a contact in the radio's contact table.
+  static const int addUpdateContact = 9;
+
   /// Requests the next queued inbound message.
   static const int syncNextMessage = 10;
 
+  /// Sets frequency, bandwidth, spreading factor, coding rate and repeat.
+  static const int setRadioParams = 11;
+
+  /// Sets TX power in dBm.
+  static const int setTxPower = 12;
+
+  /// Resets a contact's path to unknown (flood).
+  static const int resetPath = 13;
+
+  /// Sets the node's advertised latitude and longitude.
+  static const int setAdvertLatLon = 14;
+
+  /// Removes a contact.
+  static const int removeContact = 15;
+
+  /// Re-sends a contact's stored advert zero-hop.
+  static const int shareContact = 16;
+
+  /// Exports the node's own or a contact's advert packet.
+  static const int exportContact = 17;
+
+  /// Imports an advert packet as a contact.
+  static const int importContact = 18;
+
+  /// Reboots the radio.
+  static const int reboot = 19;
+
   /// Returns battery voltage and storage use.
   static const int getBattery = 20;
+
+  /// Sets the tuning parameters (rx delay, airtime factor).
+  static const int setTuningParams = 21;
+
+  /// Exports the private key.
+  static const int exportPrivateKey = 23;
+
+  /// Imports a private key.
+  static const int importPrivateKey = 24;
+
+  /// Logs in to a room server.
+  static const int sendLogin = 26;
+
+  /// Requests status from a contact.
+  static const int sendStatusReq = 27;
+
+  /// Checks whether a keep-alive connection exists.
+  static const int hasConnection = 28;
+
+  /// Closes a room server login.
+  static const int logout = 29;
+
+  /// Looks a contact up by its full public key.
+  static const int getContactByKey = 30;
 
   /// Reads one channel slot.
   static const int getChannel = 31;
 
   /// Creates or updates one channel slot.
   static const int setChannel = 32;
+
+  /// Sets the BLE PIN stored in preferences.
+  static const int setPin = 37;
+
+  /// Sets manual-add, telemetry mode, advert location policy and multi-acks.
+  static const int setOtherParams = 38;
+
+  /// Requests telemetry, from self or from a contact.
+  static const int sendTelemetryRequest = 39;
+
+  /// Lists custom sensor variables.
+  static const int getCustomVars = 40;
+
+  /// Sets a custom sensor variable as `name:value`.
+  static const int setCustomVar = 41;
+
+  /// Reads the cached advert path for a public key.
+  static const int getAdvertPath = 42;
+
+  /// Reads the tuning parameters.
+  static const int getTuningParams = 43;
+
+  /// Factory-resets the radio.
+  static const int factoryReset = 51;
+
+  /// Reads device statistics (0 core, 1 radio, 2 packets).
+  static const int getStats = 56;
+
+  /// Sets the auto-add config mask and max hops.
+  static const int setAutoAddConfig = 58;
+
+  /// Reads the auto-add config.
+  static const int getAutoAddConfig = 59;
+
+  /// Reads the allowed repeat frequency ranges.
+  static const int getAllowedRepeatFreq = 60;
+
+  /// Sets the path hash mode.
+  static const int setPathHashMode = 61;
+
+  /// Sets the default flood scope.
+  static const int setDefaultFloodScope = 63;
+
+  /// Reads the default flood scope.
+  static const int getDefaultFloodScope = 64;
+
+  /// Runs a CLI command on the radio.
+  static const int runCliCommand = 66;
 }
 
 /// Splits the host type space by firmware range.

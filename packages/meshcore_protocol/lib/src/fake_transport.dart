@@ -25,9 +25,14 @@ final class FakeTransport implements MeshcoreTransport {
   @override
   String get description => 'fake transport';
 
+  /// Called synchronously after a frame is recorded, so a test can script
+  /// the radio's answers: `transport.onSend = (frame) { ... }`.
+  void Function(Uint8List frame)? onSend;
+
   @override
   Future<void> send(Uint8List frame) async {
     _sent.add(Uint8List.fromList(frame));
+    onSend?.call(frame);
   }
 
   /// Injects one raw frame as if the radio had sent it.
