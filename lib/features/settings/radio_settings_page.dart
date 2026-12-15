@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -176,135 +177,150 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         builder: (BuildContext context, Widget? _) {
           final device = _controller.model.device;
           if (device == null) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(Strings.noRadioForTools),
-              ),
+            return const EmptyState(
+              icon: Icons.settings_input_antenna,
+              title: Strings.noRadioForTools,
             );
           }
           return ListView(
+            padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
             children: <Widget>[
-              const _Header(Strings.sectionRadio),
-              _row(
-                Strings.frequencyLabel,
-                device.frequencyLabel,
-                () => _editFrequency(device),
-              ),
-              _row(
-                Strings.bandwidthLabel,
-                device.bandwidthLabel,
-                () => _editBandwidth(device),
-              ),
-              _row(
-                Strings.spreadingFactorLabel,
-                'SF${device.sf}',
-                () => _editInt(
-                  Strings.spreadingFactorLabel,
-                  '${device.sf}',
-                  (int v) => _editInt(
-                    Strings.spreadingFactorLabel,
-                    '${device.sf}',
-                    (int value) => _setParams(sf: value),
+              const SectionHeader(Strings.sectionRadio),
+              MeshCard(
+                children: <Widget>[
+                  _row(
+                    Strings.frequencyLabel,
+                    device.frequencyLabel,
+                    () => _editFrequency(device),
                   ),
-                ),
+                  _row(
+                    Strings.bandwidthLabel,
+                    device.bandwidthLabel,
+                    () => _editBandwidth(device),
+                  ),
+                  _row(
+                    Strings.spreadingFactorLabel,
+                    'SF${device.sf}',
+                    () => _editInt(
+                      Strings.spreadingFactorLabel,
+                      '${device.sf}',
+                      (int v) => _editInt(
+                        Strings.spreadingFactorLabel,
+                        '${device.sf}',
+                        (int value) => _setParams(sf: value),
+                      ),
+                    ),
+                  ),
+                  _row(
+                    Strings.codingRateLabel,
+                    '${device.cr}/5',
+                    () => _editInt(
+                      Strings.codingRateLabel,
+                      '${device.cr}',
+                      (int v) => _setParams(cr: v),
+                    ),
+                  ),
+                  SwitchListTile(
+                    title: const Text(Strings.repeatRow),
+                    value: device.repeat,
+                    onChanged: _busy ? null : (bool v) => _setParams(repeat: v),
+                  ),
+                  _row(
+                    Strings.txPowerLabel,
+                    '${device.txPowerDbm} dBm',
+                    () => _editTxPower(device),
+                  ),
+                  _row(Strings.deviceTimeRow, '', () => _showDeviceTime()),
+                ],
               ),
-              _row(
-                Strings.codingRateLabel,
-                '${device.cr}/5',
-                () => _editInt(
-                  Strings.codingRateLabel,
-                  '${device.cr}',
-                  (int v) => _setParams(cr: v),
-                ),
+              const SectionHeader(Strings.sectionDevice),
+              MeshCard(
+                children: <Widget>[
+                  _row(
+                    Strings.nodeNameLabel,
+                    device.nodeName,
+                    () => _editNodeName(device.nodeName),
+                  ),
+                  _row(
+                    Strings.advertLocationRow,
+                    '${(device.latE6 / 1e6).toStringAsFixed(5)}, '
+                    '${(device.lonE6 / 1e6).toStringAsFixed(5)}',
+                    () => _editLocation(device),
+                  ),
+                  _row(
+                    Strings.sendAdvertZeroHop,
+                    '',
+                    () => _run(
+                      () => _controller.sendSelfAdvert(flood: false),
+                      done: Strings.advertSent,
+                    ),
+                  ),
+                  _row(
+                    Strings.sendAdvertFlood,
+                    '',
+                    () => _run(
+                      () => _controller.sendSelfAdvert(flood: true),
+                      done: Strings.advertSent,
+                    ),
+                  ),
+                ],
               ),
-              SwitchListTile(
-                title: const Text(Strings.repeatRow),
-                value: device.repeat,
-                onChanged: _busy ? null : (bool v) => _setParams(repeat: v),
+              const SectionHeader(Strings.sectionNetwork),
+              MeshCard(
+                children: <Widget>[
+                  _row(
+                    Strings.pathHashModeLabel,
+                    '${device.pathHashMode + 1} byte',
+                    () => _editInt(
+                      Strings.pathHashModeRow,
+                      '${device.pathHashMode}',
+                      (int v) async {
+                        if (v < 0 || v > 2) {
+                          _snack(Strings.invalidValue);
+                          return;
+                        }
+                        await _run(() => _controller.setPathHashMode(v));
+                      },
+                    ),
+                  ),
+                  _row(
+                    Strings.floodScopeRow,
+                    (_scope?.name ?? '').isEmpty ? '—' : _scope!.name!,
+                    () => _editFloodScope(),
+                  ),
+                  _row(Strings.sessionScopeRow, '', () => _editSessionScope()),
+                  _row(
+                    Strings.autoAddRow,
+                    _autoAdd == null
+                        ? '—'
+                        : 'mask ${_autoAdd!.configMask}, '
+                              '${_autoAdd!.maxHops} hops',
+                    () => _editAutoAdd(),
+                  ),
+                  _row(
+                    Strings.allowedRepeatRow,
+                    _repeatLabel(_repeatRanges),
+                    () => _showRepeatRanges(),
+                  ),
+                ],
               ),
-              _row(
-                Strings.txPowerLabel,
-                '${device.txPowerDbm} dBm',
-                () => _editTxPower(device),
-              ),
-              _row(Strings.deviceTimeRow, '', () => _showDeviceTime()),
-              const _Header(Strings.sectionDevice),
-              _row(
-                Strings.nodeNameLabel,
-                device.nodeName,
-                () => _editNodeName(device.nodeName),
-              ),
-              _row(
-                Strings.advertLocationRow,
-                '${(device.latE6 / 1e6).toStringAsFixed(5)}, '
-                '${(device.lonE6 / 1e6).toStringAsFixed(5)}',
-                () => _editLocation(device),
-              ),
-              _row(
-                Strings.sendAdvertZeroHop,
-                '',
-                () => _run(
-                  () => _controller.sendSelfAdvert(flood: false),
-                  done: Strings.advertSent,
-                ),
-              ),
-              _row(
-                Strings.sendAdvertFlood,
-                '',
-                () => _run(
-                  () => _controller.sendSelfAdvert(flood: true),
-                  done: Strings.advertSent,
-                ),
-              ),
-              const _Header(Strings.sectionNetwork),
-              _row(
-                Strings.pathHashModeLabel,
-                '${device.pathHashMode + 1} byte',
-                () => _editInt(
-                  Strings.pathHashModeRow,
-                  '${device.pathHashMode}',
-                  (int v) async {
-                    if (v < 0 || v > 2) {
-                      _snack(Strings.invalidValue);
-                      return;
-                    }
-                    await _run(() => _controller.setPathHashMode(v));
-                  },
-                ),
-              ),
-              _row(
-                Strings.floodScopeRow,
-                (_scope?.name ?? '').isEmpty ? '—' : _scope!.name!,
-                () => _editFloodScope(),
-              ),
-              _row(Strings.sessionScopeRow, '', () => _editSessionScope()),
-              _row(
-                Strings.autoAddRow,
-                _autoAdd == null
-                    ? '—'
-                    : 'mask ${_autoAdd!.configMask}, '
-                          '${_autoAdd!.maxHops} hops',
-                () => _editAutoAdd(),
-              ),
-              _row(
-                Strings.allowedRepeatRow,
-                _repeatLabel(_repeatRanges),
-                () => _showRepeatRanges(),
-              ),
-              const _Header(Strings.sectionAdvanced),
-              _row(
-                Strings.otherParamsRow,
-                'manual add ${device.manualAddContacts ? 'on' : 'off'}',
-                () => _editOtherParams(device),
-              ),
-              _row(
-                Strings.tuningRow,
-                _tuning == null
-                    ? '—'
-                    : 'rx ${_tuning!.rxDelayMilli}, '
-                          'airtime ${_tuning!.airtimeFactorMilli}',
-                () => _editTuning(),
+              const SectionHeader(Strings.sectionAdvanced),
+              MeshCard(
+                children: <Widget>[
+                  _row(
+                    Strings.otherParamsRow,
+                    'manual add ${device.manualAddContacts ? 'on' : 'off'}',
+                    () => _editOtherParams(device),
+                  ),
+                  _row(
+                    Strings.tuningRow,
+                    _tuning == null
+                        ? '—'
+                        : 'rx ${_tuning!.rxDelayMilli}, '
+                              'airtime ${_tuning!.airtimeFactorMilli}',
+                    () => _editTuning(),
+                  ),
+                ],
               ),
             ],
           );
@@ -316,15 +332,28 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   Widget _row(String title, String value, VoidCallback onTap) {
     return ListTile(
       title: Text(title),
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 170),
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: MeshbaseColors.textSecondary),
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (value.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: MeshbaseColors.textSecondary),
+              ),
+            ),
+          const SizedBox(width: MeshbaseSpace.xs),
+          const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: MeshbaseColors.textSecondary,
+          ),
+        ],
       ),
+      enabled: !_busy,
       onTap: _busy ? null : onTap,
     );
   }
@@ -655,24 +684,6 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
             child: const Text(Strings.cancelAction),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
       ),
     );
   }

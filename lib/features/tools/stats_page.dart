@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 
@@ -69,97 +70,66 @@ class _StatsPageState extends State<StatsPage> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingView()
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text('${Strings.loadFailed}: $_error'),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _load,
-                      child: const Text(Strings.refreshAction),
-                    ),
-                  ],
-                ),
-              ),
-            )
+          ? LoadFailure(error: _error!, onRetry: _load)
           : ListView(
+              padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
               children: <Widget>[
-                const _Header(Strings.statsCore),
-                if (_core != null) ...<Widget>[
-                  _row(Strings.batteryLabel, '${_core!.batteryMv} mV'),
-                  _row(
-                    Strings.uptimeRow,
-                    Strings.statsSeconds(_core!.uptimeSeconds),
+                const SectionHeader(Strings.statsCore),
+                if (_core != null)
+                  MeshCard(
+                    children: <Widget>[
+                      _row(Strings.batteryLabel, '${_core!.batteryMv} mV'),
+                      _row(
+                        Strings.uptimeRow,
+                        Strings.statsSeconds(_core!.uptimeSeconds),
+                      ),
+                      _row(Strings.errFlagsRow, '${_core!.errFlags}'),
+                      _row(
+                        Strings.outboundQueueRow,
+                        '${_core!.outboundQueueLength}',
+                      ),
+                    ],
                   ),
-                  _row(Strings.errFlagsRow, '${_core!.errFlags}'),
-                  _row(
-                    Strings.outboundQueueRow,
-                    '${_core!.outboundQueueLength}',
+                const SectionHeader(Strings.statsRadio),
+                if (_link != null)
+                  MeshCard(
+                    children: <Widget>[
+                      _row(Strings.noiseFloorRow, '${_link!.noiseFloor} dBm'),
+                      _row(Strings.lastRssiRow, '${_link!.lastRssi} dBm'),
+                      _row(
+                        Strings.lastSnrRow,
+                        '${_link!.lastSnr.toStringAsFixed(2)} dB',
+                      ),
+                      _row(
+                        Strings.txAirRow,
+                        Strings.statsSeconds(_link!.txAirSeconds),
+                      ),
+                      _row(
+                        Strings.rxAirRow,
+                        Strings.statsSeconds(_link!.rxAirSeconds),
+                      ),
+                    ],
                   ),
-                ],
-                const _Header(Strings.statsRadio),
-                if (_link != null) ...<Widget>[
-                  _row(Strings.noiseFloorRow, '${_link!.noiseFloor} dBm'),
-                  _row(Strings.lastRssiRow, '${_link!.lastRssi} dBm'),
-                  _row(
-                    Strings.lastSnrRow,
-                    '${_link!.lastSnr.toStringAsFixed(2)} dB',
+                const SectionHeader(Strings.statsPackets),
+                if (_packets != null)
+                  MeshCard(
+                    children: <Widget>[
+                      _row(Strings.recvRow, '${_packets!.recv}'),
+                      _row(Strings.sentRow, '${_packets!.sent}'),
+                      _row(Strings.sentFloodRow, '${_packets!.sentFlood}'),
+                      _row(Strings.sentDirectRow, '${_packets!.sentDirect}'),
+                      _row(Strings.recvFloodRow, '${_packets!.recvFlood}'),
+                      _row(Strings.recvDirectRow, '${_packets!.recvDirect}'),
+                      _row(Strings.recvErrorsRow, '${_packets!.recvErrors}'),
+                    ],
                   ),
-                  _row(
-                    Strings.txAirRow,
-                    Strings.statsSeconds(_link!.txAirSeconds),
-                  ),
-                  _row(
-                    Strings.rxAirRow,
-                    Strings.statsSeconds(_link!.rxAirSeconds),
-                  ),
-                ],
-                const _Header(Strings.statsPackets),
-                if (_packets != null) ...<Widget>[
-                  _row(Strings.recvRow, '${_packets!.recv}'),
-                  _row(Strings.sentRow, '${_packets!.sent}'),
-                  _row(Strings.sentFloodRow, '${_packets!.sentFlood}'),
-                  _row(Strings.sentDirectRow, '${_packets!.sentDirect}'),
-                  _row(Strings.recvFloodRow, '${_packets!.recvFlood}'),
-                  _row(Strings.recvDirectRow, '${_packets!.recvDirect}'),
-                  _row(Strings.recvErrorsRow, '${_packets!.recvErrors}'),
-                ],
               ],
             ),
     );
   }
 
-  Widget _row(String label, String value) {
-    return ListTile(
-      dense: true,
-      title: Text(label),
-      trailing: Text(
-        value,
-        style: const TextStyle(color: MeshbaseColors.textSecondary),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
-      ),
-    );
-  }
+  Widget _row(String label, String value) =>
+      ValueRow(label: label, value: value, dense: true);
 }

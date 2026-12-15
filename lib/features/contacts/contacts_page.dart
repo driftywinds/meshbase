@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -52,47 +54,74 @@ class _ContactsPageState extends State<ContactsPage> {
           body: Column(
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.sm,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.xs,
+                ),
                 child: TextField(
                   onChanged: (String value) => setState(() => _query = value),
+                  textInputAction: TextInputAction.search,
                   decoration: const InputDecoration(
                     hintText: Strings.contactsSearchHint,
                     prefixIcon: Icon(Icons.search),
                     isDense: true,
-                    filled: true,
-                    fillColor: MeshbaseColors.surface,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(24)),
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(MeshbaseRadius.pill),
+                      ),
                       borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(MeshbaseRadius.pill),
+                      ),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(MeshbaseRadius.pill),
+                      ),
+                      borderSide: BorderSide(
+                        color: MeshbaseColors.accent,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      Strings.contactCount(all.length),
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: MeshbaseColors.textSecondary),
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter + 4,
+                  MeshbaseSpace.xs,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.xs,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    Strings.contactCount(all.length),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: MeshbaseColors.textSecondary,
                     ),
-                  ],
+                  ),
                 ),
               ),
               Expanded(
                 child: contacts.isEmpty
-                    ? Center(
-                        child: Text(
-                          all.isEmpty
-                              ? Strings.contactsEmptyTitle
-                              : Strings.noContactsMatch,
-                          style: const TextStyle(
-                            color: MeshbaseColors.textSecondary,
-                          ),
-                        ),
-                      )
+                    ? (all.isEmpty
+                          ? const EmptyState(
+                              icon: Icons.badge_outlined,
+                              title: Strings.contactsEmptyTitle,
+                              body: Strings.contactsEmptyBody,
+                            )
+                          : const EmptyState(
+                              icon: Icons.search_off,
+                              title: Strings.noContactsMatch,
+                            ))
                     : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 88),
                         itemCount: contacts.length,
                         itemBuilder: (BuildContext context, int index) =>
                             _ContactRow(
@@ -120,7 +149,6 @@ class _ContactsPageState extends State<ContactsPage> {
   Future<void> _showAddSheet() async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MeshbaseColors.surface,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -194,40 +222,78 @@ class _ContactRow extends StatelessWidget {
   final ContactView contact;
   final VoidCallback onTap;
 
+  /// Infrastructure nodes get a glyph; people get their initial.
+  IconData? get _typeIcon => switch (contact.type) {
+    ContactType.repeater => Icons.cell_tower,
+    ContactType.roomServer => Icons.forum_outlined,
+    ContactType.sensor => Icons.sensors,
+    ContactType.chat || ContactType.unknown => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final heard = contact.lastAdvert;
+    final hasPlace = contact.latE6 != null && contact.lonE6 != null;
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: MeshbaseColors.surfaceRaised,
-        foregroundColor: MeshbaseColors.textPrimary,
-        child: Text(
-          contact.name.trim().isEmpty
-              ? '?'
-              : contact.name.trim()[0].toUpperCase(),
-        ),
+      leading: MeshAvatar(seed: contact.name, icon: _typeIcon),
+      title: Row(
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              contact.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (contact.type == ContactType.repeater ||
+              contact.type == ContactType.roomServer ||
+              contact.type == ContactType.sensor) ...<Widget>[
+            const SizedBox(width: MeshbaseSpace.sm),
+            MeshChip(label: contact.typeLabel),
+          ],
+        ],
       ),
-      title: Text(contact.name),
       subtitle: Text(
         contact.pathLabel,
         style: theme.textTheme.bodySmall?.copyWith(
           color: MeshbaseColors.textSecondary,
         ),
       ),
-      trailing: Row(
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (contact.latE6 != null && contact.lonE6 != null)
-            const Padding(
-              padding: EdgeInsets.only(right: 4),
-              child: Icon(
-                Icons.place_outlined,
-                size: 18,
+          if (heard != null)
+            Text(
+              formatAge(heard),
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: MeshbaseColors.textSecondary,
               ),
             ),
-          if (contact.favourite)
-            const Icon(Icons.star, size: 18, color: MeshbaseColors.accent),
+          if (hasPlace || contact.favourite)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (hasPlace)
+                    const Icon(
+                      Icons.place_outlined,
+                      size: 16,
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  if (hasPlace && contact.favourite) const SizedBox(width: 4),
+                  if (contact.favourite)
+                    const Icon(
+                      Icons.star,
+                      size: 16,
+                      color: MeshbaseColors.accent,
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
       onTap: onTap,

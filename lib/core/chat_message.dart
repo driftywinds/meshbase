@@ -118,3 +118,16 @@ String formatListTimestamp(DateTime time, {DateTime? now}) {
   final base = '${time.day} ${_months[time.month - 1]}';
   return time.year == current.year ? base : '$base ${time.year}';
 }
+
+/// How long ago [time] was, for a node row: `just now`, `12m ago`, `3h ago`,
+/// `Yesterday`, then the date as in [formatListTimestamp].
+String formatAge(DateTime time, {DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final elapsed = current.difference(time);
+  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m ago';
+  if (elapsed.inHours < 24 && isSameDay(time, current)) {
+    return '${elapsed.inHours}h ago';
+  }
+  return formatListTimestamp(time, now: current);
+}

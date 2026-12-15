@@ -6,6 +6,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
     show ChannelInfo, hashtagChannelKey;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -197,48 +198,46 @@ class _ChannelsPageState extends State<ChannelsPage> {
               return ai.compareTo(bi);
             });
           if (channels.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  Strings.channelsEmpty,
-                  style: TextStyle(color: MeshbaseColors.textSecondary),
-                ),
-              ),
+            return const EmptyState(
+              icon: Icons.tag,
+              title: Strings.channelsEmpty,
             );
           }
           return ListView(
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: const EdgeInsets.only(top: MeshbaseSpace.md, bottom: 88),
             children: <Widget>[
-              for (final channel in channels)
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: MeshbaseColors.surfaceRaised,
-                    child: Icon(Icons.forum_outlined, size: 18),
-                  ),
-                  title: Text(channel.name),
-                  subtitle: Text(
-                    '${Strings.channelSendDataKey} ${channel.hashLabel} · '
-                    '${Strings.channelSlot(int.parse(channel.id))}',
-                    style: const TextStyle(color: MeshbaseColors.textSecondary),
-                  ),
-                  onTap: _busy ? null : () => _edit(channel: channel),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      IconButton(
-                        tooltip: Strings.channelSendData,
-                        icon: const Icon(Icons.send_outlined),
-                        onPressed: _busy ? null : () => _sendData(channel),
+              MeshCard(
+                children: <Widget>[
+                  for (final channel in channels)
+                    ListTile(
+                      leading: MeshAvatar(seed: channel.name, icon: Icons.tag),
+                      title: Text(channel.name),
+                      subtitle: Text(
+                        '${Strings.channelSendDataKey} ${channel.hashLabel} · '
+                        '${Strings.channelSlot(int.parse(channel.id))}',
+                        style: const TextStyle(
+                          color: MeshbaseColors.textSecondary,
+                        ),
                       ),
-                      IconButton(
-                        tooltip: Strings.removeChannelAction,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: _busy ? null : () => _remove(channel),
+                      onTap: _busy ? null : () => _edit(channel: channel),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: Strings.channelSendData,
+                            icon: const Icon(Icons.send_outlined),
+                            onPressed: _busy ? null : () => _sendData(channel),
+                          ),
+                          IconButton(
+                            tooltip: Strings.removeChannelAction,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: _busy ? null : () => _remove(channel),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
+              ),
             ],
           );
         },

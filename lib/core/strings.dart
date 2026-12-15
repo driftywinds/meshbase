@@ -137,6 +137,11 @@ abstract final class Strings {
       'history are kept on this phone.';
   static const scanForRadios = 'Scan for radios';
   static const scanningForRadios = 'Scanning…';
+  static const advancedToolsNote =
+      'These talk to the radio directly. Every input is checked against the '
+      'firmware limits before anything is sent.';
+  static const contactDetailsSection = 'Details';
+  static const radiosNearby = 'Radios nearby';
   static const noRadiosFound =
       'No MeshCore radios found. Check the radio runs BLE companion firmware '
       'and is close to the phone (the Heltec V3 Bluetooth range is short).';

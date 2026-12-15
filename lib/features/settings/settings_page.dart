@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -56,39 +57,54 @@ class _AppTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
       children: <Widget>[
-        const _SectionHeader(Strings.sectionAppearance),
-        const ListTile(
-          leading: Icon(Icons.dark_mode_outlined),
-          title: Text(Strings.themeLabel),
-          trailing: Text(
-            Strings.themeDark,
-            style: TextStyle(color: MeshbaseColors.textSecondary),
-          ),
+        const SectionHeader(Strings.sectionAppearance),
+        const MeshCard(
+          children: <Widget>[
+            ListTile(
+              leading: Icon(Icons.dark_mode_outlined),
+              title: Text(Strings.themeLabel),
+              trailing: Text(
+                Strings.themeDark,
+                style: TextStyle(color: MeshbaseColors.textSecondary),
+              ),
+            ),
+          ],
         ),
-        const _SectionHeader(Strings.sectionAbout),
-        const ListTile(
-          leading: Icon(Icons.info_outline),
-          title: Text(Strings.versionLabel),
-          trailing: Text(
-            SettingsPage.appVersion,
-            style: TextStyle(color: MeshbaseColors.textSecondary),
-          ),
+        const SectionHeader(Strings.sectionAbout),
+        MeshCard(
+          children: <Widget>[
+            const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text(Strings.versionLabel),
+              trailing: Text(
+                SettingsPage.appVersion,
+                style: TextStyle(color: MeshbaseColors.textSecondary),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text(Strings.licencesLabel),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: Strings.appName,
+                applicationVersion: SettingsPage.appVersion,
+              ),
+            ),
+          ],
         ),
-        ListTile(
-          leading: const Icon(Icons.description_outlined),
-          title: const Text(Strings.licencesLabel),
-          onTap: () => showLicensePage(
-            context: context,
-            applicationName: Strings.appName,
-            applicationVersion: SettingsPage.appVersion,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.gutter + 4,
+            MeshbaseSpace.lg,
+            MeshbaseSpace.gutter + 4,
+            0,
           ),
-        ),
-        const Padding(
-          padding: EdgeInsets.all(16),
           child: Text(
             Strings.aboutBody,
-            style: TextStyle(color: MeshbaseColors.textSecondary),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ],
@@ -110,186 +126,236 @@ class _MeshCoreTab extends StatelessWidget {
         final device = model.device;
         final connected = model.connection == RadioConnection.connected;
         return ListView(
+          padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
           children: <Widget>[
             if (device == null)
-              const _SectionNote(Strings.settingsEmptyBody)
+              const StatusBanner(text: Strings.settingsEmptyBody)
             else if (!connected)
-              const _SectionNote(Strings.radioDisconnectedBar),
+              const StatusBanner(
+                text: Strings.radioDisconnectedBar,
+                icon: Icons.link_off,
+              ),
             if (controller != null && connected && device != null)
-              ListTile(
-                leading: const Icon(Icons.bluetooth_connected),
-                title: Text(Strings.connectedTo(device.name)),
-                subtitle: Text(device.firmware),
-                trailing: TextButton(
-                  onPressed: () => unawaited(controller!.disconnect()),
-                  child: const Text(Strings.disconnectAction),
+              MeshCard(
+                margin: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.lg,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.xs,
                 ),
+                children: <Widget>[
+                  ListTile(
+                    leading: const MeshAvatar(
+                      seed: Strings.appName,
+                      icon: Icons.bluetooth_connected,
+                    ),
+                    title: Text(Strings.connectedTo(device.name)),
+                    subtitle: Text(device.firmware),
+                    trailing: TextButton(
+                      onPressed: () => unawaited(controller!.disconnect()),
+                      child: const Text(Strings.disconnectAction),
+                    ),
+                  ),
+                ],
               )
             else if (controller != null)
-              ListTile(
-                leading: const Icon(Icons.bluetooth),
-                title: const Text(Strings.connectRadio),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (BuildContext context) =>
-                        ConnectPage(controller: controller!),
-                  ),
+              MeshCard(
+                margin: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.lg,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.xs,
                 ),
+                children: <Widget>[
+                  ListTile(
+                    leading: const Icon(Icons.bluetooth),
+                    title: const Text(Strings.connectRadio),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext context) =>
+                            ConnectPage(controller: controller!),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             if (device != null) ...<Widget>[
-              const _SectionHeader(Strings.sectionDevice),
-              _ValueRow(label: Strings.deviceLabel, value: device.name),
-              _ValueRow(label: Strings.firmwareLabel, value: device.firmware),
-              _ValueRow(label: Strings.nodeNameLabel, value: device.nodeName),
-              _ValueRow(
-                label: Strings.publicKeyLabel,
-                value: device.publicKeyPrefix,
+              const SectionHeader(Strings.sectionDevice),
+              MeshCard(
+                children: <Widget>[
+                  ValueRow(label: Strings.deviceLabel, value: device.name),
+                  ValueRow(
+                    label: Strings.firmwareLabel,
+                    value: device.firmware,
+                  ),
+                  ValueRow(
+                    label: Strings.nodeNameLabel,
+                    value: device.nodeName,
+                  ),
+                  ValueRow(
+                    label: Strings.publicKeyLabel,
+                    value: device.publicKeyPrefix,
+                    monospace: true,
+                  ),
+                  ValueRow(
+                    label: Strings.connectionLabel,
+                    value: switch (model.connection) {
+                      RadioConnection.connected => Strings.connected,
+                      RadioConnection.disconnected => Strings.disconnected,
+                      RadioConnection.connecting => Strings.connecting,
+                    },
+                  ),
+                ],
               ),
-              _ValueRow(
-                label: Strings.connectionLabel,
-                value: switch (model.connection) {
-                  RadioConnection.connected => Strings.connected,
-                  RadioConnection.disconnected => Strings.disconnected,
-                  RadioConnection.connecting => Strings.connecting,
-                },
+              const SectionHeader(Strings.sectionRadio),
+              MeshCard(
+                children: <Widget>[
+                  ValueRow(
+                    label: Strings.frequencyLabel,
+                    value: device.frequencyLabel,
+                  ),
+                  ValueRow(
+                    label: Strings.bandwidthLabel,
+                    value: device.bandwidthLabel,
+                  ),
+                  ValueRow(
+                    label: Strings.spreadingFactorLabel,
+                    value: 'SF${device.sf}',
+                  ),
+                  ValueRow(
+                    label: Strings.codingRateLabel,
+                    value: '${device.cr}/5',
+                  ),
+                  ValueRow(
+                    label: Strings.txPowerLabel,
+                    value: '${device.txPowerDbm} dBm',
+                  ),
+                  ValueRow(
+                    label: Strings.pathHashModeLabel,
+                    value: '${device.pathHashMode + 1} byte',
+                  ),
+                ],
               ),
-              const _SectionHeader(Strings.sectionRadio),
-              _ValueRow(
-                label: Strings.frequencyLabel,
-                value: device.frequencyLabel,
+              const SectionHeader(Strings.sectionBatteryStorage),
+              MeshCard(
+                children: <Widget>[
+                  ValueRow(
+                    label: Strings.batteryLabel,
+                    value: device.batteryLabel,
+                  ),
+                  ValueRow(
+                    label: Strings.storageLabel,
+                    value: device.storageLabel,
+                  ),
+                ],
               ),
-              _ValueRow(
-                label: Strings.bandwidthLabel,
-                value: device.bandwidthLabel,
-              ),
-              _ValueRow(
-                label: Strings.spreadingFactorLabel,
-                value: 'SF${device.sf}',
-              ),
-              _ValueRow(
-                label: Strings.codingRateLabel,
-                value: '${device.cr}/5',
-              ),
-              _ValueRow(
-                label: Strings.txPowerLabel,
-                value: '${device.txPowerDbm} dBm',
-              ),
-              _ValueRow(
-                label: Strings.pathHashModeLabel,
-                value: '${device.pathHashMode + 1} byte',
-              ),
-              const _SectionHeader(Strings.sectionBatteryStorage),
-              _ValueRow(
-                label: Strings.batteryLabel,
-                value: device.batteryLabel,
-              ),
-              _ValueRow(
-                label: Strings.storageLabel,
-                value: device.storageLabel,
-              ),
-              const _SectionHeader(Strings.sectionNetwork),
-              _ValueRow(
-                label: Strings.channelSlotsLabel,
-                value: '${device.channelSlots}',
-              ),
-              _ValueRow(
-                label: Strings.contactCapLabel,
-                value: '${device.contactCap}',
+              const SectionHeader(Strings.sectionNetwork),
+              MeshCard(
+                children: <Widget>[
+                  ValueRow(
+                    label: Strings.channelSlotsLabel,
+                    value: '${device.channelSlots}',
+                  ),
+                  ValueRow(
+                    label: Strings.contactCapLabel,
+                    value: '${device.contactCap}',
+                  ),
+                ],
               ),
             ],
             if (controller != null) ...<Widget>[
-              const _SectionHeader(Strings.sectionTools),
-              ListTile(
-                leading: const Icon(Icons.tune),
-                title: const Text(Strings.radioSettingsTitle),
-                onTap: connected
-                    ? () => _push(
-                        context,
-                        RadioSettingsPage(controller: controller!),
-                      )
-                    : null,
+              const SectionHeader(Strings.sectionTools),
+              MeshCard(
+                children: <Widget>[
+                  _ActionTile(
+                    icon: Icons.tune,
+                    title: Strings.radioSettingsTitle,
+                    enabled: connected,
+                    onTap: () => _push(
+                      context,
+                      RadioSettingsPage(controller: controller!),
+                    ),
+                  ),
+                  _ActionTile(
+                    icon: Icons.terminal,
+                    title: Strings.cliConsoleTitle,
+                    enabled: connected,
+                    onTap: () =>
+                        _push(context, CliConsolePage(controller: controller!)),
+                  ),
+                  _ActionTile(
+                    icon: Icons.insights,
+                    title: Strings.statsTitle,
+                    enabled: connected,
+                    onTap: () =>
+                        _push(context, StatsPage(controller: controller!)),
+                  ),
+                  _ActionTile(
+                    icon: Icons.settings_input_component,
+                    title: Strings.customVarsTitle,
+                    enabled: connected,
+                    onTap: () =>
+                        _push(context, CustomVarsPage(controller: controller!)),
+                  ),
+                  _ActionTile(
+                    icon: Icons.forum_outlined,
+                    title: Strings.channelsTitle,
+                    enabled: connected,
+                    onTap: () =>
+                        _push(context, ChannelsPage(controller: controller!)),
+                  ),
+                  _ActionTile(
+                    icon: Icons.build_outlined,
+                    title: Strings.advancedToolsTitle,
+                    enabled: connected,
+                    onTap: () => _push(
+                      context,
+                      AdvancedToolsPage(controller: controller!),
+                    ),
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.terminal),
-                title: const Text(Strings.cliConsoleTitle),
-                onTap: connected
-                    ? () => _push(
-                        context,
-                        CliConsolePage(controller: controller!),
-                      )
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.insights),
-                title: const Text(Strings.statsTitle),
-                onTap: connected
-                    ? () => _push(context, StatsPage(controller: controller!))
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.settings_input_component),
-                title: const Text(Strings.customVarsTitle),
-                onTap: connected
-                    ? () => _push(
-                        context,
-                        CustomVarsPage(controller: controller!),
-                      )
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.forum_outlined),
-                title: const Text(Strings.channelsTitle),
-                onTap: connected
-                    ? () =>
-                          _push(context, ChannelsPage(controller: controller!))
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.build_outlined),
-                title: const Text(Strings.advancedToolsTitle),
-                onTap: connected
-                    ? () => _push(
-                        context,
-                        AdvancedToolsPage(controller: controller!),
-                      )
-                    : null,
-              ),
-              const _SectionHeader(Strings.sectionMaintenance),
-              ListTile(
-                leading: const Icon(Icons.password),
-                title: const Text(Strings.pinRow),
-                onTap: connected ? () => _editPin(context, controller!) : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.key),
-                title: const Text(Strings.exportPrivateKeyRow),
-                onTap: connected
-                    ? () => _exportKey(context, controller!)
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.vpn_key_outlined),
-                title: const Text(Strings.importPrivateKeyRow),
-                onTap: connected
-                    ? () => _importKey(context, controller!)
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.restart_alt),
-                title: const Text(Strings.rebootRow),
-                onTap: connected
-                    ? () => _confirmReboot(context, controller!)
-                    : null,
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_forever),
-                iconColor: MeshbaseColors.danger,
-                textColor: MeshbaseColors.danger,
-                title: const Text(Strings.factoryResetRow),
-                onTap: connected
-                    ? () => _confirmFactoryReset(context, controller!)
-                    : null,
+              const SectionHeader(Strings.sectionMaintenance),
+              MeshCard(
+                children: <Widget>[
+                  _ActionTile(
+                    icon: Icons.password,
+                    title: Strings.pinRow,
+                    enabled: connected,
+                    chevron: false,
+                    onTap: () => _editPin(context, controller!),
+                  ),
+                  _ActionTile(
+                    icon: Icons.key,
+                    title: Strings.exportPrivateKeyRow,
+                    enabled: connected,
+                    chevron: false,
+                    onTap: () => _exportKey(context, controller!),
+                  ),
+                  _ActionTile(
+                    icon: Icons.vpn_key_outlined,
+                    title: Strings.importPrivateKeyRow,
+                    enabled: connected,
+                    chevron: false,
+                    onTap: () => _importKey(context, controller!),
+                  ),
+                  _ActionTile(
+                    icon: Icons.restart_alt,
+                    title: Strings.rebootRow,
+                    enabled: connected,
+                    chevron: false,
+                    onTap: () => _confirmReboot(context, controller!),
+                  ),
+                  _ActionTile(
+                    icon: Icons.delete_forever,
+                    title: Strings.factoryResetRow,
+                    enabled: connected,
+                    chevron: false,
+                    destructive: true,
+                    onTap: () => _confirmFactoryReset(context, controller!),
+                  ),
+                ],
               ),
             ],
           ],
@@ -461,70 +527,35 @@ class _MeshCoreTab extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
+/// A tappable settings row. A row that needs a connected radio is dimmed, and
+/// does nothing, while the radio is away.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.enabled,
+    required this.onTap,
+    this.chevron = true,
+    this.destructive = false,
+  });
 
+  final IconData icon;
   final String title;
+  final bool enabled;
+  final VoidCallback onTap;
+  final bool chevron;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
-      ),
-    );
-  }
-}
-
-class _SectionNote extends StatelessWidget {
-  const _SectionNote(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: MeshbaseColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: MeshbaseColors.textSecondary),
-      ),
-    );
-  }
-}
-
-class _ValueRow extends StatelessWidget {
-  const _ValueRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return ListTile(
-      title: Text(label),
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 180),
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: MeshbaseColors.textSecondary,
-          ),
-        ),
-      ),
+      leading: Icon(icon),
+      iconColor: destructive ? MeshbaseColors.danger : null,
+      textColor: destructive ? MeshbaseColors.danger : null,
+      title: Text(title),
+      trailing: chevron ? const Icon(Icons.chevron_right) : null,
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
     );
   }
 }

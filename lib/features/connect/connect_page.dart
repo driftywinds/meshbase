@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/ble_transport.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -107,91 +108,163 @@ class _ConnectPageState extends State<ConnectPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final showEmpty =
+        _found.isEmpty && _hasScanned && !_scanning && _error == null;
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.connectRadio)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          Text(
-            Strings.connectRadioBody,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: MeshbaseColors.textSecondary,
-            ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.gutter,
+            MeshbaseSpace.sm,
+            MeshbaseSpace.gutter,
+            MeshbaseSpace.xl,
           ),
-          const SizedBox(height: 16),
-          Text(
-            Strings.pairingHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: MeshbaseColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _scanning ? null : _scan,
-            icon: _scanning
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.bluetooth_searching),
-            label: Text(
-              _scanning ? Strings.scanningForRadios : Strings.scanForRadios,
-            ),
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: MeshbaseColors.danger,
-              ),
-            ),
-          ],
-          if (_found.isEmpty && _hasScanned && !_scanning && _error == null)
+          children: <Widget>[
             Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Text(
-                Strings.noRadiosFound,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
+              padding: const EdgeInsets.symmetric(vertical: MeshbaseSpace.md),
+              child: Column(
+                children: <Widget>[
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      color: MeshbaseColors.accentContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.bluetooth_searching,
+                      size: 32,
+                      color: MeshbaseColors.onAccentContainer,
+                    ),
+                  ),
+                  const SizedBox(height: MeshbaseSpace.lg),
+                  Text(
+                    Strings.connectRadioBody,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(height: 8),
-          for (final radio in _found)
-            ListTile(
-              leading: const Icon(Icons.radio),
-              title: Text(radio.name),
-              subtitle: Text(radio.id),
-              trailing: _connectingId == radio.id
+            ClipRRect(
+              borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+              child: const StatusBanner(
+                text: Strings.pairingHint,
+                icon: Icons.lock_outline,
+              ),
+            ),
+            const SizedBox(height: MeshbaseSpace.lg),
+            FilledButton.icon(
+              onPressed: _scanning || _connectingId != null ? null : _scan,
+              icon: _scanning
                   ? const SizedBox(
-                      width: 18,
-                      height: 18,
+                      width: 16,
+                      height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : null,
-              onTap: _connectingId == null ? () => _connect(radio) : null,
+                  : const Icon(Icons.bluetooth_searching),
+              label: Text(
+                _scanning ? Strings.scanningForRadios : Strings.scanForRadios,
+              ),
             ),
-          if (_connectingId != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                Strings.connectingTo(_connectingName()),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: MeshbaseSpace.md),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+                child: StatusBanner(
+                  text: _error!,
+                  icon: Icons.error_outline,
+                  tone: BannerTone.danger,
                 ),
               ),
-            ),
-          if (widget.onboarding && widget.onSkip != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: TextButton(
-                onPressed: widget.onSkip,
-                child: const Text(Strings.skipOnboarding),
+            ],
+            if (_found.isNotEmpty) ...<Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.xs,
+                  MeshbaseSpace.xl,
+                  MeshbaseSpace.xs,
+                  MeshbaseSpace.sm,
+                ),
+                child: Text(
+                  Strings.radiosNearby,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: MeshbaseColors.accent,
+                    letterSpacing: 0.6,
+                  ),
+                ),
               ),
-            ),
-        ],
+              MeshCard(
+                margin: EdgeInsets.zero,
+                children: <Widget>[
+                  for (final radio in _found)
+                    ListTile(
+                      leading: const MeshAvatar(
+                        seed: Strings.appName,
+                        icon: Icons.radio,
+                      ),
+                      title: Text(radio.name),
+                      subtitle: Text(
+                        radio.id,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                      trailing: _connectingId == radio.id
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.chevron_right),
+                      onTap: _connectingId == null
+                          ? () => _connect(radio)
+                          : null,
+                    ),
+                ],
+              ),
+            ],
+            if (showEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: MeshbaseSpace.xl),
+                child: Column(
+                  children: <Widget>[
+                    Icon(
+                      Icons.search_off,
+                      size: 32,
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                    SizedBox(height: MeshbaseSpace.sm),
+                    Text(
+                      Strings.noRadiosFound,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: MeshbaseColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            if (_connectingId != null)
+              Padding(
+                padding: const EdgeInsets.only(top: MeshbaseSpace.md),
+                child: Text(
+                  Strings.connectingTo(_connectingName()),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            if (widget.onboarding && widget.onSkip != null)
+              Padding(
+                padding: const EdgeInsets.only(top: MeshbaseSpace.lg),
+                child: TextButton(
+                  onPressed: widget.onSkip,
+                  child: const Text(Strings.skipOnboarding),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
