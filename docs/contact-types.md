@@ -73,6 +73,30 @@ The camera is used only on the Scan tab and is released when the tab is left.
 A newly added contact can be updated by scanning its QR again; the app reports
 "Contact added" or "Contact updated" after the radio accepts the frame.
 
+## Sharing a contact in a conversation
+
+`Share my LoRa contact` in a channel overflow posts the same documented contact
+link (`meshcore://contact/add?name=…&public_key=…&type=1`) as ordinary channel
+text via `CMD_SEND_CHANNEL_TXT_MSG` (3). There is no separate firmware
+"contact card" command or payload type; the link is the interoperability
+format defined by `docs/qr_codes.md` and `docs/faq.md` 7.5, and other MeshCore
+clients parse it from message text. The app does **not** send a self advert,
+`CMD_SHARE_CONTACT` (16), `CMD_EXPORT_CONTACT` (17) or a channel datagram for
+this action.
+
+The firmware prepends `"<node name>: "` and truncates the body to
+`MAX_TEXT_LEN` (160 bytes) in `BaseChatMesh.cpp:530-550`. Before sending, the
+app includes that prefix in its byte count and refuses with a specific message
+rather than send a link the firmware would cut off.
+
+Received and outgoing messages that are exactly a valid contact link render as
+a contact card (node name, type and first four bytes of the public key). Tapping
+a received card asks for confirmation before writing it to the radio through
+`CMD_ADD_UPDATE_CONTACT` (9), because channel messages are unauthenticated and
+the link carries no signature. `Share contact` on a contact's own page is
+different: it asks the radio to send that contact's stored advert zero-hop
+(`CMD_SHARE_CONTACT`, 16), which needs no channel message.
+
 ## In Meshbase
 
 - **Message** appears for Chat contacts, and for a Room server only after a
@@ -80,10 +104,27 @@ A newly added contact can be updated by scanning its QR again; the app reports
   or reconnect by asking `CMD_HAS_CONNECTION` for every non-chat contact. The
   composer is replaced by a note otherwise. Repeaters and sensors never show
   it, including in an existing thread from the Chats list.
-- **CLI transcript** opens for repeaters, sensors and room servers. Commands are
-  `TXT_TYPE_CLI_COMMAND`; replies (`TXT_TYPE_CLI_DATA`) are stored in the
-  separate `cli:<contact id>` thread, not mixed into plain chat. The composer is
-  gated on the link and on this session's login.
+- **Admin tools** for repeaters, sensors and room servers live in a separate
+  Admin section. When this link is not logged in to the node, the section holds
+  only `Log in`; status, CLI transcript, binary request, anonymous request and
+  `Log out` are hidden. After the radio pushes `LOGIN_SUCCESS` for the node the
+  section shows those tools with `Log out` instead of `Log in`. Non-admin
+  network tools (refresh, telemetry, trace, path discovery, advert path, share
+  and export) remain available while logged out. `Login` and `Logout` are never
+  shown together.
+- **Login** waits for the radio's asynchronous `LOGIN_SUCCESS`/`LOGIN_FAIL`
+  push (`MyMesh.cpp:681-708`); the SENT reply only confirms the request went on
+  the air. The dialog is a 15-character password field and a `Remember
+  password` switch. A password is stored only after a successful login, in
+  Android Keystore-backed secure storage keyed by the node's full public key,
+  and prefills the next login dialog. Turning the switch off and logging in
+  successfully removes the stored password. Login state is restored after a
+  reconnect by `CMD_HAS_CONNECTION` (28), which does not return permissions.
+- **CLI transcript** opens for repeaters, sensors and room servers from the
+  Admin section once logged in. Commands are `TXT_TYPE_CLI_COMMAND`; replies
+  (`TXT_TYPE_CLI_DATA`) are stored in the separate `cli:<contact id>` thread,
+  not mixed into plain chat. The composer is gated on the link and on this
+  session's login; the app-bar login action uses the same password dialog.
 - **Contact form** adds by public key (32 bytes) or edits an existing contact:
   name, type, flags, path bytes and hash size. It preserves the advert
   timestamp, position and lastmod fields; the radio assigns `lastmod` itself on
@@ -101,7 +142,8 @@ A newly added contact can be updated by scanning its QR again; the app reports
 - **Path discovery** sends `CMD_SEND_PATH_DISCOVERY_REQ` and offers `Use this
   path`, which writes the returned out-path back through the contact frame.
 - Repeaters, sensors and room servers also expose **status** (raw response,
-  shown as text when printable, hex otherwise), **login/logout**, **share**,
-  **export**, **binary request** and **anonymous request**.
+  shown as text when printable, hex otherwise), **share**, **export**,
+  **binary request** and **anonymous request**; the admin-gated ones are listed
+  above.
 - The companion protocol's push layouts and transaction rules are recorded in
   `docs/protocol.md` and the capability catalogue.

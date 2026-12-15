@@ -56,6 +56,39 @@ abstract final class Strings {
   static const pathHashSize = 'Path hash size';
   static const regionScope = 'Region scope';
   static const shareMyContact = 'Share my LoRa contact';
+  static const shareContactDialogTitle = 'Share your LoRa contact?';
+  static String shareContactDialogBody(String name) =>
+      'Everyone in this channel can add $name to their radio’s contacts with '
+      'one tap. It goes out as a MeshCore contact link that other MeshCore '
+      'apps can read.';
+  static const shareAction = 'Share';
+  static const contactShareNoName =
+      'Set a node name on the radio before sharing your contact.';
+  static const contactShareTooLong =
+      'The contact link plus your node name is too long for one channel '
+      'message. Shorten the node name and try again.';
+  static const contactCardOwnBody =
+      'Your LoRa contact card: people here can add your radio';
+  static const contactCardReceivedBody =
+      'LoRa contact card — tap to add this radio';
+  static String contactCardSubtitle(int type, String keyHex) {
+    final kind = switch (type) {
+      1 => 'radio',
+      2 => 'repeater',
+      3 => 'room server',
+      4 => 'sensor',
+      _ => 'contact',
+    };
+    final key = keyHex.toUpperCase();
+    final prefix = key.length >= 8
+        ? '${key.substring(0, 4)} ${key.substring(4, 8)}'
+        : key;
+    return 'LoRa contact ($kind) · $prefix';
+  }
+
+  static String addContactFromCardBody(String name) =>
+      'Add $name to your contacts? Contact cards travel as unsigned channel '
+      'messages, so verify the name and public key first.';
   static const signedMessages = 'Signed messages';
   static const clearAllMessages = 'Clear all messages';
   static const requestTelemetry = 'Request telemetry';
@@ -240,11 +273,13 @@ abstract final class Strings {
   static const noRadioForTools = 'Connect a radio to use its tools.';
   static const changeApplied = 'Saved';
   static const loadFailed = 'Could not read that from the radio';
+  static const notAvailableOnFirmware = 'Not available on this firmware';
   static const advertSent = 'Advert sent';
   static const commandSent = 'Command sent';
 
   // Contact / node tools.
   static const contactToolsSection = 'Node tools';
+  static const adminSection = 'Admin';
   static const repeaterManagedNote =
       'Repeaters and sensors cannot receive chat messages. Log in with the '
       'node password, then send CLI commands.';
@@ -273,6 +308,10 @@ abstract final class Strings {
   static const responseTitle = 'Response';
   static const rawHexLabel = 'Raw data (hex)';
   static const passwordHint = 'Password (max 15 characters)';
+  static const rememberPasswordLabel = 'Remember password';
+  static const rememberPasswordHint =
+      'Save this password securely on this phone for the next login.';
+  static const passwordRememberFailed = 'Could not remember the password';
   static const loginSuccess = 'Logged in';
   static const loginFailed = 'Login failed';
   static const loggedOut = 'Logged out';

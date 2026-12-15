@@ -90,6 +90,13 @@ as a QR code for sharing one **contact**, or scanned to add one. Channel QR
 codes use a different path and are not accepted by the contact scanner.
 _Avoid_: invite code, friend code
 
+**Contact card**:
+A **contact QR** link sent as a plain channel message and rendered as a card
+in the thread. Other MeshCore clients can read the same link from the text.
+Tapping a received card asks for confirmation before adding it, because
+channel messages are unsigned.
+_Avoid_: contact packet, vCard
+
 **Telemetry**:
 Measurements a **sensor** node reports, such as battery, voltage or
 temperature.

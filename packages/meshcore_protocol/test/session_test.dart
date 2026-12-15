@@ -11,11 +11,11 @@ void main() {
       final session = MeshcoreSession(transport);
 
       final pending = session.request(Frame(Command.deviceQuery, <int>[3]));
-      transport.emit(<int>[0x00, 0x13]);
+      transport.emit(<int>[0x0D, 0x13]);
       final reply = await pending;
 
       expect(transport.sent.single, <int>[0x16, 0x03]);
-      expect(reply, Frame(0x00, <int>[0x13]));
+      expect(reply, Frame(0x0D, <int>[0x13]));
       await session.close();
     });
 
@@ -30,23 +30,56 @@ void main() {
           Frame(Command.sendTextMessage, <int>[1]),
         );
         transport.emit(<int>[0x87]);
-        transport.emit(<int>[0x00]);
+        transport.emit(<int>[0x06]);
 
         expect(await push, Frame(0x87));
-        expect(await pending, Frame(0x00));
+        expect(await pending, Frame(0x06));
         await session.close();
       },
     );
 
-    test('keeps a reply that arrived before anyone asked', () async {
+    test('discards a late reply to an earlier command while waiting', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+
+      final pending = session.request(Frame(Command.deviceQuery, <int>[3]));
+      // A CONTACT frame left over from an earlier contact fetch.
+      transport.emit(<int>[0x03, 0x01]);
+      transport.emit(<int>[0x0D, 0x13]);
+
+      expect(await pending, Frame(0x0D, <int>[0x13]));
+      await session.close();
+    });
+
+    test('drops a reply that arrived before anyone asked', () async {
       final transport = FakeTransport();
       final session = MeshcoreSession(transport);
 
       transport.emit(<int>[0x01, 0x09]);
       await Future<void>.delayed(Duration.zero);
 
+      transport.onSend = (List<int> frame) {
+        transport.emit(<int>[0x05, 0x01]);
+      };
       final reply = await session.request(Frame(Command.appStart, <int>[3]));
-      expect(reply, Frame(0x01, <int>[0x09]));
+      expect(reply, Frame(0x05, <int>[0x01]));
+      await session.close();
+    });
+
+    test('sendOnly waits for the command in flight to finish', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+
+      final pending = session.request(Frame(Command.getDeviceTime));
+      final sendOnly = session.sendOnly(Frame(Command.reboot));
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.sent, hasLength(1));
+
+      transport.emit(<int>[0x09, 5, 0, 0, 0]);
+      expect(await pending, Frame(0x09, <int>[5, 0, 0, 0]));
+      await sendOnly;
+      expect(transport.sent, hasLength(2));
+      expect(transport.sent.last, <int>[Command.reboot]);
       await session.close();
     });
 
@@ -110,8 +143,8 @@ void main() {
       expect(transport.sent, hasLength(1));
       expect(transport.sent.single[0], Command.appStart);
 
-      transport.emit(<int>[0x00]);
-      expect(await first, Frame(0x00));
+      transport.emit(<int>[0x05, 0x01]);
+      expect(await first, Frame(0x05, <int>[0x01]));
 
       await Future<void>.delayed(Duration.zero);
       expect(transport.sent, hasLength(2));

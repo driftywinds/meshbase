@@ -85,7 +85,11 @@ is exposed to the host, so the label says `Sender prefix`, not "verified".
   session-only overrides: use the default, send unscoped, or set a 16-byte
   session key (`CMD_SET_FLOOD_SCOPE_KEY`). The default itself is edited in
   Settings → Radio settings.
-- **Share my LoRa contact** — sends the self advert zero-hop.
+- **Share my LoRa contact** — confirms, then posts the documented
+  `meshcore://contact/add?…` link as a plain channel message (no advert). A
+  valid contact link renders as a contact card; tapping a received card offers
+  to add that radio after a confirmation because channel messages are
+  unauthenticated.
 - **Signed messages** — explains that the companion protocol can receive but
   not send `TXT_TYPE_SIGNED_PLAIN`, so there is no switch to fake one.
 - **Request telemetry / Set path / Reset outgoing path** — run against the
@@ -100,7 +104,8 @@ opens a separate **CLI transcript** (`cli:<contact id>` thread):
 - commands go out as `TXT_TYPE_CLI_COMMAND` (3), replies arrive as
   `TXT_TYPE_CLI_DATA` (1) and are kept out of the plain chat thread;
 - the composer is enabled only while the link is up and this session has logged
-  in to the node; login/logout live in the app bar;
+  in to the node; the app-bar login action and the contact page's login action
+  use the same password dialog, including the `Remember password` switch;
 - every command and reply is persisted like any other message;
 - the transcript is monospace, with the sent command prefixed `>`.
 

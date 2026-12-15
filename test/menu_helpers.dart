@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:meshbase/core/admin_passwords.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -16,11 +17,34 @@ List<int> le32(int value) => <int>[
 
 List<int> le16(int value) => <int>[value & 0xFF, (value >> 8) & 0xFF];
 
+/// Test double for the Keystore-backed store used on Android.
+final class MemoryAdminPasswordStore implements AdminPasswordStore {
+  final Map<String, String> values = <String, String>{};
+
+  @override
+  Future<String?> read(String publicKeyHex) async => values[publicKeyHex];
+
+  @override
+  Future<void> write(String publicKeyHex, String password) async {
+    values[publicKeyHex] = password;
+  }
+
+  @override
+  Future<void> delete(String publicKeyHex) async {
+    values.remove(publicKeyHex);
+  }
+}
+
 /// A connected controller whose radio answers every write and read used by
 /// the menu actions: the scripted handshake, plus success replies with the
 /// small response shapes those actions wait for.
-Future<(RadioController, FakeTransport)> menuRadio() async {
-  final controller = RadioController(AppModel());
+Future<(RadioController, FakeTransport)> menuRadio({
+  AdminPasswordStore? passwords,
+}) async {
+  final controller = RadioController(
+    AppModel(),
+    passwords: passwords ?? MemoryAdminPasswordStore(),
+  );
   final transport = scriptedTransport();
   final base = transport.onSend!;
   var statsCalls = 0;

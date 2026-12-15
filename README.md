@@ -22,7 +22,11 @@ Dark only, Material 3, one hand-tuned design language (ADR-0002,
   full contact frame (name, type, flags, path bytes and hash size), refresh one
   contact from the radio, request telemetry, trace a known path with hop SNRs,
   apply a discovered path, view an advert path, share/export, binary and
-  anonymous requests, and log in to repeaters, sensors and room servers.
+  anonymous requests, and log in to repeaters, sensors and room servers. Share
+  a contact link in a channel as a contact card; incoming cards can be added
+  after confirmation. Admin tools stay hidden until the radio reports a
+  successful login, and a remembered password is kept in Android Keystore
+  storage.
 - **Remote CLI** — a per-node transcript for repeaters, sensors and room
   servers: commands go out as `TXT_TYPE_CLI_COMMAND`, replies are kept apart
   from plain chat, and the console is gated on the link and on login.

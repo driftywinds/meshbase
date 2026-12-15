@@ -50,6 +50,157 @@ Future<T> waitForEvent<T extends RadioEvent>(
     .firstWhere(test)
     .timeout(eventTimeout(estimatedTimeoutMs));
 
+/// Prompts for a node's admin password and waits for the radio's own
+/// `LOGIN_SUCCESS` / `LOGIN_FAIL` push before treating the login as complete.
+///
+/// The SENT reply to `CMD_SEND_LOGIN` only means the request went on the air;
+/// the remote node's answer arrives later as a push (`MyMesh.cpp:681-708`).
+/// When the user asks to remember the password it is stored only after that
+/// success, so a rejected password can never replace a working one.
+Future<bool> loginToNode(
+  BuildContext context,
+  RadioController controller,
+  ContactView contact,
+) async {
+  String? saved;
+  try {
+    saved = await controller.rememberedPassword(contact.publicKeyHex);
+  } on Object {
+    // Secure storage being unavailable must not block logging in.
+  }
+  final hadSaved = saved != null;
+  if (!context.mounted) return false;
+  final input = await showDialog<_LoginInput>(
+    context: context,
+    builder: (BuildContext dialogContext) => _LoginDialog(
+      nodeName: contact.name,
+      initialPassword: saved ?? '',
+      initialRemember: saved != null,
+    ),
+  );
+  if (input == null || !context.mounted) return false;
+  final prefix = contact.publicKeyPrefix;
+  try {
+    final event = await sendAndWait<RadioEvent>(
+      controller,
+      () => controller.login(
+        pubkey: bytesFromHex(contact.publicKeyHex),
+        password: input.password,
+      ),
+      (RadioEvent event) =>
+          (event is LoginSucceeded &&
+              hexOf(event.info.pubkeyPrefix) == prefix) ||
+          (event is LoginFailed && hexOf(event.info.pubkeyPrefix) == prefix),
+    );
+    final succeeded = event is LoginSucceeded;
+    if (succeeded) {
+      try {
+        if (input.remember && input.password.isNotEmpty) {
+          await controller.rememberPassword(
+            contact.publicKeyHex,
+            input.password,
+          );
+        } else if (!input.remember && hadSaved) {
+          await controller.forgetPassword(contact.publicKeyHex);
+        }
+      } on Object {
+        if (context.mounted) _snack(context, Strings.passwordRememberFailed);
+      }
+    }
+    if (context.mounted) {
+      _snack(context, succeeded ? Strings.loginSuccess : Strings.loginFailed);
+    }
+    return succeeded;
+  } on TimeoutException {
+    if (context.mounted) _snack(context, Strings.noResponse);
+  } on Object catch (error) {
+    if (context.mounted) _snack(context, '$error');
+  }
+  return false;
+}
+
+final class _LoginInput {
+  const _LoginInput({required this.password, required this.remember});
+
+  final String password;
+  final bool remember;
+}
+
+class _LoginDialog extends StatefulWidget {
+  const _LoginDialog({
+    required this.nodeName,
+    required this.initialPassword,
+    required this.initialRemember,
+  });
+
+  final String nodeName;
+  final String initialPassword;
+  final bool initialRemember;
+
+  @override
+  State<_LoginDialog> createState() => _LoginDialogState();
+}
+
+class _LoginDialogState extends State<_LoginDialog> {
+  late final TextEditingController _password = TextEditingController(
+    text: widget.initialPassword,
+  );
+  late bool _remember = widget.initialRemember;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    Navigator.of(context)
+        .pop(_LoginInput(password: _password.text, remember: _remember));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(Strings.loginAction),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(widget.nodeName, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _password,
+            autofocus: true,
+            obscureText: true,
+            enableSuggestions: false,
+            autocorrect: false,
+            maxLength: 15,
+            decoration: const InputDecoration(
+              hintText: Strings.passwordHint,
+              counterText: '',
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.rememberPasswordLabel),
+            subtitle: const Text(Strings.rememberPasswordHint),
+            value: _remember,
+            onChanged: (bool value) => setState(() => _remember = value),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(Strings.cancelAction),
+        ),
+        TextButton(onPressed: _save, child: const Text(Strings.saveAction)),
+      ],
+    );
+  }
+}
+
 /// Requests telemetry from [contact] and shows the decoded CayenneLPP lines.
 Future<void> requestTelemetryAndShow(
   BuildContext context,

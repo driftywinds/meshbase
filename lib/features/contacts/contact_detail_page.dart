@@ -15,6 +15,7 @@ import '../chats/cli_transcript_page.dart';
 import '../chats/thread_route.dart';
 import '../settings/input_dialog.dart';
 import 'contact_edit_page.dart';
+import 'node_tools.dart';
 import 'telemetry_format.dart';
 
 class ContactDetailPage extends StatelessWidget {
@@ -50,6 +51,12 @@ class ContactDetailPage extends StatelessWidget {
             contact.type == ContactType.chat ||
             (contact.type == ContactType.roomServer &&
                 (controller?.isLoggedIn(contact.publicKeyPrefix) ?? false));
+        final infraNode =
+            contact.type == ContactType.repeater ||
+            contact.type == ContactType.sensor ||
+            contact.type == ContactType.roomServer;
+        final loggedIn =
+            controller?.isLoggedIn(contact.publicKeyPrefix) ?? false;
         final flagLabels = <String>[
           if (contact.favourite) Strings.favouriteLabel,
           if (contact.telemetryBaseAllowed) Strings.telemetryBaseLabel,
@@ -299,44 +306,22 @@ class ContactDetailPage extends StatelessWidget {
                           ? () => _showAdvertPath(context, contact)
                           : null,
                     ),
-                    if (contact.type == ContactType.roomServer ||
-                        contact.type == ContactType.repeater ||
-                        contact.type == ContactType.sensor) ...<Widget>[
+                    if (!infraNode) ...<Widget>[
                       _tool(
-                        Icons.login,
-                        Strings.statusAction,
+                        Icons.code,
+                        Strings.binaryAction,
                         connected
-                            ? () => _requestStatus(context, contact)
+                            ? () => _binaryRequest(context, contact)
                             : null,
                       ),
                       _tool(
-                        Icons.login,
-                        Strings.loginAction,
-                        connected ? () => _login(context, contact) : null,
-                      ),
-                      _tool(
-                        Icons.logout,
-                        Strings.logoutAction,
-                        connected ? () => _logout(context, contact) : null,
-                      ),
-                      _tool(
-                        Icons.terminal,
-                        Strings.cliTranscriptAction,
-                        () => _openCli(context, contact),
+                        Icons.security,
+                        Strings.anonAction,
+                        connected
+                            ? () => _anonymousRequest(context, contact)
+                            : null,
                       ),
                     ],
-                    _tool(
-                      Icons.code,
-                      Strings.binaryAction,
-                      connected ? () => _binaryRequest(context, contact) : null,
-                    ),
-                    _tool(
-                      Icons.security,
-                      Strings.anonAction,
-                      connected
-                          ? () => _anonymousRequest(context, contact)
-                          : null,
-                    ),
                     _tool(
                       Icons.share_outlined,
                       Strings.shareContactAction,
@@ -349,6 +334,52 @@ class ContactDetailPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (infraNode) ...<Widget>[
+                  const SectionHeader(Strings.adminSection),
+                  MeshCard(
+                    children: <Widget>[
+                      if (!loggedIn)
+                        _tool(
+                          Icons.login,
+                          Strings.loginAction,
+                          connected ? () => _login(context, contact) : null,
+                        )
+                      else ...<Widget>[
+                        _tool(
+                          Icons.login,
+                          Strings.statusAction,
+                          connected
+                              ? () => _requestStatus(context, contact)
+                              : null,
+                        ),
+                        _tool(
+                          Icons.terminal,
+                          Strings.cliTranscriptAction,
+                          () => _openCli(context, contact),
+                        ),
+                        _tool(
+                          Icons.code,
+                          Strings.binaryAction,
+                          connected
+                              ? () => _binaryRequest(context, contact)
+                              : null,
+                        ),
+                        _tool(
+                          Icons.security,
+                          Strings.anonAction,
+                          connected
+                              ? () => _anonymousRequest(context, contact)
+                              : null,
+                        ),
+                        _tool(
+                          Icons.logout,
+                          Strings.logoutAction,
+                          connected ? () => _logout(context, contact) : null,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ],
           ),
@@ -566,30 +597,7 @@ class ContactDetailPage extends StatelessWidget {
 
   Future<void> _login(BuildContext context, ContactView contact) async {
     final radio = controller!;
-    final password = await promptText(
-      context,
-      title: Strings.loginAction,
-      hint: Strings.passwordHint,
-    );
-    if (password == null || !context.mounted) return;
-    final prefix = contact.publicKeyPrefix;
-    await _guard(context, () async {
-      final event = await _sendAndWait<RadioEvent>(
-        radio,
-        () => radio.login(
-          pubkey: bytesFromHex(contact.publicKeyHex),
-          password: password,
-        ),
-        (RadioEvent e) =>
-            (e is LoginSucceeded && hexOf(e.info.pubkeyPrefix) == prefix) ||
-            (e is LoginFailed && hexOf(e.info.pubkeyPrefix) == prefix),
-      );
-      if (!context.mounted) return;
-      _snack(
-        context,
-        event is LoginSucceeded ? Strings.loginSuccess : Strings.loginFailed,
-      );
-    });
+    await loginToNode(context, radio, contact);
   }
 
   Future<void> _logout(BuildContext context, ContactView contact) async {

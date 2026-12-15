@@ -141,20 +141,22 @@ void main() {
     },
   );
 
-  testWidgets('repeater tools run status, login, CLI and logout', (
+  testWidgets('repeater admin tools unlock only after a successful login', (
     tester,
   ) async {
     _bigScreen(tester);
-    final (controller, transport) = await menuRadio();
+    final passwords = MemoryAdminPasswordStore();
+    final (controller, transport) = await menuRadio(passwords: passwords);
     final model = controller.model;
     const id = 'aa11aa11aa11';
+    const pubKey =
+        'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11';
     model.ensureContact(
       const ContactView(
         id: id,
         name: 'Admin repeater',
         type: ContactType.repeater,
-        publicKeyHex:
-            'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11',
+        publicKeyHex: pubKey,
       ),
     );
     await _pumpContact(
@@ -164,6 +166,40 @@ void main() {
       controller: controller,
     );
 
+    // Locked: the non-admin tools stay, but login is the only admin row.
+    expect(find.text(Strings.loginAction), findsOneWidget);
+    expect(find.text(Strings.logoutAction), findsNothing);
+    expect(find.text(Strings.statusAction), findsNothing);
+    expect(find.text(Strings.cliTranscriptAction), findsNothing);
+    expect(find.text(Strings.binaryAction), findsNothing);
+    expect(find.text(Strings.anonAction), findsNothing);
+    expect(find.text(Strings.telemetryAction), findsOneWidget);
+
+    // Remember the password on a successful login.
+    await tester.tap(find.text(Strings.loginAction));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AlertDialog, Strings.loginAction),
+      findsOneWidget,
+    );
+    expect(find.text(Strings.rememberPasswordLabel), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'secret');
+    await tester.tap(find.text(Strings.rememberPasswordLabel));
+    await tester.pump();
+    await tester.tap(find.text(Strings.saveAction));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.loginSuccess), findsOneWidget);
+    expect(controller.isLoggedIn(id), isTrue);
+    expect(passwords.values[pubKey], 'secret');
+    expect(find.text(Strings.loginAction), findsNothing);
+    expect(find.text(Strings.logoutAction), findsOneWidget);
+    expect(find.text(Strings.statusAction), findsOneWidget);
+    expect(find.text(Strings.cliTranscriptAction), findsOneWidget);
+    expect(find.text(Strings.binaryAction), findsOneWidget);
+    expect(find.text(Strings.anonAction), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
     // Request status.
     await tester.tap(find.text(Strings.statusAction));
     await tester.pump();
@@ -171,17 +207,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ok'), findsOneWidget);
     await tester.tap(find.text(Strings.cancelAction));
-    await tester.pumpAndSettle();
-
-    // Log in, which unlocks the transcript composer.
-    await tester.tap(find.text(Strings.loginAction));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'secret');
-    await tester.tap(find.text(Strings.saveAction));
-    await tester.pumpAndSettle();
-    expect(find.text(Strings.loginSuccess), findsOneWidget);
-    expect(controller.isLoggedIn('aa11aa11aa11'), isTrue);
-    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // CLI transcript opens for an infrastructure node.
@@ -202,9 +227,74 @@ void main() {
       transport.sent.where((Uint8List f) => f[0] == Command.logout),
       hasLength(1),
     );
-    expect(controller.isLoggedIn('aa11aa11aa11'), isFalse);
+    expect(controller.isLoggedIn(id), isFalse);
     expect(find.text(Strings.loggedOut), findsOneWidget);
+    expect(find.text(Strings.loginAction), findsOneWidget);
+    expect(find.text(Strings.logoutAction), findsNothing);
+    expect(find.text(Strings.statusAction), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // A future login dialog is prefilled with the remembered password.
+    await tester.tap(find.text(Strings.loginAction));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'secret');
+    final remember = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(remember.value, isTrue);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'a rejected login keeps admin tools hidden and does not save the password',
+    (tester) async {
+      _bigScreen(tester);
+      final passwords = MemoryAdminPasswordStore();
+      final (controller, transport) = await menuRadio(passwords: passwords);
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendLogin) {
+          final prefix = frame.sublist(1, 7);
+          transport.emit(<int>[0x06, 0, ...le32(0x55), ...le32(1000)]);
+          transport.emit(<int>[PushCode.loginFail, 0, ...prefix]);
+        } else {
+          base(frame);
+        }
+      };
+      const id = 'aa11aa11aa11';
+      const pubKey =
+          'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11';
+      controller.model.ensureContact(
+        const ContactView(
+          id: id,
+          name: 'Admin repeater',
+          type: ContactType.repeater,
+          publicKeyHex: pubKey,
+        ),
+      );
+      await _pumpContact(
+        tester,
+        model: controller.model,
+        contactId: id,
+        controller: controller,
+      );
+      await tester.tap(find.text(Strings.loginAction));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'wrong');
+      await tester.tap(find.text(Strings.rememberPasswordLabel));
+      await tester.pump();
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.loginFailed), findsOneWidget);
+      expect(controller.isLoggedIn(id), isFalse);
+      expect(passwords.values.containsKey(pubKey), isFalse);
+      expect(find.text(Strings.loginAction), findsOneWidget);
+      expect(find.text(Strings.statusAction), findsNothing);
+      expect(find.text(Strings.logoutAction), findsNothing);
+    },
+  );
 
   testWidgets('edit contact opens from the detail app bar', (tester) async {
     _bigScreen(tester);

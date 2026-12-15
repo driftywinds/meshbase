@@ -90,8 +90,15 @@ Commands are queued and sent **one at a time**, as the protocol document's
 "Command Queue Management" requires. Each response waits at most five seconds
 (`responseTimeout`); a timeout throws `MeshcoreTimeoutException` and the queue
 moves on. There are no request ids, so a late response cannot be told apart from
-the next command's reply — the link owner treats a timeout as an unhealthy link,
-not as a reason to silently retry the same command.
+the next command's reply when the two have the same type. The session does
+what the frame layout allows: `response_match.dart` lists the acceptable
+response types for each command, a mismatched response is reported on `errors`
+as `MeshcoreUnexpectedResponse` and discarded while the waiter keeps waiting,
+and responses buffered between commands are dropped before the next command is
+sent. `sendOnly` commands (reboot, factory reset, self telemetry) also go
+through the queue so they cannot interleave with a request. The link owner still
+treats a timeout as an unhealthy link and does not silently retry the same
+command.
 
 The contact iterator holds the link exclusively from `CONTACTS_START` to
 `END_OF_CONTACTS`, so no other command can interleave with its frames

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import '../admin_passwords.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
@@ -29,10 +30,14 @@ class RadioController implements RadioLink {
     this.reconnect,
     this.reconnectDelay,
     this.reconnectTimeout = const Duration(seconds: 25),
+    this.passwords = const SecureAdminPasswordStore(),
   });
 
   final AppModel model;
   final AppStore? store;
+
+  /// Remembers admin passwords per node when the user asks for it.
+  final AdminPasswordStore passwords;
 
   /// Opens a fresh transport to [radioId] after the link drops. Null in tests
   /// and on platforms without Bluetooth, which disables auto-reconnect.
@@ -122,6 +127,15 @@ class RadioController implements RadioLink {
   bool isLoggedIn(String pubkeyPrefixHex) =>
       _loggedIn.contains(pubkeyPrefixHex);
 
+  Future<String?> rememberedPassword(String publicKeyHex) =>
+      passwords.read(publicKeyHex);
+
+  Future<void> rememberPassword(String publicKeyHex, String password) =>
+      passwords.write(publicKeyHex, password);
+
+  Future<void> forgetPassword(String publicKeyHex) =>
+      passwords.delete(publicKeyHex);
+
   /// Runs the full connect handshake over [transport] and fills the model.
   ///
   /// On any failure the session is closed, the model is left disconnected and
@@ -132,18 +146,53 @@ class RadioController implements RadioLink {
     _manualDisconnect = false;
     _linkGeneration++;
     final generation = _linkGeneration;
+    // A second attach must never leave the old session subscribed to the
+    // radio: two sessions would both consume the same notification stream and
+    // every reply would arrive twice.
+    await _pushSubscription?.cancel();
+    _pushSubscription = null;
+    for (final timer in _timeouts.values) {
+      timer.cancel();
+    }
+    _timeouts.clear();
+    _ackToMessage.clear();
+    _loggedIn.clear();
+    final previous = _session;
+    _session = null;
+    _client = null;
+    model.radioLink = null;
+    if (previous != null) {
+      unawaited(LinkService.stop());
+      await previous.close();
+    }
     model.setConnection(RadioConnection.connecting);
     final session = MeshcoreSession(transport);
     final client = MeshcoreClient(session);
     try {
       final result = await client.handshake();
+      if (generation != _linkGeneration) {
+        await session.close();
+        return;
+      }
       final battery = await client.getBattery();
+      if (generation != _linkGeneration) {
+        await session.close();
+        return;
+      }
       await _applyHandshake(result, battery);
+      if (generation != _linkGeneration) {
+        await session.close();
+        return;
+      }
       _session = session;
       _client = client;
       model.radioLink = this;
       _reconnectAttempt = 0;
       await _restoreLoginStates();
+      if (generation != _linkGeneration) {
+        await session.close();
+        return;
+      }
       _pushSubscription = session.pushes.listen((Frame frame) {
         unawaited(_onPush(frame));
       });
@@ -154,6 +203,7 @@ class RadioController implements RadioLink {
       await _resumeQueuedMessages();
     } on Object {
       await session.close();
+      if (generation != _linkGeneration) return;
       model.setConnection(RadioConnection.disconnected);
       rethrow;
     }
