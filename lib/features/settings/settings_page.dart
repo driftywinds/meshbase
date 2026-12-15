@@ -22,7 +22,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.8.1';
+  static const String appVersion = '0.8.2';
 
   @override
   Widget build(BuildContext context) {

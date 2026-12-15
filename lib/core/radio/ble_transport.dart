@@ -53,6 +53,9 @@ class BleRadioScanner implements RadioScanner {
   Future<bool> requestPermissions() async {
     final scan = await Permission.bluetoothScan.request();
     final connect = await Permission.bluetoothConnect.request();
+    // The keepalive service's ongoing notification needs this on Android 13+;
+    // scanning works without it, so a denial is not fatal.
+    await Permission.notification.request();
     if (scan.isGranted && connect.isGranted) return true;
     // Android 11 and below have no bluetoothScan permission; a scan needs
     // location instead.
