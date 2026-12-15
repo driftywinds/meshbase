@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart' show maxTextLength;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
@@ -153,25 +154,30 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             children: <Widget>[
               Expanded(
                 child: messages.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            Strings.cliEmpty,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: MeshbaseColors.textSecondary,
-                            ),
-                          ),
-                        ),
+                    ? const EmptyState(
+                        icon: Icons.terminal,
+                        title: Strings.cliEmpty,
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(MeshbaseSpace.lg),
                         itemCount: messages.length,
                         itemBuilder: (BuildContext context, int index) {
                           final message = messages[messages.length - 1 - index];
                           final out = message.isOutbound;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
+                          return Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(
+                              bottom: MeshbaseSpace.md,
+                            ),
+                            padding: const EdgeInsets.all(MeshbaseSpace.md),
+                            decoration: BoxDecoration(
+                              color: out
+                                  ? MeshbaseColors.accentContainer
+                                  : MeshbaseColors.surface,
+                              borderRadius: BorderRadius.circular(
+                                MeshbaseRadius.md,
+                              ),
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
@@ -179,11 +185,13 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                                   out ? '> ${message.text}' : message.text,
                                   style: TextStyle(
                                     fontFamily: 'monospace',
+                                    fontSize: 14,
                                     color: out
-                                        ? MeshbaseColors.accent
-                                        : MeshbaseColors.textSecondary,
+                                        ? MeshbaseColors.onAccentContainer
+                                        : MeshbaseColors.textPrimary,
                                   ),
                                 ),
+                                const SizedBox(height: MeshbaseSpace.xs),
                                 Text(
                                   formatMessageTime(message.time),
                                   style: theme.textTheme.labelSmall?.copyWith(
@@ -197,19 +205,9 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                       ),
               ),
               if (notice != null)
-                Container(
-                  width: double.infinity,
-                  color: MeshbaseColors.surface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Text(
-                    notice,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
-                    ),
-                  ),
+                StatusBanner(
+                  text: notice,
+                  icon: connected ? Icons.lock_outline : Icons.link_off,
                 )
               else
                 SafeArea(
@@ -240,7 +238,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                                 enabled: canSend,
                                 decoration: const InputDecoration(
                                   hintText: Strings.cliPlaceholder,
-                                  border: OutlineInputBorder(),
+                                  isDense: true,
                                 ),
                                 onSubmitted: (_) => _send(),
                               ),

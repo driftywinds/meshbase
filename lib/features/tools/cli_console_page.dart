@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 
@@ -52,75 +53,114 @@ class _CliConsolePageState extends State<CliConsolePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.cliConsoleTitle)),
       body: Column(
         children: <Widget>[
           Expanded(
             child: _entries.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        Strings.cliWelcome,
-                        style: TextStyle(color: MeshbaseColors.textSecondary),
-                      ),
-                    ),
+                ? const EmptyState(
+                    icon: Icons.terminal,
+                    title: Strings.cliWelcome,
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _entries.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final entry = _entries[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              '> ${entry.command}',
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                color: MeshbaseColors.accent,
-                              ),
+                : SelectionArea(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                      itemCount: _entries.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        final entry = _entries[index];
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(
+                            bottom: MeshbaseSpace.md,
+                          ),
+                          padding: const EdgeInsets.all(MeshbaseSpace.md),
+                          decoration: BoxDecoration(
+                            color: MeshbaseColors.surface,
+                            borderRadius: BorderRadius.circular(
+                              MeshbaseRadius.md,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              entry.reply ?? Strings.catchingUp,
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                color: MeshbaseColors.textSecondary,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '> ${entry.command}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 14,
+                                  color: MeshbaseColors.accent,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                              const SizedBox(height: MeshbaseSpace.xs),
+                              Text(
+                                entry.reply ?? Strings.catchingUp,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontSize: 14,
+                                  color: entry.reply == null
+                                      ? MeshbaseColors.textSecondary
+                                      : MeshbaseColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      enabled: !_busy,
-                      decoration: const InputDecoration(
-                        hintText: Strings.cliHint,
-                        border: OutlineInputBorder(),
+          Material(
+            color: MeshbaseColors.surface,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.md,
+                  MeshbaseSpace.sm,
+                  MeshbaseSpace.md,
+                  MeshbaseSpace.sm,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        enabled: !_busy,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textInputAction: TextInputAction.send,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 14,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: Strings.cliHint,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(MeshbaseRadius.pill),
+                            ),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(MeshbaseRadius.pill),
+                            ),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        onSubmitted: (_) => _send(),
                       ),
-                      onSubmitted: (_) => _send(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _busy ? null : _send,
-                    child: const Text(Strings.sendAction),
-                  ),
-                ],
+                    const SizedBox(width: MeshbaseSpace.sm),
+                    FilledButton(
+                      onPressed: _busy ? null : _send,
+                      child: const Text(Strings.sendAction),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

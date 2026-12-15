@@ -1,0 +1,65 @@
+# Design system
+
+Meshbase ships one hand-tuned dark theme (ADR-0002). Screens never write a raw
+colour, radius or gap: they read a token, or use one of the shared widgets
+below. The chat thread has its own page, [chat-thread.md](chat-thread.md).
+
+## Tokens — `lib/app/theme/meshbase_theme.dart`
+
+| Group | Names | Use |
+| --- | --- | --- |
+| `MeshbaseColors` | `ground`, `surface`, `surfaceRaised`, `surfaceHigh` | Page, cards and bars, raised controls, menus and snack bars |
+| | `textPrimary`, `textSecondary` | Body and headings, metadata and disabled content |
+| | `accent`, `accentContainer`, `onAccentContainer` | Selection, primary actions, connection state |
+| | `danger*`, `warning*` | Failures and destructive rows, unverified or cautionary notes |
+| `MeshbaseTone.of(seed)` | eight tonal pairs | Stable avatar and claimed-name colour for a node, channel or sender |
+| `MeshbaseSpace` | `xs 4` `sm 8` `md 12` `lg 16` `xl 24` `xxl 32`, `gutter 16` | Every gap and page padding |
+| `MeshbaseRadius` | `sm 8` `md 12` `lg 16` `xl 24` `pill` | Cards 16, fields 16 (search and composer: pill), dialogs 24 |
+
+The theme also styles app bars, navigation, list tiles, dividers, input fields,
+dialogs, sheets, snack bars, menus, buttons and tooltips, so a plain `ListTile`,
+`AlertDialog` or `FilledButton` is already on-system.
+
+## Shared widgets — `lib/app/widgets/mesh_widgets.dart`
+
+| Widget | Purpose |
+| --- | --- |
+| `MeshAvatar(seed, icon?, size)` | Round avatar, initial or glyph, toned by `seed`. Channels use `Icons.tag`; repeaters, room servers and sensors use a type glyph. |
+| `StatusBanner(text, icon, tone)` | One factual line: radio offline, login needed, an error. Wrap in `ClipRRect(lg)` when it sits inside a padded list. |
+| `EmptyState(icon, title, body?, action?)` | Empty, not-yet and nothing-found. |
+| `LoadFailure(error, onRetry)` | A radio read that failed, with `Refresh`. |
+| `LoadingView` | A centred spinner while the radio is read. |
+| `SectionHeader(title)` | Accent section label. Has the page gutter built in. |
+| `MeshCard(children, margin, dividers)` | Grouped rows on `surface` with hairlines. A `Material`, so rows keep their ink. |
+| `ValueRow(label, value, monospace, onTap)` | Label with a trailing value. `monospace` for keys, paths and hex. |
+| `MeshChip(label, icon, color, background)` | A small tonal label: node type, favourite. |
+| `StatusDot(color)` | A filled dot beside a name. |
+
+`formatAge` (`lib/core/chat_message.dart`) gives `just now`, `12m ago`, `3h ago`,
+then the list timestamp. `formatListTimestamp` is the chat-list time.
+
+## Screen conventions
+
+- **Lists of facts** sit in a `MeshCard` under a `SectionHeader`; tappable rows
+  carry a trailing `chevron_right`. A row that needs a connected radio is
+  `enabled: false` while the radio is away.
+- **Every screen that reads from the radio** has the same four states:
+  `LoadingView`, `LoadFailure`, an `EmptyState` and the populated list.
+- **Avatars are tonal**, never grey: the same node or channel looks the same in
+  the chat list, the contact list, a thread and its detail page.
+- **A one-line condition** (offline, login needed) is a `StatusBanner`, never a
+  bare `Text` in a coloured box.
+- **Console text** (CLI, transcripts, keys, paths) is monospace on `surface`.
+- **Forms** keep their field order; groups of switches live in a zero-margin
+  `MeshCard` under an accent label.
+- **Honesty rules still apply** (AGENTS.md): nothing in the UI claims a signal,
+  accuracy, delivery or identity the protocol does not carry. `Heard 12m ago`
+  is derived from the advert timestamp the radio reported, nothing more.
+
+## Tests that pin the UI
+
+Several widget tests find text exactly once (`Strings.connectRadio` on the
+connect screen, `Strings.pairingHint`, `'2'` for an unread count, a contact's
+name on the list). When restyling, keep a string on screen once, and do not
+reuse `Icons.bluetooth_disabled` anywhere on the Chats screen except the radio
+button.

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -205,52 +207,50 @@ class _ContactEditPageState extends State<ContactEditPage> {
               if (value != null) setState(() => _type = value);
             },
           ),
-          const SizedBox(height: 16),
-          Text(
-            Strings.contactFlagsSection,
-            style: Theme.of(context).textTheme.labelLarge,
+          const _FormLabel(Strings.contactFlagsSection),
+          MeshCard(
+            margin: EdgeInsets.zero,
+            children: <Widget>[
+              SwitchListTile(
+                title: const Text(Strings.favouriteLabel),
+                value: _favourite,
+                onChanged: (bool v) => setState(() => _favourite = v),
+              ),
+              SwitchListTile(
+                title: const Text(Strings.telemetryBaseLabel),
+                value: _telemetryBase,
+                onChanged: (bool v) => setState(() => _telemetryBase = v),
+              ),
+              SwitchListTile(
+                title: const Text(Strings.telemetryLocationLabel),
+                value: _telemetryLocation,
+                onChanged: (bool v) => setState(() => _telemetryLocation = v),
+              ),
+              SwitchListTile(
+                title: const Text(Strings.telemetryEnvironmentLabel),
+                value: _telemetryEnvironment,
+                onChanged: (bool v) =>
+                    setState(() => _telemetryEnvironment = v),
+              ),
+              SwitchListTile(
+                title: const Text(Strings.remoteCliLabel),
+                value: _remoteCli,
+                onChanged: (bool v) => setState(() => _remoteCli = v),
+              ),
+            ],
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.favouriteLabel),
-            value: _favourite,
-            onChanged: (bool v) => setState(() => _favourite = v),
+          const _FormLabel(Strings.pathSection),
+          MeshCard(
+            margin: EdgeInsets.zero,
+            children: <Widget>[
+              SwitchListTile(
+                title: const Text(Strings.pathUnknownLabel),
+                value: _pathUnknown,
+                onChanged: (bool v) => setState(() => _pathUnknown = v),
+              ),
+            ],
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.telemetryBaseLabel),
-            value: _telemetryBase,
-            onChanged: (bool v) => setState(() => _telemetryBase = v),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.telemetryLocationLabel),
-            value: _telemetryLocation,
-            onChanged: (bool v) => setState(() => _telemetryLocation = v),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.telemetryEnvironmentLabel),
-            value: _telemetryEnvironment,
-            onChanged: (bool v) => setState(() => _telemetryEnvironment = v),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.remoteCliLabel),
-            value: _remoteCli,
-            onChanged: (bool v) => setState(() => _remoteCli = v),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            Strings.pathSection,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.pathUnknownLabel),
-            value: _pathUnknown,
-            onChanged: (bool v) => setState(() => _pathUnknown = v),
-          ),
+          const SizedBox(height: MeshbaseSpace.md),
           if (!_pathUnknown) ...<Widget>[
             TextField(
               controller: _path,
@@ -276,13 +276,17 @@ class _ContactEditPageState extends State<ContactEditPage> {
             ),
           ],
           if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: MeshbaseSpace.md),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+              child: StatusBanner(
+                text: _error!,
+                icon: Icons.error_outline,
+                tone: BannerTone.danger,
+              ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: MeshbaseSpace.xl),
           FilledButton(
             onPressed: _saving ? null : _save,
             child: _saving
@@ -294,6 +298,32 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 : const Text(Strings.saveAction),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A section label inside a padded form, in the accent colour.
+class _FormLabel extends StatelessWidget {
+  const _FormLabel(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MeshbaseSpace.xs,
+        MeshbaseSpace.xl,
+        MeshbaseSpace.xs,
+        MeshbaseSpace.sm,
+      ),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: MeshbaseColors.accent,
+          letterSpacing: 0.6,
+        ),
       ),
     );
   }

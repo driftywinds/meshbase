@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
     show maxFrameSize, parseCayenneLpp;
 
+import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/telemetry_format.dart';
@@ -38,31 +40,46 @@ class AdvancedToolsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.advancedToolsTitle)),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
         children: <Widget>[
-          ListTile(
-            leading: const Icon(Icons.draw_outlined),
-            title: const Text(Strings.signDataAction),
-            onTap: () => _sign(context),
+          const StatusBanner(
+            text: Strings.advancedToolsNote,
+            icon: Icons.shield_outlined,
           ),
-          ListTile(
-            leading: const Icon(Icons.data_object),
-            title: const Text(Strings.rawDataAction),
-            onTap: () => _rawData(context),
+          const SizedBox(height: MeshbaseSpace.md),
+          MeshCard(
+            children: <Widget>[
+              _ToolTile(
+                icon: Icons.draw_outlined,
+                title: Strings.signDataAction,
+                onTap: () => _sign(context),
+              ),
+              _ToolTile(
+                icon: Icons.sensors,
+                title: Strings.selfTelemetryAction,
+                onTap: () => _selfTelemetry(context),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.raw_on),
-            title: const Text(Strings.rawPacketAction),
-            onTap: () => _rawPacket(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_ethernet),
-            title: const Text(Strings.controlDataAction),
-            onTap: () => _controlData(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.sensors),
-            title: const Text(Strings.selfTelemetryAction),
-            onTap: () => _selfTelemetry(context),
+          const SizedBox(height: MeshbaseSpace.sm),
+          MeshCard(
+            children: <Widget>[
+              _ToolTile(
+                icon: Icons.data_object,
+                title: Strings.rawDataAction,
+                onTap: () => _rawData(context),
+              ),
+              _ToolTile(
+                icon: Icons.raw_on,
+                title: Strings.rawPacketAction,
+                onTap: () => _rawPacket(context),
+              ),
+              _ToolTile(
+                icon: Icons.settings_ethernet,
+                title: Strings.controlDataAction,
+                onTap: () => _controlData(context),
+              ),
+            ],
           ),
         ],
       ),
@@ -265,5 +282,27 @@ class AdvancedToolsPage extends StatelessWidget {
     } finally {
       unawaited(subscription.cancel());
     }
+  }
+}
+
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -79,38 +80,30 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingView()
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('${Strings.loadFailed}: $_error'),
-              ),
-            )
+          ? LoadFailure(error: _error!, onRetry: _load)
           : _vars.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  Strings.customVarsEmpty,
-                  style: TextStyle(color: MeshbaseColors.textSecondary),
-                ),
-              ),
+          ? const EmptyState(
+              icon: Icons.settings_input_component,
+              title: Strings.customVarsEmpty,
             )
           : ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(
+                top: MeshbaseSpace.md,
+                bottom: MeshbaseSpace.xxl,
+              ),
               children: <Widget>[
-                for (final entry in _vars.entries)
-                  ListTile(
-                    title: Text(entry.key),
-                    trailing: Text(
-                      entry.value,
-                      style: const TextStyle(
-                        color: MeshbaseColors.textSecondary,
+                MeshCard(
+                  children: <Widget>[
+                    for (final entry in _vars.entries)
+                      ValueRow(
+                        label: entry.key,
+                        value: entry.value,
+                        onTap: () => _edit(entry.key, entry.value),
                       ),
-                    ),
-                    onTap: () => _edit(entry.key, entry.value),
-                  ),
+                  ],
+                ),
               ],
             ),
     );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
@@ -48,14 +49,21 @@ class ChatsPage extends StatelessWidget {
             child: const Icon(Icons.add),
           ),
           body: entries.isEmpty
-              ? const _EmptyChats()
+              ? const EmptyState(
+                  icon: Icons.forum_outlined,
+                  title: Strings.chatsEmptyTitle,
+                  body: Strings.chatsEmptyBody,
+                )
               : ListView(
                   padding: const EdgeInsets.only(bottom: 88),
                   children: <Widget>[
                     if (model.connection != RadioConnection.connected)
-                      const _NoticeBar(text: Strings.radioDisconnectedBar),
+                      const StatusBanner(
+                        text: Strings.radioDisconnectedBar,
+                        icon: Icons.link_off,
+                      ),
                     if (channelEntries.isNotEmpty) ...<Widget>[
-                      const _SectionHeader(title: Strings.channelsSection),
+                      const SectionHeader(Strings.channelsSection),
                       for (final entry in channelEntries)
                         _ThreadRow(
                           model: model,
@@ -64,9 +72,7 @@ class ChatsPage extends StatelessWidget {
                         ),
                     ],
                     if (directEntries.isNotEmpty) ...<Widget>[
-                      const _SectionHeader(
-                        title: Strings.directMessagesSection,
-                      ),
+                      const SectionHeader(Strings.directMessagesSection),
                       for (final entry in directEntries)
                         _ThreadRow(
                           model: model,
@@ -75,11 +81,12 @@ class ChatsPage extends StatelessWidget {
                         ),
                     ],
                     if (entries.isNotEmpty && entries.length <= 1)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
+                      Padding(
+                        padding: const EdgeInsets.all(MeshbaseSpace.xl),
                         child: Text(
                           Strings.noChatContacts,
-                          style: TextStyle(color: MeshbaseColors.textSecondary),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
                   ],
@@ -95,38 +102,58 @@ class ChatsPage extends StatelessWidget {
         .toList();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MeshbaseColors.surface,
+      isScrollControlled: true,
       builder: (BuildContext sheetContext) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  Strings.newChatTitle,
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-              if (contacts.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(Strings.noChatContacts),
-                ),
-              for (final contact in contacts)
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: MeshbaseColors.surfaceRaised,
-                    child: Text(_initial(contact.name)),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    MeshbaseSpace.gutter,
+                    MeshbaseSpace.xs,
+                    MeshbaseSpace.gutter,
+                    MeshbaseSpace.sm,
                   ),
-                  title: Text(contact.name),
-                  subtitle: Text(contact.pathLabel),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _openThread(context, contact.key);
-                  },
+                  child: Text(
+                    Strings.newChatTitle,
+                    style: Theme.of(sheetContext).textTheme.titleMedium,
+                  ),
                 ),
-            ],
+                if (contacts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(MeshbaseSpace.xl),
+                    child: Text(
+                      Strings.noChatContacts,
+                      style: Theme.of(sheetContext).textTheme.bodyMedium
+                          ?.copyWith(color: MeshbaseColors.textSecondary),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: <Widget>[
+                        for (final contact in contacts)
+                          ListTile(
+                            leading: MeshAvatar(seed: contact.name),
+                            title: Text(contact.name),
+                            subtitle: Text(contact.pathLabel),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _openThread(context, contact.key);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -236,47 +263,58 @@ class _ThreadRow extends StatelessWidget {
         ? '${Strings.you}: ${message.text}'
         : message.text;
 
+    final hasUnread = unread > 0;
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: MeshbaseColors.surfaceRaised,
-        foregroundColor: MeshbaseColors.textPrimary,
-        child: Icon(
-          isChannel ? Icons.forum_outlined : Icons.person_outline,
-          size: 20,
-        ),
+      leading: isChannel
+          ? MeshAvatar(seed: title, icon: Icons.tag)
+          : MeshAvatar(seed: title),
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: hasUnread
+            ? theme.textTheme.titleSmall
+            : theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
       ),
-      title: Text(title),
       subtitle: Text(
         preview,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: MeshbaseColors.textSecondary,
+          color: hasUnread
+              ? MeshbaseColors.textPrimary
+              : MeshbaseColors.textSecondary,
         ),
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (message != null)
             Text(
-              formatMessageTime(message.time),
+              formatListTimestamp(message.time),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
+                color: hasUnread
+                    ? MeshbaseColors.accent
+                    : MeshbaseColors.textSecondary,
               ),
             ),
-          if (unread > 0) ...<Widget>[
+          if (hasUnread) ...<Widget>[
             const SizedBox(height: 4),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: MeshbaseColors.accent,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
               ),
               child: Text(
                 '$unread',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: MeshbaseColors.ground,
+                  letterSpacing: 0,
                 ),
               ),
             ),
@@ -297,81 +335,4 @@ class _ThreadRow extends StatelessWidget {
       },
     );
   }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
-      ),
-    );
-  }
-}
-
-class _NoticeBar extends StatelessWidget {
-  const _NoticeBar({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: MeshbaseColors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: MeshbaseColors.textSecondary),
-      ),
-    );
-  }
-}
-
-class _EmptyChats extends StatelessWidget {
-  const _EmptyChats();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Icon(
-              Icons.forum_outlined,
-              size: 40,
-              color: MeshbaseColors.textSecondary,
-            ),
-            const SizedBox(height: 16),
-            Text(Strings.chatsEmptyTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              Strings.chatsEmptyBody,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: MeshbaseColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _initial(String name) {
-  final trimmed = name.trim();
-  return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
 }

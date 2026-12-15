@@ -37,6 +37,25 @@ void main() {
       expect(find.byIcon(Icons.place_outlined), findsOneWidget);
     });
 
+    testWidgets('an empty address book explains itself', (tester) async {
+      await tester.pumpWidget(_app(AppModel()));
+
+      expect(find.text(Strings.contactsEmptyTitle), findsOneWidget);
+      expect(find.text(Strings.contactsEmptyBody), findsOneWidget);
+    });
+
+    testWidgets('infrastructure rows carry a type chip, glyph and age', (
+      tester,
+    ) async {
+      final model = testModel();
+      await tester.pumpWidget(_app(model));
+
+      expect(find.text('Repeater'), findsOneWidget);
+      expect(find.text('Room server'), findsOneWidget);
+      expect(find.byIcon(Icons.cell_tower), findsOneWidget);
+      expect(find.text('12m ago'), findsOneWidget);
+    });
+
     testWidgets('search filters by name and by key prefix', (tester) async {
       final model = testModel();
       await tester.pumpWidget(_app(model));

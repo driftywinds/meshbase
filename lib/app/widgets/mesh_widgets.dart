@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/strings.dart';
 import '../theme/meshbase_theme.dart';
 
 /// The first visible character of [name], upper-cased, for an avatar. A leading
@@ -249,4 +250,142 @@ class MeshChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A grouped container for related rows: a raised surface with rounded
+/// corners and hairlines between the rows. Rows keep their own ink, because the
+/// card is a [Material] rather than a painted box.
+class MeshCard extends StatelessWidget {
+  const MeshCard({
+    required this.children,
+    this.margin = const EdgeInsets.symmetric(
+      horizontal: MeshbaseSpace.gutter,
+      vertical: MeshbaseSpace.xs,
+    ),
+    this.dividers = true,
+    super.key,
+  });
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry margin;
+
+  /// Draw a hairline between consecutive children.
+  final bool dividers;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (dividers && i > 0) {
+        rows.add(
+          const Divider(
+            height: 1,
+            indent: MeshbaseSpace.lg,
+            endIndent: MeshbaseSpace.lg,
+          ),
+        );
+      }
+      rows.add(children[i]);
+    }
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: MeshbaseColors.surface,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+      ),
+    );
+  }
+}
+
+/// A label with its value at the trailing edge. [monospace] suits keys, paths
+/// and hex; a long value is capped so the label is never squeezed out.
+class ValueRow extends StatelessWidget {
+  const ValueRow({
+    required this.label,
+    required this.value,
+    this.monospace = false,
+    this.dense = false,
+    this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final bool monospace;
+  final bool dense;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      dense: dense,
+      title: Text(label),
+      trailing: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 200),
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          overflow: TextOverflow.ellipsis,
+          maxLines: 2,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: MeshbaseColors.textSecondary,
+            fontFamily: monospace ? 'monospace' : null,
+            fontSize: monospace ? 13 : null,
+          ),
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+/// A radio read that failed, with a way to try again.
+class LoadFailure extends StatelessWidget {
+  const LoadFailure({required this.error, required this.onRetry, super.key});
+
+  final String error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return EmptyState(
+      icon: Icons.error_outline,
+      title: Strings.loadFailed,
+      body: error,
+      action: FilledButton.tonalIcon(
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh),
+        label: const Text(Strings.refreshAction),
+      ),
+    );
+  }
+}
+
+/// A centred spinner for a screen that is still reading from the radio.
+class LoadingView extends StatelessWidget {
+  const LoadingView({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const Center(child: CircularProgressIndicator());
+}
+
+/// A small filled dot: online, warning or offline beside a name.
+class StatusDot extends StatelessWidget {
+  const StatusDot({required this.color, this.size = 8, super.key});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    ),
+  );
 }
