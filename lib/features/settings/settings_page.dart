@@ -8,6 +8,7 @@ import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
+import '../tools/advanced_tools_page.dart';
 import '../tools/cli_console_page.dart';
 import '../tools/custom_vars_page.dart';
 import '../tools/stats_page.dart';
@@ -242,6 +243,16 @@ class _MeshCoreTab extends StatelessWidget {
                 onTap: connected
                     ? () =>
                           _push(context, ChannelsPage(controller: controller!))
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.build_outlined),
+                title: const Text(Strings.advancedToolsTitle),
+                onTap: connected
+                    ? () => _push(
+                        context,
+                        AdvancedToolsPage(controller: controller!),
+                      )
                     : null,
               ),
               const _SectionHeader(Strings.sectionMaintenance),

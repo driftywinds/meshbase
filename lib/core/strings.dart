@@ -361,5 +361,21 @@ abstract final class Strings {
   static const crRangeHint = 'CR 5 to 8';
   static const locationRangeHint = 'Latitude ±90, longitude ±180 degrees';
   static const txPowerRangeError = 'TX power is outside the radio range';
+  static const advancedToolsTitle = 'Advanced tools';
+  static const signDataAction = 'Sign data';
+  static const signDataHint =
+      'Data bytes in hex (up to the radio signing limit)';
+  static const signResultTitle = 'Signature';
+  static const signatureLabel = 'Signature';
+  static const rawDataAction = 'Send raw data';
+  static const rawPacketAction = 'Send raw packet';
+  static const controlDataAction = 'Send control data';
+  static const pathHexOptionalHint = 'Path bytes in hex (empty for zero hops)';
+  static const hashSizeHint = 'Hash size: 1, 2 or 3';
+  static const priorityHint = 'Priority 0..255';
+  static const rawPacketHint = 'Serialised MESH packet bytes in hex';
+  static const controlPayloadHint =
+      'Payload bytes in hex; first byte must have bit 7 set';
+  static const selfTelemetryEmpty = 'No self telemetry arrived.';
   static String statsSeconds(int seconds) => '${seconds}s';
 }
