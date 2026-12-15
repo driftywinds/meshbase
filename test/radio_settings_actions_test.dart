@@ -1,0 +1,268 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/settings/radio_settings_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+
+import 'menu_helpers.dart';
+
+Widget _app(Widget home) =>
+    MaterialApp(theme: MeshbaseTheme.dark(), home: home);
+
+void _bigScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 5600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _drainSnackbars(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _save(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.tap(find.text(Strings.saveAction));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('every radio setting row opens, validates and writes', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, transport) = await menuRadio();
+    final device = controller.model.device!;
+    await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+    await tester.pumpAndSettle();
+
+    // Bandwidth.
+    await tester.tap(find.text(Strings.bandwidthLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '125.0');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .last,
+      Commands.setRadioParams(
+        freqKhz: device.freqKhz,
+        bandwidthHz: 125000,
+        spreadingFactor: device.sf,
+        codingRate: device.cr,
+        repeat: device.repeat,
+      ).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Coding rate.
+    await tester.tap(find.text(Strings.codingRateLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '6');
+    final current = controller.model.device!;
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .last,
+      Commands.setRadioParams(
+        freqKhz: current.freqKhz,
+        bandwidthHz: current.bwHz,
+        spreadingFactor: current.sf,
+        codingRate: 6,
+        repeat: current.repeat,
+      ).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // TX power: out of range, then accepted.
+    await tester.tap(find.text(Strings.txPowerLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '99');
+    expect(find.text(Strings.txPowerRangeError), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.txPowerLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '20');
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.setTxPower).single,
+      Commands.setTxPower(20).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Device time: read, then set to now.
+    final timeBefore = transport.sent
+        .where((Uint8List f) => f[0] == Command.setDeviceTime)
+        .length;
+    await tester.tap(find.text(Strings.deviceTimeRow));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.timeReadTitle), findsOneWidget);
+    await tester.tap(find.text(Strings.setTimeToNowAction));
+    await tester.pumpAndSettle();
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.setDeviceTime),
+      hasLength(timeBefore + 1),
+    );
+    expect(find.text(Strings.timeSet), findsOneWidget);
+    await _drainSnackbars(tester);
+
+    // Node name: empty is refused, a name is written.
+    await tester.tap(find.text(Strings.nodeNameLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.nodeNameLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, 'renamed');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setAdvertName)
+          .single,
+      Commands.setAdvertName('renamed').encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Advert location: invalid text, then a valid pair.
+    await tester.tap(find.text(Strings.advertLocationRow));
+    await tester.pumpAndSettle();
+    await _save(tester, 'not-a-place');
+    expect(find.textContaining(Strings.invalidValue), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.advertLocationRow));
+    await tester.pumpAndSettle();
+    await _save(tester, '10.5, 20.25');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setAdvertLatLon)
+          .single,
+      Commands.setAdvertLatLon(latE6: 10500000, lonE6: 20250000).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Both self-advert rows.
+    await tester.tap(find.text(Strings.sendAdvertZeroHop));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.advertSent), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.sendAdvertFlood));
+    await tester.pumpAndSettle();
+    final adverts = transport.sent
+        .where((Uint8List f) => f[0] == Command.sendSelfAdvert)
+        .toList();
+    expect(adverts, hasLength(2));
+    expect(adverts.first.length, 1);
+    expect(adverts.last, hasLength(2));
+    expect(adverts.last[1], 1);
+    await _drainSnackbars(tester);
+
+    // Path hash mode: invalid then valid.
+    await tester.tap(find.text(Strings.pathHashModeLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '9');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.pathHashModeLabel));
+    await tester.pumpAndSettle();
+    await _save(tester, '1');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setPathHashMode)
+          .single,
+      Commands.setPathHashMode(1).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Default flood scope: invalid then a name+key pair.
+    await tester.tap(find.text(Strings.floodScopeRow));
+    await tester.pumpAndSettle();
+    await _save(tester, 'bad');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.floodScopeRow));
+    await tester.pumpAndSettle();
+    await _save(tester, 'region,${'11' * 16}');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setDefaultFloodScope)
+          .single,
+      Commands.setDefaultFloodScope(
+        name: 'region',
+        key: List<int>.filled(16, 0x11),
+      ).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Session scope: dialog, then a key pair.
+    await tester.tap(find.text(Strings.sessionScopeRow));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.floodScopeAction), findsOneWidget);
+    await tester.tap(find.text(Strings.setSessionKeyAction));
+    await tester.pumpAndSettle();
+    await _save(tester, '22' * 16);
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setFloodScopeKey)
+          .single,
+      Commands.setFloodScopeKey(key: List<int>.filled(16, 0x22)).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Auto-add config.
+    await tester.tap(find.text(Strings.autoAddRow));
+    await tester.pumpAndSettle();
+    await _save(tester, 'bad');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.autoAddRow));
+    await tester.pumpAndSettle();
+    await _save(tester, '7,2');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setAutoAddConfig)
+          .single,
+      Commands.setAutoAddConfig(7, 2).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Allowed repeat frequencies dialog.
+    await tester.tap(find.text(Strings.allowedRepeatRow));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('433.000 MHz'), findsWidgets);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
+
+    // Other parameters.
+    await tester.tap(find.text(Strings.otherParamsRow));
+    await tester.pumpAndSettle();
+    await _save(tester, '1,3,0,2');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setOtherParams)
+          .single,
+      Commands.setOtherParams(
+        manualAddContacts: true,
+        telemetryMode: 3,
+        advertLocationPolicy: 0,
+        multiAcks: 2,
+      ).encode(),
+    );
+    await _drainSnackbars(tester);
+
+    // Tuning parameters.
+    await tester.tap(find.text(Strings.tuningRow));
+    await tester.pumpAndSettle();
+    await _save(tester, '100,200');
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setTuningParams)
+          .single,
+      Commands.setTuningParams(
+        rxDelayMilli: 100,
+        airtimeFactorMilli: 200,
+      ).encode(),
+    );
+  });
+}
