@@ -80,9 +80,49 @@ that asserts the parsers reproduce the fields we expect. A fixture is never
 edited to make a test pass; if the firmware changes, the fixture and its source
 note change together.
 
-## Result
+## Result — v1.0.0-rc.2, 15 Dec 2026
 
-Until the checklist has been run on the two radios, ticket #8 stays open and the
-"unverified" marks in `docs/protocol.md` stay where they are. The fake transport
-keeps CI honest in the meantime; nothing is promoted from "unverified" to
-"known" without a record here.
+**Hardware:** Heltec V3 companion firmware `v1.19.0-a292187`, node **drifty**
+(`a2700e82faa3`), BLE `MeshCore-drifty` / `44:1B:F6:FC:B8:21`, connected from a
+OnePlus CPH2649 (Android 17) with the release APK. A second node is present as a
+repeater contact; the two-radio companion-to-companion chat test is still
+outstanding (#8).
+
+**Passed on hardware**
+
+| Flow | Observation |
+| --- | --- |
+| Fresh install / onboarding | Uninstalling and reinstalling opened `Connect radio`; scanning asked for nearby-devices permission, listed `MeshCore-drifty`, connected on tap and reached Chats. |
+| Auto connect after launch | Force-stopping and relaunching reconnected without user action (`Radio connected`). |
+| Link loss and backoff | A dropped session showed `No radio connected` with the queue notice and recovered within the 1–2 s backoff window. |
+| Manual disconnect | `Disconnect` left the radio down for more than 32 s (no auto-reconnect); `Connect radio` → scan → tap reconnected. |
+| Settings tabs | MeshCore opens by default, App is on the right, and the last tab survived a relaunch. |
+| Connected card | `Connected to drifty` with `Heltec V3` and `v1.19.0-a292187` beneath it. |
+| Radio settings validation | Frequency `1` was refused with `Not a valid value: 150.000 to 2500.000 MHz`; the radio stayed on `867.200 MHz`. |
+| Statistics | Core battery `4192 mV`, uptime, noise floor `-87 dBm`, last RSSI `-56 dBm`, last SNR `13.00 dB`, packet counters populated. |
+| Custom variables | Empty state shown because the radio reports none. |
+| CLI console | `ver` returned `v1.19.0-a292187 (Build: 03-Dec-2026)`. |
+| Sign data | `deadbeef` produced a signature dialog from the radio. |
+| Channel send | Sending in `Public` added the bubble with day separator and time, no ticks, and the claimed-names banner. |
+| Channel info | Slot 0, hash 11, key `8b3387e9c5cdea6ac9e5edbaa115cd72`, path hash mode 1 byte. |
+| Participants | Empty state with the claimed-names note. |
+| Flood scope / path hash dialogs | Opened with the documented choices; no changes were written. |
+| Radio activity | Empty state until an asynchronous push arrives. |
+| Channel transcript | CLI transcript for the repeater opens with `Log in` and `Log in to this node to send CLI commands.` |
+| Advert path | The radio answered error 2 (no cached advert blob); the app showed the protocol error. |
+| Direct failure path | A message to the offline contact `MC C` stayed `Not sent. Tap to retry.`; retrying failed again, as expected. |
+| Notification deep link | `am start … --es threadKey channel:0` opened the Public thread from Chats. |
+| Launcher icon | App info and launcher render the supplied mark with the `#D5F0F9` background. |
+
+**Not proven on hardware**
+
+- Two companion radios exchanging direct messages (ACK and `SEND_CONFIRMED`) and
+  an inbound notification actually being posted/tapped. Requires a second
+  chat-firmware radio; #8 stays open.
+- Repeater login/CLI replies and status/binary/anonymous tools against a node
+  whose admin password is known.
+- Export/import private key, BLE PIN change, reboot and factory reset were not
+  exercised to avoid changing the radio's secrets or state.
+
+The checklist above remains the work plan for #8; the protocol layer keeps its
+fake-transport coverage in CI in the meantime.
