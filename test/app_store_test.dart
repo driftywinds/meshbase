@@ -57,6 +57,14 @@ void main() {
     expect(await store.loadDevice(), isNull);
   });
 
+  test('the last radio round trips and defaults to null', () async {
+    expect(await store.loadLastRadio(), isNull);
+    await store.saveLastRadio(id: 'AA:BB:CC:DD:EE:FF', name: 'Heltec V3');
+    final saved = await store.loadLastRadio();
+    expect(saved?.id, 'AA:BB:CC:DD:EE:FF');
+    expect(saved?.name, 'Heltec V3');
+  });
+
   test('contacts round trip, including the app-only fields', () async {
     final saved = DateTime.fromMillisecondsSinceEpoch(1700000000000);
     final contacts = <ContactView>[

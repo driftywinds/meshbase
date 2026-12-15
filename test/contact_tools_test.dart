@@ -9,6 +9,7 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contact_detail_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import 'fixtures.dart';
 import 'radio_controller_test.dart' show scriptedTransport;
 
 List<int> le32(int value) => <int>[
@@ -19,6 +20,49 @@ List<int> le32(int value) => <int>[
 ];
 
 void main() {
+  testWidgets(
+    'repeaters and sensors have no message button but expose login and CLI',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final model = testModel();
+      final controller = RadioController(model);
+      model.ensureContact(
+        const ContactView(
+          id: 'aa11',
+          name: 'Sensor',
+          type: ContactType.sensor,
+          publicKeyHex: 'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11',
+        ),
+      );
+
+      Future<void> open(String id) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: ContactDetailPage(
+              model: model,
+              contactId: id,
+              controller: controller,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final id in <String>['north-repeater', 'aa11']) {
+        await open(id);
+        expect(find.text(Strings.messageAction), findsNothing);
+        expect(find.text(Strings.repeaterManagedNote), findsOneWidget);
+        expect(find.text(Strings.loginAction), findsOneWidget);
+        expect(find.text(Strings.sendCommandAction), findsOneWidget);
+      }
+    },
+  );
+
   testWidgets('request telemetry waits for the push and shows the data', (
     tester,
   ) async {

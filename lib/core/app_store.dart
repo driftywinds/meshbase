@@ -169,6 +169,27 @@ class AppStore {
     );
   }
 
+  /// The last radio this phone connected to, so the app can try it at launch.
+  Future<void> saveLastRadio({required String id, required String name}) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'lastRadio',
+      'value': jsonEncode(<String, String>{'id': id, 'name': name}),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<({String id, String name})?> loadLastRadio() async {
+    final rows = await _db.query(
+      'meta',
+      where: 'key = ?',
+      whereArgs: <Object?>['lastRadio'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final json =
+        jsonDecode(rows.first['value']! as String) as Map<String, dynamic>;
+    return (id: json['id'] as String, name: json['name'] as String);
+  }
+
   // -------------------------------------------------------------- contacts
 
   Future<void> replaceContacts(List<ContactView> contacts) async {

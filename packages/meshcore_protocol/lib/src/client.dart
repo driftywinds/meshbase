@@ -157,6 +157,7 @@ final class MeshcoreClient {
     required List<int> pubkeyPrefix,
     required String text,
     required int timestamp,
+    int txtType = 0,
     int attempt = 0,
   }) async {
     final frame = await session.request(
@@ -164,6 +165,7 @@ final class MeshcoreClient {
         pubkeyPrefix: pubkeyPrefix,
         text: text,
         timestamp: timestamp,
+        txtType: txtType,
         attempt: attempt,
       ),
     );

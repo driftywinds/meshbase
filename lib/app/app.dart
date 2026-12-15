@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_model.dart';
 import '../core/app_store.dart';
+import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
+import '../features/connect/connect_page.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
 
@@ -30,21 +33,41 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     _model,
     store: widget.store,
   );
+  bool _booting = false;
+  bool _skippedOnboarding = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.store != null) {
-      unawaited(_restore());
+      _booting = true;
+      unawaited(_boot());
     }
   }
 
-  Future<void> _restore() async {
+  Future<void> _boot() async {
     try {
       await _controller.restore();
+      await _autoReconnect();
     } on Object {
-      // A failed restore leaves the empty model in place; the app stays usable.
+      // Radio off, permissions missing or a bad store: the app stays usable
+      // and the user can connect manually.
     }
+    if (mounted) setState(() => _booting = false);
+  }
+
+  /// Tries the last radio this phone connected to. A failure is silent; the
+  /// onboarding or Chats screen still offers the connect button.
+  Future<void> _autoReconnect() async {
+    final saved = await _controller.rememberedRadio();
+    if (saved == null) return;
+    final radio = DiscoveredRadio(
+      id: saved.id,
+      name: saved.name,
+      device: BluetoothDevice.fromId(saved.id),
+    );
+    final transport = await BleRadioScanner().connect(radio);
+    await _controller.attach(transport);
   }
 
   @override
@@ -65,7 +88,26 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       theme: MeshbaseTheme.dark(),
       darkTheme: MeshbaseTheme.dark(),
       themeMode: ThemeMode.dark,
-      home: HomeShell(model: _model, controller: _controller),
+      home: _booting
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : ListenableBuilder(
+              listenable: _model,
+              builder: (BuildContext context, Widget? _) {
+                final firstRun =
+                    widget.store != null &&
+                    !_skippedOnboarding &&
+                    _model.device == null &&
+                    _model.contacts.isEmpty;
+                if (firstRun) {
+                  return ConnectPage(
+                    controller: _controller,
+                    onboarding: true,
+                    onSkip: () => setState(() => _skippedOnboarding = true),
+                  );
+                }
+                return HomeShell(model: _model, controller: _controller);
+              },
+            ),
     );
   }
 }
