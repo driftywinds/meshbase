@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
@@ -158,6 +159,30 @@ void main() {
       expect(find.text(model.device!.name), findsWidgets);
       expect(find.text(model.device!.firmware), findsWidgets);
       expect(find.text(Strings.disconnectAction), findsOneWidget);
+
+      // The avatar and Disconnect button sit on the card's vertical centre,
+      // and the node-first title stays on one line.
+      final row = find.byKey(const ValueKey<String>('connected-card-row'));
+      final avatar = find.descendant(
+        of: row,
+        matching: find.byType(MeshAvatar),
+      );
+      final button = find.descendant(
+        of: row,
+        matching: find.byType(TextButton),
+      );
+      expect(
+        (tester.getCenter(avatar).dy - tester.getCenter(row).dy).abs(),
+        lessThan(1),
+      );
+      expect(
+        (tester.getCenter(button).dy - tester.getCenter(row).dy).abs(),
+        lessThan(1),
+      );
+      final title = tester.widget<Text>(
+        find.text(Strings.connectedTo(model.device!.nodeName)),
+      );
+      expect(title.maxLines, 1);
       expect(find.text(Strings.connectRadio), findsNothing);
     });
   });
