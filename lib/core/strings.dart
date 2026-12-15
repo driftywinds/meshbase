@@ -233,6 +233,11 @@ abstract final class Strings {
   static const repeaterManagedNote =
       'Repeaters and sensors cannot receive chat messages. Log in with the '
       'node password, then send CLI commands.';
+  static const roomPostNeedsLogin =
+      'Room servers ignore posts until you log in with the room password.';
+  static const cliOnlyThreadNotice =
+      'This node only accepts CLI commands after login. Use its contact page '
+      'to log in and send commands.';
   static const sendCommandAction = 'Send CLI command';
   static const remoteCliHint =
       'CLI command (replies appear in the conversation)';

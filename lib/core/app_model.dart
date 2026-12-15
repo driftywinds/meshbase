@@ -338,6 +338,9 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Lets non-thread state (mostly login/auth) rebuild the UI.
+  void touch() => notifyListeners();
+
   /// Replaces the visible state with what a live radio reported.
   void applyRadio({
     required RadioDevice device,

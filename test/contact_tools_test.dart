@@ -6,6 +6,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/thread_route.dart';
 import 'package:meshbase/features/contacts/contact_detail_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -20,6 +21,54 @@ List<int> le32(int value) => <int>[
 ];
 
 void main() {
+  testWidgets('CLI-only nodes and logged-out rooms have no composer', (
+    tester,
+  ) async {
+    final model = testModel();
+    final controller = RadioController(model);
+
+    Future<void> open(String key) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ThreadRoute(
+            model: model,
+            threadKey: key,
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open('contact:north-repeater');
+    expect(find.text(Strings.cliOnlyThreadNotice), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await open('contact:cabin');
+    expect(find.text(Strings.roomPostNeedsLogin), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await open('contact:mc-c');
+    expect(find.text(Strings.cliOnlyThreadNotice), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    // A room server shows no Message button until this link has logged in.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactDetailPage(
+          model: model,
+          contactId: 'cabin',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.messageAction), findsNothing);
+    expect(find.text(Strings.roomPostNeedsLogin), findsOneWidget);
+  });
+
   testWidgets(
     'repeaters and sensors have no message button but expose login and CLI',
     (tester) async {
