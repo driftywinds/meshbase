@@ -25,6 +25,8 @@ class RadioController implements RadioLink {
   MeshcoreSession? _session;
   MeshcoreClient? _client;
   StreamSubscription<Frame>? _pushSubscription;
+  final StreamController<RadioEvent> _events =
+      StreamController<RadioEvent>.broadcast();
   final Map<int, String> _ackToMessage = <int, String>{};
   final Map<String, Timer> _timeouts = <String, Timer>{};
   int _rxCounter = 0;
@@ -32,6 +34,9 @@ class RadioController implements RadioLink {
   MeshcoreSession? get session => _session;
   MeshcoreClient? get client => _client;
   bool get isConnected => _session != null;
+
+  /// Asynchronous radio replies (telemetry, trace, login, status, binary…).
+  Stream<RadioEvent> get events => _events.stream;
 
   /// Runs the full connect handshake over [transport] and fills the model.
   ///
@@ -334,6 +339,90 @@ class RadioController implements RadioLink {
     return ok;
   }
 
+  /// Re-reads the radio's contact table into the model and the store.
+  Future<void> refreshContacts() async {
+    final views = (await _requireClient().getContacts())
+        .map(_contactView)
+        .toList();
+    model.replaceContacts(views);
+    await store?.replaceContacts(views);
+  }
+
+  Future<void> resetContactPath(List<int> pubkey) async {
+    await _requireClient().resetPath(pubkey);
+    await refreshContacts();
+  }
+
+  Future<void> removeContact(List<int> pubkey) async {
+    await _requireClient().removeContact(pubkey);
+    await refreshContacts();
+  }
+
+  Future<void> addUpdateContact(Contact contact) async {
+    await _requireClient().addUpdateContact(contact);
+    await refreshContacts();
+  }
+
+  Future<void> shareContact(List<int> pubkey) =>
+      _requireClient().shareContact(pubkey);
+
+  Future<List<int>> exportContact(List<int> pubkey) =>
+      _requireClient().exportContact(pubkey: pubkey);
+
+  Future<void> importContact(List<int> packet) =>
+      _requireClient().importContact(packet);
+
+  Future<AdvertPath> getAdvertPath(List<int> pubkey) =>
+      _requireClient().getAdvertPath(pubkey);
+
+  /// Peer telemetry is answered later by a `TelemetryReceived` event.
+  Future<void> requestTelemetry(List<int> pubkey) async {
+    await _requireClient().requestTelemetry(pubkey);
+  }
+
+  Future<SentInfo> discoverPath(List<int> pubkey) =>
+      _requireClient().sendPathDiscoveryReq(pubkey);
+
+  Future<SentInfo> requestStatus(List<int> pubkey) =>
+      _requireClient().sendStatusReq(pubkey);
+
+  Future<SentInfo> login({
+    required List<int> pubkey,
+    required String password,
+  }) => _requireClient().sendLogin(pubkey: pubkey, password: password);
+
+  Future<void> logout(List<int> pubkey) => _requireClient().logout(pubkey);
+
+  Future<SentInfo> sendBinaryRequest({
+    required List<int> pubkey,
+    required List<int> data,
+  }) => _requireClient().sendBinaryReq(pubkey: pubkey, data: data);
+
+  Future<SentInfo> sendAnonymousRequest({
+    required List<int> pubkey,
+    required List<int> data,
+  }) => _requireClient().sendAnonReq(pubkey: pubkey, data: data);
+
+  /// Writes one channel slot and updates the model/store with what the radio
+  /// read back. An empty name clears the slot.
+  Future<void> saveChannel({
+    required int index,
+    required String name,
+    required List<int> secret,
+  }) async {
+    final client = _requireClient();
+    await client.setChannel(index: index, name: name, secret: secret);
+    final info = await client.getChannel(index);
+    if (info.name.isEmpty) {
+      model.removeChannel('$index');
+    } else {
+      model.putChannel(
+        ChatChannelView(id: '${info.index}', name: info.name, hash: info.hash),
+      );
+    }
+    await store?.replaceChannels(model.channels);
+  }
+
   ContactView _contactView(Contact c) {
     final hex = hexOf(c.pubkey);
     final id = hex.substring(0, 12);
@@ -491,6 +580,26 @@ class RadioController implements RadioLink {
             MessageStatus.acknowledged,
           );
         }
+      case PushCode.telemetryResponse:
+        _events.add(TelemetryReceived(parseTelemetryResponse(frame)));
+      case PushCode.traceData:
+        _events.add(TraceReceived(parseTraceData(frame)));
+      case PushCode.loginSuccess:
+        _events.add(LoginSucceeded(parseLoginSuccess(frame)));
+      case PushCode.loginFail:
+        _events.add(LoginFailed(parseLoginFail(frame)));
+      case PushCode.statusResponse:
+        _events.add(StatusReceived(parseStatusResponse(frame)));
+      case PushCode.binaryResponse:
+        _events.add(BinaryReceived(parseBinaryResponse(frame)));
+      case PushCode.pathDiscoveryResponse:
+        _events.add(PathDiscovered(parsePathDiscoveryResponse(frame)));
+      case PushCode.rawData:
+        _events.add(RawDataReceived(parseRawDataPush(frame)));
+      case PushCode.controlData:
+        _events.add(ControlDataReceived(parseControlDataPush(frame)));
+      case PushCode.logRxData:
+        _events.add(LogRxReceived(parseLogRxData(frame)));
       case PushCode.advert:
       case PushCode.newAdvert:
       case PushCode.pathUpdated:
@@ -630,4 +739,59 @@ class RadioController implements RadioLink {
       await store?.updateMessageStatus(messageId, MessageStatus.failed);
     }
   }
+}
+
+/// Asynchronous radio replies surfaced for tool UIs rather than threads.
+sealed class RadioEvent {
+  const RadioEvent();
+}
+
+final class TelemetryReceived extends RadioEvent {
+  const TelemetryReceived(this.response);
+  final TelemetryResponse response;
+}
+
+final class TraceReceived extends RadioEvent {
+  const TraceReceived(this.data);
+  final TraceData data;
+}
+
+final class LoginSucceeded extends RadioEvent {
+  const LoginSucceeded(this.info);
+  final LoginSuccess info;
+}
+
+final class LoginFailed extends RadioEvent {
+  const LoginFailed(this.info);
+  final LoginFail info;
+}
+
+final class StatusReceived extends RadioEvent {
+  const StatusReceived(this.response);
+  final StatusResponse response;
+}
+
+final class BinaryReceived extends RadioEvent {
+  const BinaryReceived(this.response);
+  final BinaryResponse response;
+}
+
+final class PathDiscovered extends RadioEvent {
+  const PathDiscovered(this.response);
+  final PathDiscoveryResponse response;
+}
+
+final class RawDataReceived extends RadioEvent {
+  const RawDataReceived(this.push);
+  final RawDataPush push;
+}
+
+final class ControlDataReceived extends RadioEvent {
+  const ControlDataReceived(this.push);
+  final ControlDataPush push;
+}
+
+final class LogRxReceived extends RadioEvent {
+  const LogRxReceived(this.push);
+  final LogRxDataPush push;
 }

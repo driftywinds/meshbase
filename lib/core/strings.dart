@@ -224,5 +224,43 @@ abstract final class Strings {
   static const noRadioForTools = 'Connect a radio to use its tools.';
   static const changeApplied = 'Saved';
   static const loadFailed = 'Could not read that from the radio';
+  static const advertSent = 'Advert sent';
+  static const commandSent = 'Command sent';
+
+  // Contact / node tools.
+  static const contactToolsSection = 'Node tools';
+  static const telemetryAction = 'Request telemetry';
+  static const telemetryTitle = 'Telemetry';
+  static const pathDiscoveryAction = 'Discover path';
+  static const advertPathAction = 'Advert path';
+  static const statusAction = 'Request status';
+  static const loginAction = 'Log in';
+  static const logoutAction = 'Log out';
+  static const binaryAction = 'Binary request';
+  static const anonAction = 'Anonymous request';
+  static const shareContactAction = 'Share contact';
+  static const exportContactAction = 'Export contact';
+  static const importContactAction = 'Import advert packet';
+  static const addContactAction = 'Add by public key';
+  static const noResponse = 'No reply from the radio';
+  static const responseTitle = 'Response';
+  static const rawHexLabel = 'Raw data (hex)';
+  static const passwordHint = 'Password (max 15 characters)';
+  static const loginSuccess = 'Logged in';
+  static const loginFailed = 'Login failed';
+  static const loggedOut = 'Logged out';
+  static const sharedAction = 'Contact advert sent';
+  static const packetHexHint = 'Hex packet bytes (at least 98)';
+  static const publicKeyHexHint = '64 hex characters (32 bytes)';
+  static const contactNameHint = 'Contact name';
+  static const contactTypeHint = 'Type: 1 chat, 2 repeater, 3 room, 4 sensor';
+  static const exportedContactTitle = 'Contact packet';
+  static const pathOutLabel = 'Out path';
+  static const pathInLabel = 'In path';
+  static const advertPathReceivedLabel = 'Received';
+  static const importSent = 'Import sent';
+  static const addContactTitle = 'Add contact';
+  static const importContactTitle = 'Import contact';
+  static const dataHexHint = 'Hex data';
   static String statsSeconds(int seconds) => '${seconds}s';
 }

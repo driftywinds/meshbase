@@ -1,20 +1,27 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
+import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
+import '../settings/input_dialog.dart';
 
 class ContactDetailPage extends StatelessWidget {
   const ContactDetailPage({
     required this.model,
     required this.contactId,
+    this.controller,
     super.key,
   });
 
   final AppModel model;
   final String contactId;
+  final RadioController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +36,7 @@ class ContactDetailPage extends StatelessWidget {
           );
         }
         final theme = Theme.of(context);
+        final connected = model.connection == RadioConnection.connected;
 
         return Scaffold(
           appBar: AppBar(title: Text(contact.name)),
@@ -115,7 +123,7 @@ class ContactDetailPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: OutlinedButton.icon(
-                  onPressed: () => model.resetPath(contact.id),
+                  onPressed: () => _resetPath(context, contact),
                   icon: const Icon(Icons.link_off),
                   label: const Text(Strings.resetPathAction),
                 ),
@@ -131,10 +139,75 @@ class ContactDetailPage extends StatelessWidget {
                   label: const Text(Strings.removeContactAction),
                 ),
               ),
+              if (controller != null) ...<Widget>[
+                const _ToolHeader(Strings.contactToolsSection),
+                _tool(
+                  Icons.sensors,
+                  Strings.telemetryAction,
+                  connected ? () => _requestTelemetry(context, contact) : null,
+                ),
+                _tool(
+                  Icons.route_outlined,
+                  Strings.pathDiscoveryAction,
+                  connected ? () => _discoverPath(context, contact) : null,
+                ),
+                _tool(
+                  Icons.timeline,
+                  Strings.advertPathAction,
+                  connected ? () => _showAdvertPath(context, contact) : null,
+                ),
+                if (contact.type == ContactType.roomServer ||
+                    contact.type == ContactType.repeater) ...<Widget>[
+                  _tool(
+                    Icons.login,
+                    Strings.statusAction,
+                    connected ? () => _requestStatus(context, contact) : null,
+                  ),
+                  _tool(
+                    Icons.login,
+                    Strings.loginAction,
+                    connected ? () => _login(context, contact) : null,
+                  ),
+                  _tool(
+                    Icons.logout,
+                    Strings.logoutAction,
+                    connected ? () => _logout(context, contact) : null,
+                  ),
+                ],
+                _tool(
+                  Icons.code,
+                  Strings.binaryAction,
+                  connected ? () => _binaryRequest(context, contact) : null,
+                ),
+                _tool(
+                  Icons.security,
+                  Strings.anonAction,
+                  connected ? () => _anonymousRequest(context, contact) : null,
+                ),
+                _tool(
+                  Icons.share_outlined,
+                  Strings.shareContactAction,
+                  connected ? () => _share(context, contact) : null,
+                ),
+                _tool(
+                  Icons.file_upload_outlined,
+                  Strings.exportContactAction,
+                  connected ? () => _export(context, contact) : null,
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _tool(IconData icon, String title, VoidCallback? onTap) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      onTap: onTap,
+      dense: true,
     );
   }
 
@@ -146,6 +219,18 @@ class ContactDetailPage extends StatelessWidget {
             ThreadRoute(model: model, threadKey: contact.key),
       ),
     );
+  }
+
+  Future<void> _resetPath(BuildContext context, ContactView contact) async {
+    final radio = controller;
+    if (radio == null || model.connection != RadioConnection.connected) {
+      model.resetPath(contact.id);
+      return;
+    }
+    await _guard(context, () async {
+      await radio.resetContactPath(bytesFromHex(contact.publicKeyHex));
+      if (context.mounted) _snack(context, Strings.commandSent);
+    });
   }
 
   Future<void> _confirmRemove(BuildContext context, ContactView contact) async {
@@ -167,10 +252,310 @@ class ContactDetailPage extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed != true) return;
+    if (!context.mounted) return;
+    final radio = controller;
+    if (radio != null && model.connection == RadioConnection.connected) {
+      await _guard(context, () async {
+        await radio.removeContact(bytesFromHex(contact.publicKeyHex));
+      });
+    } else {
       model.removeContact(contact.id);
-      if (context.mounted) Navigator.of(context).pop();
     }
+    if (context.mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _requestTelemetry(
+    BuildContext context,
+    ContactView contact,
+  ) async {
+    final radio = controller!;
+    final prefix = contact.publicKeyPrefix;
+    await _guard(context, () async {
+      final event = await _sendAndWait<TelemetryReceived>(
+        radio,
+        () => radio.requestTelemetry(bytesFromHex(contact.publicKeyHex)),
+        (TelemetryReceived e) => hexOf(e.response.pubkeyPrefix) == prefix,
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.telemetryTitle,
+        hexOrDash(hexOf(event.response.data)),
+      );
+    });
+  }
+
+  Future<void> _discoverPath(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    final prefix = contact.publicKeyPrefix;
+    await _guard(context, () async {
+      final event = await _sendAndWait<PathDiscovered>(
+        radio,
+        () => radio.discoverPath(bytesFromHex(contact.publicKeyHex)),
+        (PathDiscovered e) => hexOf(e.response.pubkeyPrefix) == prefix,
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.pathDiscoveryAction,
+        '${Strings.pathOutLabel}: ${hexOrDash(hexOf(event.response.outPath))}\n'
+        '${Strings.pathInLabel}: ${hexOrDash(hexOf(event.response.inPath))}',
+      );
+    });
+  }
+
+  Future<void> _showAdvertPath(
+    BuildContext context,
+    ContactView contact,
+  ) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      final path = await radio.getAdvertPath(
+        bytesFromHex(contact.publicKeyHex),
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.advertPathAction,
+        '${Strings.advertPathReceivedLabel}: ${path.receivedAt}\n'
+        '${hexOrDash(hexOf(path.path))}',
+      );
+    });
+  }
+
+  Future<void> _requestStatus(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    final prefix = contact.publicKeyPrefix;
+    await _guard(context, () async {
+      final event = await _sendAndWait<StatusReceived>(
+        radio,
+        () => radio.requestStatus(bytesFromHex(contact.publicKeyHex)),
+        (StatusReceived e) => hexOf(e.response.pubkeyPrefix) == prefix,
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.responseTitle,
+        _asText(event.response.data),
+      );
+    });
+  }
+
+  Future<void> _login(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    final password = await promptText(
+      context,
+      title: Strings.loginAction,
+      hint: Strings.passwordHint,
+    );
+    if (password == null || !context.mounted) return;
+    final prefix = contact.publicKeyPrefix;
+    await _guard(context, () async {
+      final event = await _sendAndWait<RadioEvent>(
+        radio,
+        () => radio.login(
+          pubkey: bytesFromHex(contact.publicKeyHex),
+          password: password,
+        ),
+        (RadioEvent e) =>
+            (e is LoginSucceeded && hexOf(e.info.pubkeyPrefix) == prefix) ||
+            (e is LoginFailed && hexOf(e.info.pubkeyPrefix) == prefix),
+      );
+      if (!context.mounted) return;
+      _snack(
+        context,
+        event is LoginSucceeded ? Strings.loginSuccess : Strings.loginFailed,
+      );
+    });
+  }
+
+  Future<void> _logout(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      await radio.logout(bytesFromHex(contact.publicKeyHex));
+      if (context.mounted) _snack(context, Strings.loggedOut);
+    });
+  }
+
+  Future<void> _binaryRequest(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    final text = await promptText(
+      context,
+      title: Strings.binaryAction,
+      hint: Strings.dataHexHint,
+    );
+    if (text == null || !context.mounted) return;
+    final data = parseAnyHexBytes(text);
+    if (data == null) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    await _guard(context, () async {
+      final sent = await radio.sendBinaryRequest(
+        pubkey: bytesFromHex(contact.publicKeyHex),
+        data: data,
+      );
+      final event = await _event<BinaryReceived>(
+        radio,
+        (BinaryReceived e) => e.response.tag == sent.expectedAck,
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.responseTitle,
+        _asText(event.response.data),
+      );
+    });
+  }
+
+  Future<void> _anonymousRequest(
+    BuildContext context,
+    ContactView contact,
+  ) async {
+    final radio = controller!;
+    final text = await promptText(
+      context,
+      title: Strings.anonAction,
+      hint: Strings.dataHexHint,
+    );
+    if (text == null || !context.mounted) return;
+    final data = parseAnyHexBytes(text);
+    if (data == null) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    await _guard(context, () async {
+      final sent = await radio.sendAnonymousRequest(
+        pubkey: bytesFromHex(contact.publicKeyHex),
+        data: data,
+      );
+      final event = await _event<BinaryReceived>(
+        radio,
+        (BinaryReceived e) => e.response.tag == sent.expectedAck,
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.responseTitle,
+        _asText(event.response.data),
+      );
+    });
+  }
+
+  Future<void> _share(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      await radio.shareContact(bytesFromHex(contact.publicKeyHex));
+      if (context.mounted) _snack(context, Strings.sharedAction);
+    });
+  }
+
+  Future<void> _export(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      final packet = await radio.exportContact(
+        bytesFromHex(contact.publicKeyHex),
+      );
+      if (!context.mounted) return;
+      await _showText(
+        context,
+        Strings.exportedContactTitle,
+        hexOrDash(hexOf(packet)),
+      );
+    });
+  }
+
+  Future<T> _event<T extends RadioEvent>(
+    RadioController radio,
+    bool Function(T event) test,
+  ) => radio.events
+      .where((RadioEvent e) => e is T)
+      .cast<T>()
+      .firstWhere(test)
+      .timeout(const Duration(seconds: 20));
+
+  Future<T> _sendAndWait<T extends RadioEvent>(
+    RadioController radio,
+    Future<void> Function() send,
+    bool Function(T event) test,
+  ) async {
+    final future = _event<T>(radio, test);
+    try {
+      await send();
+      return await future;
+    } on Object {
+      future.ignore();
+      rethrow;
+    }
+  }
+
+  Future<void> _guard(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } on TimeoutException {
+      if (context.mounted) _snack(context, Strings.noResponse);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _showText(BuildContext context, String title, String body) {
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SelectableText(
+          body,
+          style: const TextStyle(fontFamily: 'monospace'),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text(Strings.cancelAction),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _asText(List<int> data) {
+    try {
+      final text = utf8.decode(data);
+      final printable = text.runes.every(
+        (int r) => r == 10 || r == 13 || (r >= 32 && r != 127),
+      );
+      if (printable && text.isNotEmpty) return text;
+    } on FormatException {
+      // Not UTF-8; fall through to hex.
+    }
+    return hexOrDash(hexOf(data));
+  }
+}
+
+class _ToolHeader extends StatelessWidget {
+  const _ToolHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 4),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: MeshbaseColors.textSecondary, letterSpacing: 0.8),
+      ),
+    );
   }
 }
 

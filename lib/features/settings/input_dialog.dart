@@ -94,5 +94,20 @@ List<int>? parseHexBytes(String text, {required int length}) {
   return bytes;
 }
 
+/// Parses any non-empty even-length hex string.
+List<int>? parseAnyHexBytes(String text) {
+  final clean = text.replaceAll(RegExp(r'\s+'), '');
+  if (clean.isEmpty || clean.length.isOdd) return null;
+  final bytes = <int>[];
+  for (var i = 0; i < clean.length; i += 2) {
+    final value = int.tryParse(clean.substring(i, i + 2), radix: 16);
+    if (value == null) return null;
+    bytes.add(value);
+  }
+  return bytes;
+}
+
 String hexOfBytes(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+String hexOrDash(String hex) => hex.isEmpty ? '—' : hex;
