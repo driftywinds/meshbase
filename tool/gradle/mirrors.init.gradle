@@ -6,13 +6,15 @@
 //
 // Installed by CI as ~/.gradle/init.d/meshbase-mirrors.gradle. It is not part of
 // the app; it only decides where Gradle is allowed to look.
+def mirrorUrls = [
+    "https://repo1.maven.org/maven2",
+    "https://maven-central.storage-download.googleapis.com/maven2/",
+    "https://maven.aliyun.com/repository/public",
+]
+
 beforeSettings { settings ->
     def pluginMirrors = [
         "https://maven.aliyun.com/repository/gradle-plugin",
-        "https://repo1.maven.org/maven2",
-        "https://maven-central.storage-download.googleapis.com/maven2/",
-    ]
-    def projectMirrors = [
         "https://repo1.maven.org/maven2",
         "https://maven-central.storage-download.googleapis.com/maven2/",
     ]
@@ -35,8 +37,21 @@ beforeSettings { settings ->
 
     settings.dependencyResolutionManagement.repositories.clear()
     settings.dependencyResolutionManagement.repositories {
-        projectMirrors.each { mirror -> maven { url = uri(mirror) } }
+        mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
         google()
         mavenCentral()
+    }
+}
+
+// Flutter plugins (sqflite_android, permission_handler_android, ...) declare
+// their own buildscript repositories inside their own build.gradle. Those do
+// not go through dependencyResolutionManagement, so add the mirrors there too;
+// they are added first and win over the plugin's mavenCentral().
+allprojects { project ->
+    project.buildscript.repositories {
+        mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
+    }
+    project.repositories {
+        mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
     }
 }
