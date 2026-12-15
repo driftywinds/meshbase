@@ -39,6 +39,12 @@ abstract final class Strings {
       'Radio not connected; messages will queue.';
   static const catchingUp = 'Catching up…';
   static const participantsTooltip = 'Participants';
+  static String participantCount(int count) =>
+      count == 1 ? '1 participant' : '$count participants';
+  static const noParticipantsFound = 'No participants found';
+  static const participantsClaimedNote =
+      'Names are claimed by senders and not verified. Only messages seen on '
+      'this device are listed.';
   static const moreTooltip = 'More';
   static const jumpToLatestTooltip = 'Jump to latest';
   static const retrySendAction = 'Retry sending';
