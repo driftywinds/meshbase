@@ -29,7 +29,7 @@ class SettingsPage extends StatefulWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.1.0';
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
