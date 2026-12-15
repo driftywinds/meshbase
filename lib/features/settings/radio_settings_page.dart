@@ -204,11 +204,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     () => _editInt(
                       Strings.spreadingFactorLabel,
                       '${device.sf}',
-                      (int v) => _editInt(
-                        Strings.spreadingFactorLabel,
-                        '${device.sf}',
-                        (int value) => _setParams(sf: value),
-                      ),
+                      (int value) => _setParams(sf: value),
                     ),
                   ),
                   _row(
