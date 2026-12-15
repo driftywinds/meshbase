@@ -9,9 +9,12 @@
 /// ship inside the app.
 library;
 
+export 'src/bytes.dart';
+export 'src/client.dart';
 export 'src/commands.dart';
 export 'src/frame.dart';
 export 'src/messages.dart';
 export 'src/packets.dart';
+export 'src/responses.dart';
 export 'src/session.dart';
 export 'src/transport.dart';

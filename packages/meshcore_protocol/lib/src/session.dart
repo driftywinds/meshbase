@@ -50,12 +50,7 @@ final class MeshcoreSession {
     if (_closed) {
       throw StateError('cannot send on a closed MeshcoreSession');
     }
-    final completer = Completer<Frame>();
-    if (_buffered.isNotEmpty) {
-      completer.complete(_buffered.removeAt(0));
-    } else {
-      _waiting.add(completer);
-    }
+    final completer = _registerWaiter();
     try {
       await transport.send(frame.encode());
     } on Object catch (error, stackTrace) {
@@ -66,6 +61,27 @@ final class MeshcoreSession {
       rethrow;
     }
     return completer.future;
+  }
+
+  /// Resolves with the next response frame without sending anything.
+  ///
+  /// Used for responses that arrive as a sequence after one command — the
+  /// contact iterator (`CONTACTS_START`, `CONTACT`…, `END_OF_CONTACTS`).
+  Future<Frame> nextResponse() {
+    if (_closed) {
+      throw StateError('cannot read from a closed MeshcoreSession');
+    }
+    return _registerWaiter().future;
+  }
+
+  Completer<Frame> _registerWaiter() {
+    final completer = Completer<Frame>();
+    if (_buffered.isNotEmpty) {
+      completer.complete(_buffered.removeAt(0));
+    } else {
+      _waiting.add(completer);
+    }
+    return completer;
   }
 
   /// Closes the session and the transport beneath it.

@@ -32,7 +32,9 @@ if (isCiRelease && !hasReleaseKeystore) {
 
 android {
     namespace = "com.dw.meshbase"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android requires compiling against API 37 or later
+    // (its AAR metadata declares it); the Flutter 3.50 default is 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

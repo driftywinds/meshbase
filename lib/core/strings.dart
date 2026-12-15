@@ -126,4 +126,19 @@ abstract final class Strings {
   static const contactCapLabel = 'Contact cap';
   static const aboutBody =
       'Meshbase is an open-source Android client for MeshCore mesh radios.';
+
+  // Connect
+  static const connectRadio = 'Connect radio';
+  static const connectRadioBody =
+      'Pair a MeshCore companion radio over Bluetooth. The demo data stays '
+      'visible until a radio is connected.';
+  static const scanForRadios = 'Scan for radios';
+  static const scanningForRadios = 'Scanning…';
+  static const noRadiosFound =
+      'No MeshCore radios found. Check the radio runs BLE companion firmware '
+      'and is close to the phone (the Heltec V3 Bluetooth range is short).';
+  static const bluetoothPermissionDenied =
+      'Bluetooth permission is needed to scan for radios.';
+  static String connectingTo(String name) => 'Connecting to $name…';
+  static const connectFailed = 'Could not connect';
 }

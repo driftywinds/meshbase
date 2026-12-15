@@ -4,7 +4,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/strings.dart';
-import 'chat_thread_page.dart';
+import 'thread_route.dart';
 
 /// The chat list: channels first, then direct conversations, each row carrying
 /// the last message, its time and an unread badge.
@@ -119,21 +119,10 @@ class ChatsPage extends StatelessWidget {
 
   void _openThread(BuildContext context, String threadKey) {
     model.markRead(threadKey);
-    final isChannel = model.isChannelThread(threadKey);
-    final title = model.displayTitleFor(threadKey);
-    final contact = isChannel
-        ? null
-        : model.contactById(threadKey.substring('contact:'.length));
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) => ChatThreadPage(
-          title: title,
-          isChannel: isChannel,
-          subtitle: contact?.pathLabel,
-          messages: model.messagesFor(threadKey),
-          connected: model.connection == RadioConnection.connected,
-          onSend: (String text) => model.sendMessage(threadKey, text),
-        ),
+        builder: (BuildContext context) =>
+            ThreadRoute(model: model, threadKey: threadKey),
       ),
     );
   }
@@ -210,20 +199,10 @@ class _ThreadRow extends StatelessWidget {
       ),
       onTap: () {
         model.markRead(key);
-        final isChannel = model.isChannelThread(key);
-        final contact = isChannel
-            ? null
-            : model.contactById(key.substring('contact:'.length));
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (BuildContext context) => ChatThreadPage(
-              title: title,
-              isChannel: isChannel,
-              subtitle: contact?.pathLabel,
-              messages: model.messagesFor(key),
-              connected: model.connection == RadioConnection.connected,
-              onSend: (String text) => model.sendMessage(key, text),
-            ),
+            builder: (BuildContext context) =>
+                ThreadRoute(model: model, threadKey: key),
           ),
         );
       },

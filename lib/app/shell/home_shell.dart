@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
+import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../../features/chats/chats_page.dart';
 import '../../features/contacts/contacts_page.dart';
@@ -10,9 +11,10 @@ import '../../features/settings/settings_page.dart';
 /// The four fixed destinations, in reference order: Chats, Contacts, Map,
 /// Settings. Pushed sub-routes hide the bar; the shell does not.
 class HomeShell extends StatefulWidget {
-  const HomeShell({required this.model, super.key});
+  const HomeShell({required this.model, this.controller, super.key});
 
   final AppModel model;
+  final RadioController? controller;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -24,7 +26,7 @@ class _HomeShellState extends State<HomeShell> {
     ChatsPage(model: widget.model),
     ContactsPage(model: widget.model),
     const MapPage(),
-    SettingsPage(model: widget.model),
+    SettingsPage(model: widget.model, controller: widget.controller),
   ];
 
   @override
