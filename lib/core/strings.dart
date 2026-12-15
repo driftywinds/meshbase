@@ -40,6 +40,9 @@ abstract final class Strings {
   static const catchingUp = 'Catching up…';
   static const participantsTooltip = 'Participants';
   static const moreTooltip = 'More';
+  static const jumpToLatestTooltip = 'Jump to latest';
+  static const retrySendAction = 'Retry sending';
+  static const threadEmptyHint = 'Send the first message below.';
 
   // Thread overflow menus (see docs/chat-thread.md)
   static const channelInfo = 'Channel info';

@@ -1,13 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/chat_message.dart';
 import '../../core/strings.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
+
+/// Messages from the same sender within this gap read as one group.
+const Duration _groupGap = Duration(minutes: 5);
 
 /// A pushed conversation route: no bottom navigation, back arrow, title and
 /// optional subtitle, overflow in the app bar. Layout and behaviour are
@@ -50,18 +57,20 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   late final List<ChatMessageView> _messages = List<ChatMessageView>.of(
     widget.messages,
   );
-  final _controller = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  bool _showJump = false;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_onTextChanged);
+    _scroll.addListener(_onScroll);
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_onTextChanged);
-    _controller.dispose();
+    _scroll
+      ..removeListener(_onScroll)
+      ..dispose();
     super.dispose();
   }
 
@@ -75,17 +84,26 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     }
   }
 
-  void _onTextChanged() => setState(() {});
+  /// The jump button appears once the reader has scrolled well above the
+  /// newest message. The list is reversed, so offset 0 is the newest.
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final show = _scroll.offset > 480;
+    if (show != _showJump) setState(() => _showJump = show);
+  }
 
-  int get _byteCount => utf8.encode(_controller.text).length;
+  void _scrollToLatest() {
+    if (!_scroll.hasClients || _scroll.offset <= 0) return;
+    unawaited(
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
 
-  bool get _tooLong => _byteCount > maxTextLength;
-
-  bool get _canSend => _controller.text.trim().isNotEmpty && !_tooLong;
-
-  void _send() {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _tooLong) return;
+  void _send(String text) {
     setState(() {
       _messages.add(
         ChatMessageView(
@@ -96,9 +114,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           status: MessageStatus.queued,
         ),
       );
-      _controller.clear();
     });
     widget.onSend?.call(text);
+    _scrollToLatest();
   }
 
   List<String> get _menuItems => widget.isChannel
@@ -118,30 +136,133 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           Strings.fixFloodMode,
         ];
 
+  /// Whether [later] belongs to the same visual group as [earlier]: same
+  /// sender, same day and close in time. Channel senders are compared by their
+  /// claimed name, which is all a channel message carries.
+  bool _continues(ChatMessageView earlier, ChatMessageView later) {
+    if (earlier.isOutbound != later.isOutbound) return false;
+    if (!later.isOutbound &&
+        widget.isChannel &&
+        earlier.senderName != later.senderName) {
+      return false;
+    }
+    if (!isSameDay(earlier.time, later.time)) return false;
+    return later.time.difference(earlier.time).abs() < _groupGap;
+  }
+
+  /// Haptics are a nicety: a device or a test host without them is fine.
+  Future<void> _tryHaptic() async {
+    try {
+      await HapticFeedback.selectionClick();
+    } on Object {
+      return;
+    }
+  }
+
+  Future<void> _copy(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(Strings.copiedToClipboard)),
+    );
+  }
+
+  Future<void> _showMessageActions(ChatMessageView message) async {
+    unawaited(_tryHaptic());
+    final failed = message.status == MessageStatus.failed;
+    final detail = <String>[
+      formatDayLabel(message.time),
+      formatMessageTime(message.time),
+      if (!widget.isChannel && message.status != null)
+        _statusLabel(message.status!),
+    ].join(' · ');
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      message.text,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(detail, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.copy_outlined),
+                title: const Text(Strings.copyAction),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_copy(message.text));
+                },
+              ),
+              if (failed && widget.onRetry != null)
+                ListTile(
+                  leading: const Icon(Icons.refresh),
+                  title: const Text(Strings.retrySendAction),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    widget.onRetry!(message);
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final remaining = maxTextLength - _byteCount;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Row(
           children: <Widget>[
-            if (widget.isChannel) ...<Widget>[
-              const _ChannelAvatar(),
-              const SizedBox(width: 12),
-            ],
+            MeshAvatar(
+              seed: widget.title,
+              icon: widget.isChannel ? Icons.tag : null,
+              size: 38,
+            ),
+            const SizedBox(width: MeshbaseSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(widget.title, overflow: TextOverflow.ellipsis),
+                  Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   if (widget.subtitle != null)
                     Text(
                       widget.subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: MeshbaseColors.textSecondary,
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
                     ),
                 ],
               ),
@@ -159,82 +280,244 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             tooltip: Strings.moreTooltip,
             onSelected: widget.onMenuSelected,
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              for (final item in _menuItems)
-                PopupMenuItem<String>(value: item, child: Text(item)),
+              for (final item in _menuItems) ...<PopupMenuEntry<String>>[
+                if (item == Strings.clearAllMessages) const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  value: item,
+                  child: _MenuRow(label: item),
+                ),
+              ],
             ],
           ),
         ],
       ),
       body: Column(
         children: <Widget>[
-          if (widget.isChannel) const _NoticeBar(text: Strings.channelWarning),
+          if (widget.isChannel)
+            const StatusBanner(
+              text: Strings.channelWarning,
+              icon: Icons.info_outline,
+            ),
           if (!widget.connected)
-            const _NoticeBar(text: Strings.radioDisconnectedBar),
+            const StatusBanner(
+              text: Strings.radioDisconnectedBar,
+              icon: Icons.sensors_off_outlined,
+              tone: BannerTone.warning,
+            ),
           Expanded(
-            child: _messages.isEmpty
-                ? _EmptyThread(title: widget.title)
-                : ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: _messages.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final message = _messages[_messages.length - 1 - index];
-                      final previous = index + 1 < _messages.length
-                          ? _messages[_messages.length - 2 - index]
-                          : null;
-                      final gap = previous == null
-                          ? null
-                          : message.time.difference(previous.time);
-                      return Column(
-                        children: <Widget>[
-                          if (gap != null && gap.inMinutes >= 5)
-                            _TimeDivider(time: message.time),
-                          _MessageBubble(
-                            message: message,
-                            isChannel: widget.isChannel,
-                            onRetry: widget.onRetry == null
-                                ? null
-                                : () => widget.onRetry!(message),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-          ),
-          if (widget.composerNotice != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: _NoticeBar(text: widget.composerNotice!),
-            )
-          else ...<Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _tooLong
-                      ? Strings.messageTooLong
-                      : Strings.bytesLeft(remaining),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: _tooLong
-                        ? MeshbaseColors.danger
-                        : MeshbaseColors.textSecondary,
+            child: Stack(
+              children: <Widget>[
+                Positioned.fill(
+                  child: _messages.isEmpty
+                      ? EmptyState(
+                          icon: Icons.chat_bubble_outline,
+                          title: Strings.threadEmpty(widget.title),
+                          body: widget.composerNotice == null
+                              ? Strings.threadEmptyHint
+                              : null,
+                        )
+                      : _buildList(),
+                ),
+                Positioned(
+                  right: MeshbaseSpace.lg,
+                  bottom: MeshbaseSpace.md,
+                  child: _JumpToLatest(
+                    visible: _showJump,
+                    onPressed: _scrollToLatest,
                   ),
                 ),
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Row(
+          ),
+          if (widget.composerNotice != null)
+            SafeArea(
+              top: false,
+              child: StatusBanner(
+                text: widget.composerNotice!,
+                icon: Icons.lock_outline,
+              ),
+            )
+          else
+            _Composer(
+              hint: Strings.messagePlaceholder(widget.title),
+              onSend: _send,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildList() {
+    final count = _messages.length;
+    final now = DateTime.now();
+    return ListView.builder(
+      controller: _scroll,
+      reverse: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(top: MeshbaseSpace.sm, bottom: 12),
+      itemCount: count,
+      itemBuilder: (BuildContext context, int index) {
+        // The list is reversed: index 0 is the newest message.
+        final i = count - 1 - index;
+        final message = _messages[i];
+        final older = i > 0 ? _messages[i - 1] : null;
+        final newer = i < count - 1 ? _messages[i + 1] : null;
+        final firstInGroup = older == null || !_continues(older, message);
+        final lastInGroup = newer == null || !_continues(message, newer);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (older == null || !isSameDay(older.time, message.time))
+              _DaySeparator(label: formatDayLabel(message.time, now: now))
+            else if (message.time.difference(older.time) >= _groupGap)
+              _TimeDivider(time: message.time),
+            _MessageRow(
+              message: message,
+              isChannel: widget.isChannel,
+              firstInGroup: firstInGroup,
+              lastInGroup: lastInGroup,
+              onRetry: widget.onRetry == null
+                  ? null
+                  : () => widget.onRetry!(message),
+              onLongPress: () => unawaited(_showMessageActions(message)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One overflow row: an icon and the label, the destructive one in danger.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final destructive = label == Strings.clearAllMessages;
+    final color = destructive
+        ? MeshbaseColors.danger
+        : MeshbaseColors.textPrimary;
+    return Row(
+      children: <Widget>[
+        Icon(
+          destructive ? Icons.delete_sweep_outlined : _menuIcon(label),
+          size: 20,
+          color: destructive ? color : MeshbaseColors.textSecondary,
+        ),
+        const SizedBox(width: MeshbaseSpace.md),
+        Text(label, style: TextStyle(color: color)),
+      ],
+    );
+  }
+}
+
+IconData _menuIcon(String item) {
+  switch (item) {
+    case Strings.channelInfo:
+      return Icons.info_outline;
+    case Strings.pathHashSize:
+      return Icons.alt_route;
+    case Strings.regionScope:
+      return Icons.public;
+    case Strings.shareMyContact:
+      return Icons.share_outlined;
+    case Strings.signedMessages:
+      return Icons.draw_outlined;
+    case Strings.requestTelemetry:
+      return Icons.sensors;
+    case Strings.setPath:
+      return Icons.route_outlined;
+    case Strings.resetOutgoingPath:
+      return Icons.link_off;
+    case Strings.fixFloodMode:
+      return Icons.hub_outlined;
+    default:
+      return Icons.chevron_right;
+  }
+}
+
+/// The composer owns its text field, so typing rebuilds only this widget and
+/// never the message list.
+class _Composer extends StatefulWidget {
+  const _Composer({required this.hint, required this.onSend});
+
+  final String hint;
+  final ValueChanged<String> onSend;
+
+  @override
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onTextChanged);
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_onTextChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onTextChanged() => setState(() {});
+
+  int get _byteCount => utf8.encode(_controller.text).length;
+
+  bool get _tooLong => _byteCount > maxTextLength;
+
+  bool get _canSend => _controller.text.trim().isNotEmpty && !_tooLong;
+
+  void _submit() {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _tooLong) return;
+    widget.onSend(text);
+    _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final remaining = maxTextLength - _byteCount;
+    final started = _controller.text.isNotEmpty;
+    final counterColor = _tooLong
+        ? MeshbaseColors.danger
+        : remaining <= 40
+        ? MeshbaseColors.warning
+        : MeshbaseColors.textSecondary;
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: MeshbaseColors.ground,
+        border: Border(top: BorderSide(color: MeshbaseColors.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Expanded(
                     child: TextField(
                       controller: _controller,
                       minLines: 1,
-                      maxLines: 4,
+                      maxLines: 5,
+                      keyboardType: TextInputType.multiline,
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        hintText: Strings.messagePlaceholder(widget.title),
+                        hintText: widget.hint,
                         filled: true,
                         fillColor: MeshbaseColors.surfaceRaised,
                         contentPadding: const EdgeInsets.symmetric(
@@ -245,16 +528,53 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           borderRadius: BorderRadius.all(Radius.circular(24)),
                           borderSide: BorderSide.none,
                         ),
+                        enabledBorder: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(24)),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(24),
+                          ),
+                          borderSide: BorderSide(
+                            color: _tooLong
+                                ? MeshbaseColors.danger
+                                : MeshbaseColors.outlineStrong,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _SendButton(enabled: _canSend, onPressed: _send),
+                  const SizedBox(width: MeshbaseSpace.sm),
+                  _SendButton(enabled: _canSend, onPressed: _submit),
                 ],
               ),
-            ),
-          ],
-        ],
+              // Always in the tree so the row keeps its height; it fades in
+              // once there is something to count.
+              ExcludeSemantics(
+                excluding: !started,
+                child: AnimatedOpacity(
+                  opacity: started ? 1 : 0,
+                  duration: const Duration(milliseconds: 150),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _tooLong
+                            ? Strings.messageTooLong
+                            : Strings.bytesLeft(remaining),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: counterColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -268,97 +588,81 @@ class _SendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return IconButton.filled(
       tooltip: Strings.sendTooltip,
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
-        backgroundColor: enabled
-            ? MeshbaseColors.textPrimary
-            : MeshbaseColors.surfaceRaised,
-        foregroundColor: enabled
-            ? MeshbaseColors.ground
-            : MeshbaseColors.textSecondary,
+        fixedSize: const Size(48, 48),
+        backgroundColor: MeshbaseColors.accent,
+        foregroundColor: MeshbaseColors.ground,
+        disabledBackgroundColor: MeshbaseColors.surfaceRaised,
+        disabledForegroundColor: MeshbaseColors.textSecondary,
       ),
-      icon: const Icon(Icons.send),
+      icon: const Icon(Icons.send, size: 22),
     );
   }
 }
 
-class _ChannelAvatar extends StatelessWidget {
-  const _ChannelAvatar();
+/// The round "back to the newest message" button.
+class _JumpToLatest extends StatelessWidget {
+  const _JumpToLatest({required this.visible, required this.onPressed});
+
+  final bool visible;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: const BoxDecoration(
-        color: MeshbaseColors.surfaceRaised,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(
-        Icons.chat_bubble_outline,
-        size: 18,
-        color: MeshbaseColors.textPrimary,
-      ),
-    );
-  }
-}
-
-class _NoticeBar extends StatelessWidget {
-  const _NoticeBar({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      color: MeshbaseColors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: MeshbaseColors.textSecondary,
+    return ExcludeSemantics(
+      excluding: !visible,
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 160),
+          child: Material(
+            color: MeshbaseColors.surfaceHigh,
+            elevation: 3,
+            shape: const CircleBorder(),
+            child: IconButton(
+              tooltip: Strings.jumpToLatestTooltip,
+              onPressed: onPressed,
+              icon: const Icon(Icons.keyboard_arrow_down),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _EmptyThread extends StatelessWidget {
-  const _EmptyThread({required this.title});
+/// The calendar-day pill shown above the first message of each day.
+class _DaySeparator extends StatelessWidget {
+  const _DaySeparator({required this.label});
 
-  final String title;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Icon(
-              Icons.chat_bubble_outline,
-              size: 56,
-              color: MeshbaseColors.textSecondary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              Strings.threadEmpty(title),
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: MeshbaseSpace.md),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: MeshbaseColors.surface,
+          borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: MeshbaseColors.textSecondary,
+          ),
         ),
       ),
     );
   }
 }
 
+/// A quiet time stamp where the conversation paused for five minutes or more.
 class _TimeDivider extends StatelessWidget {
   const _TimeDivider({required this.time});
 
@@ -366,27 +670,165 @@ class _TimeDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(
-        _formatTime(time),
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: MeshbaseColors.textSecondary),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MeshbaseSpace.sm),
+        child: Text(
+          formatMessageTime(time),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
     );
   }
 }
 
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({
+/// One message: optional avatar and sender header, the bubble, and for a failed
+/// send the line that says how to retry.
+class _MessageRow extends StatelessWidget {
+  const _MessageRow({
     required this.message,
     required this.isChannel,
+    required this.firstInGroup,
+    required this.lastInGroup,
+    required this.onLongPress,
     this.onRetry,
   });
 
   final ChatMessageView message;
   final bool isChannel;
+  final bool firstInGroup;
+  final bool lastInGroup;
+  final VoidCallback onLongPress;
   final VoidCallback? onRetry;
+
+  static const double _avatarSize = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final out = message.isOutbound;
+    final failed = message.status == MessageStatus.failed;
+    // Channel messages carry a claimed name and nothing else, so the avatar is
+    // a cue for telling names apart, not a statement of identity.
+    final showAvatar = isChannel && !out;
+    final claimedName = message.senderName;
+
+    final Widget? header = firstInGroup && !out
+        ? isChannel
+              ? (claimedName == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 12, bottom: 3),
+                        child: Text(
+                          claimedName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: MeshbaseTone.of(claimedName).foreground,
+                          ),
+                        ),
+                      ))
+              : (message.senderPrefix == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 12, bottom: 3),
+                        child: Text(
+                          '${Strings.signedSenderLabel}: '
+                          '${message.senderPrefix}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ))
+        : null;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, firstInGroup ? 6 : 2, 12, 0),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final reserved = showAvatar ? _avatarSize + MeshbaseSpace.sm : 0.0;
+          final maxBubble = math.min(
+            (constraints.maxWidth - reserved) * 0.84,
+            560.0,
+          );
+          final column = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: out
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
+            children: <Widget>[
+              if (header != null) header,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: failed ? onRetry : null,
+                onLongPress: onLongPress,
+                child: _Bubble(
+                  message: message,
+                  isChannel: isChannel,
+                  firstInGroup: firstInGroup,
+                  lastInGroup: lastInGroup,
+                ),
+              ),
+              if (failed)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onRetry,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 3, right: 4),
+                    child: Text(
+                      Strings.retryTooltip,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: MeshbaseColors.danger,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+          return Row(
+            mainAxisAlignment: out
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              if (showAvatar) ...<Widget>[
+                SizedBox(
+                  width: _avatarSize,
+                  child: lastInGroup
+                      ? MeshAvatar(
+                          seed: claimedName ?? '',
+                          size: _avatarSize,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: MeshbaseSpace.sm),
+              ],
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxBubble),
+                child: column,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({
+    required this.message,
+    required this.isChannel,
+    required this.firstInGroup,
+    required this.lastInGroup,
+  });
+
+  final ChatMessageView message;
+  final bool isChannel;
+  final bool firstInGroup;
+  final bool lastInGroup;
+
+  static const Radius _big = Radius.circular(20);
+  static const Radius _joined = Radius.circular(6);
+  static const Radius _tail = Radius.circular(4);
 
   @override
   Widget build(BuildContext context) {
@@ -394,105 +836,189 @@ class _MessageBubble extends StatelessWidget {
     final out = message.isOutbound;
     final status = message.status;
     final failed = status == MessageStatus.failed;
-    final maxWidth = MediaQuery.sizeOf(context).width * 0.75;
 
-    final bubble = Container(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      decoration: BoxDecoration(
-        color: out ? MeshbaseColors.ownBubble : MeshbaseColors.surfaceRaised,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(22),
-          topRight: const Radius.circular(22),
-          bottomLeft: Radius.circular(out ? 22 : 6),
-          bottomRight: Radius.circular(out ? 6 : 22),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            message.text,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: MeshbaseColors.textPrimary,
+    final Color background = failed
+        ? MeshbaseColors.dangerContainer
+        : out
+        ? MeshbaseColors.ownBubble
+        : MeshbaseColors.surfaceRaised;
+    final Color textColor = out
+        ? MeshbaseColors.onOwnBubble
+        : MeshbaseColors.textPrimary;
+    final Color metaColor = failed
+        ? MeshbaseColors.onDangerContainer
+        : out
+        ? MeshbaseColors.onOwnBubbleMuted
+        : MeshbaseColors.textSecondary;
+
+    // The side that faces the avatar or the screen edge is squared off where
+    // bubbles join, and gets the tail on the last bubble of a group.
+    final Radius near = firstInGroup ? _big : _joined;
+    final Radius far = lastInGroup ? _tail : _joined;
+    final radius = out
+        ? BorderRadius.only(
+            topLeft: _big,
+            bottomLeft: _big,
+            topRight: near,
+            bottomRight: far,
+          )
+        : BorderRadius.only(
+            topRight: _big,
+            bottomRight: _big,
+            topLeft: near,
+            bottomLeft: far,
+          );
+
+    final textStyle = theme.textTheme.bodyMedium!.copyWith(color: textColor);
+    final metaStyle = theme.textTheme.bodySmall!.copyWith(
+      color: metaColor,
+      fontSize: 11.5,
+      height: 1.2,
+    );
+    final timeText = formatMessageTime(message.time);
+    final showStatusIcon = failed || (!isChannel && status != null);
+
+    final meta = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (failed)
+          const Padding(
+            padding: EdgeInsets.only(right: 3),
+            child: Icon(Icons.close, size: 14, color: MeshbaseColors.danger),
+          )
+        else if (!isChannel && status != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: Tooltip(
+              message: _statusLabel(status),
+              child: Icon(
+                _statusIcon(status),
+                size: 14,
+                color: status == MessageStatus.acknowledged
+                    ? MeshbaseColors.onOwnBubble
+                    : metaColor,
+              ),
             ),
           ),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (failed)
-                const Padding(
-                  padding: EdgeInsets.only(right: 3),
-                  child: Icon(
-                    Icons.close,
-                    size: 14,
-                    color: MeshbaseColors.danger,
-                  ),
-                )
-              else if (!isChannel && status != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 3),
-                  child: Tooltip(
-                    message: _statusLabel(status),
-                    child: Icon(
-                      _statusIcon(status),
-                      size: 14,
-                      color: MeshbaseColors.textSecondary,
-                    ),
-                  ),
-                ),
-              Text(
-                _formatTime(message.time),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        Text(timeText, style: metaStyle),
+      ],
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-      child: Column(
-        crossAxisAlignment: out
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
-        children: <Widget>[
-          if (isChannel && !out && message.senderName != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 2),
-              child: Text(
-                message.senderName!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
-              ),
-            )
-          else if (!isChannel && !out && message.senderPrefix != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 2),
-              child: Text(
-                '${Strings.signedSenderLabel}: ${message.senderPrefix}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
-                ),
-              ),
-            ),
-          GestureDetector(onTap: failed ? onRetry : null, child: bubble),
-        ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: radius,
+        border: failed
+            ? Border.all(color: MeshbaseColors.danger.withValues(alpha: 0.6))
+            : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(13, 8, 11, 6),
+        child: _BubbleContent(
+          text: message.text,
+          textStyle: textStyle,
+          timeText: timeText,
+          metaStyle: metaStyle,
+          // Width of the status glyph and its gap, when there is one.
+          metaExtra: showStatusIcon ? 17 : 0,
+          meta: meta,
+        ),
       ),
     );
   }
 }
 
-String _formatTime(DateTime time) {
-  final hour = time.hour.toString().padLeft(2, '0');
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
+/// Lays out the message text with its time and delivery state: on the last
+/// line when there is room, below the text otherwise. The text is measured
+/// with a [TextPainter] using the same style the [Text] will draw with.
+class _BubbleContent extends StatelessWidget {
+  const _BubbleContent({
+    required this.text,
+    required this.textStyle,
+    required this.timeText,
+    required this.metaStyle,
+    required this.metaExtra,
+    required this.meta,
+  });
+
+  final String text;
+  final TextStyle textStyle;
+  final String timeText;
+  final TextStyle metaStyle;
+  final double metaExtra;
+  final Widget meta;
+
+  static const double _gap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final maxWidth = constraints.maxWidth;
+        final base = DefaultTextStyle.of(context).style;
+        final direction = Directionality.of(context);
+        final scaler = MediaQuery.textScalerOf(context);
+
+        final body = TextPainter(
+          text: TextSpan(text: text, style: base.merge(textStyle)),
+          textDirection: direction,
+          textScaler: scaler,
+        )..layout(maxWidth: maxWidth);
+        final lines = body.computeLineMetrics();
+        body.dispose();
+        final timePainter = TextPainter(
+          text: TextSpan(text: timeText, style: base.merge(metaStyle)),
+          textDirection: direction,
+          textScaler: scaler,
+        )..layout();
+        final metaWidth = timePainter.width + metaExtra + 2;
+        timePainter.dispose();
+
+        var longest = 0.0;
+        for (final line in lines) {
+          longest = math.max(longest, line.width);
+        }
+        final lastWidth = lines.isEmpty ? 0.0 : lines.last.width;
+
+        final label = Text(
+          text,
+          style: textStyle,
+          textWidthBasis: TextWidthBasis.longestLine,
+        );
+
+        if (lines.length <= 1 && longest + _gap + metaWidth <= maxWidth) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[label, const SizedBox(width: _gap), meta],
+          );
+        }
+        if (lines.length > 1 && lastWidth + _gap + metaWidth <= maxWidth) {
+          return SizedBox(
+            width: math.max(longest, lastWidth + _gap + metaWidth),
+            child: Stack(
+              children: <Widget>[
+                label,
+                Positioned(right: 0, bottom: 0, child: meta),
+              ],
+            ),
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            label,
+            const SizedBox(height: 2),
+            SizedBox(
+              width: math.max(longest, metaWidth),
+              child: Align(alignment: Alignment.centerRight, child: meta),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 String _statusLabel(MessageStatus status) {
