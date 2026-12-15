@@ -151,3 +151,27 @@ fake-transport coverage in CI in the meantime.
   refusal. This remains worth a manual cross-device check.
 - `mobile_scanner` and `qr_flutter` compile into the signed release APK; the
   camera preview itself works on the device.
+
+## Result — v1.2.0, 15 Dec 2026
+
+- The signed `meshbase-1.2.0-arm64-v8a.apk` installed over the running app on
+  the CPH2649; `dumpsys package com.dw.meshbase` reported `versionName=1.2.0`
+  and the connected card still showed `Connected to drifty` / `Heltec V3` /
+  `v1.19.0-a292187`.
+- Radio settings opened without the previous `expected AUTOADD_CONFIG` error
+  snackbar. The optional reads populated from the radio: Auto-add config
+  `mask 0, 0 hops`, allowed repeat frequencies
+  `433.000 MHz, 869.495 MHz, 918.000 MHz`, tuning `rx 0, airtime 1000`.
+  Default flood scope remained `—` because the radio reports none, not because
+  a read failed.
+- The repeater contact (`drifty's MC Repeater`) showed the new **Admin** section
+  with only `Log in`: no `Log out`, `Request status`, `CLI transcript`, binary
+  or anonymous row was present while logged out. `Request telemetry`, trace,
+  path discovery, advert path, share and export stayed in Node tools.
+- The login dialog showed `Log in`, the node name, the `Remember password`
+  switch with its secure-storage note, and `Cancel` / `Save`.
+- **Not exercised in this pass:** submitting the repeater password (login
+  success, the remembered-password write/read and the post-login admin list),
+  sending a contact card into a channel, and adding a received card. Those
+  paths are covered by widget/unit tests; the password and the over-the-air
+  message were not entered from the test shell.
