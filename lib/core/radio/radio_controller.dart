@@ -150,7 +150,7 @@ class RadioController implements RadioLink {
       // The transport closing is the only signal that the BLE link died.
       unawaited(session.done.then((_) => _onLinkLost(session, generation)));
       model.setConnection(RadioConnection.connected);
-      unawaited(LinkService.start(model.device?.name ?? 'radio'));
+      unawaited(LinkService.start(_linkLabel()));
       await _resumeQueuedMessages();
     } on Object {
       await session.close();
@@ -333,6 +333,19 @@ class RadioController implements RadioLink {
     );
     model.updateDevice(merged);
     await store?.saveDevice(merged);
+    if (model.connection == RadioConnection.connected) {
+      // A renamed node should update the keepalive notification too.
+      unawaited(LinkService.start(_linkLabel()));
+    }
+  }
+
+  /// The identity the ongoing link notification leads with: the node name, not
+  /// the board name, before falling back to whatever the device reported.
+  String _linkLabel() {
+    final device = model.device;
+    if (device == null) return 'radio';
+    final node = device.nodeName.trim();
+    return node.isEmpty ? device.name : node;
   }
 
   Future<void> setRadioParams({
