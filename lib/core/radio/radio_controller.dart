@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -60,6 +62,7 @@ class RadioController implements RadioLink {
       _session = session;
       _client = client;
       model.radioLink = this;
+      await _restoreLoginStates();
       _pushSubscription = session.pushes.listen((Frame frame) {
         unawaited(_onPush(frame));
       });
@@ -356,7 +359,145 @@ class RadioController implements RadioLink {
         .toList();
     model.replaceContacts(views);
     await store?.replaceContacts(views);
+    await _restoreLoginStates();
   }
+
+  /// Restores who this radio still holds a keep-alive connection to.
+  ///
+  /// `CMD_HAS_CONNECTION` is the only way to ask (`MyMesh.cpp:1732-1738`);
+  /// the radio does not announce an existing session after reconnect. Nodes
+  /// that cannot be messaged by text (repeaters, sensors) are skipped: they
+  /// need a session only for their admin CLI, which the UI tracks separately.
+  Future<void> _restoreLoginStates() async {
+    final client = _client;
+    if (client == null) return;
+    final prefixes = <String>{};
+    for (final contact in model.contacts) {
+      if (contact.type != ContactType.roomServer) continue;
+      try {
+        if (await client.hasConnection(bytesFromHex(contact.publicKeyHex))) {
+          prefixes.add(contact.publicKeyPrefix);
+        }
+      } on Object {
+        // A radio that does not answer HAS_CONNECTION is simply treated as
+        // having no connection; the login button is still available.
+      }
+    }
+    var changed = false;
+    for (final prefix in prefixes) {
+      if (_loggedIn.add(prefix)) changed = true;
+    }
+    if (changed) model.touch();
+  }
+
+  /// Re-reads one contact by its full public key (`CMD_GET_CONTACT_BY_KEY`).
+  Future<ContactView> refreshContact(String contactId) async {
+    final contact = model.contactById(contactId);
+    if (contact == null) {
+      throw StateError('Unknown contact $contactId');
+    }
+    final refreshed = await _requireClient().getContactByKey(
+      bytesFromHex(contact.publicKeyHex),
+    );
+    final view = _contactView(refreshed);
+    model.putContact(view);
+    await store?.upsertContact(view);
+    return view;
+  }
+
+  /// Writes a whole contact back (`CMD_ADD_UPDATE_CONTACT`): the firmware has
+  /// no dedicated flag or path command, so edits send the full frame.
+  Future<void> updateContact(Contact contact) async {
+    await _requireClient().addUpdateContact(contact);
+    await refreshContacts();
+  }
+
+  /// Builds the frame fields for updating [contact] with new flags or path,
+  /// keeping the fields the radio already knows.
+  Contact contactFrameFor(
+    ContactView contact, {
+    int? flags,
+    int? outPathLen,
+    String? outPathHex,
+    String? name,
+    ContactType? type,
+  }) {
+    final pathHex = outPathHex ?? contact.outPathHex;
+    final path = <int>[
+      ...bytesFromHex(pathHex),
+      ...List<int>.filled(64, 0),
+    ].sublist(0, 64);
+    return Contact(
+      pubkey: Uint8List.fromList(bytesFromHex(contact.publicKeyHex)),
+      type: _typeByte(type ?? contact.type),
+      flags: flags ?? contact.flags,
+      outPathLen: outPathLen ?? contact.outPathLen,
+      outPath: Uint8List.fromList(path),
+      name: name ?? contact.name,
+      lastAdvertTimestamp:
+          (contact.lastAdvert?.millisecondsSinceEpoch ?? 0) ~/ 1000,
+      latE6: contact.latE6 ?? 0,
+      lonE6: contact.lonE6 ?? 0,
+      lastmod: contact.lastmod,
+    );
+  }
+
+  int _typeByte(ContactType type) => switch (type) {
+    ContactType.chat => 1,
+    ContactType.repeater => 2,
+    ContactType.roomServer => 3,
+    ContactType.sensor => 4,
+    ContactType.unknown => 0,
+  };
+
+  /// Sends a trace along [contact]'s known out-path and waits for the matching
+  /// `TRACE_DATA` push, within the timeout the radio suggested in `SENT`.
+  Future<TraceReceived> tracePath(ContactView contact) async {
+    if (contact.pathUnknown || contact.hopCount == 0) {
+      throw StateError('No known path to trace');
+    }
+    final random = Random.secure();
+    final tag = random.nextInt(0x100000000);
+    final authCode = random.nextInt(0x100000000);
+    final flags = (contact.pathHashSize - 1) & 0x03;
+    final completer = Completer<TraceReceived>();
+    late StreamSubscription<RadioEvent> subscription;
+    subscription = _events.stream.listen((RadioEvent event) {
+      if (event is TraceReceived &&
+          event.data.tag == tag &&
+          !completer.isCompleted) {
+        completer.complete(event);
+      }
+    });
+    try {
+      final sent = await _requireClient().sendTracePath(
+        tag: tag,
+        authCode: authCode,
+        flags: flags,
+        path: bytesFromHex(contact.outPathHex),
+      );
+      final timeout = sent.estimatedTimeoutMs > 0
+          ? sent.estimatedTimeoutMs
+          : 5000;
+      return await completer.future.timeout(Duration(milliseconds: timeout));
+    } finally {
+      unawaited(subscription.cancel());
+    }
+  }
+
+  /// Writes a path-discovery result back onto the contact. The firmware
+  /// intercepts the response and does not update the contact itself
+  /// (`MyMesh.cpp:766-795`); the client applies it with ADD_UPDATE_CONTACT.
+  Future<void> applyDiscoveredPath(
+    ContactView contact,
+    PathDiscoveryResponse response,
+  ) => updateContact(
+    contactFrameFor(
+      contact,
+      outPathLen: response.outPathLength,
+      outPathHex: hexOf(response.outPath),
+    ),
+  );
 
   Future<void> resetContactPath(List<int> pubkey) async {
     await _requireClient().resetPath(pubkey);
@@ -386,9 +527,11 @@ class RadioController implements RadioLink {
       _requireClient().getAdvertPath(pubkey);
 
   /// Peer telemetry is answered later by a `TelemetryReceived` event.
-  Future<void> requestTelemetry(List<int> pubkey) async {
-    await _requireClient().requestTelemetry(pubkey);
-  }
+  Future<SentInfo> requestTelemetry(List<int> pubkey) =>
+      _requireClient().requestTelemetry(pubkey);
+
+  Future<void> requestSelfTelemetry() =>
+      _requireClient().requestSelfTelemetry();
 
   Future<SentInfo> discoverPath(List<int> pubkey) =>
       _requireClient().sendPathDiscoveryReq(pubkey);
@@ -486,6 +629,19 @@ class RadioController implements RadioLink {
   ContactView _contactView(Contact c) {
     final hex = hexOf(c.pubkey);
     final id = hex.substring(0, 12);
+    var outPathLen = c.outPathLen;
+    var outPathHex = '';
+    if (!c.pathUnknown) {
+      try {
+        final count = encodedPathByteLength(c.outPathLen);
+        outPathHex = hexOf(c.outPath.sublist(0, count));
+      } on FormatException {
+        // A malformed path from the radio is treated as unknown (flood) rather
+        // than crashing the handshake or claiming a route that is not there.
+        outPathLen = 0xFF;
+        outPathHex = '';
+      }
+    }
     return ContactView(
       id: id,
       name: c.name.isEmpty ? id : c.name,
@@ -494,10 +650,12 @@ class RadioController implements RadioLink {
       lastAdvert: c.lastAdvertTimestamp == 0
           ? null
           : DateTime.fromMillisecondsSinceEpoch(c.lastAdvertTimestamp * 1000),
-      pathDirect: !c.pathUnknown,
+      flags: c.flags,
+      outPathLen: outPathLen,
+      outPathHex: outPathHex,
+      lastmod: c.lastmod,
       latE6: c.latE6 == 0 && c.lonE6 == 0 ? null : c.latE6,
       lonE6: c.latE6 == 0 && c.lonE6 == 0 ? null : c.lonE6,
-      favourite: c.favourite,
     );
   }
 
@@ -537,6 +695,10 @@ class RadioController implements RadioLink {
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
+            txtType: m.textType,
+            senderPrefix: m.senderPrefix == null
+                ? null
+                : hexOf(m.senderPrefix!),
           ),
         );
       case ChannelMessage m:
@@ -559,6 +721,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
+            txtType: m.textType,
           ),
         );
       case ChannelDataMessage m:
@@ -703,6 +866,10 @@ class RadioController implements RadioLink {
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
+            txtType: m.textType,
+            senderPrefix: m.senderPrefix == null
+                ? null
+                : hexOf(m.senderPrefix!),
           ),
         );
       case ChannelMessage m:
@@ -723,6 +890,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
+            txtType: m.textType,
           ),
         );
       case ChannelDataMessage m:

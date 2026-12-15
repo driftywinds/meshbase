@@ -17,6 +17,7 @@ AppModel testModel() {
       publicKeyHex:
           'a2700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
       lastAdvert: now.subtract(const Duration(minutes: 12)),
+      outPathLen: 0x00,
     ),
     ContactView(
       id: 'anne',
@@ -25,7 +26,8 @@ AppModel testModel() {
       publicKeyHex:
           'b3700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c9',
       lastAdvert: now.subtract(const Duration(hours: 3)),
-      favourite: true,
+      outPathLen: 0x00,
+      flags: 0x01,
     ),
     ContactView(
       id: 'north-repeater',
@@ -34,8 +36,8 @@ AppModel testModel() {
       publicKeyHex:
           'c4700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7ca',
       lastAdvert: now.subtract(const Duration(minutes: 40)),
-      pathDirect: false,
-      hops: 2,
+      outPathLen: 0x02,
+      outPathHex: 'a1b2',
       latE6: 223572,
       lonE6: 11416923,
     ),
@@ -46,8 +48,8 @@ AppModel testModel() {
       publicKeyHex:
           'd5700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7cb',
       lastAdvert: now.subtract(const Duration(days: 1)),
-      pathDirect: false,
-      hops: 3,
+      outPathLen: 0x03,
+      outPathHex: 'c1d2e3',
     ),
   ];
   final threads = <String, List<ChatMessageView>>{

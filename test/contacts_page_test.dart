@@ -12,6 +12,13 @@ Widget _app(AppModel model) => MaterialApp(
   home: ContactsPage(model: model),
 );
 
+void _bigScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
   group('contacts', () {
     testWidgets('lists contacts with the real count and their path', (
@@ -24,7 +31,8 @@ void main() {
       expect(find.text('MC C'), findsOneWidget);
       expect(find.text('North repeater'), findsOneWidget);
       expect(find.text('Path: Direct'), findsWidgets);
-      expect(find.text('Path: Flood · 2 hops'), findsOneWidget);
+      expect(find.text('Path: Direct · 2 hops'), findsOneWidget);
+      expect(find.text('Path: Direct · 3 hops'), findsOneWidget);
       // A contact with a position shows the pin.
       expect(find.byIcon(Icons.place_outlined), findsOneWidget);
     });
@@ -50,6 +58,7 @@ void main() {
     testWidgets('a contact detail shows its fields and actions', (
       tester,
     ) async {
+      _bigScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
@@ -69,6 +78,7 @@ void main() {
     });
 
     testWidgets('resetting a path marks it flood', (tester) async {
+      _bigScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
@@ -84,6 +94,7 @@ void main() {
     testWidgets('removing a contact asks first and then removes it', (
       tester,
     ) async {
+      _bigScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
@@ -102,6 +113,7 @@ void main() {
     });
 
     testWidgets('cancelling the removal keeps the contact', (tester) async {
+      _bigScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
@@ -117,6 +129,7 @@ void main() {
     });
 
     testWidgets('the message button opens the direct thread', (tester) async {
+      _bigScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
@@ -74,11 +76,12 @@ void main() {
         type: ContactType.chat,
         publicKeyHex: 'a1',
         lastAdvert: saved,
-        pathDirect: false,
-        hops: 2,
+        flags: 0x01,
+        outPathLen: 0x02,
+        outPathHex: 'a1b2',
+        lastmod: 123,
         latE6: -100,
         lonE6: 200,
-        favourite: true,
       ),
       const ContactView(
         id: 'b2',
@@ -95,8 +98,11 @@ void main() {
     expect(mc.name, 'MC C');
     expect(mc.type, ContactType.chat);
     expect(mc.favourite, isTrue);
-    expect(mc.pathDirect, isFalse);
-    expect(mc.hops, 2);
+    expect(mc.pathDirect, isTrue);
+    expect(mc.hopCount, 2);
+    expect(mc.pathHashSize, 1);
+    expect(mc.outPathHex, 'a1b2');
+    expect(mc.lastmod, 123);
     expect(mc.latE6, -100);
     expect(mc.lonE6, 200);
     expect(mc.lastAdvert, saved);
@@ -227,6 +233,114 @@ void main() {
     );
     final ids = await store.searchMessageIds('repeater');
     expect(ids, <String>['rx-9']);
+  });
+
+  test('message text type and signed sender prefix round trip', () async {
+    await store.insertMessage(
+      'contact:a1',
+      ChatMessageView(
+        id: 'rx-1',
+        text: 'signed hello',
+        isOutbound: false,
+        time: _fixedTime,
+        txtType: 2,
+        senderPrefix: 'a1b2c3d4',
+      ),
+    );
+    final loaded = (await store.loadThreads())['contact:a1']!.single;
+    expect(loaded.txtType, 2);
+    expect(loaded.senderPrefix, 'a1b2c3d4');
+  });
+
+  test('a v2 database upgrades in place and keeps its rows', () async {
+    final dir = Directory.systemTemp.createTempSync('meshbase_migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final legacy = await databaseFactoryFfi.openDatabase(
+      '${dir.path}/legacy.db',
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (Database db, int version) async {
+          await db.execute(
+            'CREATE TABLE channels (id TEXT PRIMARY KEY, name TEXT NOT NULL, '
+            'hash INTEGER NOT NULL)',
+          );
+          await db.execute('''
+            CREATE TABLE contacts (
+              id TEXT PRIMARY KEY,
+              name TEXT NOT NULL,
+              type INTEGER NOT NULL,
+              publicKeyHex TEXT NOT NULL,
+              lastAdvert INTEGER,
+              pathDirect INTEGER NOT NULL DEFAULT 1,
+              hops INTEGER,
+              latE6 INTEGER,
+              lonE6 INTEGER,
+              favourite INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE messages (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              client_id TEXT NOT NULL UNIQUE,
+              thread_key TEXT NOT NULL,
+              direction INTEGER NOT NULL,
+              text TEXT NOT NULL,
+              sent_at INTEGER NOT NULL,
+              received_at INTEGER NOT NULL,
+              status INTEGER NOT NULL,
+              ack_tag INTEGER,
+              sender_name TEXT,
+              dedupe_key TEXT NOT NULL UNIQUE
+            )
+          ''');
+          await db.execute(
+            'CREATE TABLE thread_state (thread_key TEXT PRIMARY KEY, '
+            'last_read_id INTEGER NOT NULL DEFAULT 0)',
+          );
+          await db.execute(
+            'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+          );
+        },
+      ),
+    );
+    await legacy.insert('contacts', <String, Object?>{
+      'id': 'a1',
+      'name': 'Starred',
+      'type': ContactType.chat.index,
+      'publicKeyHex': 'a1',
+      'lastAdvert': null,
+      'pathDirect': 1,
+      'hops': null,
+      'latE6': null,
+      'lonE6': null,
+      'favourite': 1,
+    });
+    await legacy.insert('messages', <String, Object?>{
+      'client_id': 'old-1',
+      'thread_key': 'contact:a1',
+      'direction': 0,
+      'text': 'kept',
+      'sent_at': 1700000000,
+      'received_at': 1700000000,
+      'status': 4,
+      'ack_tag': null,
+      'sender_name': null,
+      'dedupe_key': 'k',
+    });
+
+    await AppStore.migrate(legacy, 2, AppStore.schemaVersion);
+
+    final upgraded = AppStore(legacy);
+    final contact = (await upgraded.loadContacts()).single;
+    expect(contact.name, 'Starred');
+    expect(contact.favourite, isTrue);
+    expect(contact.outPathLen, 0xFF);
+    expect(contact.pathUnknown, isTrue);
+    final message = (await upgraded.loadThreads())['contact:a1']!.single;
+    expect(message.text, 'kept');
+    expect(message.txtType, 0);
+    expect(message.senderPrefix, isNull);
+    await upgraded.close();
   });
 }
 

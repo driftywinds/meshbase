@@ -1,7 +1,4 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
@@ -9,6 +6,7 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
 import 'contact_detail_page.dart';
+import 'contact_edit_page.dart';
 
 /// Nodes the user has heard or added: search, count, and rows carrying the
 /// node type, last-heard age and a location marker when the advert had one.
@@ -158,55 +156,13 @@ class _ContactsPageState extends State<ContactsPage> {
   Future<void> _addByKey() async {
     final controller = widget.controller;
     if (controller == null) return;
-    final keyText = await promptText(
-      context,
-      title: Strings.addContactAction,
-      hint: Strings.publicKeyHexHint,
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext context) =>
+            ContactEditPage(controller: controller),
+      ),
     );
-    if (keyText == null || !mounted) return;
-    final pubkey = parseHexBytes(keyText, length: 32);
-    if (pubkey == null) {
-      _snack(Strings.invalidValue);
-      return;
-    }
-    final name = await promptText(context, title: Strings.contactNameHint);
-    if (name == null || !mounted) return;
-    if (name.isEmpty || name.codeUnits.length > 31) {
-      _snack(Strings.invalidValue);
-      return;
-    }
-    final typeText = await promptText(
-      context,
-      title: Strings.contactType,
-      hint: Strings.contactTypeHint,
-      initial: '1',
-      keyboardType: TextInputType.number,
-    );
-    if (typeText == null || !mounted) return;
-    final type = int.tryParse(typeText);
-    if (type == null || type < 1 || type > 4) {
-      _snack(Strings.invalidValue);
-      return;
-    }
-    try {
-      await controller.addUpdateContact(
-        Contact(
-          pubkey: Uint8List.fromList(pubkey),
-          type: type,
-          flags: 0,
-          outPathLen: 0xFF,
-          outPath: Uint8List(64),
-          name: name,
-          lastAdvertTimestamp: 0,
-          latE6: 0,
-          lonE6: 0,
-          lastmod: 0,
-        ),
-      );
-      _snack(Strings.changeApplied);
-    } on Object catch (error) {
-      _snack('$error');
-    }
+    if (saved == true && mounted) _snack(Strings.changeApplied);
   }
 
   Future<void> _importPacket() async {

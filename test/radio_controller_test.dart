@@ -97,7 +97,7 @@ List<int> batteryFrame() => <int>[
 
 /// A fake radio that answers the whole handshake, then stops answering on
 /// its own so a test can script the next step.
-FakeTransport scriptedTransport() {
+FakeTransport scriptedTransport({List<int>? contact}) {
   final transport = FakeTransport();
   var drained = false;
   transport.onSend = (Uint8List frame) {
@@ -110,7 +110,7 @@ FakeTransport scriptedTransport() {
         transport.emit(<int>[0x00]);
       case Command.getContacts:
         transport.emit(<int>[0x02, 1, 0, 0, 0]);
-        transport.emit(contactFrame());
+        transport.emit(contact ?? contactFrame());
         transport.emit(<int>[0x04, 5, 0, 0, 0]);
       case Command.getChannel:
         if (frame[1] == 0) {
@@ -360,5 +360,76 @@ void main() {
       await controller.disconnect();
       await store.close();
     });
+
+    test('attach restores a room login from HAS_CONNECTION', () async {
+      final pubkey = List<int>.generate(32, (int i) => i + 1);
+      final roomContact = <int>[
+        0x03,
+        ...pubkey,
+        3,
+        0,
+        0xFF,
+        ...List<int>.filled(64, 0),
+        ...padded('cabin', 32),
+        ...le32(5),
+        ...le32(0),
+        ...le32(0),
+        ...le32(5),
+      ];
+      final model = AppModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport(contact: roomContact);
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.hasConnection) {
+          transport.emit(<int>[0x00]);
+        } else {
+          base(frame);
+        }
+      };
+      await controller.attach(transport);
+
+      expect(model.contacts.single.type, ContactType.roomServer);
+      expect(controller.isLoggedIn('010203040506'), isTrue);
+
+      await controller.disconnect();
+    });
+
+    test(
+      'a room without HAS_CONNECTION fails login restore silently',
+      () async {
+        final pubkey = List<int>.generate(32, (int i) => i + 1);
+        final roomContact = <int>[
+          0x03,
+          ...pubkey,
+          3,
+          0,
+          0xFF,
+          ...List<int>.filled(64, 0),
+          ...padded('cabin', 32),
+          ...le32(5),
+          ...le32(0),
+          ...le32(0),
+          ...le32(5),
+        ];
+        final model = AppModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport(contact: roomContact);
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.hasConnection) {
+            transport.emit(<int>[0x01, ErrorCode.notFound]);
+          } else {
+            base(frame);
+          }
+        };
+        await controller.attach(transport);
+
+        expect(model.connection, RadioConnection.connected);
+        expect(controller.isLoggedIn('010203040506'), isFalse);
+
+        await controller.disconnect();
+      },
+    );
   });
 }

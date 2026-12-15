@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
@@ -10,6 +11,8 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../settings/input_dialog.dart';
+import 'contact_edit_page.dart';
+import 'telemetry_format.dart';
 
 class ContactDetailPage extends StatelessWidget {
   const ContactDetailPage({
@@ -41,9 +44,27 @@ class ContactDetailPage extends StatelessWidget {
             contact.type == ContactType.chat ||
             (contact.type == ContactType.roomServer &&
                 (controller?.isLoggedIn(contact.publicKeyPrefix) ?? false));
+        final flagLabels = <String>[
+          if (contact.favourite) Strings.favouriteLabel,
+          if (contact.telemetryBaseAllowed) Strings.telemetryBaseLabel,
+          if (contact.telemetryLocationAllowed) Strings.telemetryLocationLabel,
+          if (contact.telemetryEnvironmentAllowed)
+            Strings.telemetryEnvironmentLabel,
+          if (contact.remoteCliAllowed) Strings.remoteCliLabel,
+        ];
 
         return Scaffold(
-          appBar: AppBar(title: Text(contact.name)),
+          appBar: AppBar(
+            title: Text(contact.name),
+            actions: <Widget>[
+              if (controller != null)
+                IconButton(
+                  tooltip: Strings.editContactAction,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: connected ? () => _edit(context, contact) : null,
+                ),
+            ],
+          ),
           body: ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: <Widget>[
@@ -89,8 +110,32 @@ class ContactDetailPage extends StatelessWidget {
                     : _formatDateTime(contact.lastAdvert!),
               ),
               _InfoRow(
+                label: Strings.lastModifiedLabel,
+                value: contact.lastmod == 0
+                    ? '—'
+                    : _formatDateTime(
+                        DateTime.fromMillisecondsSinceEpoch(
+                          contact.lastmod * 1000,
+                        ),
+                      ),
+              ),
+              _InfoRow(
                 label: Strings.connectionLabel,
                 value: contact.pathLabel,
+              ),
+              if (!contact.pathUnknown) ...<Widget>[
+                _InfoRow(
+                  label: Strings.pathHashSizeLabel,
+                  value: '${contact.pathHashSize} byte',
+                ),
+                _InfoRow(
+                  label: Strings.pathBytesLabel,
+                  value: hexOrDash(contact.outPathHex),
+                ),
+              ],
+              _InfoRow(
+                label: Strings.flagsLabel,
+                value: flagLabels.isEmpty ? '—' : flagLabels.join(', '),
               ),
               if (contact.latE6 != null && contact.lonE6 != null)
                 _InfoRow(
@@ -172,9 +217,23 @@ class ContactDetailPage extends StatelessWidget {
               if (controller != null) ...<Widget>[
                 const _ToolHeader(Strings.contactToolsSection),
                 _tool(
+                  Icons.refresh,
+                  Strings.refreshContactAction,
+                  connected ? () => _refresh(context, contact) : null,
+                ),
+                _tool(
                   Icons.sensors,
                   Strings.telemetryAction,
                   connected ? () => _requestTelemetry(context, contact) : null,
+                ),
+                _tool(
+                  Icons.timeline,
+                  Strings.tracePathAction,
+                  connected && !contact.pathUnknown && contact.hopCount > 0
+                      ? () => _tracePath(context, contact)
+                      : connected
+                      ? () => _snack(context, Strings.tracePathNeedsPath)
+                      : null,
                 ),
                 _tool(
                   Icons.route_outlined,
@@ -247,6 +306,17 @@ class ContactDetailPage extends StatelessWidget {
     );
   }
 
+  Future<void> _edit(BuildContext context, ContactView contact) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext context) =>
+            ContactEditPage(controller: controller!, contact: contact),
+      ),
+    );
+    if (saved == true && context.mounted)
+      _snack(context, Strings.changeApplied);
+  }
+
   void _openThread(BuildContext context, ContactView contact) {
     model.markRead(contact.key);
     Navigator.of(context).push(
@@ -258,6 +328,14 @@ class ContactDetailPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _refresh(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      await radio.refreshContact(contact.id);
+      if (context.mounted) _snack(context, Strings.changeApplied);
+    });
   }
 
   Future<void> _resetPath(BuildContext context, ContactView contact) async {
@@ -317,10 +395,33 @@ class ContactDetailPage extends StatelessWidget {
         (TelemetryReceived e) => hexOf(e.response.pubkeyPrefix) == prefix,
       );
       if (!context.mounted) return;
+      String body;
+      try {
+        final lines = telemetryLines(parseCayenneLpp(event.response.data));
+        body = lines.isEmpty ? Strings.telemetryEmpty : lines.join('\n');
+      } on FormatException {
+        body = hexOrDash(hexOf(event.response.data));
+      }
+      await _showText(context, Strings.telemetryTitle, body);
+    });
+  }
+
+  Future<void> _tracePath(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    await _guard(context, () async {
+      final event = await radio.tracePath(contact);
+      if (!context.mounted) return;
+      final data = event.data;
+      final snrs = data.hopSnrs
+          .map((double snr) => '${snr.toStringAsFixed(2)} dB')
+          .join(', ');
       await _showText(
         context,
-        Strings.telemetryTitle,
-        hexOrDash(hexOf(event.response.data)),
+        Strings.tracePathAction,
+        '${Strings.traceHopsLabel}: ${data.hopCount}\n'
+        '${hexOrDash(hexOf(data.pathHashes))}\n'
+        'SNR: ${snrs.isEmpty ? '—' : snrs}\n'
+        '${Strings.traceFinalLabel}: ${data.snrToNode.toStringAsFixed(2)} dB',
       );
     });
   }
@@ -335,12 +436,34 @@ class ContactDetailPage extends StatelessWidget {
         (PathDiscovered e) => hexOf(e.response.pubkeyPrefix) == prefix,
       );
       if (!context.mounted) return;
-      await _showText(
-        context,
-        Strings.pathDiscoveryAction,
-        '${Strings.pathOutLabel}: ${hexOrDash(hexOf(event.response.outPath))}\n'
-        '${Strings.pathInLabel}: ${hexOrDash(hexOf(event.response.inPath))}',
+      final response = event.response;
+      final apply = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text(Strings.pathDiscoveryAction),
+          content: SelectableText(
+            '${Strings.pathOutLabel}: '
+            '${hexOrDash(hexOf(response.outPath))}\n'
+            '${Strings.pathInLabel}: ${hexOrDash(hexOf(response.inPath))}',
+            style: const TextStyle(fontFamily: 'monospace'),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(Strings.cancelAction),
+            ),
+            if (response.outPath.isNotEmpty)
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text(Strings.applyPathAction),
+              ),
+          ],
+        ),
       );
+      if (apply == true) {
+        await radio.applyDiscoveredPath(contact, response);
+        if (context.mounted) _snack(context, Strings.pathApplied);
+      }
     });
   }
 
@@ -455,6 +578,7 @@ class ContactDetailPage extends StatelessWidget {
       final event = await _event<BinaryReceived>(
         radio,
         (BinaryReceived e) => e.response.tag == sent.expectedAck,
+        sent.estimatedTimeoutMs,
       );
       if (!context.mounted) return;
       await _showText(
@@ -477,7 +601,7 @@ class ContactDetailPage extends StatelessWidget {
     );
     if (text == null || !context.mounted) return;
     final data = parseAnyHexBytes(text);
-    if (data == null) {
+    if (data == null || data.length > 132) {
       _snack(context, Strings.invalidValue);
       return;
     }
@@ -489,6 +613,7 @@ class ContactDetailPage extends StatelessWidget {
       final event = await _event<BinaryReceived>(
         radio,
         (BinaryReceived e) => e.response.tag == sent.expectedAck,
+        sent.estimatedTimeoutMs,
       );
       if (!context.mounted) return;
       await _showText(
@@ -522,27 +647,42 @@ class ContactDetailPage extends StatelessWidget {
     });
   }
 
+  Duration _eventTimeout(int estimatedTimeoutMs) => Duration(
+    milliseconds: estimatedTimeoutMs > 0 ? estimatedTimeoutMs : 5000,
+  );
+
   Future<T> _event<T extends RadioEvent>(
     RadioController radio,
     bool Function(T event) test,
+    int timeoutMs,
   ) => radio.events
       .where((RadioEvent e) => e is T)
       .cast<T>()
       .firstWhere(test)
-      .timeout(const Duration(seconds: 20));
+      .timeout(_eventTimeout(timeoutMs));
 
   Future<T> _sendAndWait<T extends RadioEvent>(
     RadioController radio,
-    Future<void> Function() send,
+    Future<SentInfo> Function() send,
     bool Function(T event) test,
   ) async {
-    final future = _event<T>(radio, test);
+    final completer = Completer<T>();
+    late StreamSubscription<RadioEvent> subscription;
+    subscription = radio.events.listen((RadioEvent e) {
+      if (e is T && test(e) && !completer.isCompleted) {
+        completer.complete(e);
+      }
+    });
     try {
-      await send();
-      return await future;
-    } on Object {
-      future.ignore();
-      rethrow;
+      final sent = await send();
+      return await completer.future.timeout(
+        _eventTimeout(sent.estimatedTimeoutMs),
+      );
+    } finally {
+      // Not awaited: a pre-completed cancel future created outside the test
+      // zone stalls fake-async widget tests, and the subscription is dead
+      // either way.
+      unawaited(subscription.cancel());
     }
   }
 

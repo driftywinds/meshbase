@@ -101,6 +101,12 @@ class ChatChannelView {
   String get hashLabel => hash.toRadixString(16).toUpperCase().padLeft(2, '0');
 }
 
+/// A contact as the firmware reports it, plus the labels the UI derives.
+///
+/// Flags follow `src/helpers/ContactInfo.h:29-33` in
+/// `meshcore-dev/MeshCore` at `companion-v1.19.0`: bit 0 favourite, bit 1
+/// telemetry base, bit 2 telemetry location, bit 3 telemetry environment,
+/// bit 4 remote CLI.
 @immutable
 class ContactView {
   const ContactView({
@@ -109,11 +115,12 @@ class ContactView {
     required this.type,
     required this.publicKeyHex,
     this.lastAdvert,
-    this.pathDirect = true,
-    this.hops,
+    this.flags = 0,
+    this.outPathLen = 0xFF,
+    this.outPathHex = '',
+    this.lastmod = 0,
     this.latE6,
     this.lonE6,
-    this.favourite = false,
   });
 
   final String id;
@@ -121,15 +128,40 @@ class ContactView {
   final ContactType type;
   final String publicKeyHex;
   final DateTime? lastAdvert;
-  final bool pathDirect;
-  final int? hops;
+
+  /// The raw contact flags byte.
+  final int flags;
+
+  /// Encoded out-path length: low six bits the hop count, high two bits the
+  /// hash size minus one; `0xFF` means unknown, so sends flood
+  /// (`src/MeshCore.h:22`; `src/Packet.cpp:13-29`).
+  final int outPathLen;
+
+  /// The stored out-path bytes, lowercase hex.
+  final String outPathHex;
+
+  /// The radio's clock at last modification; drives incremental contact sync.
+  final int lastmod;
   final int? latE6;
   final int? lonE6;
-  final bool favourite;
 
   String get key => 'contact:$id';
   String get publicKeyPrefix =>
       publicKeyHex.length <= 12 ? publicKeyHex : publicKeyHex.substring(0, 12);
+
+  bool get favourite => flags & 0x01 != 0;
+  bool get telemetryBaseAllowed => flags & 0x02 != 0;
+  bool get telemetryLocationAllowed => flags & 0x04 != 0;
+  bool get telemetryEnvironmentAllowed => flags & 0x08 != 0;
+  bool get remoteCliAllowed => flags & 0x10 != 0;
+
+  /// `0xFF` means the path is unknown, so direct sends flood.
+  bool get pathUnknown => outPathLen == 0xFF;
+  bool get pathDirect => !pathUnknown;
+  int get hopCount => pathUnknown ? 0 : outPathLen & 0x3F;
+
+  /// 1, 2 or 3 bytes per hop hash (`(outPathLen >> 6) + 1`).
+  int get pathHashSize => pathUnknown ? 1 : (outPathLen >> 6) + 1;
 
   String get typeLabel => switch (type) {
     ContactType.chat => 'Chat',
@@ -140,22 +172,47 @@ class ContactView {
   };
 
   String get pathLabel {
-    if (pathDirect) return 'Path: Direct';
-    return hops == null ? 'Path: Flood (unknown)' : 'Path: Flood · $hops hops';
+    if (pathUnknown) return 'Path: Flood (unknown)';
+    if (hopCount == 0) return 'Path: Direct';
+    return 'Path: Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
   }
 
-  ContactView copyWith({bool? pathDirect, int? hops}) => ContactView(
-    id: id,
-    name: name,
-    type: type,
-    publicKeyHex: publicKeyHex,
-    lastAdvert: lastAdvert,
-    pathDirect: pathDirect ?? this.pathDirect,
-    hops: hops ?? this.hops,
-    latE6: latE6,
-    lonE6: lonE6,
-    favourite: favourite,
-  );
+  ContactView copyWith({
+    String? name,
+    int? flags,
+    int? outPathLen,
+    String? outPathHex,
+    bool? favourite,
+    bool? telemetryBaseAllowed,
+    bool? telemetryLocationAllowed,
+    bool? telemetryEnvironmentAllowed,
+    bool? remoteCliAllowed,
+  }) {
+    var nextFlags = flags ?? this.flags;
+    void setBit(int mask, bool? value) {
+      if (value == null) return;
+      nextFlags = value ? (nextFlags | mask) : (nextFlags & ~mask);
+    }
+
+    setBit(0x01, favourite);
+    setBit(0x02, telemetryBaseAllowed);
+    setBit(0x04, telemetryLocationAllowed);
+    setBit(0x08, telemetryEnvironmentAllowed);
+    setBit(0x10, remoteCliAllowed);
+    return ContactView(
+      id: id,
+      name: name ?? this.name,
+      type: type,
+      publicKeyHex: publicKeyHex,
+      lastAdvert: lastAdvert,
+      flags: nextFlags,
+      outPathLen: outPathLen ?? this.outPathLen,
+      outPathHex: outPathHex ?? this.outPathHex,
+      lastmod: lastmod,
+      latE6: latE6,
+      lonE6: lonE6,
+    );
+  }
 }
 
 /// The live app state. It starts empty and is filled from the SQLite store at
@@ -291,7 +348,21 @@ class AppModel extends ChangeNotifier {
   void resetPath(String id) {
     final index = _contacts.indexWhere((ContactView c) => c.id == id);
     if (index == -1) return;
-    _contacts[index] = _contacts[index].copyWith(pathDirect: false);
+    _contacts[index] = _contacts[index].copyWith(
+      outPathLen: 0xFF,
+      outPathHex: '',
+    );
+    notifyListeners();
+  }
+
+  /// Replaces one contact in place (used after a path/telemetry edit).
+  void putContact(ContactView contact) {
+    final index = _contacts.indexWhere((ContactView c) => c.id == contact.id);
+    if (index == -1) {
+      _contacts.add(contact);
+    } else {
+      _contacts[index] = contact;
+    }
     notifyListeners();
   }
 
