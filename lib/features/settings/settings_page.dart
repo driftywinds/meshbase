@@ -29,7 +29,7 @@ class SettingsPage extends StatefulWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.2.1';
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -595,7 +595,7 @@ class _MeshCoreTab extends StatelessWidget {
   }
 }
 
-/// The "Connected to <node>" card at the top of the MeshCore tab: who the phone
+/// The "Connected to `<node>`" card at the top of the MeshCore tab: who the phone
 /// is talking to, a few facts about it, and the way out.
 class _ConnectedCard extends StatelessWidget {
   const _ConnectedCard({

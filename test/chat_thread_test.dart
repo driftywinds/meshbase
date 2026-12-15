@@ -371,7 +371,7 @@ DateTime _today(int hour) {
 IconButton _sendButton(WidgetTester tester) {
   return tester.widget<IconButton>(
     find.ancestor(
-      of: find.byIcon(Icons.send),
+      of: find.byIcon(Icons.arrow_upward),
       matching: find.byType(IconButton),
     ),
   );
