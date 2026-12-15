@@ -33,6 +33,22 @@ void main() {
     expect(find.text('Net check at 20:00'), findsNothing);
   });
 
+  testWidgets('participants lists claimed channel sender names', (
+    tester,
+  ) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'channel:public')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(Strings.participantsTooltip));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.participantCount(1)), findsOneWidget);
+    expect(find.text('anne'), findsWidgets);
+    expect(find.text(Strings.participantsClaimedNote), findsOneWidget);
+  });
+
   testWidgets('signed direct messages show their claimed sender prefix', (
     tester,
   ) async {

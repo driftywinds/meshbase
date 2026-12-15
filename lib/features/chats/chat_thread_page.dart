@@ -119,6 +119,92 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     _scrollToLatest();
   }
 
+  /// Who has spoken in this channel, from the local history only. The host
+  /// protocol carries no participant list; the names are the claimed ones in
+  /// the messages this device has seen.
+  Future<void> _showParticipants(BuildContext context) async {
+    final names =
+        <String>{
+          for (final message in _messages)
+            if (!message.isOutbound &&
+                message.senderName != null &&
+                message.senderName!.isNotEmpty)
+              message.senderName!,
+        }.toList()..sort(
+          (String a, String b) => a.toLowerCase().compareTo(b.toLowerCase()),
+        );
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MeshbaseSpace.gutter,
+              0,
+              MeshbaseSpace.gutter,
+              MeshbaseSpace.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '#${widget.title}',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: MeshbaseSpace.xs),
+                Text(
+                  Strings.participantCount(names.length),
+                  style: Theme.of(sheetContext).textTheme.bodySmall
+                      ?.copyWith(color: MeshbaseColors.textSecondary),
+                ),
+                const SizedBox(height: MeshbaseSpace.sm),
+                if (names.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: MeshbaseSpace.xl,
+                    ),
+                    child: Center(
+                      child: Text(
+                        Strings.noParticipantsFound,
+                        style: Theme.of(sheetContext).textTheme.bodyMedium
+                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: <Widget>[
+                        for (final name in names)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: MeshAvatar(seed: name, size: 36),
+                            title: Text(name),
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: MeshbaseSpace.sm),
+                Text(
+                  Strings.participantsClaimedNote,
+                  style: Theme.of(sheetContext).textTheme.bodySmall
+                      ?.copyWith(color: MeshbaseColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<String> get _menuItems => widget.isChannel
       ? const <String>[
           Strings.channelInfo,
@@ -270,10 +356,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         ),
         actions: <Widget>[
           if (widget.isChannel)
-            const IconButton(
-              icon: Icon(Icons.group_outlined),
+            IconButton(
+              icon: const Icon(Icons.group_outlined),
               tooltip: Strings.participantsTooltip,
-              onPressed: null,
+              onPressed: () => _showParticipants(context),
             ),
           PopupMenuButton<String>(
             tooltip: Strings.moreTooltip,
