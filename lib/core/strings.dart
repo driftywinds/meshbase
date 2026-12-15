@@ -128,6 +128,7 @@ abstract final class Strings {
 
   // Connect
   static const connectRadio = 'Connect radio';
+  static const skipOnboarding = 'Continue without a radio';
   static const connectRadioBody =
       'Pair a MeshCore companion radio over Bluetooth. Chats, contacts and '
       'history are kept on this phone.';
@@ -229,6 +230,12 @@ abstract final class Strings {
 
   // Contact / node tools.
   static const contactToolsSection = 'Node tools';
+  static const repeaterManagedNote =
+      'Repeaters and sensors cannot receive chat messages. Log in with the '
+      'node password, then send CLI commands.';
+  static const sendCommandAction = 'Send CLI command';
+  static const remoteCliHint =
+      'CLI command (replies appear in the conversation)';
   static const telemetryAction = 'Request telemetry';
   static const telemetryTitle = 'Telemetry';
   static const pathDiscoveryAction = 'Discover path';

@@ -406,6 +406,25 @@ class RadioController implements RadioLink {
     required List<int> data,
   }) => _requireClient().sendAnonReq(pubkey: pubkey, data: data);
 
+  /// Sends a CLI command to a repeater or room server after login
+  /// (`TXT_TYPE_CLI_COMMAND` = 3). The firmware only accepts text from an
+  /// admin client (`examples/simple_repeater/MyMesh.cpp`). Replies arrive as
+  /// contact messages with `TXT_TYPE_CLI_DATA` and land in the thread.
+  Future<SentInfo> sendRemoteCommand({
+    required List<int> pubkey,
+    required String command,
+  }) {
+    if (pubkey.length < 6) {
+      throw ArgumentError.value(pubkey.length, 'pubkey', 'needs 6 bytes');
+    }
+    return _requireClient().sendText(
+      pubkeyPrefix: pubkey.sublist(0, 6),
+      text: command,
+      timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      txtType: 3,
+    );
+  }
+
   /// Writes one channel slot and updates the model/store with what the radio
   /// read back. An empty name clears the slot.
   Future<void> saveChannel({
@@ -428,6 +447,15 @@ class RadioController implements RadioLink {
 
   Future<ChannelInfo> channelInfo(int index) =>
       _requireClient().getChannel(index);
+
+  /// Remembers the BLE address/name of the radio for the next launch.
+  Future<void> rememberRadio({required String id, required String name}) async {
+    await store?.saveLastRadio(id: id, name: name);
+  }
+
+  Future<({String id, String name})?> rememberedRadio() async {
+    return store?.loadLastRadio();
+  }
 
   /// Sends a channel data datagram; flood unless a direct path is supplied.
   Future<void> sendChannelData({

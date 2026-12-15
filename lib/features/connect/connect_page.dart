@@ -14,6 +14,8 @@ class ConnectPage extends StatefulWidget {
     required this.controller,
     this.scanner,
     this.scanDuration = const Duration(seconds: 10),
+    this.onboarding = false,
+    this.onSkip,
     super.key,
   });
 
@@ -22,6 +24,12 @@ class ConnectPage extends StatefulWidget {
   /// Injected by tests; the app uses [BleRadioScanner].
   final RadioScanner? scanner;
   final Duration scanDuration;
+
+  /// Shown as the app's first screen: no pop on success, the caller rebuilds.
+  final bool onboarding;
+
+  /// Shown on the onboarding screen so a user without a radio can continue.
+  final VoidCallback? onSkip;
 
   @override
   State<ConnectPage> createState() => _ConnectPageState();
@@ -82,8 +90,11 @@ class _ConnectPageState extends State<ConnectPage> {
     try {
       final transport = await _scanner.connect(radio);
       await widget.controller.attach(transport);
+      await widget.controller.rememberRadio(id: radio.id, name: radio.name);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      if (!widget.onboarding) {
+        Navigator.of(context).pop(true);
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -170,6 +181,14 @@ class _ConnectPageState extends State<ConnectPage> {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: MeshbaseColors.textSecondary,
                 ),
+              ),
+            ),
+          if (widget.onboarding && widget.onSkip != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: TextButton(
+                onPressed: widget.onSkip,
+                child: const Text(Strings.skipOnboarding),
               ),
             ),
         ],

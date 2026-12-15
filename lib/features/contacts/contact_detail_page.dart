@@ -112,14 +112,40 @@ class ContactDetailPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: FilledButton.icon(
-                  onPressed: () => _openThread(context, contact),
-                  icon: const Icon(Icons.forum_outlined),
-                  label: const Text(Strings.messageAction),
+              if (contact.type == ContactType.chat ||
+                  contact.type == ContactType.roomServer)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: FilledButton.icon(
+                    onPressed: () => _openThread(context, contact),
+                    icon: const Icon(Icons.forum_outlined),
+                    label: const Text(Strings.messageAction),
+                  ),
+                )
+              else if (contact.type == ContactType.repeater ||
+                  contact.type == ContactType.sensor)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: MeshbaseColors.textSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          Strings.repeaterManagedNote,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: MeshbaseColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: OutlinedButton.icon(
@@ -157,7 +183,8 @@ class ContactDetailPage extends StatelessWidget {
                   connected ? () => _showAdvertPath(context, contact) : null,
                 ),
                 if (contact.type == ContactType.roomServer ||
-                    contact.type == ContactType.repeater) ...<Widget>[
+                    contact.type == ContactType.repeater ||
+                    contact.type == ContactType.sensor) ...<Widget>[
                   _tool(
                     Icons.login,
                     Strings.statusAction,
@@ -172,6 +199,11 @@ class ContactDetailPage extends StatelessWidget {
                     Icons.logout,
                     Strings.logoutAction,
                     connected ? () => _logout(context, contact) : null,
+                  ),
+                  _tool(
+                    Icons.terminal,
+                    Strings.sendCommandAction,
+                    connected ? () => _sendCommand(context, contact) : null,
                   ),
                 ],
                 _tool(
@@ -375,6 +407,23 @@ class ContactDetailPage extends StatelessWidget {
     await _guard(context, () async {
       await radio.logout(bytesFromHex(contact.publicKeyHex));
       if (context.mounted) _snack(context, Strings.loggedOut);
+    });
+  }
+
+  Future<void> _sendCommand(BuildContext context, ContactView contact) async {
+    final radio = controller!;
+    final text = await promptText(
+      context,
+      title: Strings.sendCommandAction,
+      hint: Strings.remoteCliHint,
+    );
+    if (text == null || text.isEmpty || !context.mounted) return;
+    await _guard(context, () async {
+      await radio.sendRemoteCommand(
+        pubkey: bytesFromHex(contact.publicKeyHex),
+        command: text,
+      );
+      if (context.mounted) _snack(context, Strings.commandSent);
     });
   }
 
