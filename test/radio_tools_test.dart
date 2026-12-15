@@ -155,6 +155,38 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('spreading factor takes one prompt and writes the new value', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+      final device = controller.model.device!;
+
+      await tester.tap(find.text(Strings.spreadingFactorLabel));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '8');
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+
+      final sent = transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .single;
+      expect(
+        sent,
+        Commands.setRadioParams(
+          freqKhz: device.freqKhz,
+          bandwidthHz: device.bwHz,
+          spreadingFactor: 8,
+          codingRate: device.cr,
+          repeat: device.repeat,
+        ).encode(),
+      );
+      // The nested prompt is gone: we are back on the settings list.
+      expect(find.text(Strings.spreadingFactorLabel), findsOneWidget);
+    });
+
     testWidgets('radio settings refuses an out-of-range frequency', (
       tester,
     ) async {
