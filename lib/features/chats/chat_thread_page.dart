@@ -9,6 +9,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/chat_message.dart';
+import '../../core/contact_qr.dart';
 import '../../core/strings.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
@@ -28,6 +29,7 @@ class ChatThreadPage extends StatefulWidget {
     this.connected = true,
     this.onSend,
     this.onRetry,
+    this.onContactCardTap,
     this.onMenuSelected,
     this.composerNotice,
     super.key,
@@ -44,6 +46,7 @@ class ChatThreadPage extends StatefulWidget {
 
   final ValueChanged<String>? onSend;
   final ValueChanged<ChatMessageView>? onRetry;
+  final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
@@ -461,6 +464,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               isChannel: widget.isChannel,
               firstInGroup: firstInGroup,
               lastInGroup: lastInGroup,
+              card: message.txtType == 0
+                  ? parseContactQr(message.text.trim()).data
+                  : null,
+              onContactTap: widget.onContactCardTap == null
+                  ? null
+                  : (data) => widget.onContactCardTap!(data),
               onRetry: widget.onRetry == null
                   ? null
                   : () => widget.onRetry!(message),
@@ -782,6 +791,8 @@ class _MessageRow extends StatelessWidget {
     required this.firstInGroup,
     required this.lastInGroup,
     required this.onLongPress,
+    this.card,
+    this.onContactTap,
     this.onRetry,
   });
 
@@ -790,6 +801,8 @@ class _MessageRow extends StatelessWidget {
   final bool firstInGroup;
   final bool lastInGroup;
   final VoidCallback onLongPress;
+  final ContactQrData? card;
+  final ValueChanged<ContactQrData>? onContactTap;
   final VoidCallback? onRetry;
 
   static const double _avatarSize = 30;
@@ -856,6 +869,10 @@ class _MessageRow extends StatelessWidget {
                   isChannel: isChannel,
                   firstInGroup: firstInGroup,
                   lastInGroup: lastInGroup,
+                  card: card,
+                  onContactTap: out || card == null || onContactTap == null
+                      ? null
+                      : () => onContactTap!(card!),
                 ),
               ),
               if (failed)
@@ -907,12 +924,16 @@ class _Bubble extends StatelessWidget {
     required this.isChannel,
     required this.firstInGroup,
     required this.lastInGroup,
+    this.card,
+    this.onContactTap,
   });
 
   final ChatMessageView message;
   final bool isChannel;
   final bool firstInGroup;
   final bool lastInGroup;
+  final ContactQrData? card;
+  final VoidCallback? onContactTap;
 
   static const Radius _big = Radius.circular(20);
   static const Radius _joined = Radius.circular(6);
@@ -991,6 +1012,68 @@ class _Bubble extends StatelessWidget {
         Text(timeText, style: metaStyle),
       ],
     );
+
+    final contactCard = card;
+    if (contactCard != null) {
+      final cardBody = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.cell_tower, size: 20, color: textColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  contactCard.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            Strings.contactCardSubtitle(
+              contactCard.type,
+              contactCard.publicKeyHex,
+            ),
+            style: metaStyle,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            out ? Strings.contactCardOwnBody : Strings.contactCardReceivedBody,
+            style: textStyle,
+          ),
+          const SizedBox(height: 4),
+          Align(alignment: Alignment.centerRight, child: meta),
+        ],
+      );
+      final cardContent = Padding(
+        padding: const EdgeInsets.fromLTRB(13, 10, 11, 6),
+        child: cardBody,
+      );
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: radius,
+          border: failed
+              ? Border.all(color: MeshbaseColors.danger.withValues(alpha: 0.6))
+              : null,
+        ),
+        child: onContactTap == null
+            ? cardContent
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onContactTap,
+                child: cardContent,
+              ),
+      );
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(

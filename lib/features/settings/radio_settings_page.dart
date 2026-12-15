@@ -38,23 +38,41 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   }
 
   Future<void> _loadExtras() async {
+    // These are optional reads: a firmware build can lack any one of them.
+    // Keep the rest of the page usable and leave just the missing row at '—'
+    // instead of replacing the whole screen with an error because one optional
+    // command was not understood.
+    AutoAddConfig? autoAdd;
+    TuningParams? tuning;
+    FloodScope? scope;
+    List<RepeatFrequencyRange>? repeatRanges;
     try {
-      final results = await Future.wait<Object>(<Future<Object>>[
-        _controller.getAutoAddConfig(),
-        _controller.getTuningParams(),
-        _controller.getDefaultFloodScope(),
-        _controller.getAllowedRepeatFreq(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _autoAdd = results[0] as AutoAddConfig;
-        _tuning = results[1] as TuningParams;
-        _scope = results[2] as FloodScope;
-        _repeatRanges = results[3] as List<RepeatFrequencyRange>;
-      });
-    } on Object catch (error) {
-      _snack('${Strings.loadFailed}: $error');
+      autoAdd = await _controller.getAutoAddConfig();
+    } on Object {
+      // Left at null; the row shows '—'.
     }
+    try {
+      tuning = await _controller.getTuningParams();
+    } on Object {
+      // Left at null; the row shows '—'.
+    }
+    try {
+      scope = await _controller.getDefaultFloodScope();
+    } on Object {
+      // Left at null; the row shows '—'.
+    }
+    try {
+      repeatRanges = await _controller.getAllowedRepeatFreq();
+    } on Object {
+      // Left at null; the row shows '—'.
+    }
+    if (!mounted) return;
+    setState(() {
+      _autoAdd = autoAdd;
+      _tuning = tuning;
+      _scope = scope;
+      _repeatRanges = repeatRanges;
+    });
   }
 
   void _snack(String message) {

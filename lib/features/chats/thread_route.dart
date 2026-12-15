@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
+import '../../core/contact_qr.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -94,6 +98,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
               ? (ChatMessageView message) =>
                     widget.model.retryMessage(key, message.id)
               : null,
+          onContactCardTap: _addContactFromCard,
           onMenuSelected: (String item) =>
               _onMenu(context, item, isChannel, contact),
         );
@@ -137,16 +142,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
       return;
     }
     if (item == Strings.shareMyContact) {
-      if (!_connected) {
-        _snack(context, Strings.noRadioForTools);
-        return;
-      }
-      try {
-        await controller!.sendSelfAdvert(flood: false);
-        if (context.mounted) _snack(context, Strings.advertSent);
-      } on Object catch (error) {
-        if (context.mounted) _snack(context, '$error');
-      }
+      await _shareMyContact(context);
       return;
     }
     if (isChannel) {
@@ -328,5 +324,127 @@ class _ThreadRouteState extends State<ThreadRoute> {
   void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _shareMyContact(BuildContext context) async {
+    if (!_connected) {
+      _snack(context, Strings.noRadioForTools);
+      return;
+    }
+    final device = widget.model.device;
+    final name = device?.nodeName.trim() ?? '';
+    if (device == null || name.isEmpty) {
+      _snack(context, Strings.contactShareNoName);
+      return;
+    }
+    final String uri;
+    try {
+      uri = buildContactQrUri(
+        name: name,
+        publicKeyHex: device.publicKeyHex,
+        type: 1,
+      );
+    } on ArgumentError {
+      _snack(context, Strings.contactShareTooLong);
+      return;
+    }
+    // `sendGroupMessage` prepends "<node name>: " and truncates whatever does
+    // not fit in MAX_TEXT_LEN (`BaseChatMesh.cpp:530-550`). Refuse rather
+    // than send a link the firmware would cut in half.
+    if (utf8.encode('$name: $uri').length > maxTextLength) {
+      _snack(context, Strings.contactShareTooLong);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.shareContactDialogTitle),
+        content: Text(Strings.shareContactDialogBody(name)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.shareAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    widget.model.sendThreadMessage(widget.threadKey, uri);
+  }
+
+  Future<void> _addContactFromCard(ContactQrData data) async {
+    if (!_connected) {
+      _snack(context, Strings.noRadioForTools);
+      return;
+    }
+    final existing = widget.model.contactById(
+      data.publicKeyHex.substring(0, 12),
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.addContactTitle),
+        content: Text(Strings.addContactFromCardBody(data.name)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.addScannedContactAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final radio = widget.controller!;
+    final type = switch (data.type) {
+      1 => ContactType.chat,
+      2 => ContactType.repeater,
+      3 => ContactType.roomServer,
+      4 => ContactType.sensor,
+      _ => ContactType.unknown,
+    };
+    try {
+      if (existing != null) {
+        await radio.updateContact(
+          radio.contactFrameFor(existing, name: data.name, type: type),
+        );
+      } else {
+        await radio.updateContact(
+          Contact(
+            pubkey: Uint8List.fromList(bytesFromHex(data.publicKeyHex)),
+            type: switch (type) {
+              ContactType.chat => 1,
+              ContactType.repeater => 2,
+              ContactType.roomServer => 3,
+              ContactType.sensor => 4,
+              ContactType.unknown => 0,
+            },
+            flags: 0,
+            outPathLen: 0xFF,
+            outPath: Uint8List(64),
+            name: data.name,
+            lastAdvertTimestamp: 0,
+            latE6: 0,
+            lonE6: 0,
+            lastmod: 0,
+          ),
+        );
+      }
+      if (mounted) {
+        _snack(
+          context,
+          existing != null ? Strings.contactQrUpdated : Strings.contactQrAdded,
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) _snack(context, '$error');
+    }
   }
 }

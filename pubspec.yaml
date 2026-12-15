@@ -1,7 +1,7 @@
 name: meshbase
 description: "Meshbase — a modern Android client for MeshCore mesh radios."
 publish_to: 'none'
-version: 1.1.0+26
+version: 1.2.0+27
 
 environment:
   sdk: ^3.14.3
@@ -20,6 +20,7 @@ dependencies:
   flutter_svg: ^2.6.0
   mobile_scanner: ^7.5.1
   qr_flutter: ^4.1.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

@@ -73,48 +73,52 @@ void main() {
     expect(find.text(Strings.roomPostNeedsLogin), findsOneWidget);
   });
 
-  testWidgets(
-    'repeaters and sensors have no message button but expose login and CLI',
-    (tester) async {
-      tester.view.physicalSize = const Size(900, 3200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('repeaters and sensors hide admin tools until login', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      final model = testModel();
-      final controller = RadioController(model);
-      model.ensureContact(
-        const ContactView(
-          id: 'aa11',
-          name: 'Sensor',
-          type: ContactType.sensor,
-          publicKeyHex: 'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11',
+    final model = testModel();
+    final controller = RadioController(model);
+    model.ensureContact(
+      const ContactView(
+        id: 'aa11',
+        name: 'Sensor',
+        type: ContactType.sensor,
+        publicKeyHex:
+            'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11',
+      ),
+    );
+
+    Future<void> open(String id) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ContactDetailPage(
+            model: model,
+            contactId: id,
+            controller: controller,
+          ),
         ),
       );
+      await tester.pumpAndSettle();
+    }
 
-      Future<void> open(String id) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: MeshbaseTheme.dark(),
-            home: ContactDetailPage(
-              model: model,
-              contactId: id,
-              controller: controller,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
-
-      for (final id in <String>['north-repeater', 'aa11']) {
-        await open(id);
-        expect(find.text(Strings.messageAction), findsNothing);
-        expect(find.text(Strings.repeaterManagedNote), findsOneWidget);
-        expect(find.text(Strings.loginAction), findsOneWidget);
-        expect(find.text(Strings.cliTranscriptAction), findsOneWidget);
-      }
-    },
-  );
+    for (final id in <String>['north-repeater', 'aa11']) {
+      await open(id);
+      expect(find.text(Strings.messageAction), findsNothing);
+      expect(find.text(Strings.repeaterManagedNote), findsOneWidget);
+      expect(find.text(Strings.loginAction), findsOneWidget);
+      expect(find.text(Strings.logoutAction), findsNothing);
+      expect(find.text(Strings.statusAction), findsNothing);
+      expect(find.text(Strings.cliTranscriptAction), findsNothing);
+      expect(find.text(Strings.binaryAction), findsNothing);
+      expect(find.text(Strings.anonAction), findsNothing);
+    }
+  });
 
   testWidgets('trace path shows hop SNR and the final leg', (tester) async {
     tester.view.physicalSize = const Size(900, 3200);

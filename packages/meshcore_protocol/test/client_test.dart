@@ -233,14 +233,24 @@ void main() {
     );
 
     test(
-      'an unexpected frame type is reported, not silently accepted',
+      'an unexpected frame type is discarded and reported, not accepted',
       () async {
-        transport.onSend = (Uint8List frame) => transport.emit(<int>[0x09, 1]);
+        final localTransport = FakeTransport();
+        final localSession = MeshcoreSession(
+          localTransport,
+          responseTimeout: const Duration(milliseconds: 20),
+        );
+        final localClient = MeshcoreClient(localSession);
+        localTransport.onSend = (Uint8List frame) =>
+            localTransport.emit(<int>[0x09, 1]);
+        final reported = localSession.errors.first;
 
         await expectLater(
-          client.deviceQuery(),
-          throwsA(isA<MeshcoreProtocolException>()),
+          localClient.deviceQuery(),
+          throwsA(isA<MeshcoreTimeoutException>()),
         );
+        expect(await reported, isA<MeshcoreUnexpectedResponse>());
+        await localSession.close();
       },
     );
 

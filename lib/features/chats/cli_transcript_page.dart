@@ -10,7 +10,6 @@ import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/node_tools.dart';
-import '../settings/input_dialog.dart';
 
 /// The remote CLI transcript for a repeater, sensor or room server.
 ///
@@ -68,32 +67,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
     final controller = widget.controller;
     final contact = widget.model.contactById(widget.contactId);
     if (controller == null || contact == null) return;
-    final password = await promptText(
-      context,
-      title: Strings.loginAction,
-      hint: Strings.passwordHint,
-    );
-    if (password == null || !mounted) return;
-    final prefix = contact.publicKeyPrefix;
-    try {
-      final event = await sendAndWait<RadioEvent>(
-        controller,
-        () => controller.login(
-          pubkey: bytesFromHex(contact.publicKeyHex),
-          password: password,
-        ),
-        (RadioEvent event) =>
-            (event is LoginSucceeded &&
-                hexOf(event.info.pubkeyPrefix) == prefix) ||
-            (event is LoginFailed && hexOf(event.info.pubkeyPrefix) == prefix),
-      );
-      if (!mounted) return;
-      _snack(
-        event is LoginSucceeded ? Strings.loginSuccess : Strings.loginFailed,
-      );
-    } on Object catch (error) {
-      if (mounted) _snack('$error');
-    }
+    await loginToNode(context, controller, contact);
   }
 
   Future<void> _logout() async {

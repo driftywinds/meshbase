@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/contact_qr.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/thread_route.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -75,16 +77,35 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // Share my LoRa contact sends a zero-hop self advert.
+    // Share my LoRa contact confirms, then posts the documented contact link
+    // as a normal channel message. No advert is sent.
     await _openMenu(tester);
     await tester.tap(find.text(Strings.shareMyContact));
     await tester.pumpAndSettle();
-    final advertFrames = transport.sent.where(
-      (Uint8List f) => f[0] == Command.sendSelfAdvert,
+    expect(find.text(Strings.shareContactDialogTitle), findsOneWidget);
+    await tester.tap(find.text(Strings.shareAction));
+    await tester.pumpAndSettle();
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.sendSelfAdvert),
+      isEmpty,
     );
-    expect(advertFrames, hasLength(1));
-    expect(advertFrames.single.length, 1);
-    expect(find.text(Strings.advertSent), findsOneWidget);
+    final linkFrames = transport.sent
+        .where((Uint8List f) => f[0] == Command.sendChannelTextMessage)
+        .toList();
+    expect(linkFrames, hasLength(1));
+    final device = model.device!;
+    final expectedLink = buildContactQrUri(
+      name: device.nodeName,
+      publicKeyHex: device.publicKeyHex,
+      type: 1,
+    );
+    expect(String.fromCharCodes(linkFrames.single.sublist(7)), expectedLink);
+    expect(
+      find.text(Strings.contactCardSubtitle(1, device.publicKeyHex)),
+      findsOneWidget,
+    );
+    expect(find.text(Strings.contactCardOwnBody), findsOneWidget);
+    expect(find.text(Strings.advertSent), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
@@ -95,6 +116,55 @@ void main() {
     expect(find.textContaining('Channel key: ${'11' * 16}'), findsOneWidget);
     await tester.tap(find.text(Strings.cancelAction));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a received contact card renders and adds after confirmation', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, transport) = await menuRadio();
+    final model = controller.model;
+    final key = List<String>.filled(32, 'ab').join();
+    final uri = buildContactQrUri(name: 'Alice', publicKeyHex: key, type: 1);
+    model.addMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'card-1',
+        text: uri,
+        isOutbound: false,
+        senderName: 'Alice',
+        time: DateTime(2026, 1, 2, 12, 30),
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        ThreadRoute(
+          model: model,
+          threadKey: 'channel:0',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.contactCardSubtitle(1, key)), findsOneWidget);
+    expect(find.text(Strings.contactCardReceivedBody), findsOneWidget);
+    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(Strings.addContactTitle), findsNWidgets(2));
+    expect(find.text(Strings.addContactFromCardBody('Alice')), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(TextButton, Strings.addScannedContactAction),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      transport.sent.where(
+        (Uint8List frame) => frame[0] == Command.addUpdateContact,
+      ),
+      hasLength(1),
+    );
+    expect(find.text(Strings.contactQrAdded), findsOneWidget);
   });
 
   testWidgets('channel info can remove the channel after confirmation', (

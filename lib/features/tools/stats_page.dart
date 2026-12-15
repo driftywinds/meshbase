@@ -34,26 +34,35 @@ class _StatsPageState extends State<StatsPage> {
       _loading = true;
       _error = null;
     });
+    CoreStats? core;
+    LinkStats? link;
+    PacketStats? packets;
+    Object? firstError;
     try {
-      final results = await Future.wait<Object>(<Future<Object>>[
-        widget.controller.getStats(0),
-        widget.controller.getStats(1),
-        widget.controller.getStats(2),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _core = results[0] as CoreStats;
-        _link = results[1] as LinkStats;
-        _packets = results[2] as PacketStats;
-        _loading = false;
-      });
+      core = await widget.controller.getStats(0) as CoreStats;
     } on Object catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$error';
-        _loading = false;
-      });
+      firstError ??= error;
     }
+    try {
+      link = await widget.controller.getStats(1) as LinkStats;
+    } on Object catch (error) {
+      firstError ??= error;
+    }
+    try {
+      packets = await widget.controller.getStats(2) as PacketStats;
+    } on Object catch (error) {
+      firstError ??= error;
+    }
+    if (!mounted) return;
+    setState(() {
+      _core = core;
+      _link = link;
+      _packets = packets;
+      _error = core == null && link == null && packets == null
+          ? '$firstError'
+          : null;
+      _loading = false;
+    });
   }
 
   @override
@@ -77,7 +86,9 @@ class _StatsPageState extends State<StatsPage> {
               padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
               children: <Widget>[
                 const SectionHeader(Strings.statsCore),
-                if (_core != null)
+                if (_core == null)
+                  _unavailable()
+                else
                   MeshCard(
                     children: <Widget>[
                       _row(Strings.batteryLabel, '${_core!.batteryMv} mV'),
@@ -93,7 +104,9 @@ class _StatsPageState extends State<StatsPage> {
                     ],
                   ),
                 const SectionHeader(Strings.statsRadio),
-                if (_link != null)
+                if (_link == null)
+                  _unavailable()
+                else
                   MeshCard(
                     children: <Widget>[
                       _row(Strings.noiseFloorRow, '${_link!.noiseFloor} dBm'),
@@ -113,7 +126,9 @@ class _StatsPageState extends State<StatsPage> {
                     ],
                   ),
                 const SectionHeader(Strings.statsPackets),
-                if (_packets != null)
+                if (_packets == null)
+                  _unavailable()
+                else
                   MeshCard(
                     children: <Widget>[
                       _row(Strings.recvRow, '${_packets!.recv}'),
@@ -132,4 +147,13 @@ class _StatsPageState extends State<StatsPage> {
 
   Widget _row(String label, String value) =>
       ValueRow(label: label, value: value, dense: true);
+
+  Widget _unavailable() => const MeshCard(
+    children: <Widget>[
+      Padding(
+        padding: EdgeInsets.all(MeshbaseSpace.md),
+        child: Text(Strings.notAvailableOnFirmware),
+      ),
+    ],
+  );
 }

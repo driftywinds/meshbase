@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'frame.dart';
+import 'packets.dart';
+import 'response_match.dart';
 import 'transport.dart';
 
 /// The radio did not answer a command within the protocol's response window.
@@ -20,6 +22,38 @@ final class MeshcoreTimeoutException implements Exception {
   String toString() =>
       'MeshcoreTimeoutException: no response to command 0x'
       '${command.toRadixString(16)} within ${timeout.inMilliseconds} ms';
+}
+
+/// A response frame that did not belong to the command currently waiting.
+///
+/// The host protocol has no request ids. A late reply to an earlier command
+/// can therefore arrive while the next command is waiting; such a frame is
+/// reported here and discarded instead of being handed to the wrong caller.
+final class MeshcoreUnexpectedResponse implements Exception {
+  const MeshcoreUnexpectedResponse({
+    required this.command,
+    required this.frameType,
+  });
+
+  /// The command that was waiting, or -1 for an unsolicited frame found
+  /// between commands.
+  final int command;
+
+  /// The unexpected response type that was discarded.
+  final int frameType;
+
+  @override
+  String toString() =>
+      'MeshcoreUnexpectedResponse: discarded 0x${frameType.toRadixString(16)}'
+      '${command < 0 ? ' between commands' : ' while waiting for command 0x${command.toRadixString(16)}'}';
+}
+
+final class _Waiter {
+  _Waiter({required this.command, required this.expected});
+
+  final int command;
+  final Set<int>? expected;
+  final Completer<Frame> completer = Completer<Frame>();
 }
 
 /// One conversation with one companion radio.
@@ -58,7 +92,7 @@ final class MeshcoreSession {
   final Duration responseTimeout;
 
   final _buffered = <Frame>[];
-  final _waiting = <Completer<Frame>>[];
+  final _waiting = <_Waiter>[];
   final _pushes = StreamController<Frame>.broadcast();
   final _errors = StreamController<Object>.broadcast();
   final _done = Completer<void>();
@@ -109,6 +143,17 @@ final class MeshcoreSession {
 
   void _pumpQueue() {
     if (_running || _queue.isEmpty) return;
+    // Frames left over from a previous command cannot be a reply to the
+    // command that is about to run. Keeping them would shift every later
+    // response by one command and turn the mismatch into a cascade.
+    if (_buffered.isNotEmpty) {
+      for (final frame in _buffered) {
+        _errors.add(
+          MeshcoreUnexpectedResponse(command: -1, frameType: frame.type),
+        );
+      }
+      _buffered.clear();
+    }
     _running = true;
     _active = true;
     final task = _queue.removeAt(0);
@@ -143,25 +188,29 @@ final class MeshcoreSession {
     if (_closed || _transportGone) {
       throw StateError('cannot send on a closed MeshcoreSession');
     }
-    final completer = _registerWaiter();
+    final waiter = _Waiter(
+      command: frame.type,
+      expected: expectedResponseTypes(frame.type),
+    );
+    _waiting.add(waiter);
     try {
       await transport.send(frame.encode());
     } on Object catch (error, stackTrace) {
-      _waiting.remove(completer);
-      if (!completer.isCompleted) {
-        completer.completeError(error, stackTrace);
+      _waiting.remove(waiter);
+      if (!waiter.completer.isCompleted) {
+        waiter.completer.completeError(error, stackTrace);
       }
       rethrow;
     }
-    return _awaitResponse(completer, frame.type);
+    return _awaitResponse(waiter);
   }
 
-  Future<Frame> _awaitResponse(Completer<Frame> completer, int command) {
-    return completer.future.timeout(
+  Future<Frame> _awaitResponse(_Waiter waiter) {
+    return waiter.completer.future.timeout(
       responseTimeout,
       onTimeout: () {
-        _waiting.remove(completer);
-        throw MeshcoreTimeoutException(command, responseTimeout);
+        _waiting.remove(waiter);
+        throw MeshcoreTimeoutException(waiter.command, responseTimeout);
       },
     );
   }
@@ -170,12 +219,12 @@ final class MeshcoreSession {
   ///
   /// For commands that answer with an asynchronous push only (the self
   /// telemetry request) or that never answer (reboot, factory reset).
-  Future<void> sendOnly(Frame frame) async {
-    if (_closed) {
+  Future<void> sendOnly(Frame frame) => runExclusive(() async {
+    if (_closed || _transportGone) {
       throw StateError('cannot send on a closed MeshcoreSession');
     }
     await transport.send(frame.encode());
-  }
+  });
 
   /// Resolves with the next response frame without sending anything.
   ///
@@ -186,18 +235,19 @@ final class MeshcoreSession {
     if (_closed) {
       throw StateError('cannot read from a closed MeshcoreSession');
     }
-    final completer = _registerWaiter();
-    return _awaitResponse(completer, -1);
+    final waiter = _Waiter(command: -1, expected: null);
+    if (_buffered.isNotEmpty) {
+      waiter.completer.complete(_buffered.removeAt(0));
+    } else {
+      _waiting.add(waiter);
+    }
+    return _awaitResponse(waiter);
   }
 
-  Completer<Frame> _registerWaiter() {
-    final completer = Completer<Frame>();
-    if (_buffered.isNotEmpty) {
-      completer.complete(_buffered.removeAt(0));
-    } else {
-      _waiting.add(completer);
-    }
-    return completer;
+  bool _accepts(_Waiter waiter, Frame frame) {
+    if (frame.type == PacketCode.error) return true;
+    final expected = waiter.expected;
+    return expected == null || expected.contains(frame.type);
   }
 
   /// Closes the session and the transport beneath it.
@@ -215,7 +265,9 @@ final class MeshcoreSession {
 
   void _failWaiters(String message) {
     for (final waiter in _waiting) {
-      if (!waiter.isCompleted) waiter.completeError(StateError(message));
+      if (!waiter.completer.isCompleted) {
+        waiter.completer.completeError(StateError(message));
+      }
     }
     _waiting.clear();
   }
@@ -235,7 +287,17 @@ final class MeshcoreSession {
     }
 
     if (_waiting.isNotEmpty) {
-      _waiting.removeAt(0).complete(frame);
+      final waiter = _waiting.first;
+      if (!_accepts(waiter, frame)) {
+        _errors.add(
+          MeshcoreUnexpectedResponse(
+            command: waiter.command,
+            frameType: frame.type,
+          ),
+        );
+        return;
+      }
+      _waiting.removeAt(0).completer.complete(frame);
     } else {
       _buffered.add(frame);
     }
