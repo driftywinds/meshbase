@@ -262,5 +262,21 @@ abstract final class Strings {
   static const addContactTitle = 'Add contact';
   static const importContactTitle = 'Import contact';
   static const dataHexHint = 'Hex data';
+  static const channelsTitle = 'Channels';
+  static const addChannelAction = 'Add channel';
+  static const channelsEmpty = 'No channels on the radio yet.';
+  static const noFreeChannel = 'No free channel slot on the radio';
+  static const channelSendData = 'Send channel data';
+  static const channelSendDataKey = 'Key';
+  static String channelSlot(int index) => 'slot $index';
+  static const channelEditTitle = 'Edit channel';
+  static const channelNameHint = 'Channel name';
+  static const channelKeyHint = '16-byte key in hex';
+  static const generateKeyAction = 'Generate key';
+  static const invalidChannelName = 'Name must be 1..31 bytes';
+  static const invalidChannelKey = 'Key must be 32 hex characters';
+  static const channelDataType = 'Data type';
+  static const channelDataTypeHint = 'Hex, 1..FFFF';
+  static const channelDataPayload = 'Payload';
   static String statsSeconds(int seconds) => '${seconds}s';
 }

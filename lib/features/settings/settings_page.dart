@@ -11,6 +11,7 @@ import '../connect/connect_page.dart';
 import '../tools/cli_console_page.dart';
 import '../tools/custom_vars_page.dart';
 import '../tools/stats_page.dart';
+import 'channels_page.dart';
 import 'input_dialog.dart';
 import 'radio_settings_page.dart';
 
@@ -21,7 +22,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.7.0';
+  static const String appVersion = '0.8.0';
 
   @override
   Widget build(BuildContext context) {
@@ -233,6 +234,14 @@ class _MeshCoreTab extends StatelessWidget {
                         context,
                         CustomVarsPage(controller: controller!),
                       )
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: const Text(Strings.channelsTitle),
+                onTap: connected
+                    ? () =>
+                          _push(context, ChannelsPage(controller: controller!))
                     : null,
               ),
               const _SectionHeader(Strings.sectionMaintenance),
