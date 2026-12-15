@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
+import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/contact_edit_page.dart';
@@ -32,6 +35,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
     super.initState();
     widget.model.activeThread = widget.threadKey;
     widget.model.markRead(widget.threadKey);
+    unawaited(ChatNotifications.cancel(widget.threadKey));
   }
 
   @override

@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_model.dart';
 import '../core/app_store.dart';
+import '../core/notifications.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
+import '../features/chats/thread_route.dart';
 import '../features/connect/connect_page.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
@@ -35,7 +37,9 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   );
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<RadioEvent>? _eventSubscription;
+  StreamSubscription<String>? _notificationTapSubscription;
   bool _booting = false;
   bool _skippedOnboarding = false;
 
@@ -43,6 +47,10 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   void initState() {
     super.initState();
     _eventSubscription = _controller.events.listen(_onRadioEvent);
+    ChatNotifications.ensureHandler();
+    _notificationTapSubscription = ChatNotifications.taps.listen(
+      _openThreadFromNotification,
+    );
     if (widget.store != null) {
       _booting = true;
       unawaited(_boot());
@@ -88,6 +96,35 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     if (!mounted) return;
     setState(() => _booting = false);
     unawaited(_reconnectInBackground());
+    unawaited(_openLaunchNotification());
+  }
+
+  Future<void> _openLaunchNotification() async {
+    final threadKey = await ChatNotifications.takeLaunchThread();
+    if (threadKey != null) _openThreadFromNotification(threadKey);
+  }
+
+  /// Opens the thread a notification was posted for. A key whose contact or
+  /// channel no longer exists is ignored rather than opening an empty screen.
+  void _openThreadFromNotification(String threadKey) {
+    if (!mounted) return;
+    final known = threadKey.startsWith('channel:')
+        ? _model.channelById(threadKey.substring('channel:'.length)) != null
+        : threadKey.startsWith('contact:')
+        ? _model.contactById(threadKey.substring('contact:'.length)) != null
+        : false;
+    if (!known) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => ThreadRoute(
+            model: _model,
+            threadKey: threadKey,
+            controller: _controller,
+          ),
+        ),
+      );
+    });
   }
 
   Future<void> _reconnectInBackground() async {
@@ -122,6 +159,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   @override
   void dispose() {
     _eventSubscription?.cancel();
+    _notificationTapSubscription?.cancel();
     // The model is disposed right below, so the controller must not notify it
     // while the link closes.
     unawaited(_controller.disconnect(notifyModel: false));
@@ -134,6 +172,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: Strings.appName,
+      navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       theme: MeshbaseTheme.dark(),
