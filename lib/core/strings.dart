@@ -51,7 +51,7 @@ abstract final class Strings {
   static const requestTelemetry = 'Request telemetry';
   static const setPath = 'Set path';
   static const resetOutgoingPath = 'Reset outgoing path';
-  static const fixFloodMode = 'Fix flood mode';
+  static const fixFloodMode = 'Flood scope';
 
   static String bytesLeft(int left) => '$left bytes left';
   static const messageTooLong = 'Message is longer than 160 bytes';
@@ -285,6 +285,8 @@ abstract final class Strings {
   static const channelNameHint = 'Channel name';
   static const channelKeyHint = '16-byte key in hex';
   static const generateKeyAction = 'Generate key';
+  static const hashtagKeyAction = 'Hashtag key';
+  static const invalidHashtagName = 'A hashtag channel name starts with #';
   static const invalidChannelName = 'Name must be 1..31 bytes';
   static const invalidChannelKey = 'Key must be 32 hex characters';
   static const channelDataType = 'Data type';
@@ -317,5 +319,32 @@ abstract final class Strings {
   static const telemetryEmpty = 'The response carried no telemetry.';
   static const selfTelemetryAction = 'Self telemetry';
   static const selfTelemetryTitle = 'Self telemetry';
+  static const cliNeedsLogin = 'Log in to this node to send CLI commands.';
+  static const cliPageTitle = 'CLI';
+  static const cliEmpty = 'No CLI commands or replies yet.';
+  static const cliPlaceholder = 'Command...';
+  static const signedSenderLabel = 'Sender prefix';
+  static const signedMessagesNote =
+      'The companion protocol can receive signed direct messages but cannot '
+      'send them, so there is nothing to switch on here.';
+  static const removeChannelAction = 'Remove channel';
+  static const removeChannelConfirmTitle = 'Remove this channel?';
+  static const removeChannelConfirmBody =
+      'The radio slot is cleared. Message history stays on this device.';
+  static const clearMessagesConfirmTitle = 'Clear all messages?';
+  static const clearMessagesConfirmBody =
+      'This deletes the conversation from this device. It cannot be undone.';
+  static const channelKeyLabel = 'Channel key';
+  static const channelHashLabel = 'Channel hash';
+  static const slotLabel = 'Slot';
+  static const sessionScopeRow = 'Session flood scope';
+  static const defaultScopeLabel = 'Default flood scope';
+  static const useDefaultScopeAction = 'Use default scope';
+  static const unscopedAction = 'Send unscoped';
+  static const setSessionKeyAction = 'Set session key';
+  static const sessionKeyHint = '16-byte key in hex';
+  static const scopeApplied = 'Scope set for this session';
+  static const floodScopeAction = 'Flood scope';
+  static const pathHashModeSaved = 'Path hash mode saved';
   static String statsSeconds(int seconds) => '${seconds}s';
 }

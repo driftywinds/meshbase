@@ -9,6 +9,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../chats/cli_transcript_page.dart';
 import '../chats/thread_route.dart';
 import '../settings/input_dialog.dart';
 import 'contact_edit_page.dart';
@@ -265,8 +266,8 @@ class ContactDetailPage extends StatelessWidget {
                   ),
                   _tool(
                     Icons.terminal,
-                    Strings.sendCommandAction,
-                    connected ? () => _sendCommand(context, contact) : null,
+                    Strings.cliTranscriptAction,
+                    () => _openCli(context, contact),
                   ),
                 ],
                 _tool(
@@ -540,21 +541,16 @@ class ContactDetailPage extends StatelessWidget {
     });
   }
 
-  Future<void> _sendCommand(BuildContext context, ContactView contact) async {
-    final radio = controller!;
-    final text = await promptText(
-      context,
-      title: Strings.sendCommandAction,
-      hint: Strings.remoteCliHint,
+  Future<void> _openCli(BuildContext context, ContactView contact) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => CliTranscriptPage(
+          model: model,
+          contactId: contact.id,
+          controller: controller,
+        ),
+      ),
     );
-    if (text == null || text.isEmpty || !context.mounted) return;
-    await _guard(context, () async {
-      await radio.sendRemoteCommand(
-        pubkey: bytesFromHex(contact.publicKeyHex),
-        command: text,
-      );
-      if (context.mounted) _snack(context, Strings.commandSent);
-    });
   }
 
   Future<void> _binaryRequest(BuildContext context, ContactView contact) async {

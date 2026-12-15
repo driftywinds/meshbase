@@ -84,5 +84,38 @@ void main() {
     expect(lastName, 'Field');
     expect(lastSecret.any((int b) => b != 0), isTrue);
     expect(find.text('Field'), findsOneWidget);
+
+    // A hashtag channel derives its key from the name.
+    await tester.tap(find.text('Field'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '#test');
+    await tester.tap(find.text(Strings.hashtagKeyAction));
+    await tester.pumpAndSettle();
+    final derived = tester
+        .widget<TextField>(find.byType(TextField).at(1))
+        .controller!
+        .text;
+    expect(
+      hashtagChannelKey('#test')
+          .map((int b) => b.toRadixString(16).padLeft(2, '0'))
+          .join(),
+      derived,
+    );
+    await tester.tap(find.text(Strings.saveAction));
+    await tester.pumpAndSettle();
+    expect(lastName, '#test');
+    expect(lastSecret, hashtagChannelKey('#test'));
+
+    // Removing clears the radio slot with an empty name and zero key.
+    await tester.tap(find.byTooltip(Strings.removeChannelAction).last);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.removeChannelConfirmTitle), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(TextButton, Strings.removeChannelAction),
+    );
+    await tester.pumpAndSettle();
+    expect(lastName, '');
+    expect(lastSecret, List<int>.filled(16, 0));
+    expect(find.text('#test'), findsNothing);
   });
 }

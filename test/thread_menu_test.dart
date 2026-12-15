@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/chats/thread_route.dart';
+
+import 'fixtures.dart';
+
+Widget _app(Widget home) =>
+    MaterialApp(theme: MeshbaseTheme.dark(), home: home);
+
+void main() {
+  testWidgets('clear all messages confirms and empties the thread', (
+    tester,
+  ) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'channel:ops')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Net check at 20:00'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.clearAllMessages));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.clearMessagesConfirmTitle), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, Strings.clearAllMessages));
+    await tester.pumpAndSettle();
+
+    expect(model.messagesFor('channel:ops'), isEmpty);
+    expect(find.text('Net check at 20:00'), findsNothing);
+  });
+
+  testWidgets('signed direct messages show their claimed sender prefix', (
+    tester,
+  ) async {
+    final message = ChatMessageView(
+      id: 'rx-1',
+      text: 'hello',
+      isOutbound: false,
+      time: DateTime(2026, 1, 1, 10),
+      txtType: 2,
+      senderPrefix: 'a1b2c3d4',
+    );
+    await tester.pumpWidget(
+      _app(
+        ChatThreadPage(
+          title: 'MC C',
+          isChannel: false,
+          messages: <ChatMessageView>[message],
+        ),
+      ),
+    );
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('${Strings.signedSenderLabel}: a1b2c3d4'), findsOneWidget);
+  });
+
+  testWidgets('signed messages menu explains the protocol limit', (
+    tester,
+  ) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'channel:public')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.signedMessages));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.signedMessagesNote), findsOneWidget);
+  });
+}

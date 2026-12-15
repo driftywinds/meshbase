@@ -300,10 +300,25 @@ class AppModel extends ChangeNotifier {
       isOutbound: true,
       time: DateTime.now(),
       status: threadKey.startsWith('channel:') ? null : MessageStatus.queued,
+      txtType: threadKey.startsWith('cli:') ? 3 : 0,
     );
     (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
     notifyListeners();
     return message;
+  }
+
+  /// The separate transcript thread for remote CLI commands and replies to
+  /// [contactId]. Kept apart from the plain chat thread because the firmware
+  /// tags CLI frames with their own text types (`TXT_TYPE_CLI_DATA` = 1,
+  /// `TXT_TYPE_CLI_COMMAND` = 3).
+  String cliThreadKey(String contactId) => 'cli:$contactId';
+
+  /// Removes every message of one thread from the visible model. The store
+  /// side is cleared by the radio controller.
+  void clearThread(String threadKey) {
+    _threads.remove(threadKey);
+    _unread.remove(threadKey);
+    notifyListeners();
   }
 
   ChatChannelView? channelById(String id) {
@@ -334,9 +349,15 @@ class AppModel extends ChangeNotifier {
       return channelById(threadKey.substring('channel:'.length))?.name ??
           threadKey;
     }
+    if (threadKey.startsWith('cli:')) {
+      final name = contactById(threadKey.substring('cli:'.length))?.name;
+      return name == null ? threadKey : '$name · CLI';
+    }
     return contactById(threadKey.substring('contact:'.length))?.name ??
         threadKey;
   }
+
+  bool isCliThread(String threadKey) => threadKey.startsWith('cli:');
 
   bool isChannelThread(String threadKey) => threadKey.startsWith('channel:');
 

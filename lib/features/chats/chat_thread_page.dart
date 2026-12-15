@@ -471,6 +471,16 @@ class _MessageBubble extends StatelessWidget {
                   color: MeshbaseColors.textSecondary,
                 ),
               ),
+            )
+          else if (!isChannel && !out && message.senderPrefix != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 2),
+              child: Text(
+                '${Strings.signedSenderLabel}: ${message.senderPrefix}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: MeshbaseColors.textSecondary,
+                ),
+              ),
             ),
           GestureDetector(onTap: failed ? onRetry : null, child: bubble),
         ],

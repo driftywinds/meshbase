@@ -365,15 +365,17 @@ class RadioController implements RadioLink {
   /// Restores who this radio still holds a keep-alive connection to.
   ///
   /// `CMD_HAS_CONNECTION` is the only way to ask (`MyMesh.cpp:1732-1738`);
-  /// the radio does not announce an existing session after reconnect. Nodes
-  /// that cannot be messaged by text (repeaters, sensors) are skipped: they
-  /// need a session only for their admin CLI, which the UI tracks separately.
+  /// the radio does not announce an existing session after reconnect. Room
+  /// servers need it for posting and repeaters/sensors for their admin CLI.
   Future<void> _restoreLoginStates() async {
     final client = _client;
     if (client == null) return;
     final prefixes = <String>{};
     for (final contact in model.contacts) {
-      if (contact.type != ContactType.roomServer) continue;
+      if (contact.type == ContactType.chat ||
+          contact.type == ContactType.unknown) {
+        continue;
+      }
       try {
         if (await client.hasConnection(bytesFromHex(contact.publicKeyHex))) {
           prefixes.add(contact.publicKeyPrefix);
@@ -560,10 +562,11 @@ class RadioController implements RadioLink {
     required List<int> data,
   }) => _requireClient().sendAnonReq(pubkey: pubkey, data: data);
 
-  /// Sends a CLI command to a repeater or room server after login
-  /// (`TXT_TYPE_CLI_COMMAND` = 3). The firmware only accepts text from an
-  /// admin client (`examples/simple_repeater/MyMesh.cpp`). Replies arrive as
-  /// contact messages with `TXT_TYPE_CLI_DATA` and land in the thread.
+  /// Sends a CLI command to a repeater, sensor or room server through
+  /// `TXT_TYPE_CLI_COMMAND` (3). The firmware accepts text from an admin
+  /// client only (`examples/simple_repeater/MyMesh.cpp:829-886`). Replies
+  /// arrive as contact messages with `TXT_TYPE_CLI_DATA` (1) and are stored in
+  /// the separate `cli:<contact id>` transcript.
   Future<SentInfo> sendRemoteCommand({
     required List<int> pubkey,
     required String command,
@@ -577,6 +580,13 @@ class RadioController implements RadioLink {
       timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       txtType: 3,
     );
+  }
+
+  /// Clears one conversation's history from the model and the store. The
+  /// radio holds no history, so there is nothing to tell it.
+  Future<void> clearThread(String threadKey) async {
+    model.clearThread(threadKey);
+    await store?.clearThread(threadKey);
   }
 
   /// Writes one channel slot and updates the model/store with what the radio
@@ -688,7 +698,7 @@ class RadioController implements RadioLink {
           );
           contacts.add(contact);
         }
-        final key = 'contact:${contact.id}';
+        final key = _contactThreadKey(contact.id, m.textType);
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
             id: 'rx-${_rxCounter++}',
@@ -847,6 +857,11 @@ class RadioController implements RadioLink {
     }
   }
 
+  /// CLI data (1) and CLI command (3) frames belong to the node's CLI
+  /// transcript; plain and signed plain text belongs to its chat thread.
+  String _contactThreadKey(String contactId, int textType) =>
+      textType == 1 || textType == 3 ? 'cli:$contactId' : 'contact:$contactId';
+
   (String, ChatMessageView) _toThreadMessage(ReceivedMessage message) {
     switch (message) {
       case ContactMessage m:
@@ -860,7 +875,7 @@ class RadioController implements RadioLink {
           ),
         );
         return (
-          'contact:$hex',
+          _contactThreadKey(hex, m.textType),
           ChatMessageView(
             id: 'rx-${_rxCounter++}',
             text: m.text,
@@ -930,7 +945,22 @@ class RadioController implements RadioLink {
       await store?.insertMessage(threadKey, outgoing);
     }
     try {
-      if (threadKey.startsWith('channel:')) {
+      if (threadKey.startsWith('cli:')) {
+        final id = threadKey.substring('cli:'.length);
+        final contact = model.contactById(id);
+        if (contact == null) throw StateError('Unknown contact $id');
+        final prefix = bytesFromHex(contact.publicKeyHex.substring(0, 12));
+        await client.sendText(
+          pubkeyPrefix: prefix,
+          text: text,
+          timestamp: timestamp,
+          txtType: 3,
+        );
+        // The firmware sends CLI commands with no expected ACK
+        // (`MyMesh.cpp:1138-1144`), so `sent` is the only delivery signal.
+        model.updateMessageStatus(messageId, MessageStatus.sent);
+        await store?.updateMessageStatus(messageId, MessageStatus.sent);
+      } else if (threadKey.startsWith('channel:')) {
         final id = threadKey.substring('channel:'.length);
         final index = int.tryParse(id);
         if (index == null) throw StateError('Unknown channel $id');
