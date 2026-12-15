@@ -553,6 +553,9 @@ class _Composer extends StatefulWidget {
 }
 
 class _ComposerState extends State<_Composer> {
+  /// Show the byte counter once this few bytes remain (or the text is too long).
+  static const int _counterThreshold = 60;
+
   final TextEditingController _controller = TextEditingController();
 
   @override
@@ -588,22 +591,28 @@ class _ComposerState extends State<_Composer> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final remaining = maxTextLength - _byteCount;
-    final started = _controller.text.isNotEmpty;
     final counterColor = _tooLong
         ? MeshbaseColors.danger
         : remaining <= 40
         ? MeshbaseColors.warning
         : MeshbaseColors.textSecondary;
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: MeshbaseColors.ground,
-        border: Border(top: BorderSide(color: MeshbaseColors.outline)),
-      ),
+    // The counter only earns its space near the limit; an always-reserved row
+    // left a dead strip under the field.
+    final showCounter = _tooLong || remaining <= _counterThreshold;
+    const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
+
+    return ColoredBox(
+      color: MeshbaseColors.ground,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.md,
+            MeshbaseSpace.sm,
+            MeshbaseSpace.md,
+            MeshbaseSpace.sm,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -619,29 +628,26 @@ class _ComposerState extends State<_Composer> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         hintText: widget.hint,
+                        isDense: true,
                         filled: true,
                         fillColor: MeshbaseColors.surfaceRaised,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18,
-                          vertical: 12,
+                          vertical: 13,
                         ),
                         border: const OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(24)),
+                          borderRadius: fieldRadius,
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: const OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(24)),
+                          borderRadius: fieldRadius,
                           borderSide: BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(24),
-                          ),
-                          borderSide: BorderSide(
-                            color: _tooLong
-                                ? MeshbaseColors.danger
-                                : MeshbaseColors.outlineStrong,
-                          ),
+                          borderRadius: fieldRadius,
+                          borderSide: _tooLong
+                              ? const BorderSide(color: MeshbaseColors.danger)
+                              : BorderSide.none,
                         ),
                       ),
                     ),
@@ -650,28 +656,26 @@ class _ComposerState extends State<_Composer> {
                   _SendButton(enabled: _canSend, onPressed: _submit),
                 ],
               ),
-              // Always in the tree so the row keeps its height; it fades in
-              // once there is something to count.
-              ExcludeSemantics(
-                excluding: !started,
-                child: AnimatedOpacity(
-                  opacity: started ? 1 : 0,
-                  duration: const Duration(milliseconds: 150),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _tooLong
-                            ? Strings.messageTooLong
-                            : Strings.bytesLeft(remaining),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: counterColor,
+              AnimatedSize(
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: showCounter
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
+                          child: Text(
+                            _tooLong
+                                ? Strings.messageTooLong
+                                : Strings.bytesLeft(remaining),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: counterColor,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                ),
+                      )
+                    : const SizedBox(width: double.infinity),
               ),
             ],
           ),
@@ -693,13 +697,13 @@ class _SendButton extends StatelessWidget {
       tooltip: Strings.sendTooltip,
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
-        fixedSize: const Size(48, 48),
+        fixedSize: const Size(46, 46),
         backgroundColor: MeshbaseColors.accent,
         foregroundColor: MeshbaseColors.ground,
         disabledBackgroundColor: MeshbaseColors.surfaceRaised,
         disabledForegroundColor: MeshbaseColors.textSecondary,
       ),
-      icon: const Icon(Icons.send, size: 22),
+      icon: const Icon(Icons.arrow_upward, size: 24),
     );
   }
 }

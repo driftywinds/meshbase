@@ -159,7 +159,8 @@ void main() {
       expect(sent, <String>['first contact']);
       expect(find.text('first contact'), findsOneWidget);
       expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
-      expect(find.text(Strings.bytesLeft(160)), findsOneWidget);
+      // An empty composer reserves no counter row.
+      expect(find.text(Strings.bytesLeft(160)), findsNothing);
     });
 
     testWidgets('an empty thread says so by name', (tester) async {

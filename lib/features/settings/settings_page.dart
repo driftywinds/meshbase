@@ -207,75 +207,10 @@ class _MeshCoreTab extends StatelessWidget {
                 icon: Icons.link_off,
               ),
             if (controller != null && connected && device != null)
-              MeshCard(
-                margin: const EdgeInsets.fromLTRB(
-                  MeshbaseSpace.gutter,
-                  MeshbaseSpace.lg,
-                  MeshbaseSpace.gutter,
-                  MeshbaseSpace.xs,
-                ),
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MeshbaseSpace.lg,
-                      MeshbaseSpace.md,
-                      MeshbaseSpace.sm,
-                      MeshbaseSpace.md,
-                    ),
-                    child: Row(
-                      key: const ValueKey<String>('connected-card-row'),
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: <Widget>[
-                        MeshAvatar(
-                          seed: nodeName ?? device.name,
-                          icon: Icons.bluetooth_connected,
-                        ),
-                        const SizedBox(width: MeshbaseSpace.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                Strings.connectedTo(nodeName ?? device.name),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                device.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                device.firmware,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: MeshbaseColors.textSecondary,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: MeshbaseSpace.xs),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: MeshbaseSpace.sm,
-                            ),
-                            minimumSize: const Size(0, 40),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: () => unawaited(controller!.disconnect()),
-                          child: const Text(Strings.disconnectAction),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              _ConnectedCard(
+                device: device,
+                nodeName: nodeName,
+                onDisconnect: () => unawaited(controller!.disconnect()),
               )
             else if (controller != null)
               MeshCard(
@@ -287,7 +222,14 @@ class _MeshCoreTab extends StatelessWidget {
                 ),
                 children: <Widget>[
                   ListTile(
-                    leading: const Icon(Icons.bluetooth),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: MeshbaseSpace.lg,
+                      vertical: MeshbaseSpace.xs,
+                    ),
+                    leading: const MeshAvatar(
+                      seed: Strings.connectRadio,
+                      icon: Icons.bluetooth,
+                    ),
                     title: const Text(Strings.connectRadio),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
@@ -650,6 +592,135 @@ class _MeshCoreTab extends StatelessWidget {
     } on Object catch (error) {
       if (context.mounted) _snack(context, '$error');
     }
+  }
+}
+
+/// The "Connected to <node>" card at the top of the MeshCore tab: who the phone
+/// is talking to, a few facts about it, and the way out.
+class _ConnectedCard extends StatelessWidget {
+  const _ConnectedCard({
+    required this.device,
+    required this.nodeName,
+    required this.onDisconnect,
+  });
+
+  final RadioDevice device;
+  final String? nodeName;
+  final VoidCallback onDisconnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final title = nodeName ?? device.name;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MeshbaseSpace.gutter,
+        MeshbaseSpace.lg,
+        MeshbaseSpace.gutter,
+        MeshbaseSpace.xs,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          // A faint wash of the accent over the card surface says "live"
+          // without shouting.
+          color: Color.alphaBlend(
+            MeshbaseColors.accent.withValues(alpha: 0.07),
+            MeshbaseColors.surface,
+          ),
+          borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+          border: Border.all(
+            color: MeshbaseColors.accent.withValues(alpha: 0.28),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.lg,
+            MeshbaseSpace.lg,
+            MeshbaseSpace.md,
+            MeshbaseSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                key: const ValueKey<String>('connected-card-row'),
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      MeshAvatar(
+                        seed: title,
+                        icon: Icons.bluetooth_connected,
+                        size: 48,
+                      ),
+                      Positioned(
+                        right: -1,
+                        bottom: -1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: MeshbaseColors.surface,
+                              width: 2.5,
+                            ),
+                          ),
+                          child: const StatusDot(
+                            color: MeshbaseColors.accent,
+                            size: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: MeshbaseSpace.md),
+                  Expanded(
+                    child: Text(
+                      Strings.connectedTo(title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: MeshbaseSpace.sm),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: MeshbaseColors.textPrimary,
+                      backgroundColor: MeshbaseColors.surfaceRaised,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MeshbaseSpace.lg,
+                      ),
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: onDisconnect,
+                    child: const Text(Strings.disconnectAction),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.md),
+              Padding(
+                padding: const EdgeInsets.only(right: MeshbaseSpace.xs),
+                child: Wrap(
+                  spacing: MeshbaseSpace.sm,
+                  runSpacing: MeshbaseSpace.sm,
+                  children: <Widget>[
+                    MeshChip(label: device.name, icon: Icons.memory),
+                    MeshChip(label: device.firmware, icon: Icons.code),
+                    MeshChip(
+                      label: device.batteryLabel,
+                      icon: Icons.battery_std,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
