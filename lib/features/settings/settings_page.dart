@@ -99,6 +99,34 @@ class _AppTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
       children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.gutter,
+            MeshbaseSpace.lg,
+            MeshbaseSpace.gutter,
+            MeshbaseSpace.sm,
+          ),
+          child: Row(
+            children: <Widget>[
+              const MeshLogo(size: 48),
+              const SizedBox(width: MeshbaseSpace.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    Strings.appName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    Strings.appTagline,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: MeshbaseColors.textSecondary),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         const SectionHeader(Strings.sectionAppearance),
         const MeshCard(
           children: <Widget>[
@@ -165,6 +193,9 @@ class _MeshCoreTab extends StatelessWidget {
       builder: (BuildContext context, Widget? _) {
         final device = model.device;
         final connected = model.connection == RadioConnection.connected;
+        final nodeName = device == null || device.nodeName.trim().isEmpty
+            ? null
+            : device.nodeName;
         return ListView(
           padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
           children: <Widget>[
@@ -185,12 +216,32 @@ class _MeshCoreTab extends StatelessWidget {
                 ),
                 children: <Widget>[
                   ListTile(
-                    leading: const MeshAvatar(
-                      seed: Strings.appName,
+                    isThreeLine: true,
+                    leading: MeshAvatar(
+                      seed: nodeName ?? device.name,
                       icon: Icons.bluetooth_connected,
                     ),
-                    title: Text(Strings.connectedTo(device.name)),
-                    subtitle: Text(device.firmware),
+                    title: Text(
+                      Strings.connectedTo(nodeName ?? device.name),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          device.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          device.firmware,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: MeshbaseColors.textSecondary),
+                        ),
+                      ],
+                    ),
                     trailing: TextButton(
                       onPressed: () => unawaited(controller!.disconnect()),
                       child: const Text(Strings.disconnectAction),

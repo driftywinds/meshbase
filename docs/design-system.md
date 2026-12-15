@@ -56,6 +56,31 @@ then the list timestamp. `formatListTimestamp` is the chat-list time.
   accuracy, delivery or identity the protocol does not carry. `Heard 12m ago`
   is derived from the advert timestamp the radio reported, nothing more.
 
+## Logo and app icon
+
+`assets/meshbase-logo.svg` is the plain black, transparent mark. The app never
+ships a coloured copy: `MeshLogo` (`lib/app/widgets/mesh_widgets.dart`) tints it
+with a theme colour, and uses it on the onboarding/connect header and the App
+tab's About header. Keep the mark on `MeshbaseColors.accent` or
+`onAccentContainer`, never a raw colour.
+
+`assets/meshbase-app-icon.svg` is the launcher icon source only. The generated
+Android assets are committed:
+
+- legacy `mipmap-*/ic_launcher.png` and `ic_launcher_round.png`;
+- adaptive `mipmap-anydpi-v26/ic_launcher.xml` / `ic_launcher_round.xml` with the
+  SVG's own `#D5F0F9` background and `mipmap-*/ic_launcher_foreground.png`;
+- `values/colors.xml` holds that background colour.
+
+After changing the icon SVG, regenerate with:
+
+```powershell
+flutter test tool/render_brand_assets_test.dart
+```
+
+The tool is not part of CI's `test/` run; regenerating the binaries is a
+deliberate, reviewable step.
+
 ## Tests that pin the UI
 
 Several widget tests find text exactly once (`Strings.connectRadio` on the

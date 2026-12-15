@@ -99,6 +99,7 @@ void main() {
       await tester.tap(find.text(Strings.appTab));
       await tester.pumpAndSettle();
 
+      expect(find.text(Strings.appTagline), findsOneWidget);
       expect(find.text(Strings.themeLabel), findsOneWidget);
       expect(find.text(Strings.themeDark), findsOneWidget);
       expect(find.text(Strings.versionLabel), findsOneWidget);
@@ -151,9 +152,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(Strings.connectedTo(model.device!.name)),
+        find.text(Strings.connectedTo(model.device!.nodeName)),
         findsOneWidget,
       );
+      expect(find.text(model.device!.name), findsWidgets);
+      expect(find.text(model.device!.firmware), findsWidgets);
       expect(find.text(Strings.disconnectAction), findsOneWidget);
       expect(find.text(Strings.connectRadio), findsNothing);
     });

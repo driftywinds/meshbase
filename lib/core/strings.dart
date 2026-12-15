@@ -2,6 +2,7 @@
 /// change rather than a hunt through widgets. English only for v1.0.
 abstract final class Strings {
   static const appName = 'Meshbase';
+  static const appTagline = 'MeshCore companion for Android';
 
   static const tabChats = 'Chats';
   static const tabContacts = 'Contacts';

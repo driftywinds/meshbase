@@ -126,19 +126,21 @@ class _ConnectPageState extends State<ConnectPage> {
               child: Column(
                 children: <Widget>[
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 80,
+                    height: 80,
+                    padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
                       color: MeshbaseColors.accentContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.bluetooth_searching,
-                      size: 32,
+                    child: const MeshLogo(
+                      size: 48,
                       color: MeshbaseColors.onAccentContainer,
                     ),
                   ),
                   const SizedBox(height: MeshbaseSpace.lg),
+                  Text(Strings.appName, style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: MeshbaseSpace.sm),
                   Text(
                     Strings.connectRadioBody,
                     textAlign: TextAlign.center,

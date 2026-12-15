@@ -1,7 +1,42 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/strings.dart';
 import '../theme/meshbase_theme.dart';
+
+/// The Meshbase mark from `assets/meshbase-logo.svg`, tinted by [color].
+///
+/// The source SVG is a plain black, transparent mark; the app always renders
+/// it in a theme colour rather than shipping a second coloured copy.
+class MeshLogo extends StatelessWidget {
+  const MeshLogo({
+    this.size = 40,
+    this.color,
+    this.semanticLabel = Strings.appName,
+    super.key,
+  });
+
+  final double size;
+  final Color? color;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      image: true,
+      label: semanticLabel,
+      child: SvgPicture.asset(
+        'assets/meshbase-logo.svg',
+        width: size,
+        height: size,
+        colorFilter: ColorFilter.mode(
+          color ?? MeshbaseColors.accent,
+          BlendMode.srcIn,
+        ),
+      ),
+    );
+  }
+}
 
 /// The first visible character of [name], upper-cased, for an avatar. A leading
 /// `#` (channel names) is skipped, and an empty name gives `?`. Works on code
