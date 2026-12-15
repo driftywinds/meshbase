@@ -30,6 +30,7 @@ class RadioController implements RadioLink {
       StreamController<RadioEvent>.broadcast();
   final Map<int, String> _ackToMessage = <int, String>{};
   final Map<String, Timer> _timeouts = <String, Timer>{};
+  final Set<String> _loggedIn = <String>{};
   int _rxCounter = 0;
 
   MeshcoreSession? get session => _session;
@@ -38,6 +39,11 @@ class RadioController implements RadioLink {
 
   /// Asynchronous radio replies (telemetry, trace, login, status, binary…).
   Stream<RadioEvent> get events => _events.stream;
+
+  /// True after a `LOGIN_SUCCESS` from this node in the current link; cleared
+  /// on disconnect or logout. Keyed by the 6-byte pubkey prefix in hex.
+  bool isLoggedIn(String pubkeyPrefixHex) =>
+      _loggedIn.contains(pubkeyPrefixHex);
 
   /// Runs the full connect handshake over [transport] and fills the model.
   ///
@@ -74,6 +80,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    _loggedIn.clear();
     unawaited(LinkService.stop());
     final session = _session;
     _session = null;
@@ -394,7 +401,11 @@ class RadioController implements RadioLink {
     required String password,
   }) => _requireClient().sendLogin(pubkey: pubkey, password: password);
 
-  Future<void> logout(List<int> pubkey) => _requireClient().logout(pubkey);
+  Future<void> logout(List<int> pubkey) async {
+    await _requireClient().logout(pubkey);
+    _loggedIn.remove(hexOf(pubkey.sublist(0, 6)));
+    model.touch();
+  }
 
   Future<SentInfo> sendBinaryRequest({
     required List<int> pubkey,
@@ -634,9 +645,15 @@ class RadioController implements RadioLink {
       case PushCode.traceData:
         _events.add(TraceReceived(parseTraceData(frame)));
       case PushCode.loginSuccess:
-        _events.add(LoginSucceeded(parseLoginSuccess(frame)));
+        final success = parseLoginSuccess(frame);
+        _loggedIn.add(hexOf(success.pubkeyPrefix));
+        model.touch();
+        _events.add(LoginSucceeded(success));
       case PushCode.loginFail:
-        _events.add(LoginFailed(parseLoginFail(frame)));
+        final failure = parseLoginFail(frame);
+        _loggedIn.remove(hexOf(failure.pubkeyPrefix));
+        model.touch();
+        _events.add(LoginFailed(failure));
       case PushCode.statusResponse:
         _events.add(StatusReceived(parseStatusResponse(frame)));
       case PushCode.binaryResponse:

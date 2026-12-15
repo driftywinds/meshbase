@@ -57,14 +57,22 @@ class ChatsPage extends StatelessWidget {
                     if (channelEntries.isNotEmpty) ...<Widget>[
                       const _SectionHeader(title: Strings.channelsSection),
                       for (final entry in channelEntries)
-                        _ThreadRow(model: model, entry: entry),
+                        _ThreadRow(
+                          model: model,
+                          entry: entry,
+                          controller: controller,
+                        ),
                     ],
                     if (directEntries.isNotEmpty) ...<Widget>[
                       const _SectionHeader(
                         title: Strings.directMessagesSection,
                       ),
                       for (final entry in directEntries)
-                        _ThreadRow(model: model, entry: entry),
+                        _ThreadRow(
+                          model: model,
+                          entry: entry,
+                          controller: controller,
+                        ),
                     ],
                     if (entries.isNotEmpty && entries.length <= 1)
                       const Padding(
@@ -129,8 +137,11 @@ class ChatsPage extends StatelessWidget {
     model.markRead(threadKey);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            ThreadRoute(model: model, threadKey: threadKey),
+        builder: (BuildContext context) => ThreadRoute(
+          model: model,
+          threadKey: threadKey,
+          controller: controller,
+        ),
       ),
     );
   }
@@ -203,10 +214,11 @@ class _RadioButton extends StatelessWidget {
 }
 
 class _ThreadRow extends StatelessWidget {
-  const _ThreadRow({required this.model, required this.entry});
+  const _ThreadRow({required this.model, required this.entry, this.controller});
 
   final AppModel model;
   final MapEntry<String, ChatMessageView?> entry;
+  final RadioController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -275,8 +287,11 @@ class _ThreadRow extends StatelessWidget {
         model.markRead(key);
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (BuildContext context) =>
-                ThreadRoute(model: model, threadKey: key),
+            builder: (BuildContext context) => ThreadRoute(
+              model: model,
+              threadKey: key,
+              controller: controller,
+            ),
           ),
         );
       },

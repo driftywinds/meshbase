@@ -22,6 +22,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onSend,
     this.onRetry,
     this.onMenuSelected,
+    this.composerNotice,
     super.key,
   });
 
@@ -37,6 +38,9 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<String>? onSend;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<String>? onMenuSelected;
+
+  /// When set, shown in place of the composer (CLI-only or logged-out nodes).
+  final String? composerNotice;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -197,52 +201,59 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     },
                   ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _tooLong
-                    ? Strings.messageTooLong
-                    : Strings.bytesLeft(remaining),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: _tooLong
-                      ? MeshbaseColors.danger
-                      : MeshbaseColors.textSecondary,
+          if (widget.composerNotice != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: _NoticeBar(text: widget.composerNotice!),
+            )
+          else ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _tooLong
+                      ? Strings.messageTooLong
+                      : Strings.bytesLeft(remaining),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _tooLong
+                        ? MeshbaseColors.danger
+                        : MeshbaseColors.textSecondary,
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: Strings.messagePlaceholder(widget.title),
-                      filled: true,
-                      fillColor: MeshbaseColors.surfaceRaised,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 12,
-                      ),
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(24)),
-                        borderSide: BorderSide.none,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: Strings.messagePlaceholder(widget.title),
+                        filled: true,
+                        fillColor: MeshbaseColors.surfaceRaised,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(24)),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                _SendButton(enabled: _canSend, onPressed: _send),
-              ],
+                  const SizedBox(width: 8),
+                  _SendButton(enabled: _canSend, onPressed: _send),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

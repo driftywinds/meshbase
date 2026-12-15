@@ -19,7 +19,7 @@ on the air would look like a failed radio.
 
 ## In Meshbase
 
-- **Message** appears only for Chat and Room server contacts.
+- **Message** appears for Chat contacts, and for a Room server only after a LOGIN_SUCCESS on this link (login state is kept per session; clear on disconnect/logout). The composer is replaced by a note otherwise. Repeaters and sensors never show it, including in an existing thread from the Chats list.
 - Repeaters and sensors show a note instead, plus the node tools:
   **Log in**, **Log out**, **Request status**, and **Send CLI command**
   (`TXT_TYPE_CLI_COMMAND`).

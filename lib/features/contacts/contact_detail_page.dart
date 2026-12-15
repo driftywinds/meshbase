@@ -37,6 +37,10 @@ class ContactDetailPage extends StatelessWidget {
         }
         final theme = Theme.of(context);
         final connected = model.connection == RadioConnection.connected;
+        final canMessage =
+            contact.type == ContactType.chat ||
+            (contact.type == ContactType.roomServer &&
+                (controller?.isLoggedIn(contact.publicKeyPrefix) ?? false));
 
         return Scaffold(
           appBar: AppBar(title: Text(contact.name)),
@@ -112,8 +116,7 @@ class ContactDetailPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (contact.type == ContactType.chat ||
-                  contact.type == ContactType.roomServer)
+              if (canMessage)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: FilledButton.icon(
@@ -122,8 +125,7 @@ class ContactDetailPage extends StatelessWidget {
                     label: const Text(Strings.messageAction),
                   ),
                 )
-              else if (contact.type == ContactType.repeater ||
-                  contact.type == ContactType.sensor)
+              else
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Row(
@@ -137,7 +139,9 @@ class ContactDetailPage extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          Strings.repeaterManagedNote,
+                          contact.type == ContactType.roomServer
+                              ? Strings.roomPostNeedsLogin
+                              : Strings.repeaterManagedNote,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: MeshbaseColors.textSecondary,
                           ),
@@ -247,8 +251,11 @@ class ContactDetailPage extends StatelessWidget {
     model.markRead(contact.key);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            ThreadRoute(model: model, threadKey: contact.key),
+        builder: (BuildContext context) => ThreadRoute(
+          model: model,
+          threadKey: contact.key,
+          controller: controller,
+        ),
       ),
     );
   }
