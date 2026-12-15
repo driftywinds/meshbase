@@ -6,7 +6,8 @@ golden-byte tests and a fake transport, so CI needs no radio and no emulator.
 
 The pinned reference is `meshcore-dev/MeshCore` firmware **v1.19.0 / protocol
 code 14**. Everything below is transcribed from that source unless marked
-**unverified**.
+**unverified**. Where the firmware and `docs/companion_protocol.md` disagree,
+the firmware wins; the known divergences are listed at the end.
 
 ## The transport seam
 
@@ -29,124 +30,144 @@ Framing that belongs to the link is the transport's job, not the codec's:
 | BLE | one frame per write/notification, no length prefix; Nordic UART service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`, RX `…0002…`, TX `…0003…` | `docs/companion_protocol.md` |
 | USB serial / TCP | `'<'` (0x3C) app→radio or `'>'` (0x3E) radio→app, then little-endian uint16 length, then the frame | `src/helpers/wifi/SerialWifiInterface.cpp` |
 
-The BLE implementation is expected to request an MTU of 512 (the firmware build
-caps its own frames at 176; the MTU request is a hint, not a contract). It lives
-outside this package, in the app's `core/` layer, and will be the only code that
-knows about `flutter_blue_plus`.
+The app's BLE transport requests MTU 512 (the firmware caps its own frames at
+176; the MTU request is a hint), writes with response and enables TX
+notifications before the first command. It lives in `lib/core/radio/`, outside
+this package.
 
-## Connecting — from the upstream protocol document
+## Connecting
 
-`docs/companion_protocol.md` ("BLE Connection") specifies the sequence, so the
-connection code follows it rather than inventing one:
+`docs/companion_protocol.md` ("BLE Connection") specifies the sequence, and
+`MeshcoreClient.handshake()` follows it:
 
-1. Scan for devices advertising the service UUID
-   `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`; optionally filter by a name
-   containing "MeshCore".
-2. Connect GATT and discover the RX characteristic
-   `6E400002-B5A3-F393-E0A9-E50E24DCCA9E` (app writes) and TX
-   `6E400003-B5A3-F393-E0A9-E50E24DCCA9E` (firmware writes, app listens).
-3. Enable notifications on TX before sending anything.
-4. Request MTU 512; write with response, not without.
-5. Initial commands, in order: `CMD_APP_START`, `CMD_DEVICE_QUERY`,
-   `CMD_SET_DEVICE_TIME`, `CMD_GET_CONTACTS`, `CMD_GET_CHANNEL` for each slot,
-   then `CMD_SYNC_NEXT_MESSAGE` until `PACKET_NO_MORE_MSGS` (`0x0A`).
-6. Listen for pushes, notably `PACKET_MESSAGES_WAITING` (`0x83`) and adverts.
+1. `CMD_APP_START` — own identity, radio parameters, node name.
+2. `CMD_DEVICE_QUERY` (protocol version 3) — firmware limits, BLE PIN
+   preference, path hash mode. The version byte opts into V3 message frames.
+3. `CMD_SET_DEVICE_TIME` — set only forward; the radio never moves backwards.
+4. `CMD_GET_CONTACTS` — the whole iterator.
+5. `CMD_GET_CHANNEL` for every slot reported by `DEVICE_INFO`.
+6. `CMD_SYNC_NEXT_MESSAGE` until `RESP_CODE_NO_MORE_MESSAGES` (`0x0A`).
 
-The link may drop when idle: reconnect with exponential backoff
-(`companion_protocol.md:84`). The default BLE pairing PIN is `123456`
-(`docs/faq.md:688-689`), and the same PIN is reported in `PACKET_DEVICE_INFO`
-bytes 4–7 as a 32-bit little-endian integer (`companion_protocol.md:703`).
-Two hardware notes from `docs/faq.md`: a Heltec V3 has a small coil antenna
-with a very short Bluetooth range (6.6), and a radio running repeater firmware
-cannot be connected over Bluetooth at all — only BLE *companion* firmware can
-(6.4) — so both test Heltecs must be flashed with companion firmware.
+Pushes start after the handshake: `PUSH_CODE_MSG_WAITING` drains the queue,
+adverts refresh contacts, and the request replies (telemetry, trace, status,
+binary, path discovery, login) reach the UI through a typed event stream.
 
-## Framing
+The link can drop when idle. The app reconnects to the remembered radio with
+backoff (1, 2, 4, 8, 16 then 30 seconds) and stops when the user disconnects.
+That behaviour and the offline queue live in `lib/core/radio/radio_controller.dart`,
+not in this package (ADR-0006).
 
-A host frame is one type byte followed by a payload. Integers in payloads are
-little-endian, strings UTF-8. The firmware's `#define MAX_FRAME_SIZE 176` is a
-hard ceiling including the type byte, so `Frame` refuses anything larger at the
-call site rather than on the air. Message text is capped separately at 160 bytes
-(`MAX_TEXT_LEN`); chunking longer text into several frames is the app's job.
+## Framing and limits
 
-`FrameKind` splits the type space by firmware range: responses `0x00–0x1D`,
-pushes `0x80–0x90`.
+A host frame is one type byte followed by a payload. Integers are little-endian
+except CayenneLPP, whose values are big-endian. Strings are UTF-8 and are not
+guaranteed to be NUL-terminated on the wire.
+
+| Limit | Value | Source |
+| --- | --- | --- |
+| Host frame including type byte | 176 bytes | `src/helpers/BaseSerialInterface.h:5` |
+| Direct text | 160 bytes; 158 when the attempt byte is > 3 | `src/helpers/BaseChatMesh.h:8`, `src/helpers/BaseChatMesh.cpp:463-482` |
+| Channel text | 160 bytes including the firmware's `"<name>: "` prefix | `src/helpers/BaseChatMesh.cpp:530-548` |
+| Channel-data payload | 165 bytes on air | `MyMesh.cpp:1219-1227` |
+| Signing buffer | 8192 bytes | `MyMesh.cpp:142` |
+| Offline queue | 16 frames, RAM only | `MyMesh.h:61-63` |
+
+`Frame` refuses anything above the host-frame limit at construction, not on the
+air. `FrameKind` splits the type space: responses `0x00–0x1D`, pushes
+`0x80–0x90`.
 
 ## Session
 
-`MeshcoreSession` wraps a transport and separates the two kinds of traffic:
+`MeshcoreSession` separates responses from pushes:
 
 - `request(Frame)` resolves with the next **response** frame;
 - `pushes` carries unsolicited frames — acknowledgements, inbound messages,
   adverts — so they are never mistaken for the answer to a command;
-- `errors` reports malformed frames instead of dropping them.
+- `errors` reports malformed frames instead of dropping them;
+- `done` completes when the transport closes or the session is closed.
 
-**One command at a time — confirmed.** The protocol document's "Command-Response
-Matching" section says to send one command, wait for the response before the
-next, match it by response type, and allow a timeout of about five seconds
-(`companion_protocol.md:110-139`). `MeshcoreSession` serialises callers;
-per-command response-type matching lands with each command encoder.
+Commands are queued and sent **one at a time**, as the protocol document's
+"Command Queue Management" requires. Each response waits at most five seconds
+(`responseTimeout`); a timeout throws `MeshcoreTimeoutException` and the queue
+moves on. There are no request ids, so a late response cannot be told apart from
+the next command's reply — the link owner treats a timeout as an unhealthy link,
+not as a reason to silently retry the same command.
+
+The contact iterator holds the link exclusively from `CONTACTS_START` to
+`END_OF_CONTACTS`, so no other command can interleave with its frames
+(`MyMesh.cpp:1229-1249,2567-2592`).
 
 ## What is implemented
 
-- **Packet codes and error codes** (`PacketCode`, `ErrorCode`), transcribed from
-  the upstream "Packet Types" table.
-- **Received-message parsers** for contact and channel messages, standard and
-  V3 forms, including the 6-byte public-key prefix on contact messages, the
-  optional 4-byte signature when text type is 2, and the V3 SNR byte (signed,
-  divided by four). Covered by byte-level tests built from the documented
-  layouts.
-- **Device info parser** for the v3 layout — firmware version, contact cap
-  (wire value × 2), channel slots, BLE PIN, build/model/version strings,
-  client-repeat byte and path-hash mode. A short payload throws instead of
-  guessing.
-- **Battery and storage parser**.
+**Frames and parsers**
 
-## What the session will grow
+- All 59 `CMD_*` opcodes have a builder in `lib/src/commands.dart`, including
+  the `sendOnly` commands (reboot, factory reset, self telemetry).
+- Every `RESP_CODE_*` and `PUSH_CODE_*` has a parser in
+  `lib/src/responses.dart`, `lib/src/messages.dart` or `lib/src/packets.dart`.
+- Device info, self info, battery/storage, contacts, channel info, stats
+  (core/radio/packets), tuning, auto-add, allowed repeat frequencies, flood
+  scopes, custom vars, advert path, export contact, private key, CLI reply,
+  signing, and all request/response pushes.
+- Contact and channel messages in both the legacy and V3 layouts, including
+  the V3 SNR byte and the signed-type 4-byte sender prefix.
+- CayenneLPP telemetry decoding (`lib/src/cayenne_lpp.dart`) with the scaling in
+  `src/helpers/sensors/LPPDataHelpers.h`; variable-length polyline entries are
+  refused rather than guessed.
+- `hashtagChannelKey()`, the documented client convention first 16 bytes of
+  `SHA256("#name")` (`docs/companion_protocol.md` "Channel Types").
 
-Not implemented yet, listed so nothing is invented before it is needed:
+**Behaviour**
 
-- **Command encoders** for the operations the three tabs use — channels, direct
-  messages, contacts, device info, radio parameters, CLI console. Each lands
-  with its opcode cited to `MyMesh.cpp` and a golden vector.
-- **Capability discovery** from `RESP_CODE_DEVICE_INFO` — firmware version,
-  channel-slot count and contact cap are build-time firmware flags, never
-  hardcoded.
-- **Queue drain**: the radio holds 16 messages in RAM and hands them over one
-  `SYNC_NEXT_MESSAGE` at a time; `PACKET_NO_MORE_MSGS` (`0x0A`) ends the loop
-  (`companion_protocol.md:431`). `PACKET_MESSAGES_WAITING` (`0x83`) is the push
-  that says something new arrived.
-- **Chunking** of text over 160 bytes into sequenced frames.
-- **Retry / acknowledgement** handling: the firmware suggests a timeout in the
-  `SENT` response and reports confirmation as a push; the app must not invent
-  its own timeouts.
+- `sendText` passes the attempt byte; the app increments it on retry and
+  enforces 158 bytes above attempt 3.
+- `getContacts` runs the full iterator under the link lock.
+- `drainMessages` loops until `NO_MORE_MESSAGES`; the radio has already removed
+  each frame, so the caller persists it.
+- `exportPrivateKey` returns null on `RESP_CODE_DISABLED`;
+  `importPrivateKey` returns false.
+- `hasConnection` maps `OK`/`NOT_FOUND` to true/false.
+- `sendRawData`, `sendRawPacket`, `sendControlData`, `sendChannelData`, `sign*`
+  validate their inputs against the firmware limits before sending.
 
-## Golden vectors
+## Evidence and divergences
 
-`test/vectors/*.json` are the contract with the firmware. Each file is:
+Firmware source beats the protocol document. Recorded divergences:
 
-```json
-{
-  "name": "device query with target protocol version 3",
-  "source": "meshcore-dev/MeshCore v1.19.0, examples/companion_radio/MyMesh.cpp …",
-  "frame_hex": "16 03"
-}
-```
+| Document says | Firmware does | Handled by |
+| --- | --- | --- |
+| Channel send answers `PACKET_MSG_SENT` | `RESP_CODE_OK` (`MyMesh.cpp:1183-1187`) | `sendChannelText` expects OK |
+| `SEND_CONFIRMED` ACK is 6 bytes | 9 bytes: code, ack u32, trip-time u32 (`MyMesh.cpp:404-425`) | `parseSendConfirmed` needs 9 |
+| `RESP_CODE_ERR` error byte is optional | always two bytes (`MyMesh.cpp:158-163`) | `parseErrorCode` accepts both but writers send two |
+| Text limit is 133 characters | 160 bytes (`BaseChatMesh.h:8`) | builders use bytes |
+| Channel data up to 167 bytes | 165 rejected above (`MyMesh.cpp:1219-1227`) | builder caps at 165 |
 
-A vector is never edited to make a test pass. If firmware moves, the vector and
-its `source` move together in the same commit, and the pin in `AGENTS.md` moves
-with them.
+## Golden vectors and tests
+
+`test/vectors/*.json` are the contract with the firmware. Each file carries a
+`name`, the upstream `source` and the `frame_hex`. A vector is never edited to
+make a test pass: if the firmware pin moves, the vector and its `source` move in
+the same commit, and `AGENTS.md` moves with them.
+
+The package currently has 96 Dart VM tests covering framing, every builder and
+parser group, the session queue/timeout/iterator lock, CayenneLPP scaling and
+the documented `#test` hashtag key.
 
 ## Open questions
 
 Tracked as evidence gaps, not assumptions:
 
-1. Whether the firmware allows the MTU to stay below 176 on some radios. (#8)
-2. Whether group-message sends need the same acknowledgement path as direct
-   messages. (#8)
-
-Resolved from the upstream document (no hardware needed): command ordering
-(one at a time), the queue-drain termination code (`0x0A`), and inbound sender
-identity — contact messages carry the sender's 6-byte public-key prefix; channel
-messages carry a channel index and **no sender identity**. That last one is why
-the UI must never present a channel sender as verified.
+1. **Ordering and delivery of pushes** — the firmware can emit pushes from any
+   callback and the ESP32 BLE queue can drop them; there is no ordering
+   contract. (#8)
+2. **Duplicate identity** — frames carry no message id; the app dedupes on
+   thread + receive time + claimed sender + text, which cannot distinguish two
+   genuinely identical messages in the same second. (#8)
+3. **Path-discovery application** — the firmware intercepts the response and
+   does not update the contact; writing it back with `ADD_UPDATE_CONTACT` is the
+   client convention. (#8)
+4. **ACL bits above the lower two role bits** — meaning is not established.
+5. **Large status/telemetry/binary frames** — frames above 176 bytes cannot be
+   delivered over the BLE transport; the firmware does not fragment them.
+6. **Active BLE PIN when the preference is 0** — the build/random pin is not
+   host-readable; `DEVICE_INFO` reports the preference only.

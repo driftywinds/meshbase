@@ -50,28 +50,59 @@ behind it is confirmed (AGENTS.md, "Evidence, not assumption").
 | `acknowledged` | double check | the radio confirmed delivery |
 | `failed` | red cross, and `Not sent. Tap to retry.` under the bubble | no confirmation: tap the bubble to retry |
 
-The states are tied to what the radio reports; the label for the last is
-`Acknowledged`, never "delivered".
+Retry keeps the message, increments the firmware attempt byte and sends again.
+Attempts above 3 may carry at most 158 text bytes. The states are tied to what
+the radio reports; the label for the last is `Acknowledged`, never "delivered".
+
+A message composed while the radio is away is stored as `queued` and sent by
+the controller after the next successful connect; a `sent` message is never
+replayed.
 
 Channel bubbles never show a per-recipient tick: the host protocol's channel
 message carries a channel index and no sender identity, so a tick would claim
 exactly what the protocol cannot prove. The thread carries one honest line —
 "Names in channels are claimed, not verified." — instead.
 
+Signed direct messages (`TXT_TYPE_SIGNED_PLAIN`) show the 4-byte claimed sender
+prefix above the bubble. That field is what the host frame carries; no signature
+is exposed to the host, so the label says `Sender prefix`, not "verified".
+
 ## Menus and sub-screens
 
 - **Channel overflow** — Channel info · Path hash size · Region scope · Share my
   LoRa contact · Signed messages · Clear all messages.
 - **Direct overflow** — Request telemetry · Set path · Reset outgoing path · Path
-  hash size · Fix flood mode.
-- **Channel info** — hero avatar and name, a short description, then Linking
-  (LoRa, Internet `Not available on this channel`), Signed messages (`Sign my
-  messages` / `Only messages from my contacts`), Notifications (mute / on), This
-  channel (Nickname, Key, Path hash size, Region scope, Share my LoRa contact,
-  Clear messages) and Actions (Remove channel), destructive rows in the danger
-  token.
-- **Participants** — `#<name>` with `Channel Hash: <byte>` and the participant
-  count; empty state `No participants found`; no composer.
+  hash size · Flood scope.
+- **Channel info** — name, slot, on-air hash, the 16-byte PSK read back from the
+  radio, and the current path hash mode, plus `Remove channel`. Removal sends
+  the documented empty-name/zero-key `CMD_SET_CHANNEL`.
+- **Participants** — the claimed names seen in this device's history for the
+  channel, the count, and the note that names are claimed, not verified. The
+  host protocol has no participant list; nothing is requested from the radio.
+- **Path hash size** — reads the global `path_hash_mode` from `DEVICE_INFO` and
+  writes it with `CMD_SET_PATH_HASH_MODE` (1, 2 or 3 bytes).
+- **Region/flood scope** — shows the persisted default scope and offers the
+  session-only overrides: use the default, send unscoped, or set a 16-byte
+  session key (`CMD_SET_FLOOD_SCOPE_KEY`). The default itself is edited in
+  Settings → Radio settings.
+- **Share my LoRa contact** — sends the self advert zero-hop.
+- **Signed messages** — explains that the companion protocol can receive but
+  not send `TXT_TYPE_SIGNED_PLAIN`, so there is no switch to fake one.
+- **Request telemetry / Set path / Reset outgoing path** — run against the
+  contact; telemetry is decoded from CayenneLPP and path editing uses the full
+  contact frame.
+
+## Remote CLI transcript
+
+Repeaters, sensors and room servers do not take plain chat. Their contact page
+opens a separate **CLI transcript** (`cli:<contact id>` thread):
+
+- commands go out as `TXT_TYPE_CLI_COMMAND` (3), replies arrive as
+  `TXT_TYPE_CLI_DATA` (1) and are kept out of the plain chat thread;
+- the composer is enabled only while the link is up and this session has logged
+  in to the node; login/logout live in the app bar;
+- every command and reply is persisted like any other message;
+- the transcript is monospace, with the sent command prefixed `>`.
 
 ## Design notes
 
@@ -85,18 +116,21 @@ exactly what the protocol cannot prove. The thread carries one honest line —
 
 ## Implementation
 
-`lib/features/chats/chat_thread_page.dart` implements the thread against an
-in-memory `ChatMessageView` model, with widget tests in
-`test/chat_thread_test.dart`: channel warning/sender names/no ticks, direct
-lane + delivery states, failed-tap retry, byte counter and oversize block, the
-per-conversation placeholder, empty state by name, disconnected bar, the
-overflow menus per thread kind, sender grouping, day separators and the
-long-press actions. Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`)
-live in `lib/app/widgets/mesh_widgets.dart`; day and list time formats in
+`lib/features/chats/chat_thread_page.dart` implements the thread and
+`thread_route.dart` owns the overflow actions; `cli_transcript_page.dart` is the
+remote console. Widget tests live in `test/chat_thread_test.dart`,
+`test/thread_menu_test.dart` and `test/cli_transcript_test.dart`: channel
+warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
+byte counter and oversize block, the per-conversation placeholder, empty state
+by name, disconnected bar, overflow menus, sender grouping, day separators,
+long-press actions, participants, signed sender prefix and CLI routing.
+Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`) live in
+`lib/app/widgets/mesh_widgets.dart`; day and list time formats in
 `lib/core/chat_message.dart` (`test/time_format_test.dart`).
 
 ## Open questions
 
-1. Whether the channel message text arrives with the sender name already
-   prefixed — verify against firmware before rendering `senderName`.
-2. What the location-pin composer action does.
+1. Whether a later firmware exposes a participant list or signed-send command;
+   the UI does not invent either.
+2. What the location-pin composer action will map to once the protocol carries
+   a location message.

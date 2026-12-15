@@ -1,0 +1,51 @@
+# ADR-0005: native Android notifications over a MethodChannel
+
+## Status
+
+Accepted for v1.0.
+
+## Context
+
+Inbound messages arrive while the app is in the background or the user is on a
+different screen. The reconciliation requirement for #16 is one local
+notification per conversation, opening that thread when tapped, with no claim
+about delivery.
+
+The app already owns a small native Android surface (`MainActivity` and the
+foreground `LinkService`) and asks for `POST_NOTIFICATIONS` during the scan
+flow. Adding a notification plugin would bring a dependency, a second permission
+path and a second style of lifecycle for a feature the platform API already
+covers in one file.
+
+## Decision
+
+Post notifications natively with `NotificationManager`:
+
+- a single `meshbase_messages` channel (high importance) and one notification
+  id derived from the thread key, so a new message replaces the conversation's
+  previous notification;
+- `BigTextStyle`, a message category, an auto-cancel tap and a `PendingIntent`
+  that carries the thread key into `MainActivity`;
+- `MainActivity` exposes `com.dw.meshbase/notify` (`notify`, `cancel`,
+  `getLaunchThread`) and forwards `onNewIntent` taps; a cold-start key is kept
+  until Dart asks for it;
+- Dart wraps the channel in `ChatNotifications`, which turns taps into a stream
+  of thread keys. `MeshbaseApp` pushes the matching `ThreadRoute` and ignores
+  keys whose contact or channel no longer exists;
+- the controller decides what notifies: inbound direct/channel text only, never
+  CLI data, channel data, or the thread already on screen. Opening or clearing a
+  thread cancels its notification.
+
+Notification content says only that a frame reached the app; the app does not
+claim delivery, identity or that the user has read anything.
+
+## Consequences
+
+- Notifications are Android-only in v1.0. A desktop or iOS front end can
+  implement the same `ChatNotifications` seam.
+- Native code is not covered by the Dart test suite; `ChatNotifications` and the
+  controller's routing/suppression are tested with a mock method channel and a
+  notifier seam. The Android build is proved by the release workflow and the
+  behaviour on hardware.
+- If `POST_NOTIFICATIONS` is denied the app keeps working; `show()` is a no-op
+  at the platform level.

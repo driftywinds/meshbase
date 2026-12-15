@@ -2,150 +2,177 @@
 
 The radio keeps no history: it holds a 16-slot RAM queue drained by
 `SYNC_NEXT_MESSAGE` and persists only identity, preferences, contacts, channels
-and blobs. **Meshbase is the system of record.** This document specifies what
-that store must hold and the rules that keep it honest.
+and advert blobs. **Meshbase is the system of record.** This document specifies
+what the store holds and the rules that keep it honest.
 
 Storage is SQLite through `sqflite` (ADR-0003); search uses LIKE because Android
 OEM SQLite builds cannot be relied on to include FTS5 (ADR-0004). Tests run the
 same schema on `sqflite_common_ffi`.
 
-Implemented in `lib/core/app_store.dart` (v1 schema). The radio's drained
-messages are written to the store before the model is rebuilt, so a message
-the radio has already handed over is never lost if the app closes.
+Implemented in `lib/core/app_store.dart`, currently **schema v4**. Drained
+messages are written before the model is rebuilt, so a frame the radio has
+already handed over is not lost if the app closes. A database that cannot be
+opened is deleted and recreated: an unusable store is worse than an empty one.
 
 ## Tables
 
 ```sql
--- One row per channel the user has configured or received.
+-- Channel slots that carry a conversation. The PSK is not stored: it can be
+-- read back from the radio when the user edits a channel.
 CREATE TABLE channels (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
-  slot             INTEGER,            -- radio channel slot, NULL if not on the radio
-  name             TEXT    NOT NULL,   -- at most 32 bytes on the wire
-  psk              BLOB    NOT NULL,   -- 16 bytes
-  hash             INTEGER NOT NULL,   -- SHA-256(psk)[0], the on-air channel hash
-  created_at       INTEGER NOT NULL,   -- unix seconds, app clock
-  UNIQUE (psk)
+  id     TEXT PRIMARY KEY,     -- radio slot index as text
+  name   TEXT NOT NULL,        -- at most 31 bytes on the wire
+  hash   INTEGER NOT NULL      -- SHA-256(16-byte secret)[0], one byte
 );
 
--- Contacts mirror the radio's 148-byte contact frame plus app-only fields.
+-- Contacts mirror the 148-byte contact frame (flags, path, lastmod included).
 CREATE TABLE contacts (
-  pubkey           BLOB    PRIMARY KEY, -- 32 bytes
-  prefix           BLOB    NOT NULL,    -- first 6 bytes, what a DM is addressed by
-  name             TEXT    NOT NULL,
-  type             INTEGER NOT NULL,    -- chat, repeater, room server, sensor
-  flags            INTEGER NOT NULL,
-  out_path         BLOB    NOT NULL,    -- up to 64 bytes of node hashes
-  out_path_len     INTEGER NOT NULL,    -- 0xFF means unknown: flood
-  last_advert_ts   INTEGER,             -- unix seconds from the advert
-  lat              INTEGER,             -- latitude x 1e6, NULL if absent
-  lon              INTEGER,             -- longitude x 1e6, NULL if absent
-  lastmod          INTEGER,
-  favourite        INTEGER NOT NULL DEFAULT 0, -- app-only
-  last_heard_at    INTEGER              -- app clock, unix seconds
+  id           TEXT PRIMARY KEY,     -- first 6 public-key bytes, hex
+  name         TEXT NOT NULL,
+  type         INTEGER NOT NULL,     -- 0 none, 1 chat, 2 repeater, 3 room, 4 sensor
+  publicKeyHex TEXT NOT NULL,
+  lastAdvert   INTEGER,              -- sender clock, unix ms
+  flags        INTEGER NOT NULL DEFAULT 0,
+  outPathLen   INTEGER NOT NULL DEFAULT 255,  -- encoded; 255 = unknown/flood
+  outPathHex   TEXT NOT NULL DEFAULT '',
+  lastmod      INTEGER NOT NULL DEFAULT 0,    -- radio clock for incremental sync
+  latE6        INTEGER,              -- millionths of a degree
+  lonE6        INTEGER
 );
 
 CREATE TABLE messages (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
-  thread_key       TEXT    NOT NULL,    -- 'channel:<id>' or 'contact:<pubkey hex>'
-  direction        INTEGER NOT NULL,    -- 0 inbound, 1 outbound
-  text             TEXT    NOT NULL,    -- at most 160 bytes on the wire
-  sent_at          INTEGER,             -- unix seconds from the radio; NULL if unknown
-  received_at      INTEGER NOT NULL,    -- app clock, unix seconds
-  status           INTEGER NOT NULL,    -- queued, sent, acknowledged, failed
-  ack_tag          BLOB,                -- 4-byte tag from RESP_CODE_SENT, if any
-  sender_name      TEXT,                -- claimed, not authenticated (channels)
-  sender_prefix    BLOB,                -- 6-byte prefix where the wire gives one
-  hops             INTEGER,             -- NULL when the radio does not report it
-  dedupe_key       TEXT    NOT NULL UNIQUE
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id     TEXT NOT NULL UNIQUE,  -- app identity for one message
+  thread_key    TEXT NOT NULL,         -- channel:<slot>, contact:<id>, cli:<id>
+  direction     INTEGER NOT NULL,      -- 0 inbound, 1 outbound
+  text          TEXT NOT NULL,
+  sent_at       INTEGER NOT NULL,      -- unix seconds
+  received_at   INTEGER NOT NULL,      -- app clock, unix seconds
+  status        INTEGER NOT NULL,      -- 0 queued, 1 sent, 2 acknowledged, 3 failed, 4 none
+  ack_tag       INTEGER,               -- expected ACK from RESP_CODE_SENT
+  sender_name   TEXT,                  -- channel claims only; never verified
+  txt_type      INTEGER NOT NULL DEFAULT 0, -- 0 plain, 1 CLI data, 2 signed, 3 CLI command
+  sender_prefix TEXT,                  -- 8 hex characters for type 2
+  attempt       INTEGER NOT NULL DEFAULT 0, -- firmware attempt byte
+  dedupe_key    TEXT NOT NULL UNIQUE
 );
 
 CREATE INDEX messages_thread_time ON messages (thread_key, sent_at, id);
-CREATE INDEX messages_status ON messages (status) WHERE status IN (0, 1);
+CREATE INDEX messages_ack ON messages (ack_tag);
 
--- Per-thread read position. Unread is derived, never stored.
+-- Reserved for a future persisted read position. Unread is currently in
+-- memory only (see below).
 CREATE TABLE thread_state (
-  thread_key       TEXT PRIMARY KEY,
-  last_read_id     INTEGER NOT NULL DEFAULT 0
+  thread_key   TEXT PRIMARY KEY,
+  last_read_id INTEGER NOT NULL DEFAULT 0
 );
 
+-- Device summary and the remembered radio, as JSON.
+CREATE TABLE meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 ```
 
-App-only fields (`favourite`, `last_heard_at`, `thread_state`) are never pushed
-to the radio. Radio-backed fields are overwritten on every contact or channel
-sync; that is what the sync is for.
+The app never stores a channel PSK, a private key or a radio PIN. Channel keys
+are fetched from the radio for an edit, and private-key export shows the key
+once without persisting it.
 
 ## The dedupe key
 
-The same message can be drained from the queue more than once: after a
-reconnect, or after a crash between insert and acknowledgement. The key is
-deterministic and derived only from what the wire carries:
+The radio's queue can hand the same frame over more than once (a reconnect, or
+a crash between insert and acknowledgement), and the wire has no message id.
+The key is deterministic where it can be:
 
 ```
-dedupe_key = thread_key | direction | sent_at | sender_key | sha256(text)
+outbound: out|<client id>
+inbound:  <thread_key>|in|<unix seconds>|<sender_name or ''>|<text>
 ```
 
-`INSERT OR IGNORE` on the unique key makes a re-drain a no-op. A message with no
-radio timestamp gets `sent_at` from the app clock and is marked as app-timed, so
-two different messages that genuinely arrive in the same second are not merged.
+`INSERT OR IGNORE` on the unique key turns a re-drain into a no-op. The
+limitation is real: two genuinely different messages with the same text, the
+same second and the same claimed sender cannot be told apart at the host layer,
+because the protocol carries no id. The app does not invent one.
+
+## Outbound status and attempts
+
+| Value | Meaning |
+| --- | --- |
+| `queued` | persisted, not accepted by the radio yet (offline compose or a retry in flight) |
+| `sent` | the radio accepted the frame and returned its expected ACK |
+| `acknowledged` | `PUSH_CODE_SEND_CONFIRMED` matched the stored `ack_tag` |
+| `failed` | the send failed, or the radio's suggested timeout passed without a confirmation |
+| none (`4`) | channel messages, which have no recipient acknowledgement |
+
+A failed direct message can be retried; its `attempt` byte increments each time.
+Attempts 0–3 are encoded in the plaintext; above 3 the firmware appends an extra
+byte and the text limit becomes 158 bytes (`BaseChatMesh.cpp:463-482`), which the
+controller enforces. Timeouts always come from the radio's `SENT` response, never
+from an invented constant.
 
 ## Unread
 
-Unread is **derived**: inbound messages in a thread whose `id` is greater than
-`thread_state.last_read_id`. Opening a thread advances `last_read_id` to the
-highest id shown. No counter is stored, so nothing can drift out of step with
-the messages themselves.
+Unread is **per session and in memory**: an inbound message increments a counter
+unless its thread is on screen, and opening the thread clears it. It is not
+restored after a relaunch yet; `thread_state` is reserved for that change. The
+UI therefore never claims a persistent unread count it cannot prove.
 
 ## Retention
 
-There is no automatic deletion. A thread is cleared only by the user, which is
-an explicit destructive action with confirmation. Deleting a contact or channel
-keeps its messages until the thread is cleared: a conversation belongs to the
-user, not to the contact row that happened to address it.
+There is no automatic deletion. A thread is cleared only by the user, through a
+confirmation; that deletes the messages of one `thread_key`. Deleting a contact
+or channel keeps its history until the thread is cleared: a conversation belongs
+to the user, not to the contact row that happened to address it.
 
 ## Search
 
-A substring `LIKE` over `text` (ADR-0004). Search is local and works with no
-radio connected. Results are grouped by thread and ordered by `sent_at`.
+A substring `LIKE` over `text`, escaping `%`, `_` and the escape character
+(ADR-0004). Results are local, ordered newest first, and work with no radio.
 
 ## Reconnect reconciliation
 
-On every connect, in this order:
+On launch:
 
-1. **Session up** — app start, device query. Limits (channel slots, contact cap)
-   come from `DEVICE_INFO`; nothing is hardcoded.
-2. **Snapshot** — fetch contacts and channels, upsert radio-backed fields,
-   preserve app-only fields, mark rows absent from the radio as stale rather
-   than deleting them (their history stays).
-3. **Drain the queue** — loop `SYNC_NEXT_MESSAGE` until the firmware says the
-   queue is empty (**the exact termination response is unverified and owned by
-   ticket #8**). Each message is inserted with `INSERT OR IGNORE`.
-4. **Resume pending outbound** — messages in `queued` state are re-sent only if
-   they carry no wire acknowledgement; anything already acknowledged is never
-   sent twice.
+1. **Restore** the device summary, channels, contacts and threads from SQLite so
+   the app is usable before Bluetooth is up. Unread starts empty.
+2. **Connect** in the background to the remembered radio; the app does not block
+   the first frame on Bluetooth.
 
-While step 3 runs, the Chats tab shows "Catching up…" rather than an invented
-progress percentage: the radio does not announce how many messages remain.
+On every successful connect:
 
-## Outbound status
-
-`queued` → `sent` when the radio accepts the frame and returns the send
-response; → `acknowledged` when the asynchronous confirmation push arrives
-(matched by `ack_tag`); → `failed` only when the radio reports failure or the
-suggested timeout passes with no confirmation. Timeouts come from the radio's
-own response, never from a constant invented by the app.
+1. **Handshake** — app start, device query, time, contacts, channels, drain.
+2. **Snapshot** — persist the device summary, replace contacts and channels with
+   what the radio reported, insert every drained message, then rebuild the model
+   from the store. Radio-backed fields win; history is preserved.
+3. **Drain again on `MSG_WAITING`** — each frame is inserted (or ignored as a
+   duplicate) before it appears in the model, and a notification is raised for a
+   conversational frame that is not on screen.
+4. **Resume queued direct messages** — outbound direct messages still in
+   `queued` state are sent once. Messages in `sent` state may already be on the
+   air and are never replayed.
 
 ## Migrations
 
-`PRAGMA user_version` carries the schema version. Every schema change adds an
-`onUpgrade` step and a migration test that opens a v(N-1) database, migrates it,
-and asserts the v(N) shape and data. A migration is never edited after it
-ships; a wrong one is followed by a new one.
+`PRAGMA user_version` carries the schema version; `AppStore.schemaVersion` is the
+current value. Every change adds an `onUpgrade` step and a test that opens an
+older database, migrates it, and asserts the new shape and preserved data.
 
-## Open questions (evidence gaps, not guesses)
+| Version | Change |
+| --- | --- |
+| 1 | Initial schema with an FTS5 table |
+| 2 | Drops FTS5 (Android system SQLite lacks it); search uses LIKE |
+| 3 | Contact flags/path/lastmod and message text type/sender prefix; `favourite` folds into `flags` |
+| 4 | Message `attempt` byte |
 
-1. Whether a drained queue entry carries the sender's 6-byte prefix — the
-   schema leaves `sender_prefix` nullable until firmware confirms. (#8)
-2. The exact response code that ends a queue drain. (#8)
-3. Whether the radio timestamp on a message is the sender's clock or the
-   receiving radio's clock. (#8 — affects whether `sent_at` can be trusted for
-   ordering across senders.)
+A migration is never edited after it ships; a wrong one is followed by a new
+one.
+
+## Open questions
+
+1. **Duplicate identity** — the dedupe key is the best the wire allows; hardware
+   captures of retries and ACK table eviction would settle whether it is enough.
+2. **Timestamp provenance** — a contact message's timestamp is the sender's
+   clock and a receiving radio can also update `lastmod`; ordering across
+   senders is therefore approximate.
+3. **Persisted unread** — needs a read position written on every thread open;
+   not part of v1.0.
