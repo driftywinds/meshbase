@@ -126,3 +126,28 @@ outstanding (#8).
 
 The checklist above remains the work plan for #8; the protocol layer keeps its
 fake-transport coverage in CI in the meantime.
+
+## Result — v1.1.0-rc.1, 15 Dec 2026
+
+- The keepalive notification's text (read from `dumpsys notification
+  --noredact`) is `Connected to drifty`, confirming the node name is used in
+  the foreground-service notification.
+- The Settings → MeshCore connected card was checked visually: the avatar and
+  `Disconnect` sit on the card's vertical centre and the title stays on one
+  line.
+- Contacts → plus lists `Scan contact QR`, `Show my contact QR`, `Add by public
+  key` and `Import advert packet`.
+- `My QR` shows the generated QR, node name and full public key; the QR
+  semantics label is `Contact QR code for drifty`.
+- The `Scan` tab opens the camera preview under the instruction banner. The
+  runtime camera permission was already granted and could not be revoked from
+  `adb` (shell lacks `REVOKE_RUNTIME_PERMISSIONS`), so the denied/permanently
+  denied UI was not exercised on device; it is covered by the page's explicit
+  states and actions.
+- **Not exercised on hardware:** decoding a physical QR held in front of the
+  camera (no second display/device available in this pass). The decoder path is
+  covered by automated tests that inject a valid contact QR, a channel QR and
+  malformed values, and assert the resulting `CMD_ADD_UPDATE_CONTACT` frame or
+  refusal. This remains worth a manual cross-device check.
+- `mobile_scanner` and `qr_flutter` compile into the signed release APK; the
+  camera preview itself works on the device.
