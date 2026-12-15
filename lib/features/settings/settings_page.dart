@@ -108,7 +108,7 @@ class _AppTab extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              const MeshLogo(size: 48),
+              const MeshLogo(size: 48, excludeFromSemantics: true),
               const SizedBox(width: MeshbaseSpace.md),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

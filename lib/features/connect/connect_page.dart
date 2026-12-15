@@ -136,6 +136,7 @@ class _ConnectPageState extends State<ConnectPage> {
                     child: const MeshLogo(
                       size: 48,
                       color: MeshbaseColors.onAccentContainer,
+                      excludeFromSemantics: true,
                     ),
                   ),
                   const SizedBox(height: MeshbaseSpace.lg),

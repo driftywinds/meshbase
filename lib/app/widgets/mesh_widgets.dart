@@ -13,6 +13,7 @@ class MeshLogo extends StatelessWidget {
     this.size = 40,
     this.color,
     this.semanticLabel = Strings.appName,
+    this.excludeFromSemantics = false,
     super.key,
   });
 
@@ -20,21 +21,23 @@ class MeshLogo extends StatelessWidget {
   final Color? color;
   final String semanticLabel;
 
+  /// Set when the word "Meshbase" is already next to the mark, so a screen
+  /// reader does not announce the name twice.
+  final bool excludeFromSemantics;
+
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      image: true,
-      label: semanticLabel,
-      child: SvgPicture.asset(
-        'assets/meshbase-logo.svg',
-        width: size,
-        height: size,
-        colorFilter: ColorFilter.mode(
-          color ?? MeshbaseColors.accent,
-          BlendMode.srcIn,
-        ),
+    final logo = SvgPicture.asset(
+      'assets/meshbase-logo.svg',
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(
+        color ?? MeshbaseColors.accent,
+        BlendMode.srcIn,
       ),
     );
+    if (excludeFromSemantics) return ExcludeSemantics(child: logo);
+    return Semantics(image: true, label: semanticLabel, child: logo);
   }
 }
 
