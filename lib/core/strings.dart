@@ -288,6 +288,43 @@ abstract final class Strings {
   static const importSent = 'Import sent';
   static const addContactTitle = 'Add contact';
   static const importContactTitle = 'Import contact';
+  static const scanContactQr = 'Scan contact QR';
+  static const showMyContactQr = 'Show my contact QR';
+  static const contactQrTitle = 'Contact QR';
+  static const scanQrTab = 'Scan';
+  static const myQrTab = 'My QR';
+  static const scanQrInstruction =
+      'Point the camera at a MeshCore contact QR code.';
+  static const scanAgainAction = 'Scan again';
+  static const addScannedContactAction = 'Add contact';
+  static const contactQrAdded = 'Contact added';
+  static const contactQrUpdated = 'Contact updated';
+  static const myQrNote =
+      'Scan this from Meshbase or the MeshCore app to add this node.';
+  static const myQrNeedsRadioTitle = 'No node identity yet';
+  static const myQrNeedsRadioBody =
+      'Connect a MeshCore radio to show your contact QR code.';
+  static const myQrUnusable =
+      'The radio did not report a usable node name and public key.';
+  static const cameraAccessTitle = 'Camera access needed';
+  static const cameraAccessBody =
+      'Meshbase uses the camera only to scan contact QR codes.';
+  static const allowCameraAction = 'Allow camera';
+  static const openSettingsAction = 'Open settings';
+  static const cameraUnavailable = 'Camera unavailable';
+  static const cameraTryAgainAction = 'Try again';
+  static const qrNotContact = 'That QR code is not a MeshCore contact code.';
+  static const qrChannelNotSupported =
+      'That is a channel QR code. This scanner adds contacts only.';
+  static const qrMissingField =
+      'That contact QR code is missing a name, public key or type.';
+  static const qrNameTooLong =
+      "That contact name is longer than the radio's 31-byte limit.";
+  static const qrInvalidPublicKey =
+      'That contact QR code has an invalid public key.';
+  static const qrInvalidType =
+      'That contact QR code has an unsupported contact type.';
+  static String contactQrSemantics(String name) => 'Contact QR code for $name';
   static const dataHexHint = 'Hex data';
   static const channelsTitle = 'Channels';
   static const addChannelAction = 'Add channel';

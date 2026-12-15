@@ -18,6 +18,8 @@ dependencies:
   sqflite: ^2.4.7
   path: ^1.9.1
   flutter_svg: ^2.6.0
+  mobile_scanner: ^7.5.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:

@@ -53,6 +53,26 @@ contact writes the path back in the full frame; a path-discovery result can be
 applied with one tap, because the firmware intercepts the response without
 updating the contact.
 
+## Contact QR codes
+
+Meshbase uses the documented MeshCore QR payload
+(`meshcore://contact/add?name=<url-encoded>&public_key=<64 hex>&type=<1..4>`,
+upstream `docs/qr_codes.md` and `docs/faq.md` 7.5). The QR screen has two tabs:
+
+- **Scan** asks for camera permission, reads QR codes only, and adds a valid
+  contact through `CMD_ADD_UPDATE_CONTACT` with flags 0 and an unknown out-path
+  (`0xFF`), so chat floods until the radio learns a path. Channel QR codes,
+  wrong schemes, missing fields, names over 31 UTF-8 bytes, malformed keys and
+  types outside 1–4 are refused with a specific message and nothing is sent.
+  The radio must be connected to add; the button stays disabled otherwise.
+- **My QR** encodes this node's name, its full 32-byte public key and type 1
+  (companion/chat). It works from the stored identity even while the radio is
+  away; with no stored identity the screen says so instead of drawing a code.
+
+The camera is used only on the Scan tab and is released when the tab is left.
+A newly added contact can be updated by scanning its QR again; the app reports
+"Contact added" or "Contact updated" after the radio accepts the frame.
+
 ## In Meshbase
 
 - **Message** appears for Chat contacts, and for a Room server only after a

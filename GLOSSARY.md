@@ -84,6 +84,12 @@ _Avoid_: broadcast, blast, spray
 An inbound or outbound message the app has queued for the **companion radio**,
 since the radio itself keeps almost nothing.
 
+**Contact QR**:
+The documented `meshcore://contact/add?name=…&public_key=…&type=…` link shown
+as a QR code for sharing one **contact**, or scanned to add one. Channel QR
+codes use a different path and are not accepted by the contact scanner.
+_Avoid_: invite code, friend code
+
 **Telemetry**:
 Measurements a **sensor** node reports, such as battery, voltage or
 temperature.
