@@ -250,6 +250,28 @@ class RadioController implements RadioLink {
             time: _timeOf(m.timestamp),
           ),
         );
+      case ChannelDataMessage m:
+        final id = '${m.channelIndex}';
+        var channel = _findChannel(channels, id);
+        if (channel == null) {
+          channel = ChatChannelView(
+            id: id,
+            name: 'Channel ${m.channelIndex + 1}',
+            hash: 0,
+          );
+          channels.add(channel);
+        }
+        final hex = hexOf(m.data);
+        final preview = hex.length <= 32 ? hex : '${hex.substring(0, 32)}…';
+        final key = 'channel:${channel.id}';
+        (threads[key] ??= <ChatMessageView>[]).add(
+          ChatMessageView(
+            id: 'rx-${_rxCounter++}',
+            text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+        );
     }
   }
 
@@ -364,6 +386,26 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
+          ),
+        );
+      case ChannelDataMessage m:
+        final id = '${m.channelIndex}';
+        model.ensureChannel(
+          ChatChannelView(
+            id: id,
+            name: 'Channel ${m.channelIndex + 1}',
+            hash: 0,
+          ),
+        );
+        final hex = hexOf(m.data);
+        final preview = hex.length <= 32 ? hex : '${hex.substring(0, 32)}…';
+        return (
+          'channel:$id',
+          ChatMessageView(
+            id: 'rx-${_rxCounter++}',
+            text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
+            isOutbound: false,
+            time: DateTime.now(),
           ),
         );
     }

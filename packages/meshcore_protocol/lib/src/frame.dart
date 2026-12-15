@@ -123,6 +123,42 @@ abstract final class Command {
   /// Sets manual-add, telemetry mode, advert location policy and multi-acks.
   static const int setOtherParams = 38;
 
+  /// Sends an application raw packet to a known path.
+  static const int sendRawData = 25;
+
+  /// Starts an Ed25519 signing session.
+  static const int signStart = 33;
+
+  /// Appends data to the signing session.
+  static const int signData = 34;
+
+  /// Finishes the signing session and returns the signature.
+  static const int signFinish = 35;
+
+  /// Sends a trace packet along a path.
+  static const int sendTracePath = 36;
+
+  /// Sends an opaque binary request to a contact.
+  static const int sendBinaryReq = 50;
+
+  /// Floods a path-discovery request for a contact.
+  static const int sendPathDiscoveryReq = 52;
+
+  /// Sets or clears the session flood-scope key, or sends unscoped.
+  static const int setFloodScopeKey = 54;
+
+  /// Sends a control payload (first byte has bit 7 set).
+  static const int sendControlData = 55;
+
+  /// Sends an anonymous request to a contact.
+  static const int sendAnonReq = 57;
+
+  /// Sends a channel data datagram.
+  static const int sendChannelData = 62;
+
+  /// Sends a raw MESH packet.
+  static const int sendRawPacket = 65;
+
   /// Requests telemetry, from self or from a contact.
   static const int sendTelemetryRequest = 39;
 
