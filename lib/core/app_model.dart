@@ -43,6 +43,7 @@ class RadioDevice {
     this.telemetryMode = 0,
     this.manualAddContacts = false,
     this.repeat = false,
+    this.maxTxPowerDbm = 0,
   });
 
   final String name;
@@ -73,6 +74,9 @@ class RadioDevice {
 
   /// Client repeat as DEVICE_INFO reports it.
   final bool repeat;
+
+  /// The board's maximum TX power from `SELF_INFO` byte 3; 0 when unknown.
+  final int maxTxPowerDbm;
 
   String get publicKeyPrefix =>
       publicKeyHex.length <= 12 ? publicKeyHex : publicKeyHex.substring(0, 12);

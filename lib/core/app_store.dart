@@ -163,6 +163,7 @@ class AppStore {
       'telemetryMode': device.telemetryMode,
       'manualAddContacts': device.manualAddContacts,
       'repeat': device.repeat,
+      'maxTxPowerDbm': device.maxTxPowerDbm,
     };
     await _db.insert('meta', <String, Object?>{
       'key': 'device',
@@ -203,6 +204,7 @@ class AppStore {
       telemetryMode: json['telemetryMode'] as int? ?? 0,
       manualAddContacts: json['manualAddContacts'] as bool? ?? false,
       repeat: json['repeat'] as bool? ?? false,
+      maxTxPowerDbm: json['maxTxPowerDbm'] as int? ?? 0,
     );
   }
 
