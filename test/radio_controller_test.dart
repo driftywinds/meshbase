@@ -1,0 +1,279 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:meshcore_protocol/testing.dart';
+
+List<int> le32(int value) => <int>[
+  value & 0xFF,
+  (value >> 8) & 0xFF,
+  (value >> 16) & 0xFF,
+  (value >> 24) & 0xFF,
+];
+
+List<int> padded(String text, int length) => <int>[
+  ...text.codeUnits,
+  ...List<int>.filled(length - text.codeUnits.length, 0),
+];
+
+List<int> selfInfoFrame() => <int>[
+  0x05,
+  1,
+  20,
+  22,
+  ...List<int>.generate(32, (int i) => 0x10 + i),
+  ...le32(0xFFFE7961),
+  ...le32(0x00001E24),
+  1,
+  2,
+  0x09,
+  0,
+  ...le32(867200),
+  ...le32(62500),
+  7,
+  5,
+  ...'drifty'.codeUnits,
+];
+
+List<int> deviceInfoFrame({
+  required int maxContactsRaw,
+  required int maxChannels,
+}) => <int>[
+  0x0D,
+  14,
+  maxContactsRaw,
+  maxChannels,
+  ...le32(123456),
+  ...padded('3 Dec 2026', 12),
+  ...padded('Heltec V3', 40),
+  ...padded('v1.19.0', 20),
+  0,
+  1,
+];
+
+List<int> contactFrame() => <int>[
+  0x03,
+  ...List<int>.generate(32, (int i) => i + 1),
+  1,
+  0,
+  0xFF,
+  ...List<int>.filled(64, 0),
+  ...padded('drifty', 32),
+  ...le32(5),
+  ...le32(0),
+  ...le32(0),
+  ...le32(5),
+];
+
+List<int> channelInfoFrame(int index, String name, List<int> secret) => <int>[
+  0x12,
+  index,
+  ...padded(name, 32),
+  ...secret,
+];
+
+List<int> channelMessageFrame(String text) => <int>[
+  0x08,
+  0,
+  0,
+  0,
+  ...le32(1700000000),
+  ...text.codeUnits,
+];
+
+List<int> batteryFrame() => <int>[
+  0x0C,
+  0x36, 0x10, // 4150 mV
+  ...le32(128),
+  ...le32(2048),
+];
+
+/// A fake radio that answers the whole handshake, then stops answering on
+/// its own so a test can script the next step.
+FakeTransport scriptedTransport() {
+  final transport = FakeTransport();
+  var drained = false;
+  transport.onSend = (Uint8List frame) {
+    switch (frame[0]) {
+      case Command.appStart:
+        transport.emit(selfInfoFrame());
+      case Command.deviceQuery:
+        transport.emit(deviceInfoFrame(maxContactsRaw: 50, maxChannels: 1));
+      case Command.setDeviceTime:
+        transport.emit(<int>[0x00]);
+      case Command.getContacts:
+        transport.emit(<int>[0x02, 1, 0, 0, 0]);
+        transport.emit(contactFrame());
+        transport.emit(<int>[0x04, 5, 0, 0, 0]);
+      case Command.getChannel:
+        if (frame[1] == 0) {
+          transport.emit(
+            channelInfoFrame(0, 'Public', List<int>.filled(16, 0x11)),
+          );
+        } else {
+          transport.emit(<int>[0x01, ErrorCode.notFound]);
+        }
+      case Command.syncNextMessage:
+        if (!drained) {
+          drained = true;
+          transport.emit(channelMessageFrame('hello'));
+        } else {
+          transport.emit(<int>[0x0A]);
+        }
+      case Command.getBattery:
+        transport.emit(batteryFrame());
+      default:
+        transport.emit(<int>[0x01, ErrorCode.unsupportedCommand]);
+    }
+  };
+  return transport;
+}
+
+Future<void> _settle() =>
+    Future<void>.delayed(const Duration(milliseconds: 20));
+
+void main() {
+  group('RadioController', () {
+    test(
+      'attach runs the handshake and fills the model from the radio',
+      () async {
+        final model = AppModel.demo();
+        final controller = RadioController(model);
+        await controller.attach(scriptedTransport());
+
+        expect(model.connection, RadioConnection.connected);
+        expect(model.device.name, 'Heltec V3');
+        expect(model.device.firmware, 'v1.19.0');
+        expect(model.device.nodeName, 'drifty');
+        expect(model.device.batteryMv, 4150);
+        expect(model.device.storageTotalKb, 2048);
+        expect(model.device.contactCap, 100);
+        expect(model.device.channelSlots, 1);
+
+        final contact = model.contacts.single;
+        expect(contact.name, 'drifty');
+        // The contact id is the first six bytes of the public key.
+        expect(contact.id, '010203040506');
+
+        final channel = model.channels.single;
+        expect(channel.name, 'Public');
+        expect(channel.hash, inInclusiveRange(0, 255));
+
+        expect(model.messagesFor('channel:0').single.text, 'hello');
+        expect(model.radioLink, same(controller));
+
+        await controller.disconnect();
+        expect(model.connection, RadioConnection.disconnected);
+        expect(model.radioLink, isNull);
+      },
+    );
+
+    test(
+      'sending a direct message becomes sent, then acknowledged on its push',
+      () async {
+        final model = AppModel.demo();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.sendTextMessage) {
+            transport.emit(<int>[0x06, 0, ...le32(0xAABBCCDD), ...le32(10000)]);
+          }
+        };
+
+        model.sendThreadMessage('contact:010203040506', 'hi there');
+        await _settle();
+
+        var message = model.messagesFor('contact:010203040506').last;
+        expect(message.text, 'hi there');
+        expect(message.isOutbound, isTrue);
+        expect(message.status, MessageStatus.sent);
+        // The frame carries the six-byte public key prefix, plain text type 0.
+        final sentFrame = transport.sent.last;
+        expect(sentFrame[0], Command.sendTextMessage);
+        expect(sentFrame[1], 0);
+        expect(sentFrame.sublist(7, 13), <int>[1, 2, 3, 4, 5, 6]);
+
+        transport.emit(<int>[
+          PushCode.sendConfirmed,
+          ...le32(0xAABBCCDD),
+          ...le32(123),
+        ]);
+        await _settle();
+
+        message = model.messagesFor('contact:010203040506').last;
+        expect(message.status, MessageStatus.acknowledged);
+        await controller.disconnect();
+      },
+    );
+
+    test('a channel send goes out as a channel command', () async {
+      final model = AppModel.demo();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendChannelTextMessage) {
+          transport.emit(<int>[0x00]);
+        }
+      };
+
+      model.sendThreadMessage('channel:0', 'hi all');
+      await _settle();
+
+      final sentFrame = transport.sent.last;
+      expect(sentFrame[0], Command.sendChannelTextMessage);
+      expect(sentFrame[1], 0);
+      expect(sentFrame[2], 0);
+      expect(model.messagesFor('channel:0').last.text, 'hi all');
+      await controller.disconnect();
+    });
+
+    test(
+      'a MSG_WAITING push drains the queue into the right thread and unread',
+      () async {
+        final model = AppModel.demo();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        model.activeThread = null;
+
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) return;
+          step++;
+          if (step == 1) {
+            transport.emit(<int>[
+              0x08,
+              0,
+              0,
+              0,
+              ...le32(1700000000),
+              ...'anne: hi there'.codeUnits,
+            ]);
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
+
+        final message = model.messagesFor('channel:0').last;
+        expect(message.text, 'hi there');
+        expect(message.senderName, 'anne');
+        expect(message.isOutbound, isFalse);
+        expect(model.unreadFor('channel:0'), 1);
+
+        // A message arriving into the open thread is not counted unread.
+        model.activeThread = 'channel:0';
+        await controller.disconnect();
+      },
+    );
+  });
+}

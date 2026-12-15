@@ -1,6 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- MeshCore radio link over Bluetooth LE. Android 12+ names the
+         permissions BLUETOOTH_SCAN / BLUETOOTH_CONNECT; older releases need
+         the legacy pair plus location for scanning. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
     <application
-        android:label="meshbase"
+        android:label="Meshbase"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -62,6 +62,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant ChatThreadPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.messages, widget.messages)) {
+      _messages
+        ..clear()
+        ..addAll(widget.messages);
+    }
+  }
+
   void _onTextChanged() => setState(() {});
 
   int get _byteCount => utf8.encode(_controller.text).length;

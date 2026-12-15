@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/strings.dart';
-import '../chats/chat_thread_page.dart';
+import '../chats/thread_route.dart';
 
 class ContactDetailPage extends StatelessWidget {
   const ContactDetailPage({
@@ -142,14 +142,8 @@ class ContactDetailPage extends StatelessWidget {
     model.markRead(contact.key);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) => ChatThreadPage(
-          title: contact.name,
-          isChannel: false,
-          subtitle: contact.pathLabel,
-          messages: model.messagesFor(contact.key),
-          connected: model.connection == RadioConnection.connected,
-          onSend: (String text) => model.sendMessage(contact.key, text),
-        ),
+        builder: (BuildContext context) =>
+            ThreadRoute(model: model, threadKey: contact.key),
       ),
     );
   }

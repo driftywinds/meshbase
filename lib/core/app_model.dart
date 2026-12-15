@@ -1,8 +1,20 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'chat_message.dart';
 
 enum RadioConnection { disconnected, connecting, connected }
+
+/// The seam between the UI model and a live radio. The controller implements
+/// it; the demo model leaves it null, so the UI never talks to a transport.
+abstract interface class RadioLink {
+  Future<void> send({
+    required String threadKey,
+    required String text,
+    required String messageId,
+  });
+}
 
 enum ContactType { chat, repeater, roomServer, sensor }
 
@@ -282,7 +294,14 @@ class AppModel extends ChangeNotifier {
   final Map<String, int> _unread;
 
   RadioConnection connection;
-  final RadioDevice device;
+  RadioDevice device;
+
+  /// Set once a radio is connected; null in demo mode.
+  RadioLink? radioLink;
+
+  /// The thread currently on screen, so an incoming message into it is not
+  /// counted as unread.
+  String? activeThread;
 
   List<ChatChannelView> get channels =>
       List<ChatChannelView>.unmodifiable(_channels);
@@ -366,5 +385,95 @@ class AppModel extends ChangeNotifier {
     if (index == -1) return;
     _contacts[index] = _contacts[index].copyWith(pathDirect: false);
     notifyListeners();
+  }
+
+  void replaceContacts(List<ContactView> contacts) {
+    _contacts
+      ..clear()
+      ..addAll(contacts);
+    notifyListeners();
+  }
+
+  void ensureContact(ContactView contact) {
+    if (contactById(contact.id) != null) return;
+    _contacts.add(contact);
+    notifyListeners();
+  }
+
+  void ensureChannel(ChatChannelView channel) {
+    if (channelById(channel.id) != null) return;
+    _channels.add(channel);
+    notifyListeners();
+  }
+
+  void setConnection(RadioConnection value) {
+    if (connection == value) return;
+    connection = value;
+    notifyListeners();
+  }
+
+  /// Replaces the visible state with what a live radio reported.
+  void applyRadio({
+    required RadioDevice device,
+    required List<ChatChannelView> channels,
+    required List<ContactView> contacts,
+    required Map<String, List<ChatMessageView>> threads,
+  }) {
+    this.device = device;
+    _channels
+      ..clear()
+      ..addAll(channels);
+    _contacts
+      ..clear()
+      ..addAll(contacts);
+    _threads
+      ..clear()
+      ..addEntries(
+        threads.entries.map(
+          (MapEntry<String, List<ChatMessageView>> e) =>
+              MapEntry<String, List<ChatMessageView>>(
+                e.key,
+                List<ChatMessageView>.of(e.value),
+              ),
+        ),
+      );
+    _unread.clear();
+    notifyListeners();
+  }
+
+  void addMessage(
+    String threadKey,
+    ChatMessageView message, {
+    bool unread = false,
+  }) {
+    (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
+    if (unread && activeThread != threadKey) {
+      _unread[threadKey] = (_unread[threadKey] ?? 0) + 1;
+    }
+    notifyListeners();
+  }
+
+  void updateMessageStatus(String messageId, MessageStatus status) {
+    var changed = false;
+    for (final list in _threads.values) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id == messageId) {
+          list[i] = list[i].copyWith(status: status);
+          changed = true;
+        }
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Appends the message and hands it to the connected radio, if any.
+  void sendThreadMessage(String threadKey, String text) {
+    final message = sendMessage(threadKey, text);
+    final link = radioLink;
+    if (link != null) {
+      unawaited(
+        link.send(threadKey: threadKey, text: text, messageId: message.id),
+      );
+    }
   }
 }

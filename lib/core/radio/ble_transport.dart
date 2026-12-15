@@ -1,0 +1,190 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+/// The BLE service and characteristics a MeshCore companion radio exposes.
+///
+/// Source: `docs/companion_protocol.md` "BLE Connection" in
+/// `meshcore-dev/MeshCore` at `companion-v1.19.0`. One host frame per write
+/// and per notification: there is no length prefix, so the transport hands
+/// each notification through unchanged.
+final Guid meshcoreServiceUuid = Guid('6E400001-B5A3-F393-E0A9-E50E24DCCA9E');
+final Guid meshcoreRxUuid = Guid('6E400002-B5A3-F393-E0A9-E50E24DCCA9E');
+final Guid meshcoreTxUuid = Guid('6E400003-B5A3-F393-E0A9-E50E24DCCA9E');
+
+/// A radio found while scanning.
+class DiscoveredRadio {
+  const DiscoveredRadio({
+    required this.id,
+    required this.name,
+    required this.device,
+  });
+
+  final String id;
+  final String name;
+  final BluetoothDevice device;
+}
+
+/// Discovery and connection, behind an interface so the onboarding UI can be
+/// tested without Bluetooth hardware.
+abstract interface class RadioScanner {
+  /// Asks for the Bluetooth permissions the platform needs. Returns false
+  /// when the user refuses them.
+  Future<bool> requestPermissions();
+
+  /// Devices found by the current scan.
+  Stream<List<DiscoveredRadio>> get results;
+
+  /// Starts a scan filtered to the MeshCore service.
+  Future<void> start();
+
+  /// Stops the scan.
+  Future<void> stop();
+
+  /// Connects, discovers the characteristics and enables notifications.
+  Future<MeshcoreTransport> connect(DiscoveredRadio radio);
+}
+
+class BleRadioScanner implements RadioScanner {
+  @override
+  Future<bool> requestPermissions() async {
+    final scan = await Permission.bluetoothScan.request();
+    final connect = await Permission.bluetoothConnect.request();
+    if (scan.isGranted && connect.isGranted) return true;
+    // Android 11 and below have no bluetoothScan permission; a scan needs
+    // location instead.
+    final location = await Permission.locationWhenInUse.request();
+    return location.isGranted;
+  }
+
+  @override
+  Stream<List<DiscoveredRadio>> get results =>
+      FlutterBluePlus.scanResults.map((List<ScanResult> results) {
+        final out = <DiscoveredRadio>[];
+        for (final result in results) {
+          final device = result.device;
+          final name = device.platformName.isNotEmpty
+              ? device.platformName
+              : device.advName;
+          out.add(
+            DiscoveredRadio(
+              id: device.remoteId.toString(),
+              name: name.isEmpty ? 'MeshCore radio' : name,
+              device: device,
+            ),
+          );
+        }
+        return out;
+      });
+
+  @override
+  Future<void> start() async {
+    await FlutterBluePlus.startScan(
+      withServices: <Guid>[meshcoreServiceUuid],
+      timeout: const Duration(seconds: 10),
+    );
+  }
+
+  @override
+  Future<void> stop() => FlutterBluePlus.stopScan();
+
+  @override
+  Future<MeshcoreTransport> connect(DiscoveredRadio radio) =>
+      BleMeshcoreTransport.connect(radio.device);
+}
+
+/// [MeshcoreTransport] over the BLE GATT link.
+///
+/// Connect sequence: GATT connect with MTU 512, discover the MeshCore
+/// service, find RX/TX, subscribe to TX notifications, then write to RX with
+/// response (the protocol document recommends write-with-response).
+final class BleMeshcoreTransport implements MeshcoreTransport {
+  BleMeshcoreTransport._(this._device, this._rx);
+
+  final BluetoothDevice _device;
+  final BluetoothCharacteristic _rx;
+  final StreamController<Uint8List> _inbound =
+      StreamController<Uint8List>.broadcast(sync: true);
+  StreamSubscription<List<int>>? _notifications;
+  StreamSubscription<BluetoothConnectionState>? _connection;
+  bool _closed = false;
+
+  static Future<BleMeshcoreTransport> connect(BluetoothDevice device) async {
+    await device.connect(
+      license: License.nonprofit,
+      timeout: const Duration(seconds: 20),
+      mtu: 512,
+    );
+
+    final services = await device.discoverServices();
+    BluetoothService? service;
+    for (final candidate in services) {
+      if (candidate.serviceUuid == meshcoreServiceUuid) service = candidate;
+    }
+    if (service == null) {
+      await device.disconnect();
+      throw StateError(
+        'This device does not offer the MeshCore service '
+        '${meshcoreServiceUuid.toString()}; is it running companion firmware?',
+      );
+    }
+
+    BluetoothCharacteristic? rx;
+    BluetoothCharacteristic? tx;
+    for (final characteristic in service.characteristics) {
+      if (characteristic.characteristicUuid == meshcoreRxUuid)
+        rx = characteristic;
+      if (characteristic.characteristicUuid == meshcoreTxUuid)
+        tx = characteristic;
+    }
+    if (rx == null || tx == null) {
+      await device.disconnect();
+      throw StateError(
+        'MeshCore service found but RX/TX characteristics are missing',
+      );
+    }
+
+    final transport = BleMeshcoreTransport._(device, rx);
+    transport._notifications = tx.onValueReceived.listen((List<int> value) {
+      if (!transport._inbound.isClosed) {
+        transport._inbound.add(Uint8List.fromList(value));
+      }
+    });
+    transport._connection = device.connectionState.listen((
+      BluetoothConnectionState state,
+    ) {
+      if (state == BluetoothConnectionState.disconnected &&
+          !transport._inbound.isClosed) {
+        transport._inbound.close();
+      }
+    });
+    await tx.setNotifyValue(true);
+    return transport;
+  }
+
+  @override
+  Stream<Uint8List> get inbound => _inbound.stream;
+
+  @override
+  Future<void> send(Uint8List frame) async {
+    await _rx.write(frame, withoutResponse: false);
+  }
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _notifications?.cancel();
+    await _connection?.cancel();
+    if (_device.isConnected) {
+      await _device.disconnect();
+    }
+    if (!_inbound.isClosed) await _inbound.close();
+  }
+
+  @override
+  String get description => 'BLE ${_device.remoteId}';
+}

@@ -2,16 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
+import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../connect/connect_page.dart';
 
 /// Two top tabs, `App` and `MeshCore`, matching the reference layout minus the
 /// Airlink tab Meshbase does not have.
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({required this.model, super.key});
+  const SettingsPage({required this.model, this.controller, super.key});
 
   final AppModel model;
+  final RadioController? controller;
 
-  static const String appVersion = '0.2.0';
+  static const String appVersion = '0.3.0';
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +33,7 @@ class SettingsPage extends StatelessWidget {
         body: TabBarView(
           children: <Widget>[
             const _AppTab(),
-            _MeshCoreTab(model: model),
+            _MeshCoreTab(model: model, controller: controller),
           ],
         ),
       ),
@@ -85,9 +88,10 @@ class _AppTab extends StatelessWidget {
 }
 
 class _MeshCoreTab extends StatelessWidget {
-  const _MeshCoreTab({required this.model});
+  const _MeshCoreTab({required this.model, this.controller});
 
   final AppModel model;
+  final RadioController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +105,18 @@ class _MeshCoreTab extends StatelessWidget {
               const _SectionNote(Strings.radioDisconnectedBar)
             else
               const _SectionNote(Strings.demoRadioNote),
+            if (controller != null)
+              ListTile(
+                leading: const Icon(Icons.bluetooth),
+                title: const Text(Strings.connectRadio),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext context) =>
+                        ConnectPage(controller: controller!),
+                  ),
+                ),
+              ),
             const _SectionHeader(Strings.sectionDevice),
             _ValueRow(label: Strings.deviceLabel, value: device.name),
             _ValueRow(label: Strings.firmwareLabel, value: device.firmware),
