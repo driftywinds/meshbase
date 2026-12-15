@@ -90,7 +90,7 @@ between the two is a bug in CI, not in the app.
 several hundred megabytes of platform and build-tools that will not fit, so
 `flutter build apk` is expected to fail here and that is not a bug to fix. The
 local gate is `dart format`, `flutter analyze` and `flutter test`; the APK is the
-PR's CI job. A local Android build is never proof.
+release workflow's job. A local Android build is never proof.
 
 **`dart.exe` on this box cannot write outside `W:`.** An AV/EDR rule denies
 unsigned binaries access to `C:\`, `%APPDATA%`, `%LOCALAPPDATA%` and `%TEMP%`
@@ -169,9 +169,9 @@ One agent may hold several roles. The lead always owns the final answer.
 - Every screen gets widget tests for its empty, loading, populated and error
   states.
 - Database tests run on `sqflite_common_ffi`; no test touches a real radio.
-- CI runs `dart format --set-exit-if-changed`, `flutter analyze`,
-  `flutter test --coverage` and an Android release build on every PR. The
-  Android step only ever runs on GitHub's runners, never locally.
+- CI on every PR runs `dart format --set-exit-if-changed`, `flutter analyze`,
+  `flutter test --coverage` and the protocol package tests. The Android APK is
+  built by the release workflow, not on pull requests.
 
 ## Release
 
