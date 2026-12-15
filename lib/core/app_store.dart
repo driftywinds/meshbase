@@ -17,13 +17,30 @@ class AppStore {
   /// Opens the on-device database, creating the v1 schema on first run.
   static Future<AppStore> open() async {
     final path = p.join(await getDatabasesPath(), 'meshbase.db');
-    final db = await openDatabase(
-      path,
-      version: 1,
-      onCreate: (Database db, int version) => createSchema(db),
-    );
-    return AppStore(db);
+    try {
+      return AppStore(await _openAt(path));
+    } on DatabaseException {
+      // Some Android builds ship SQLite without the module an older schema
+      // needed. A database that cannot open is unusable, so start over.
+      await deleteDatabase(path);
+      return AppStore(await _openAt(path));
+    }
   }
+
+  static Future<Database> _openAt(String path) => openDatabase(
+    path,
+    version: 2,
+    onCreate: (Database db, int version) => createSchema(db),
+    onUpgrade: (Database db, int oldVersion, int newVersion) async {
+      if (oldVersion < 2) {
+        // v1 created an FTS5 table, which not every Android SQLite has.
+        await db.execute('DROP TRIGGER IF EXISTS messages_ai');
+        await db.execute('DROP TRIGGER IF EXISTS messages_ad');
+        await db.execute('DROP TRIGGER IF EXISTS messages_au');
+        await db.execute('DROP TABLE IF EXISTS messages_fts');
+      }
+    },
+  );
 
   /// Creates the v1 schema. Shared with tests that open an in-memory database.
   static Future<void> createSchema(DatabaseExecutor db) async {
@@ -72,25 +89,6 @@ class AppStore {
         thread_key TEXT PRIMARY KEY,
         last_read_id INTEGER NOT NULL DEFAULT 0
       )
-    ''');
-    await db.execute(
-      "CREATE VIRTUAL TABLE messages_fts USING fts5(text, content='messages', content_rowid='id')",
-    );
-    await db.execute('''
-      CREATE TRIGGER messages_ai AFTER INSERT ON messages BEGIN
-        INSERT INTO messages_fts(rowid, text) VALUES (new.id, new.text);
-      END
-    ''');
-    await db.execute('''
-      CREATE TRIGGER messages_ad AFTER DELETE ON messages BEGIN
-        INSERT INTO messages_fts(messages_fts, rowid, text) VALUES('delete', old.id, old.text);
-      END
-    ''');
-    await db.execute('''
-      CREATE TRIGGER messages_au AFTER UPDATE ON messages BEGIN
-        INSERT INTO messages_fts(messages_fts, rowid, text) VALUES('delete', old.id, old.text);
-        INSERT INTO messages_fts(rowid, text) VALUES (new.id, new.text);
-      END
     ''');
     await db.execute('''
       CREATE TABLE meta (
@@ -330,12 +328,18 @@ class AppStore {
     return threads;
   }
 
-  /// Full-text search over message text.
+  /// Substring search over message text. Android's system SQLite cannot be
+  /// relied on to include FTS5 (verified on the owner's device: "no such
+  /// module: fts5"), so search uses a plain LIKE instead — see ADR-0004.
   Future<List<String>> searchMessageIds(String query) async {
+    final escaped = query
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
     final rows = await _db.rawQuery(
-      'SELECT m.client_id FROM messages_fts f JOIN messages m ON m.id = f.rowid '
-      'WHERE messages_fts MATCH ? ORDER BY m.sent_at DESC',
-      <Object?>[query],
+      "SELECT client_id FROM messages WHERE text LIKE ? ESCAPE '\\' "
+      'ORDER BY sent_at DESC',
+      <Object?>['%$escaped%'],
     );
     return rows
         .map((Map<String, Object?> r) => r['client_id']! as String)
