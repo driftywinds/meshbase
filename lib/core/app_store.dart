@@ -119,6 +119,13 @@ class AppStore {
       'storageUsedKb': device.storageUsedKb,
       'storageTotalKb': device.storageTotalKb,
       'pathHashMode': device.pathHashMode,
+      'latE6': device.latE6,
+      'lonE6': device.lonE6,
+      'multiAcks': device.multiAcks,
+      'advertLocationPolicy': device.advertLocationPolicy,
+      'telemetryMode': device.telemetryMode,
+      'manualAddContacts': device.manualAddContacts,
+      'repeat': device.repeat,
     };
     await _db.insert('meta', <String, Object?>{
       'key': 'device',
@@ -152,6 +159,13 @@ class AppStore {
       storageUsedKb: json['storageUsedKb'] as int,
       storageTotalKb: json['storageTotalKb'] as int,
       pathHashMode: json['pathHashMode'] as int,
+      latE6: json['latE6'] as int? ?? 0,
+      lonE6: json['lonE6'] as int? ?? 0,
+      multiAcks: json['multiAcks'] as int? ?? 0,
+      advertLocationPolicy: json['advertLocationPolicy'] as int? ?? 0,
+      telemetryMode: json['telemetryMode'] as int? ?? 0,
+      manualAddContacts: json['manualAddContacts'] as bool? ?? false,
+      repeat: json['repeat'] as bool? ?? false,
     );
   }
 

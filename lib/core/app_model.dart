@@ -36,6 +36,13 @@ class RadioDevice {
     required this.storageUsedKb,
     required this.storageTotalKb,
     required this.pathHashMode,
+    this.latE6 = 0,
+    this.lonE6 = 0,
+    this.multiAcks = 0,
+    this.advertLocationPolicy = 0,
+    this.telemetryMode = 0,
+    this.manualAddContacts = false,
+    this.repeat = false,
   });
 
   final String name;
@@ -53,6 +60,19 @@ class RadioDevice {
   final int storageUsedKb;
   final int storageTotalKb;
   final int pathHashMode;
+
+  /// Advertised position, millionths of a degree.
+  final int latE6;
+  final int lonE6;
+  final int multiAcks;
+  final int advertLocationPolicy;
+
+  /// Packed: bits 0–1 base, 2–3 location, 4–5 environment (SELF_INFO).
+  final int telemetryMode;
+  final bool manualAddContacts;
+
+  /// Client repeat as DEVICE_INFO reports it.
+  final bool repeat;
 
   String get publicKeyPrefix =>
       publicKeyHex.length <= 12 ? publicKeyHex : publicKeyHex.substring(0, 12);
@@ -325,6 +345,12 @@ class AppModel extends ChangeNotifier {
         ),
       );
     _unread.clear();
+    notifyListeners();
+  }
+
+  /// Replaces only the device summary (after a settings write).
+  void updateDevice(RadioDevice device) {
+    this.device = device;
     notifyListeners();
   }
 

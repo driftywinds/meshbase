@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
@@ -7,6 +8,11 @@ import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
+import '../tools/cli_console_page.dart';
+import '../tools/custom_vars_page.dart';
+import '../tools/stats_page.dart';
+import 'input_dialog.dart';
+import 'radio_settings_page.dart';
 
 /// Two top tabs: `App` and `MeshCore`.
 class SettingsPage extends StatelessWidget {
@@ -15,7 +21,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.5.1';
+  static const String appVersion = '0.6.0';
 
   @override
   Widget build(BuildContext context) {
@@ -190,10 +196,248 @@ class _MeshCoreTab extends StatelessWidget {
                 value: '${device.contactCap}',
               ),
             ],
+            if (controller != null) ...<Widget>[
+              const _SectionHeader(Strings.sectionTools),
+              ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text(Strings.radioSettingsTitle),
+                onTap: connected
+                    ? () => _push(
+                        context,
+                        RadioSettingsPage(controller: controller!),
+                      )
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.terminal),
+                title: const Text(Strings.cliConsoleTitle),
+                onTap: connected
+                    ? () => _push(
+                        context,
+                        CliConsolePage(controller: controller!),
+                      )
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.insights),
+                title: const Text(Strings.statsTitle),
+                onTap: connected
+                    ? () => _push(context, StatsPage(controller: controller!))
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings_input_component),
+                title: const Text(Strings.customVarsTitle),
+                onTap: connected
+                    ? () => _push(
+                        context,
+                        CustomVarsPage(controller: controller!),
+                      )
+                    : null,
+              ),
+              const _SectionHeader(Strings.sectionMaintenance),
+              ListTile(
+                leading: const Icon(Icons.password),
+                title: const Text(Strings.pinRow),
+                onTap: connected ? () => _editPin(context, controller!) : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.key),
+                title: const Text(Strings.exportPrivateKeyRow),
+                onTap: connected
+                    ? () => _exportKey(context, controller!)
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.vpn_key_outlined),
+                title: const Text(Strings.importPrivateKeyRow),
+                onTap: connected
+                    ? () => _importKey(context, controller!)
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.restart_alt),
+                title: const Text(Strings.rebootRow),
+                onTap: connected
+                    ? () => _confirmReboot(context, controller!)
+                    : null,
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_forever),
+                iconColor: MeshbaseColors.danger,
+                textColor: MeshbaseColors.danger,
+                title: const Text(Strings.factoryResetRow),
+                onTap: connected
+                    ? () => _confirmFactoryReset(context, controller!)
+                    : null,
+              ),
+            ],
           ],
         );
       },
     );
+  }
+
+  void _push(BuildContext context, Widget page) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (BuildContext context) => page));
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _editPin(
+    BuildContext context,
+    RadioController controller,
+  ) async {
+    final text = await promptText(
+      context,
+      title: Strings.pinRow,
+      hint: Strings.pinHint,
+      keyboardType: TextInputType.number,
+    );
+    if (text == null) return;
+    if (!context.mounted) return;
+    final pin = int.tryParse(text);
+    if (pin == null) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    try {
+      await controller.setPin(pin);
+      if (context.mounted) _snack(context, Strings.changeApplied);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
+  }
+
+  Future<void> _exportKey(
+    BuildContext context,
+    RadioController controller,
+  ) async {
+    try {
+      final key = await controller.exportPrivateKey();
+      if (!context.mounted) return;
+      if (key == null) {
+        _snack(context, Strings.disabledFeature);
+        return;
+      }
+      final hex = hexOfBytes(key);
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text(Strings.exportedKeyTitle),
+          content: SelectableText(
+            hex,
+            style: const TextStyle(fontFamily: 'monospace'),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: hex));
+                Navigator.of(dialogContext).pop();
+                _snack(context, Strings.copiedToClipboard);
+              },
+              child: const Text(Strings.copyAction),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text(Strings.cancelAction),
+            ),
+          ],
+        ),
+      );
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
+  }
+
+  Future<void> _importKey(
+    BuildContext context,
+    RadioController controller,
+  ) async {
+    final text = await promptText(
+      context,
+      title: Strings.importPrivateKeyRow,
+      hint: Strings.privateKeyHint,
+    );
+    if (text == null) return;
+    if (!context.mounted) return;
+    final key = parseHexBytes(text, length: 64);
+    if (key == null) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    try {
+      final ok = await controller.importPrivateKey(key);
+      if (context.mounted) {
+        _snack(context, ok ? Strings.changeApplied : Strings.disabledFeature);
+      }
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
+  }
+
+  Future<void> _confirmReboot(
+    BuildContext context,
+    RadioController controller,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.rebootConfirmTitle),
+        content: const Text(Strings.rebootConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.rebootRow),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await controller.reboot();
+      if (context.mounted) _snack(context, Strings.changeApplied);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
+  }
+
+  Future<void> _confirmFactoryReset(
+    BuildContext context,
+    RadioController controller,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.factoryResetConfirmTitle),
+        content: const Text(Strings.factoryResetConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.factoryResetRow),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await controller.factoryReset();
+      if (context.mounted) _snack(context, Strings.changeApplied);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, '$error');
+    }
   }
 }
 
