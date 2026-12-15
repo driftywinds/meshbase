@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'commands.dart';
 import 'frame.dart';
 import 'messages.dart';
@@ -238,7 +240,437 @@ final class MeshcoreClient {
       );
     }
     // Payload after the type byte is reply text; reply bytes are raw UTF-8.
-    return String.fromCharCodes(frame.payload);
+    return parseCliReply(frame);
+  }
+
+  /// `CMD_SET_RADIO_PARAMS` (0x0B). Values in wire units: kHz and Hz.
+  Future<void> setRadioParams({
+    required int freqKhz,
+    required int bandwidthHz,
+    required int spreadingFactor,
+    required int codingRate,
+    bool repeat = false,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.setRadioParams(
+          freqKhz: freqKhz,
+          bandwidthHz: bandwidthHz,
+          spreadingFactor: spreadingFactor,
+          codingRate: codingRate,
+          repeat: repeat,
+        ),
+      ),
+    );
+  }
+
+  Future<void> setTxPower(int dbm) async {
+    _expectOk(await session.request(Commands.setTxPower(dbm)));
+  }
+
+  Future<void> setAdvertLatLon({required int latE6, required int lonE6}) async {
+    _expectOk(
+      await session.request(
+        Commands.setAdvertLatLon(latE6: latE6, lonE6: lonE6),
+      ),
+    );
+  }
+
+  Future<void> setPin(int pin) async {
+    _expectOk(await session.request(Commands.setPin(pin)));
+  }
+
+  Future<void> setOtherParams({
+    required bool manualAddContacts,
+    int? telemetryMode,
+    int? advertLocationPolicy,
+    int? multiAcks,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.setOtherParams(
+          manualAddContacts: manualAddContacts,
+          telemetryMode: telemetryMode,
+          advertLocationPolicy: advertLocationPolicy,
+          multiAcks: multiAcks,
+        ),
+      ),
+    );
+  }
+
+  Future<void> setTuningParams({
+    required int rxDelayMilli,
+    required int airtimeFactorMilli,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.setTuningParams(
+          rxDelayMilli: rxDelayMilli,
+          airtimeFactorMilli: airtimeFactorMilli,
+        ),
+      ),
+    );
+  }
+
+  Future<TuningParams> getTuningParams() async {
+    final frame = _require(
+      await session.request(Commands.getTuningParams()),
+      PacketCode.tuningParams,
+      'TUNING_PARAMS',
+    );
+    return parseTuningParams(frame);
+  }
+
+  Future<Map<String, String>> getCustomVars() async {
+    final frame = _require(
+      await session.request(Commands.getCustomVars()),
+      PacketCode.customVars,
+      'CUSTOM_VARS',
+    );
+    return parseCustomVars(frame);
+  }
+
+  Future<void> setCustomVar(String nameValue) async {
+    _expectOk(await session.request(Commands.setCustomVar(nameValue)));
+  }
+
+  Future<AdvertPath> getAdvertPath(List<int> pubkey) async {
+    final frame = _require(
+      await session.request(Commands.getAdvertPath(pubkey)),
+      PacketCode.advertPath,
+      'ADVERT_PATH',
+    );
+    return parseAdvertPath(frame);
+  }
+
+  Future<RadioStats> getStats(int statsType) async {
+    final frame = _require(
+      await session.request(Commands.getStats(statsType)),
+      PacketCode.stats,
+      'STATS',
+    );
+    return parseStats(frame);
+  }
+
+  Future<AutoAddConfig> getAutoAddConfig() async {
+    final frame = _require(
+      await session.request(Commands.getAutoAddConfig()),
+      PacketCode.autoAddConfig,
+      'AUTOADD_CONFIG',
+    );
+    return parseAutoAddConfig(frame);
+  }
+
+  Future<void> setAutoAddConfig(int configMask, int maxHops) async {
+    _expectOk(
+      await session.request(Commands.setAutoAddConfig(configMask, maxHops)),
+    );
+  }
+
+  Future<List<RepeatFrequencyRange>> getAllowedRepeatFreq() async {
+    final frame = _require(
+      await session.request(Commands.getAllowedRepeatFreq()),
+      PacketCode.allowedRepeatFreq,
+      'ALLOWED_REPEAT_FREQ',
+    );
+    return parseAllowedRepeatFreq(frame);
+  }
+
+  Future<void> setPathHashMode(int mode) async {
+    _expectOk(await session.request(Commands.setPathHashMode(mode)));
+  }
+
+  Future<FloodScope> getDefaultFloodScope() async {
+    final frame = _require(
+      await session.request(Commands.getDefaultFloodScope()),
+      PacketCode.defaultFloodScope,
+      'DEFAULT_FLOOD_SCOPE',
+    );
+    return parseDefaultFloodScope(frame);
+  }
+
+  Future<void> setDefaultFloodScope({String? name, List<int>? key}) async {
+    _expectOk(
+      await session.request(
+        Commands.setDefaultFloodScope(name: name, key: key),
+      ),
+    );
+  }
+
+  Future<void> setFloodScopeKey({List<int>? key, bool unscoped = false}) async {
+    _expectOk(
+      await session.request(
+        Commands.setFloodScopeKey(key: key, unscoped: unscoped),
+      ),
+    );
+  }
+
+  Future<Contact> getContactByKey(List<int> pubkey) async {
+    final frame = await session.request(Commands.getContactByKey(pubkey));
+    _throwIfError(frame);
+    if (frame.type != PacketCode.contact) {
+      throw MeshcoreProtocolException(
+        'expected CONTACT (0x03), got 0x${frame.type.toRadixString(16)}',
+      );
+    }
+    return parseContact(frame);
+  }
+
+  Future<void> addUpdateContact(Contact contact) async {
+    _expectOk(await session.request(Commands.addUpdateContact(contact)));
+  }
+
+  Future<void> shareContact(List<int> pubkey) async {
+    _expectOk(await session.request(Commands.shareContact(pubkey)));
+  }
+
+  Future<Uint8List> exportContact({List<int>? pubkey}) async {
+    final frame = _require(
+      await session.request(Commands.exportContact(pubkey: pubkey)),
+      PacketCode.exportContact,
+      'EXPORT_CONTACT',
+    );
+    return parseExportContact(frame);
+  }
+
+  Future<void> importContact(List<int> packet) async {
+    _expectOk(await session.request(Commands.importContact(packet)));
+  }
+
+  Future<void> setChannel({
+    required int index,
+    required String name,
+    required List<int> secret,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.setChannel(index: index, name: name, secret: secret),
+      ),
+    );
+  }
+
+  /// `CMD_SEND_LOGIN` (0x1A). The reply is `SENT`; success or failure arrives
+  /// later as a push.
+  Future<SentInfo> sendLogin({
+    required List<int> pubkey,
+    required String password,
+  }) async {
+    final frame = _require(
+      await session.request(
+        Commands.sendLogin(pubkey: pubkey, password: password),
+      ),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<SentInfo> sendStatusReq(List<int> pubkey) async {
+    final frame = _require(
+      await session.request(Commands.sendStatusReq(pubkey)),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  /// True when the radio has a keep-alive connection to [pubkey].
+  Future<bool> hasConnection(List<int> pubkey) async {
+    final frame = await session.request(Commands.hasConnection(pubkey));
+    if (frame.type == PacketCode.ok) return true;
+    if (frame.type == PacketCode.error &&
+        parseErrorCode(frame) == ErrorCode.notFound) {
+      return false;
+    }
+    _throwIfError(frame);
+    throw MeshcoreProtocolException(
+      'expected OK or NOT_FOUND, got 0x${frame.type.toRadixString(16)}',
+    );
+  }
+
+  Future<void> logout(List<int> pubkey) async {
+    _expectOk(await session.request(Commands.logout(pubkey)));
+  }
+
+  /// `CMD_SEND_TRACE_PATH`: the reply is `SENT`, the result is `TRACE_DATA`.
+  Future<SentInfo> sendTracePath({
+    required int tag,
+    required int authCode,
+    required int flags,
+    required List<int> path,
+  }) async {
+    final frame = _require(
+      await session.request(
+        Commands.sendTracePath(
+          tag: tag,
+          authCode: authCode,
+          flags: flags,
+          path: path,
+        ),
+      ),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<SentInfo> sendBinaryReq({
+    required List<int> pubkey,
+    List<int> data = const <int>[],
+  }) async {
+    final frame = _require(
+      await session.request(Commands.sendBinaryReq(pubkey: pubkey, data: data)),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<SentInfo> sendAnonReq({
+    required List<int> pubkey,
+    required List<int> data,
+  }) async {
+    final frame = _require(
+      await session.request(Commands.sendAnonReq(pubkey: pubkey, data: data)),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<SentInfo> sendPathDiscoveryReq(List<int> pubkey) async {
+    final frame = _require(
+      await session.request(Commands.sendPathDiscoveryReq(pubkey)),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<void> sendControlData(List<int> payload) async {
+    _expectOk(await session.request(Commands.sendControlData(payload)));
+  }
+
+  Future<void> sendChannelData({
+    required int channelIndex,
+    required int pathLenEncoded,
+    List<int> path = const <int>[],
+    required int dataType,
+    required List<int> payload,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.sendChannelData(
+          channelIndex: channelIndex,
+          pathLenEncoded: pathLenEncoded,
+          path: path,
+          dataType: dataType,
+          payload: payload,
+        ),
+      ),
+    );
+  }
+
+  Future<void> sendRawData({
+    required int pathLenEncoded,
+    required List<int> path,
+    required List<int> payload,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.sendRawData(
+          pathLenEncoded: pathLenEncoded,
+          path: path,
+          payload: payload,
+        ),
+      ),
+    );
+  }
+
+  Future<void> sendRawPacket({
+    required int priority,
+    required List<int> packet,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.sendRawPacket(priority: priority, packet: packet),
+      ),
+    );
+  }
+
+  /// The self form of `CMD_SEND_TELEMETRY_REQ` has no response frame: the
+  /// answer is a `TELEMETRY_RESPONSE` push, so this only sends.
+  Future<void> requestSelfTelemetry() =>
+      session.sendOnly(Commands.sendTelemetryRequest());
+
+  Future<SentInfo> requestTelemetry(List<int> pubkey) async {
+    final frame = _require(
+      await session.request(Commands.sendTelemetryRequest(pubkey: pubkey)),
+      PacketCode.msgSent,
+      'SENT',
+    );
+    return parseSentInfo(frame);
+  }
+
+  Future<int> signStart() async {
+    final frame = _require(
+      await session.request(Commands.signStart()),
+      PacketCode.signStart,
+      'SIGN_START',
+    );
+    return parseSignStart(frame);
+  }
+
+  Future<void> signData(List<int> data) async {
+    _expectOk(await session.request(Commands.signData(data)));
+  }
+
+  Future<Uint8List> signFinish() async {
+    final frame = _require(
+      await session.request(Commands.signFinish()),
+      PacketCode.signature,
+      'SIGNATURE',
+    );
+    return parseSignature(frame);
+  }
+
+  /// Returns null when the firmware was built without key export.
+  Future<Uint8List?> exportPrivateKey() async {
+    final frame = await session.request(Commands.exportPrivateKey());
+    _throwIfError(frame);
+    if (frame.type == PacketCode.disabled) return null;
+    if (frame.type != PacketCode.privateKey) {
+      throw MeshcoreProtocolException(
+        'expected PRIVATE_KEY (0x0E), got 0x${frame.type.toRadixString(16)}',
+      );
+    }
+    return parsePrivateKey(frame);
+  }
+
+  /// Returns false when the firmware was built without key import.
+  Future<bool> importPrivateKey(List<int> key) async {
+    final frame = await session.request(Commands.importPrivateKey(key));
+    _throwIfError(frame);
+    if (frame.type == PacketCode.disabled) return false;
+    _expectOk(frame);
+    return true;
+  }
+
+  /// Sends the reboot command; the radio does not reply before restarting.
+  Future<void> reboot() => session.sendOnly(Commands.reboot());
+
+  /// Erases the radio and reboots it; the OK frame may never arrive.
+  Future<void> factoryReset() => session.sendOnly(Commands.factoryReset());
+
+  Frame _require(Frame frame, int type, String expected) {
+    _throwIfError(frame);
+    if (frame.type != type) {
+      throw MeshcoreProtocolException(
+        'expected $expected (0x${type.toRadixString(16)}), '
+        'got 0x${frame.type.toRadixString(16)}',
+      );
+    }
+    return frame;
   }
 
   void _throwIfError(Frame frame) {

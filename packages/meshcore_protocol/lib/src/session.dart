@@ -63,6 +63,17 @@ final class MeshcoreSession {
     return completer.future;
   }
 
+  /// Sends [frame] without waiting for a response.
+  ///
+  /// For commands that answer with an asynchronous push only (the self
+  /// telemetry request) or that never answer (reboot, factory reset).
+  Future<void> sendOnly(Frame frame) async {
+    if (_closed) {
+      throw StateError('cannot send on a closed MeshcoreSession');
+    }
+    await transport.send(frame.encode());
+  }
+
   /// Resolves with the next response frame without sending anything.
   ///
   /// Used for responses that arrive as a sequence after one command — the

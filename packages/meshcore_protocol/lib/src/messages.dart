@@ -72,6 +72,24 @@ final class ChannelMessage extends ReceivedMessage {
   final String text;
 }
 
+/// A channel data datagram (`PACKET_CHANNEL_DATA_RECV`, 0x1B), drained from
+/// the radio's queue. It carries a channel index and a data type, not a chat
+/// text or sender.
+final class ChannelDataMessage extends ReceivedMessage {
+  const ChannelDataMessage({
+    required this.channelIndex,
+    required this.pathLength,
+    required this.dataType,
+    required this.data,
+    super.snr,
+  });
+
+  final int channelIndex;
+  final int pathLength;
+  final int dataType;
+  final Uint8List data;
+}
+
 /// What the radio says about itself, from `PACKET_DEVICE_INFO` (0x0D).
 ///
 /// Source: `docs/companion_protocol.md` "PACKET_DEVICE_INFO" — firmware
@@ -135,6 +153,7 @@ ReceivedMessage? parseReceivedMessage(Frame frame) {
     PacketCode.contactMsgRecvV3 => _parseContact(frame, v3: true),
     PacketCode.channelMsgRecv => _parseChannel(frame, v3: false),
     PacketCode.channelMsgRecvV3 => _parseChannel(frame, v3: true),
+    PacketCode.channelDataRecv => _parseChannelData(frame),
     _ => null,
   };
 }
@@ -192,6 +211,22 @@ ChannelMessage _parseChannel(Frame frame, {required bool v3}) {
     textType: textType,
     timestamp: timestamp,
     text: text,
+    snr: snr,
+  );
+}
+
+ChannelDataMessage _parseChannelData(Frame frame) {
+  final data = _DocBytes(frame);
+  final snr = data.readInt8(1) / 4.0;
+  final channelIndex = data.readUint8(4);
+  final pathLength = data.readUint8(5);
+  final dataType = data.readUint16(6);
+  final length = data.readUint8(8);
+  return ChannelDataMessage(
+    channelIndex: channelIndex,
+    pathLength: pathLength,
+    dataType: dataType,
+    data: data.readBytes(9, length),
     snr: snr,
   );
 }

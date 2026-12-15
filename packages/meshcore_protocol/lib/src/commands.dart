@@ -489,6 +489,190 @@ abstract final class Commands {
       ..._pubkey(pubkey),
     ]);
   }
+
+  /// `CMD_SEND_RAW_DATA` (0x19 = 25). [pathLenEncoded] is the packet path
+  /// encoding (low 6 bits count, high 2 bits hash size − 1); flood (0xFF) and
+  /// the reserved hash size 3 are rejected by the firmware.
+  static Frame sendRawData({
+    required int pathLenEncoded,
+    required List<int> path,
+    required List<int> payload,
+  }) {
+    if (pathLenEncoded == 0xFF) {
+      throw ArgumentError.value(
+        pathLenEncoded,
+        'pathLenEncoded',
+        'must not be flood',
+      );
+    }
+    final expected = _encodedPathByteLength(pathLenEncoded);
+    if (path.length != expected) {
+      throw ArgumentError.value(
+        path.length,
+        'path',
+        'must be $expected bytes for pathLenEncoded',
+      );
+    }
+    if (payload.length < 4) {
+      throw ArgumentError.value(payload.length, 'payload', 'at least 4 bytes');
+    }
+    return Frame(Command.sendRawData, <int>[
+      pathLenEncoded,
+      ...path,
+      ...payload,
+    ]);
+  }
+
+  /// `CMD_SIGN_START` (0x21 = 33).
+  static Frame signStart() => Frame(Command.signStart);
+
+  /// `CMD_SIGN_DATA` (0x22 = 34). One chunk; at least one byte.
+  static Frame signData(List<int> data) {
+    if (data.isEmpty) {
+      throw ArgumentError.value(0, 'data', 'must not be empty');
+    }
+    return Frame(Command.signData, data);
+  }
+
+  /// `CMD_SIGN_FINISH` (0x23 = 35).
+  static Frame signFinish() => Frame(Command.signFinish);
+
+  /// `CMD_SEND_TRACE_PATH` (0x24 = 36). The low two bits of [flags] are the
+  /// path hash size code; [path] carries path hashes only, with
+  /// count = path.length >> code.
+  static Frame sendTracePath({
+    required int tag,
+    required int authCode,
+    required int flags,
+    required List<int> path,
+  }) {
+    _uint32(tag, 'tag');
+    _uint32(authCode, 'authCode');
+    _byte(flags, 'flags');
+    if (path.isEmpty) {
+      throw ArgumentError.value(0, 'path', 'must not be empty');
+    }
+    final hashBits = flags & 0x03;
+    final hashSize = 1 << hashBits;
+    if (path.length % hashSize != 0) {
+      throw ArgumentError.value(
+        path.length,
+        'path',
+        'must be a multiple of $hashSize bytes',
+      );
+    }
+    final count = path.length >> hashBits;
+    if (count > 64) {
+      throw ArgumentError.value(count, 'path', 'over 64 hashes');
+    }
+    return Frame(Command.sendTracePath, <int>[
+      ..._u32(tag),
+      ..._u32(authCode),
+      flags,
+      ...path,
+    ]);
+  }
+
+  /// `CMD_SEND_BINARY_REQ` (0x32 = 50). The radio prepends its 4-byte tag.
+  static Frame sendBinaryReq({
+    required List<int> pubkey,
+    List<int> data = const <int>[],
+  }) => Frame(Command.sendBinaryReq, <int>[..._pubkey(pubkey), ...data]);
+
+  /// `CMD_SEND_PATH_DISCOVERY_REQ` (0x34 = 52): reserved 0 + pubkey.
+  static Frame sendPathDiscoveryReq(List<int> pubkey) =>
+      Frame(Command.sendPathDiscoveryReq, <int>[0, ..._pubkey(pubkey)]);
+
+  /// `CMD_SET_FLOOD_SCOPE_KEY` (0x36 = 54). Form A with a 16-byte key sets the
+  /// session scope; with no key it clears it. Form B ([unscoped]) sends
+  /// unscoped.
+  static Frame setFloodScopeKey({List<int>? key, bool unscoped = false}) {
+    if (unscoped) return Frame(Command.setFloodScopeKey, const <int>[1]);
+    if (key == null) return Frame(Command.setFloodScopeKey, const <int>[0]);
+    if (key.length != 16) {
+      throw ArgumentError.value(key.length, 'key', 'must be 16 bytes');
+    }
+    return Frame(Command.setFloodScopeKey, <int>[0, ...key]);
+  }
+
+  /// `CMD_SEND_CONTROL_DATA` (0x37 = 55). The first payload byte must have bit
+  /// 7 set; other payloads are rejected by the firmware.
+  static Frame sendControlData(List<int> payload) {
+    if (payload.isEmpty) {
+      throw ArgumentError.value(0, 'payload', 'must not be empty');
+    }
+    if (payload.first & 0x80 == 0) {
+      throw ArgumentError.value(
+        payload.first,
+        'payload[0]',
+        'must have bit 7 set',
+      );
+    }
+    return Frame(Command.sendControlData, payload);
+  }
+
+  /// `CMD_SEND_ANON_REQ` (0x39 = 57). One to 132 user-data bytes; the radio
+  /// prepends its 4-byte tag.
+  static Frame sendAnonReq({
+    required List<int> pubkey,
+    required List<int> data,
+  }) {
+    if (data.isEmpty || data.length > 132) {
+      throw ArgumentError.value(data.length, 'data', 'must be 1..132 bytes');
+    }
+    return Frame(Command.sendAnonReq, <int>[..._pubkey(pubkey), ...data]);
+  }
+
+  /// `CMD_SEND_CHANNEL_DATA` (0x3E = 62). [pathLenEncoded] 0xFF is flood,
+  /// otherwise an encoded direct path with [path] bytes. Payload max 165.
+  static Frame sendChannelData({
+    required int channelIndex,
+    required int pathLenEncoded,
+    List<int> path = const <int>[],
+    required int dataType,
+    required List<int> payload,
+  }) {
+    _byte(channelIndex, 'channelIndex');
+    _byte(pathLenEncoded, 'pathLenEncoded');
+    if (dataType < 1 || dataType > 0xFFFF) {
+      throw ArgumentError.value(dataType, 'dataType', 'must be 1..65535');
+    }
+    if (payload.length > 165) {
+      throw ArgumentError.value(payload.length, 'payload', 'over 165 bytes');
+    }
+    if (pathLenEncoded != 0xFF) {
+      final expected = _encodedPathByteLength(pathLenEncoded);
+      if (path.length != expected) {
+        throw ArgumentError.value(
+          path.length,
+          'path',
+          'must be $expected bytes for pathLenEncoded',
+        );
+      }
+    } else if (path.isNotEmpty) {
+      throw ArgumentError.value(path.length, 'path', 'flood has no path bytes');
+    }
+    return Frame(Command.sendChannelData, <int>[
+      channelIndex,
+      pathLenEncoded,
+      ...path,
+      dataType & 0xFF,
+      (dataType >> 8) & 0xFF,
+      ...payload,
+    ]);
+  }
+
+  /// `CMD_SEND_RAW_PACKET` (0x41 = 65): priority + raw MESH packet bytes.
+  static Frame sendRawPacket({
+    required int priority,
+    required List<int> packet,
+  }) {
+    _byte(priority, 'priority');
+    if (packet.length < 2) {
+      throw ArgumentError.value(packet.length, 'packet', 'at least 2 bytes');
+    }
+    return Frame(Command.sendRawPacket, <int>[priority, ...packet]);
+  }
 }
 
 int _byte(int value, String name) {
@@ -518,6 +702,22 @@ List<int> _pubkey(List<int> pubkey) {
     throw ArgumentError.value(pubkey.length, 'pubkey', 'must be 32 bytes');
   }
   return Uint8List.fromList(pubkey);
+}
+
+/// Bytes occupied by a path whose encoded length byte is [encoded]:
+/// low six bits count, high two bits hash size minus one.
+/// Source: `src/Packet.cpp` `isValidPathLen`.
+int _encodedPathByteLength(int encoded) {
+  final count = encoded & 0x3F;
+  final size = (encoded >> 6) + 1;
+  if (size == 4) {
+    throw ArgumentError.value(encoded, 'encoded', 'reserved path hash size');
+  }
+  final length = count * size;
+  if (length > 64) {
+    throw ArgumentError.value(encoded, 'encoded', 'path over 64 bytes');
+  }
+  return length;
 }
 
 List<int> _padBytes(List<int> bytes, int length) {
