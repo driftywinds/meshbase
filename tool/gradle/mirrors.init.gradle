@@ -44,14 +44,13 @@ beforeSettings { settings ->
 }
 
 // Flutter plugins (sqflite_android, permission_handler_android, ...) declare
-// their own buildscript repositories inside their own build.gradle. Those do
-// not go through dependencyResolutionManagement, so add the mirrors there too;
-// they are added first and win over the plugin's mavenCentral().
+// their own buildscript repositories inside their own build.gradle, which do
+// not go through dependencyResolutionManagement, so mirror those too. Do NOT
+// add project (dependency) repositories here: Flutter's included :gradle build
+// prefers settings repositories and Gradle rejects a project-level repository
+// with "repository 'maven' was added by settings file".
 allprojects { project ->
     project.buildscript.repositories {
-        mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
-    }
-    project.repositories {
         mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
     }
 }
