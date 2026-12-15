@@ -59,12 +59,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action, {String? done}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await action();
-      _snack(Strings.changeApplied);
+      _snack(done ?? Strings.changeApplied);
     } on Object catch (error) {
       _snack('$error');
     } finally {
@@ -201,12 +201,18 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
               _row(
                 Strings.sendAdvertZeroHop,
                 '',
-                () => _run(() => _controller.sendSelfAdvert(flood: false)),
+                () => _run(
+                  () => _controller.sendSelfAdvert(flood: false),
+                  done: Strings.advertSent,
+                ),
               ),
               _row(
                 Strings.sendAdvertFlood,
                 '',
-                () => _run(() => _controller.sendSelfAdvert(flood: true)),
+                () => _run(
+                  () => _controller.sendSelfAdvert(flood: true),
+                  done: Strings.advertSent,
+                ),
               ),
               const _Header(Strings.sectionNetwork),
               _row(

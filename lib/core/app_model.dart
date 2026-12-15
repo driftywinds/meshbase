@@ -313,6 +313,25 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Inserts or replaces one channel slot.
+  void putChannel(ChatChannelView channel) {
+    final index = _channels.indexWhere(
+      (ChatChannelView c) => c.id == channel.id,
+    );
+    if (index == -1) {
+      _channels.add(channel);
+    } else {
+      _channels[index] = channel;
+    }
+    notifyListeners();
+  }
+
+  void removeChannel(String id) {
+    final before = _channels.length;
+    _channels.removeWhere((ChatChannelView c) => c.id == id);
+    if (_channels.length != before) notifyListeners();
+  }
+
   void setConnection(RadioConnection value) {
     if (connection == value) return;
     connection = value;

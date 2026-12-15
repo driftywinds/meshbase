@@ -21,7 +21,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.6.0';
+  static const String appVersion = '0.7.0';
 
   @override
   Widget build(BuildContext context) {
@@ -404,7 +404,7 @@ class _MeshCoreTab extends StatelessWidget {
     if (ok != true) return;
     try {
       await controller.reboot();
-      if (context.mounted) _snack(context, Strings.changeApplied);
+      if (context.mounted) _snack(context, Strings.commandSent);
     } on Object catch (error) {
       if (context.mounted) _snack(context, '$error');
     }
@@ -434,7 +434,7 @@ class _MeshCoreTab extends StatelessWidget {
     if (ok != true) return;
     try {
       await controller.factoryReset();
-      if (context.mounted) _snack(context, Strings.changeApplied);
+      if (context.mounted) _snack(context, Strings.commandSent);
     } on Object catch (error) {
       if (context.mounted) _snack(context, '$error');
     }
