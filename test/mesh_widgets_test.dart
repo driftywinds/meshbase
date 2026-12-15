@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -37,6 +38,16 @@ void main() {
       expect(initialOf('   '), '?');
       expect(initialOf('#'), '?');
     });
+  });
+
+  testWidgets('MeshLogo renders the supplied mark with a tint', (tester) async {
+    await tester.pumpWidget(
+      _app(const MeshLogo(size: 32, color: Colors.white)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.bySemanticsLabel(Strings.appName), findsOneWidget);
   });
 
   testWidgets('EmptyState shows title, body and action', (tester) async {
