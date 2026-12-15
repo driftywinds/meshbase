@@ -3,15 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../connect/connect_page.dart';
 import 'thread_route.dart';
 
 /// The chat list: channels first, then direct conversations, each row carrying
 /// the last message, its time and an unread badge.
 class ChatsPage extends StatelessWidget {
-  const ChatsPage({required this.model, super.key});
+  const ChatsPage({required this.model, this.controller, super.key});
 
   final AppModel model;
+  final RadioController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -36,23 +39,7 @@ class ChatsPage extends StatelessWidget {
           appBar: AppBar(
             title: const Text(Strings.tabChats),
             actions: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: Tooltip(
-                  message: model.demoMode
-                      ? Strings.notConnectedTooltip
-                      : Strings.connectedTooltip,
-                  child: Icon(
-                    model.demoMode
-                        ? Icons.bluetooth_disabled
-                        : Icons.bluetooth_connected,
-                    size: 20,
-                    color: model.demoMode
-                        ? MeshbaseColors.textSecondary
-                        : MeshbaseColors.accent,
-                  ),
-                ),
-              ),
+              _RadioButton(model: model, controller: controller),
             ],
           ),
           floatingActionButton: FloatingActionButton(
@@ -144,6 +131,73 @@ class ChatsPage extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (BuildContext context) =>
             ThreadRoute(model: model, threadKey: threadKey),
+      ),
+    );
+  }
+}
+
+/// The radio state button in the Chats app bar. White and disabled-looking
+/// when there is no radio; green when a real radio is connected. Tapping it
+/// asks to disconnect when connected, or opens the scan screen otherwise.
+class _RadioButton extends StatelessWidget {
+  const _RadioButton({required this.model, required this.controller});
+
+  final AppModel model;
+  final RadioController? controller;
+
+  bool get _radioConnected =>
+      model.connection == RadioConnection.connected && !model.demoMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = _radioConnected;
+    final canTap = connected || controller != null;
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: IconButton(
+        tooltip: connected
+            ? Strings.connectedTooltip
+            : Strings.notConnectedTooltip,
+        onPressed: canTap ? () => _onPressed(context) : null,
+        icon: Icon(
+          connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
+          size: 20,
+          color: connected ? MeshbaseColors.accent : MeshbaseColors.textPrimary,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onPressed(BuildContext context) async {
+    if (_radioConnected) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text(Strings.disconnectConfirmTitle),
+          content: const Text(Strings.disconnectConfirmBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(Strings.cancelAction),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(Strings.disconnectAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true) {
+        await controller?.disconnect();
+      }
+      return;
+    }
+    final scannerController = controller;
+    if (scannerController == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            ConnectPage(controller: scannerController),
       ),
     );
   }

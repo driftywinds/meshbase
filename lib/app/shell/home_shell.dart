@@ -23,7 +23,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selected = 0;
   late final List<Widget> _pages = <Widget>[
-    ChatsPage(model: widget.model),
+    ChatsPage(model: widget.model, controller: widget.controller),
     ContactsPage(model: widget.model),
     const MapPage(),
     SettingsPage(model: widget.model, controller: widget.controller),
