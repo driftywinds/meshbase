@@ -12,6 +12,8 @@ import 'package:meshbase/features/connect/connect_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
 
+import 'fixtures.dart';
+
 import 'radio_controller_test.dart' show scriptedTransport;
 
 class FakeScanner implements RadioScanner {
@@ -52,7 +54,7 @@ void main() {
   testWidgets('scan lists a radio and connecting runs the handshake', (
     tester,
   ) async {
-    final model = AppModel.demo();
+    final model = testModel();
     final controller = RadioController(model);
     final scanner = FakeScanner()..transport = scriptedTransport();
     final device = BluetoothDevice.fromId('AA:BB:CC:DD:EE:FF');
@@ -100,14 +102,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(model.connection, RadioConnection.connected);
-    expect(model.device.name, 'Heltec V3');
+    expect(model.device!.name, 'Heltec V3');
     // The onboarding page popped back on success.
     expect(find.text('open'), findsOneWidget);
     await tester.runAsync(() => controller.disconnect());
   });
 
   testWidgets('denied permissions explain why no scan happens', (tester) async {
-    final model = AppModel.demo();
+    final model = testModel();
     final controller = RadioController(model);
     final scanner = FakeScanner()..permissions = false;
 
@@ -133,7 +135,7 @@ void main() {
   testWidgets('a failed connection shows an error and stays on the page', (
     tester,
   ) async {
-    final model = AppModel.demo();
+    final model = testModel();
     model.setConnection(RadioConnection.disconnected);
     final controller = RadioController(model);
     final scanner = FakeScanner()

@@ -6,6 +6,8 @@ import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
 
+import 'fixtures.dart';
+
 Widget _app(AppModel model) => MaterialApp(
   theme: MeshbaseTheme.dark(),
   home: ChatsPage(model: model),
@@ -16,7 +18,7 @@ void main() {
     testWidgets('shows channels and direct conversations with previews', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       expect(find.text(Strings.channelsSection), findsOneWidget);
@@ -36,7 +38,7 @@ void main() {
     testWidgets('tapping a channel opens its thread and clears its unread', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('Ops'));
@@ -54,7 +56,7 @@ void main() {
     testWidgets('sending in a direct thread appends to the model', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));
@@ -72,7 +74,7 @@ void main() {
     testWidgets('the new-chat button starts a conversation from a contact', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.byTooltip(Strings.newChatTooltip));
@@ -88,7 +90,7 @@ void main() {
     testWidgets('a disconnected radio shows the queueing notice', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       model.connection = RadioConnection.disconnected;
       await tester.pumpWidget(_app(model));
 
@@ -99,7 +101,7 @@ void main() {
       'the radio button is white when disconnected, green when connected, '
       'and asks before disconnecting',
       (tester) async {
-        final model = AppModel.demo();
+        final model = AppModel();
         final controller = RadioController(model);
         await tester.pumpWidget(
           MaterialApp(
@@ -108,15 +110,13 @@ void main() {
           ),
         );
 
-        // Demo mode is not a real radio: white disconnected icon.
+        // No radio connected: white disconnected icon.
         expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
         expect(
           tester.widget<Icon>(find.byIcon(Icons.bluetooth_disabled)).color,
           MeshbaseColors.textPrimary,
         );
 
-        model.demoMode = false;
-        model.setConnection(RadioConnection.disconnected);
         model.setConnection(RadioConnection.connected);
         await tester.pump();
 
@@ -140,7 +140,7 @@ void main() {
     testWidgets('tapping the disconnected icon opens the scan screen', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = AppModel();
       final controller = RadioController(model);
       await tester.pumpWidget(
         MaterialApp(

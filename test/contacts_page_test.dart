@@ -5,6 +5,8 @@ import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contacts_page.dart';
 
+import 'fixtures.dart';
+
 Widget _app(AppModel model) => MaterialApp(
   theme: MeshbaseTheme.dark(),
   home: ContactsPage(model: model),
@@ -15,7 +17,7 @@ void main() {
     testWidgets('lists contacts with the real count and their path', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       expect(find.text('4 contacts'), findsOneWidget);
@@ -28,7 +30,7 @@ void main() {
     });
 
     testWidgets('search filters by name and by key prefix', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.enterText(find.byType(TextField), 'repeater');
@@ -48,7 +50,7 @@ void main() {
     testWidgets('a contact detail shows its fields and actions', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));
@@ -67,7 +69,7 @@ void main() {
     });
 
     testWidgets('resetting a path marks it flood', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));
@@ -82,7 +84,7 @@ void main() {
     testWidgets('removing a contact asks first and then removes it', (
       tester,
     ) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));
@@ -100,7 +102,7 @@ void main() {
     });
 
     testWidgets('cancelling the removal keeps the contact', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));
@@ -115,7 +117,7 @@ void main() {
     });
 
     testWidgets('the message button opens the direct thread', (tester) async {
-      final model = AppModel.demo();
+      final model = testModel();
       await tester.pumpWidget(_app(model));
 
       await tester.tap(find.text('MC C'));

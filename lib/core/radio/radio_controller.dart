@@ -157,7 +157,7 @@ class RadioController implements RadioLink {
   }
 
   /// Loads the saved state into the model at app start. Returns false when
-  /// nothing has been saved yet (the demo seed stays).
+  /// nothing has been saved yet (the model stays empty).
   Future<bool> restore() async {
     final store = this.store;
     if (store == null) return false;

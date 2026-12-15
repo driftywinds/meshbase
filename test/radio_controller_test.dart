@@ -9,6 +9,8 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'fixtures.dart';
+
 List<int> le32(int value) => <int>[
   value & 0xFF,
   (value >> 8) & 0xFF,
@@ -142,18 +144,18 @@ void main() {
     test(
       'attach runs the handshake and fills the model from the radio',
       () async {
-        final model = AppModel.demo();
+        final model = testModel();
         final controller = RadioController(model);
         await controller.attach(scriptedTransport());
 
         expect(model.connection, RadioConnection.connected);
-        expect(model.device.name, 'Heltec V3');
-        expect(model.device.firmware, 'v1.19.0');
-        expect(model.device.nodeName, 'drifty');
-        expect(model.device.batteryMv, 4150);
-        expect(model.device.storageTotalKb, 2048);
-        expect(model.device.contactCap, 100);
-        expect(model.device.channelSlots, 1);
+        expect(model.device!.name, 'Heltec V3');
+        expect(model.device!.firmware, 'v1.19.0');
+        expect(model.device!.nodeName, 'drifty');
+        expect(model.device!.batteryMv, 4150);
+        expect(model.device!.storageTotalKb, 2048);
+        expect(model.device!.contactCap, 100);
+        expect(model.device!.channelSlots, 1);
 
         final contact = model.contacts.single;
         expect(contact.name, 'drifty');
@@ -176,7 +178,7 @@ void main() {
     test(
       'sending a direct message becomes sent, then acknowledged on its push',
       () async {
-        final model = AppModel.demo();
+        final model = testModel();
         final controller = RadioController(model);
         final transport = scriptedTransport();
         await controller.attach(transport);
@@ -214,7 +216,7 @@ void main() {
     );
 
     test('a channel send goes out as a channel command', () async {
-      final model = AppModel.demo();
+      final model = testModel();
       final controller = RadioController(model);
       final transport = scriptedTransport();
       await controller.attach(transport);
@@ -239,7 +241,7 @@ void main() {
     test(
       'a MSG_WAITING push drains the queue into the right thread and unread',
       () async {
-        final model = AppModel.demo();
+        final model = testModel();
         final controller = RadioController(model);
         final transport = scriptedTransport();
         await controller.attach(transport);
@@ -291,11 +293,10 @@ void main() {
         );
         final store = AppStore(db);
 
-        final model = AppModel.demo();
+        final model = testModel();
         final controller = RadioController(model, store: store);
         await controller.attach(scriptedTransport());
 
-        expect(model.demoMode, isFalse);
         expect((await store.loadDevice())!.name, 'Heltec V3');
         expect((await store.loadContacts()).single.name, 'drifty');
         expect((await store.loadChannels()).single.name, 'Public');
@@ -303,14 +304,13 @@ void main() {
         await controller.disconnect();
 
         // Simulate an app restart: new model and controller over the same db.
-        final restartedModel = AppModel.demo();
+        final restartedModel = testModel();
         final restarted = RadioController(restartedModel, store: store);
         final restored = await restarted.restore();
 
         expect(restored, isTrue);
-        expect(restartedModel.demoMode, isFalse);
         expect(restartedModel.connection, RadioConnection.disconnected);
-        expect(restartedModel.device.name, 'Heltec V3');
+        expect(restartedModel.device!.name, 'Heltec V3');
         expect(restartedModel.contacts.single.name, 'drifty');
         expect(restartedModel.messagesFor('channel:0').single.text, 'hello');
 
@@ -328,7 +328,7 @@ void main() {
         ),
       );
       final store = AppStore(db);
-      final model = AppModel.demo();
+      final model = testModel();
       final controller = RadioController(model, store: store);
       final transport = scriptedTransport();
       await controller.attach(transport);
