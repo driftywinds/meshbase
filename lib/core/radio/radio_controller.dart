@@ -7,6 +7,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
+import '../notifications.dart';
 import 'link_service.dart';
 
 String hexOf(List<int> bytes) =>
@@ -20,10 +21,15 @@ List<int> bytesFromHex(String hex) => <int>[
 /// Turns a [MeshcoreTransport] into live app state: runs the handshake, drains
 /// queued messages, sends what the UI asks for, and follows delivery pushes.
 class RadioController implements RadioLink {
-  RadioController(this.model, {this.store});
+  RadioController(this.model, {this.store, this.onInboundNotification});
 
   final AppModel model;
   final AppStore? store;
+
+  /// Test seam for local notifications. The app leaves it null and the
+  /// default [ChatNotifications.show] channel is used.
+  final void Function(String threadKey, String title, String body)?
+  onInboundNotification;
 
   MeshcoreSession? _session;
   MeshcoreClient? _client;
@@ -678,6 +684,36 @@ class RadioController implements RadioLink {
   Future<void> clearThread(String threadKey) async {
     model.clearThread(threadKey);
     await store?.clearThread(threadKey);
+    unawaited(ChatNotifications.cancel(threadKey));
+  }
+
+  /// A local notification for a newly drained inbound message. CLI data and
+  /// channel-data frames are admin/diagnostic traffic, not conversations, and
+  /// the open thread is already visible, so neither notifies.
+  void _notifyInbound(
+    String threadKey,
+    ReceivedMessage message,
+    ChatMessageView view,
+  ) {
+    if (model.activeThread == threadKey) return;
+    final body = switch (message) {
+      ContactMessage m when m.textType == 1 || m.textType == 3 => null,
+      ChannelDataMessage() => null,
+      _ =>
+        view.senderName == null
+            ? view.text
+            : '${view.senderName}: ${view.text}',
+    };
+    if (body == null || body.isEmpty) return;
+    final title = model.displayTitleFor(threadKey);
+    final notify = onInboundNotification;
+    if (notify != null) {
+      notify(threadKey, title, body);
+    } else {
+      unawaited(
+        ChatNotifications.show(threadKey: threadKey, title: title, body: body),
+      );
+    }
   }
 
   /// Writes one channel slot and updates the model/store with what the radio
@@ -889,6 +925,7 @@ class RadioController implements RadioLink {
             final (threadKey, view) = _toThreadMessage(message);
             model.addMessage(threadKey, view, unread: true);
             await store?.insertMessage(threadKey, view);
+            _notifyInbound(threadKey, message, view);
           }
         } on Object {
           // A failed drain leaves the queue on the radio for the next
