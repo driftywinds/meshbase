@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
@@ -14,7 +16,7 @@ class SettingsPage extends StatelessWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.3.0';
+  static const String appVersion = '0.3.1';
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +105,21 @@ class _MeshCoreTab extends StatelessWidget {
           children: <Widget>[
             if (model.connection != RadioConnection.connected)
               const _SectionNote(Strings.radioDisconnectedBar)
-            else
+            else if (model.demoMode)
               const _SectionNote(Strings.demoRadioNote),
-            if (controller != null)
+            if (controller != null &&
+                model.connection == RadioConnection.connected &&
+                !model.demoMode)
+              ListTile(
+                leading: const Icon(Icons.bluetooth_connected),
+                title: Text(Strings.connectedTo(model.device.name)),
+                subtitle: Text(model.device.firmware),
+                trailing: TextButton(
+                  onPressed: () => unawaited(controller!.disconnect()),
+                  child: const Text(Strings.disconnectAction),
+                ),
+              )
+            else if (controller != null)
               ListTile(
                 leading: const Icon(Icons.bluetooth),
                 title: const Text(Strings.connectRadio),

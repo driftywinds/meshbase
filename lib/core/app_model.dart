@@ -147,6 +147,7 @@ class AppModel extends ChangeNotifier {
     required List<ContactView> contacts,
     required Map<String, List<ChatMessageView>> threads,
     Map<String, int>? unread,
+    this.demoMode = true,
   }) : _channels = List<ChatChannelView>.of(channels),
        _contacts = List<ContactView>.of(contacts),
        _threads = <String, List<ChatMessageView>>{
@@ -296,6 +297,10 @@ class AppModel extends ChangeNotifier {
   RadioConnection connection;
   RadioDevice device;
 
+  /// True while the seeded sample data is showing; cleared once a real radio
+  /// fills the model through [applyRadio].
+  bool demoMode;
+
   /// Set once a radio is connected; null in demo mode.
   RadioLink? radioLink;
 
@@ -318,14 +323,24 @@ class AppModel extends ChangeNotifier {
     final out = <MapEntry<String, ChatMessageView?>>[];
     for (final channel in _channels) {
       final list = _threads[channel.key];
+      final hasMessages = list != null && list.isNotEmpty;
+      // Empty channel slots are not conversations: only the Public channel
+      // and channels that have actually carried a message appear.
+      if (!hasMessages && channel.name.toLowerCase() != 'public') continue;
       out.add(
         MapEntry(channel.key, list == null || list.isEmpty ? null : list.last),
       );
     }
     for (final contact in _contacts) {
       final list = _threads[contact.key];
-      if (list != null && list.isNotEmpty) {
-        out.add(MapEntry(contact.key, list.last));
+      final hasMessages = list != null && list.isNotEmpty;
+      if (hasMessages || contact.type == ContactType.chat) {
+        out.add(
+          MapEntry(
+            contact.key,
+            list == null || list.isEmpty ? null : list.last,
+          ),
+        );
       }
     }
     return out;
@@ -420,6 +435,7 @@ class AppModel extends ChangeNotifier {
     required Map<String, List<ChatMessageView>> threads,
   }) {
     this.device = device;
+    demoMode = false;
     _channels
       ..clear()
       ..addAll(channels);
