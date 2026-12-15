@@ -1,0 +1,194 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/contacts/contact_edit_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:meshcore_protocol/testing.dart';
+
+import 'radio_controller_test.dart' show scriptedTransport;
+
+Future<(RadioController, FakeTransport)> _connected() async {
+  final controller = RadioController(AppModel());
+  final transport = scriptedTransport();
+  final base = transport.onSend!;
+  List<int>? updated;
+  transport.onSend = (Uint8List frame) {
+    if (frame[0] == Command.addUpdateContact) {
+      // A contact response frame has the same layout as the update command,
+      // with the response code (0x03) in place of the opcode (0x09).
+      updated = frame.toList()..[0] = 0x03;
+      transport.emit(<int>[0x00]);
+    } else if (frame[0] == Command.getContacts && updated != null) {
+      transport.emit(<int>[0x02, 1, 0, 0, 0]);
+      transport.emit(updated!);
+      transport.emit(<int>[0x04, 5, 0, 0, 0]);
+    } else {
+      base(frame);
+    }
+  };
+  await controller.attach(transport);
+  return (controller, transport);
+}
+
+Uint8List _paddedPath(String hex) {
+  final bytes = <int>[
+    for (var i = 0; i + 1 < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ];
+  return Uint8List.fromList(<int>[
+    ...bytes,
+    ...List<int>.filled(64 - bytes.length, 0),
+  ]);
+}
+
+void main() {
+  testWidgets('editing a contact sends the full frame with flags and path', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (controller, transport) = await _connected();
+    final contact = controller.model.contactById('010203040506')!;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller, contact: contact),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Renamed');
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, Strings.favouriteLabel),
+    );
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'aabb');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pumpAndSettle();
+
+    final sent = transport.sent
+        .where((Uint8List f) => f[0] == Command.addUpdateContact)
+        .single;
+    final expected = Commands.addUpdateContact(
+      Contact(
+        pubkey: Uint8List.fromList(List<int>.generate(32, (int i) => i + 1)),
+        type: 1,
+        flags: 0x01,
+        outPathLen: 0x02,
+        outPath: _paddedPath('aabb'),
+        name: 'Renamed',
+        lastAdvertTimestamp: 5,
+        latE6: 0,
+        lonE6: 0,
+        lastmod: 5,
+      ),
+    ).encode();
+    expect(sent, expected);
+
+    final updated = controller.model.contactById('010203040506')!;
+    expect(updated.name, 'Renamed');
+    expect(updated.favourite, isTrue);
+    expect(updated.outPathLen, 0x02);
+    expect(updated.outPathHex, 'aabb');
+    expect(updated.pathLabel, 'Path: Direct · 2 hops');
+  });
+
+  testWidgets('adding a contact by public key writes type, flags and a path', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (controller, transport) = await _connected();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final key = List<int>.generate(
+      32,
+      (int i) => (i + 1) & 0xFF,
+    ).map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
+    await tester.enterText(find.byType(TextField).at(0), 'New node');
+    await tester.enterText(find.byType(TextField).at(1), key);
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, Strings.remoteCliLabel),
+    );
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'aabb');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pumpAndSettle();
+
+    final sent = transport.sent
+        .where((Uint8List f) => f[0] == Command.addUpdateContact)
+        .single;
+    final expected = Commands.addUpdateContact(
+      Contact(
+        pubkey: Uint8List.fromList(
+          List<int>.generate(32, (int i) => (i + 1) & 0xFF),
+        ),
+        type: 1,
+        flags: 0x10,
+        outPathLen: 0x02,
+        outPath: _paddedPath('aabb'),
+        name: 'New node',
+        lastAdvertTimestamp: 0,
+        latE6: 0,
+        lonE6: 0,
+        lastmod: 0,
+      ),
+    ).encode();
+    expect(sent, expected);
+  });
+
+  testWidgets('an invalid path length is rejected before sending', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final (controller, transport) = await _connected();
+    final contact = controller.model.contactById('010203040506')!;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller, contact: contact),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'abc');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pumpAndSettle();
+
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.addUpdateContact),
+      isEmpty,
+    );
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+  });
+}

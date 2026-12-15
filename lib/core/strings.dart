@@ -290,5 +290,32 @@ abstract final class Strings {
   static const channelDataType = 'Data type';
   static const channelDataTypeHint = 'Hex, 1..FFFF';
   static const channelDataPayload = 'Payload';
+  static const editContactAction = 'Edit contact';
+  static const contactFlagsSection = 'Flags';
+  static const favouriteLabel = 'Favourite';
+  static const telemetryBaseLabel = 'Allow base telemetry';
+  static const telemetryLocationLabel = 'Allow location telemetry';
+  static const telemetryEnvironmentLabel = 'Allow environment telemetry';
+  static const remoteCliLabel = 'Allow remote CLI';
+  static const pathSection = 'Path';
+  static const pathUnknownLabel = 'Path unknown (flood sends)';
+  static const pathHashSizeLabel = 'Path hash size';
+  static const pathHexLabel = 'Path bytes (hex)';
+  static const pathHexHint = 'Empty means a direct zero-hop path';
+  static const refreshContactAction = 'Refresh from radio';
+  static const lastModifiedLabel = 'Last modified (radio clock)';
+  static const pathBytesLabel = 'Path bytes';
+  static const flagsLabel = 'Flags';
+  static const tracePathAction = 'Trace path';
+  static const tracePathNeedsPath =
+      'Set a known path on this contact before tracing it.';
+  static const traceHopsLabel = 'Hops';
+  static const traceFinalLabel = 'SNR to node';
+  static const applyPathAction = 'Use this path';
+  static const pathApplied = 'Path saved on the radio';
+  static const cliTranscriptAction = 'CLI transcript';
+  static const telemetryEmpty = 'The response carried no telemetry.';
+  static const selfTelemetryAction = 'Self telemetry';
+  static const selfTelemetryTitle = 'Self telemetry';
   static String statsSeconds(int seconds) => '${seconds}s';
 }

@@ -27,22 +27,56 @@ class AppStore {
     }
   }
 
+  static const int schemaVersion = 3;
+
   static Future<Database> _openAt(String path) => openDatabase(
     path,
-    version: 2,
+    version: schemaVersion,
     onCreate: (Database db, int version) => createSchema(db),
-    onUpgrade: (Database db, int oldVersion, int newVersion) async {
-      if (oldVersion < 2) {
-        // v1 created an FTS5 table, which not every Android SQLite has.
-        await db.execute('DROP TRIGGER IF EXISTS messages_ai');
-        await db.execute('DROP TRIGGER IF EXISTS messages_ad');
-        await db.execute('DROP TRIGGER IF EXISTS messages_au');
-        await db.execute('DROP TABLE IF EXISTS messages_fts');
-      }
-    },
+    onUpgrade: migrate,
   );
 
-  /// Creates the v1 schema. Shared with tests that open an in-memory database.
+  /// Upgrades an existing database in place. v1's FTS5 table is dropped
+  /// (ADR-0004); v3 adds the contact flags/path/lastmod columns and the
+  /// message text-type/sender-prefix columns.
+  static Future<void> migrate(
+    DatabaseExecutor db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      // v1 created an FTS5 table, which not every Android SQLite has.
+      await db.execute('DROP TRIGGER IF EXISTS messages_ai');
+      await db.execute('DROP TRIGGER IF EXISTS messages_ad');
+      await db.execute('DROP TRIGGER IF EXISTS messages_au');
+      await db.execute('DROP TABLE IF EXISTS messages_fts');
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE contacts ADD COLUMN flags INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE contacts ADD COLUMN outPathLen INTEGER NOT NULL '
+        'DEFAULT 255',
+      );
+      await db.execute(
+        "ALTER TABLE contacts ADD COLUMN outPathHex TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE contacts ADD COLUMN lastmod INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'UPDATE contacts SET flags = (flags | 1) WHERE favourite = 1',
+      );
+      await db.execute(
+        'ALTER TABLE messages ADD COLUMN txt_type INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute('ALTER TABLE messages ADD COLUMN sender_prefix TEXT');
+    }
+  }
+
+  /// Creates the current schema. Shared with tests that open an in-memory
+  /// database.
   static Future<void> createSchema(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE channels (
@@ -58,11 +92,12 @@ class AppStore {
         type INTEGER NOT NULL,
         publicKeyHex TEXT NOT NULL,
         lastAdvert INTEGER,
-        pathDirect INTEGER NOT NULL DEFAULT 1,
-        hops INTEGER,
+        flags INTEGER NOT NULL DEFAULT 0,
+        outPathLen INTEGER NOT NULL DEFAULT 255,
+        outPathHex TEXT NOT NULL DEFAULT '',
+        lastmod INTEGER NOT NULL DEFAULT 0,
         latE6 INTEGER,
-        lonE6 INTEGER,
-        favourite INTEGER NOT NULL DEFAULT 0
+        lonE6 INTEGER
       )
     ''');
     await db.execute('''
@@ -77,6 +112,8 @@ class AppStore {
         status INTEGER NOT NULL,
         ack_tag INTEGER,
         sender_name TEXT,
+        txt_type INTEGER NOT NULL DEFAULT 0,
+        sender_prefix TEXT,
         dedupe_key TEXT NOT NULL UNIQUE
       )
     ''');
@@ -202,14 +239,31 @@ class AppStore {
           'type': c.type.index,
           'publicKeyHex': c.publicKeyHex,
           'lastAdvert': c.lastAdvert?.millisecondsSinceEpoch,
-          'pathDirect': c.pathDirect ? 1 : 0,
-          'hops': c.hops,
+          'flags': c.flags,
+          'outPathLen': c.outPathLen,
+          'outPathHex': c.outPathHex,
+          'lastmod': c.lastmod,
           'latE6': c.latE6,
           'lonE6': c.lonE6,
-          'favourite': c.favourite ? 1 : 0,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
+  }
+
+  Future<void> upsertContact(ContactView contact) async {
+    await _db.insert('contacts', <String, Object?>{
+      'id': contact.id,
+      'name': contact.name,
+      'type': contact.type.index,
+      'publicKeyHex': contact.publicKeyHex,
+      'lastAdvert': contact.lastAdvert?.millisecondsSinceEpoch,
+      'flags': contact.flags,
+      'outPathLen': contact.outPathLen,
+      'outPathHex': contact.outPathHex,
+      'lastmod': contact.lastmod,
+      'latE6': contact.latE6,
+      'lonE6': contact.lonE6,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<ContactView>> loadContacts() async {
@@ -230,11 +284,12 @@ class AppStore {
         lastAdvert: row['lastAdvert'] == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(row['lastAdvert']! as int),
-        pathDirect: (row['pathDirect'] as int? ?? 1) == 1,
-        hops: row['hops'] as int?,
+        flags: row['flags'] as int? ?? 0,
+        outPathLen: row['outPathLen'] as int? ?? 0xFF,
+        outPathHex: row['outPathHex'] as String? ?? '',
+        lastmod: row['lastmod'] as int? ?? 0,
         latE6: row['latE6'] as int?,
         lonE6: row['lonE6'] as int?,
-        favourite: (row['favourite'] as int? ?? 0) == 1,
       );
     }).toList();
   }
@@ -306,6 +361,8 @@ class AppStore {
       'status': statusToInt(message.status),
       'ack_tag': ackTag,
       'sender_name': message.senderName,
+      'txt_type': message.txtType,
+      'sender_prefix': message.senderPrefix,
       'dedupe_key': dedupe,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
     return id != 0;
@@ -357,6 +414,8 @@ class AppStore {
         ),
         status: statusFromInt(row['status'] as int?),
         senderName: row['sender_name'] as String?,
+        txtType: row['txt_type'] as int? ?? 0,
+        senderPrefix: row['sender_prefix'] as String?,
       );
       (threads[row['thread_key']! as String] ??= <ChatMessageView>[]).add(view);
     }

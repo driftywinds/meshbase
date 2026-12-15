@@ -14,6 +14,8 @@ class ChatMessageView {
     required this.time,
     this.status,
     this.senderName,
+    this.txtType = 0,
+    this.senderPrefix,
   });
 
   final String id;
@@ -28,6 +30,15 @@ class ChatMessageView {
   /// The sender's claimed name; present on channel messages only.
   final String? senderName;
 
+  /// The firmware's text type byte (`TXT_TYPE_*`): 0 plain, 1 CLI data,
+  /// 2 signed plain (carries [senderPrefix]), 3 CLI command.
+  final int txtType;
+
+  /// For text type 2 only: the four-byte sender public-key prefix the radio
+  /// received, as lowercase hex. It is all the host frame carries — no
+  /// signature is exposed to the host.
+  final String? senderPrefix;
+
   ChatMessageView copyWith({MessageStatus? status}) => ChatMessageView(
     id: id,
     text: text,
@@ -35,6 +46,8 @@ class ChatMessageView {
     time: time,
     status: status ?? this.status,
     senderName: senderName,
+    txtType: txtType,
+    senderPrefix: senderPrefix,
   );
 }
 

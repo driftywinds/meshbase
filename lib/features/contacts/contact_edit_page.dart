@@ -1,0 +1,300 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+
+import '../../core/app_model.dart';
+import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
+import '../settings/input_dialog.dart';
+
+/// Adds a contact by public key or edits an existing contact's whole frame
+/// (`CMD_ADD_UPDATE_CONTACT` — the firmware has no flag/path-only command).
+class ContactEditPage extends StatefulWidget {
+  const ContactEditPage({required this.controller, this.contact, super.key});
+
+  final RadioController controller;
+  final ContactView? contact;
+
+  @override
+  State<ContactEditPage> createState() => _ContactEditPageState();
+}
+
+class _ContactEditPageState extends State<ContactEditPage> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.contact?.name ?? '',
+  );
+  late final TextEditingController _pubkey = TextEditingController(
+    text: widget.contact?.publicKeyHex ?? '',
+  );
+  late final TextEditingController _path = TextEditingController(
+    text: widget.contact?.outPathHex ?? '',
+  );
+  late ContactType _type =
+      widget.contact?.type == null ||
+          widget.contact!.type == ContactType.unknown
+      ? ContactType.chat
+      : widget.contact!.type;
+  late bool _favourite = widget.contact?.favourite ?? false;
+  late bool _telemetryBase = widget.contact?.telemetryBaseAllowed ?? false;
+  late bool _telemetryLocation =
+      widget.contact?.telemetryLocationAllowed ?? false;
+  late bool _telemetryEnvironment =
+      widget.contact?.telemetryEnvironmentAllowed ?? false;
+  late bool _remoteCli = widget.contact?.remoteCliAllowed ?? false;
+  late bool _pathUnknown = widget.contact?.pathUnknown ?? true;
+  late int _hashSize = widget.contact?.pathHashSize ?? 1;
+  bool _saving = false;
+  String? _error;
+
+  bool get _isEdit => widget.contact != null;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _pubkey.dispose();
+    _path.dispose();
+    super.dispose();
+  }
+
+  int get _flags =>
+      (_favourite ? 0x01 : 0) |
+      (_telemetryBase ? 0x02 : 0) |
+      (_telemetryLocation ? 0x04 : 0) |
+      (_telemetryEnvironment ? 0x08 : 0) |
+      (_remoteCli ? 0x10 : 0);
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = _name.text.trim();
+    if (name.isEmpty || utf8.encode(name).length > 31) {
+      setState(() => _error = Strings.invalidValue);
+      return;
+    }
+    List<int>? pubkey;
+    if (!_isEdit) {
+      pubkey = parseHexBytes(_pubkey.text, length: 32);
+      if (pubkey == null) {
+        setState(() => _error = Strings.invalidValue);
+        return;
+      }
+    }
+    var outPathLen = 0xFF;
+    var pathHex = '';
+    if (!_pathUnknown) {
+      final clean = _path.text.replaceAll(RegExp(r'\s+'), '');
+      if (clean.isEmpty) {
+        outPathLen = (_hashSize - 1) << 6;
+        pathHex = '';
+      } else {
+        final bytes = parseAnyHexBytes(clean);
+        if (bytes == null ||
+            bytes.length % _hashSize != 0 ||
+            bytes.length > 64) {
+          setState(() => _error = Strings.invalidValue);
+          return;
+        }
+        final count = bytes.length ~/ _hashSize;
+        if (count > 63) {
+          setState(() => _error = Strings.invalidValue);
+          return;
+        }
+        outPathLen = ((_hashSize - 1) << 6) | count;
+        pathHex = hexOfBytes(bytes);
+      }
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final Contact contact;
+      if (_isEdit) {
+        contact = widget.controller.contactFrameFor(
+          widget.contact!,
+          flags: _flags,
+          outPathLen: outPathLen,
+          outPathHex: pathHex,
+          name: name,
+          type: _type,
+        );
+      } else {
+        final pathBytes = <int>[
+          ...bytesFromHex(pathHex),
+          ...List<int>.filled(64, 0),
+        ].sublist(0, 64);
+        contact = Contact(
+          pubkey: Uint8List.fromList(pubkey!),
+          type: switch (_type) {
+            ContactType.chat => 1,
+            ContactType.repeater => 2,
+            ContactType.roomServer => 3,
+            ContactType.sensor => 4,
+            ContactType.unknown => 0,
+          },
+          flags: _flags,
+          outPathLen: outPathLen,
+          outPath: Uint8List.fromList(pathBytes),
+          name: name,
+          lastAdvertTimestamp: 0,
+          latE6: 0,
+          lonE6: 0,
+          lastmod: 0,
+        );
+      }
+      await widget.controller.updateContact(contact);
+      if (mounted) Navigator.of(context).pop(true);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '$error';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          _isEdit ? Strings.editContactAction : Strings.addContactTitle,
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(
+              labelText: Strings.contactNameHint,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _pubkey,
+            enabled: !_isEdit,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: Strings.publicKeyLabel,
+              hintText: Strings.publicKeyHexHint,
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<ContactType>(
+            initialValue: _type,
+            decoration: const InputDecoration(labelText: Strings.contactType),
+            items: const <DropdownMenuItem<ContactType>>[
+              DropdownMenuItem(value: ContactType.chat, child: Text('Chat')),
+              DropdownMenuItem(
+                value: ContactType.repeater,
+                child: Text('Repeater'),
+              ),
+              DropdownMenuItem(
+                value: ContactType.roomServer,
+                child: Text('Room server'),
+              ),
+              DropdownMenuItem(
+                value: ContactType.sensor,
+                child: Text('Sensor'),
+              ),
+            ],
+            onChanged: (ContactType? value) {
+              if (value != null) setState(() => _type = value);
+            },
+          ),
+          const SizedBox(height: 16),
+          Text(
+            Strings.contactFlagsSection,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.favouriteLabel),
+            value: _favourite,
+            onChanged: (bool v) => setState(() => _favourite = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.telemetryBaseLabel),
+            value: _telemetryBase,
+            onChanged: (bool v) => setState(() => _telemetryBase = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.telemetryLocationLabel),
+            value: _telemetryLocation,
+            onChanged: (bool v) => setState(() => _telemetryLocation = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.telemetryEnvironmentLabel),
+            value: _telemetryEnvironment,
+            onChanged: (bool v) => setState(() => _telemetryEnvironment = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.remoteCliLabel),
+            value: _remoteCli,
+            onChanged: (bool v) => setState(() => _remoteCli = v),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            Strings.pathSection,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(Strings.pathUnknownLabel),
+            value: _pathUnknown,
+            onChanged: (bool v) => setState(() => _pathUnknown = v),
+          ),
+          if (!_pathUnknown) ...<Widget>[
+            TextField(
+              controller: _path,
+              decoration: const InputDecoration(
+                labelText: Strings.pathHexLabel,
+                helperText: Strings.pathHexHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _hashSize,
+              decoration: const InputDecoration(
+                labelText: Strings.pathHashSizeLabel,
+              ),
+              items: const <DropdownMenuItem<int>>[
+                DropdownMenuItem(value: 1, child: Text('1 byte')),
+                DropdownMenuItem(value: 2, child: Text('2 bytes')),
+                DropdownMenuItem(value: 3, child: Text('3 bytes')),
+              ],
+              onChanged: (int? value) {
+                if (value != null) setState(() => _hashSize = value);
+              },
+            ),
+          ],
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text(Strings.saveAction),
+          ),
+        ],
+      ),
+    );
+  }
+}
