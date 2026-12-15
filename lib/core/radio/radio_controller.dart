@@ -347,6 +347,46 @@ class RadioController implements RadioLink {
   Future<void> setDeviceTime(int unixSeconds) =>
       _requireClient().setDeviceTime(unixSeconds);
 
+  /// Signs [data] with the radio's identity: SIGN_START, chunks of SIGN_DATA,
+  /// SIGN_FINISH. The chunk is the host frame limit minus the opcode byte
+  /// (`MAX_FRAME_SIZE = 176`), and the total is bounded by the length the
+  /// radio reported in SIGN_START (`MyMesh.cpp:1772-1803`).
+  Future<Uint8List> sign(List<int> data) async {
+    final client = _requireClient();
+    final maxLength = await client.signStart();
+    if (data.length > maxLength) {
+      throw ArgumentError.value(
+        data.length,
+        'data',
+        'exceeds the radio signing limit of $maxLength bytes',
+      );
+    }
+    const chunkSize = maxFrameSize - 1;
+    for (var offset = 0; offset < data.length; offset += chunkSize) {
+      final end = min(offset + chunkSize, data.length);
+      await client.signData(data.sublist(offset, end));
+    }
+    return client.signFinish();
+  }
+
+  Future<void> sendRawData({
+    required int pathLenEncoded,
+    required List<int> path,
+    required List<int> payload,
+  }) => _requireClient().sendRawData(
+    pathLenEncoded: pathLenEncoded,
+    path: path,
+    payload: payload,
+  );
+
+  Future<void> sendRawPacket({
+    required int priority,
+    required List<int> packet,
+  }) => _requireClient().sendRawPacket(priority: priority, packet: packet);
+
+  Future<void> sendControlData(List<int> payload) =>
+      _requireClient().sendControlData(payload);
+
   Future<void> reboot() => _requireClient().reboot();
 
   Future<void> factoryReset() => _requireClient().factoryReset();
