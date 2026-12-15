@@ -217,6 +217,27 @@ class AppStore {
   }
 
   /// The last radio this phone connected to, so the app can try it at launch.
+  /// The last Settings tab the user opened: 0 MeshCore, 1 App.
+  Future<void> saveSettingsTab(int index) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'settingsTab',
+      'value': '$index',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<int?> loadSettingsTab() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['settingsTab'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final index = int.tryParse(rows.single['value']! as String);
+    return index == 0 || index == 1 ? index : null;
+  }
+
   Future<void> saveLastRadio({required String id, required String name}) async {
     await _db.insert('meta', <String, Object?>{
       'key': 'lastRadio',

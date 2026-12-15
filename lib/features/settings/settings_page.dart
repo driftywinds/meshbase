@@ -18,8 +18,12 @@ import 'channels_page.dart';
 import 'input_dialog.dart';
 import 'radio_settings_page.dart';
 
-/// Two top tabs: `App` and `MeshCore`.
-class SettingsPage extends StatelessWidget {
+/// Two top tabs: `MeshCore` and `App`.
+///
+/// MeshCore is the default because the tab exists to drive the radio. The last
+/// tab the user opened is stored in the app database, so reopening Settings
+/// returns to it; with no stored value the app starts on MeshCore.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({required this.model, this.controller, super.key});
 
   final AppModel model;
@@ -28,25 +32,60 @@ class SettingsPage extends StatelessWidget {
   static const String appVersion = '1.0.0';
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this)
+    ..addListener(_persistTab);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreTab());
+  }
+
+  Future<void> _restoreTab() async {
+    final saved = await widget.controller?.store?.loadSettingsTab();
+    if (!mounted || saved == null) return;
+    _tabs.index = saved;
+  }
+
+  void _persistTab() {
+    if (_tabs.indexIsChanging) return;
+    final store = widget.controller?.store;
+    if (store == null) return;
+    unawaited(store.saveSettingsTab(_tabs.index));
+  }
+
+  @override
+  void dispose() {
+    _tabs
+      ..removeListener(_persistTab)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(Strings.tabSettings),
-          bottom: const TabBar(
-            tabs: <Widget>[
-              Tab(text: Strings.appTab),
-              Tab(text: Strings.meshCoreTab),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: <Widget>[
-            const _AppTab(),
-            _MeshCoreTab(model: model, controller: controller),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(Strings.tabSettings),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: const <Widget>[
+            Tab(text: Strings.meshCoreTab),
+            Tab(text: Strings.appTab),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabs,
+        children: <Widget>[
+          _MeshCoreTab(model: widget.model, controller: widget.controller),
+          const _AppTab(),
+        ],
       ),
     );
   }

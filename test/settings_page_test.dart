@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
 
@@ -14,7 +16,54 @@ Widget _app(AppModel model) => MaterialApp(
 );
 
 void main() {
+  sqfliteFfiInit();
+
   group('settings', () {
+    testWidgets('opens on MeshCore when no tab was stored', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(_app(testModel()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Heltec V3'), findsOneWidget);
+      expect(find.text(Strings.themeLabel), findsNothing);
+    });
+
+    testWidgets('reopens on the last tab stored by the app', (tester) async {
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      await store.saveSettingsTab(1);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SettingsPage(model: model, controller: controller),
+        ),
+      );
+      for (
+        var i = 0;
+        i < 20 && find.text(Strings.themeLabel).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.themeLabel), findsOneWidget);
+      await store.close();
+    });
     testWidgets('the MeshCore tab shows the radio, battery and network data', (
       tester,
     ) async {
@@ -46,6 +95,9 @@ void main() {
     testWidgets('the App tab shows the theme and about rows', (tester) async {
       final model = testModel();
       await tester.pumpWidget(_app(model));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.appTab));
+      await tester.pumpAndSettle();
 
       expect(find.text(Strings.themeLabel), findsOneWidget);
       expect(find.text(Strings.themeDark), findsOneWidget);

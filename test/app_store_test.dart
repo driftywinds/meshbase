@@ -59,6 +59,17 @@ void main() {
     expect(await store.loadDevice(), isNull);
   });
 
+  test(
+    'the Settings tab preference defaults to null and round trips',
+    () async {
+      expect(await store.loadSettingsTab(), isNull);
+      await store.saveSettingsTab(1);
+      expect(await store.loadSettingsTab(), 1);
+      await store.saveSettingsTab(0);
+      expect(await store.loadSettingsTab(), 0);
+    },
+  );
+
   test('the last radio round trips and defaults to null', () async {
     expect(await store.loadLastRadio(), isNull);
     await store.saveLastRadio(id: 'AA:BB:CC:DD:EE:FF', name: 'Heltec V3');
