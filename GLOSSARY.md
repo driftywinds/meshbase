@@ -88,3 +88,53 @@ since the radio itself keeps almost nothing.
 Measurements a **sensor** node reports, such as battery, voltage or
 temperature.
 _Avoid_: metrics, stats
+
+**Attempt**:
+The retry counter carried in a **direct message**'s attempt byte. Attempts
+above 3 append an extra byte to the plaintext and reduce the text limit to 158
+bytes.
+_Avoid_: retry count, sequence number
+
+**Thread key**:
+The app-side identity of one conversation: `channel:<slot>`, `contact:<contact
+id>` or `cli:<contact id>`.
+_Avoid_: room id, conversation id
+
+**CLI transcript**:
+The per-node conversation for **repeaters**, **sensors** and **room servers**:
+commands sent as `TXT_TYPE_CLI_COMMAND` and replies received as
+`TXT_TYPE_CLI_DATA`, kept apart from plain chat.
+_Avoid_: terminal log, shell
+
+**Path hash mode**:
+The global size of a **hop** hash in a **path** (1, 2 or 3 bytes), stored on the
+companion radio and surfaced in `DEVICE_INFO`.
+_Avoid_: route format
+
+**Flood scope**:
+The region name/key that limits a **flood** send. The **companion radio** keeps
+a persisted default; a session-only override can use its own 16-byte key or
+send unscoped.
+_Avoid_: region, area
+
+**Claimed name**:
+The sender name inside a **group message**. It is supplied by the sender and
+not authenticated, so the app labels it as claimed.
+_Avoid_: verified sender, identity
+
+**Radio activity**:
+The app's capped, in-memory log of asynchronous pushes from the radio:
+telemetry, trace, status, binary, path discovery, raw/control/log-RX frames,
+adverts and contact changes.
+_Avoid_: system log, debug log
+
+**Reconnect**:
+Automatic recovery of a dropped **companion radio** link with exponential
+backoff. An explicit disconnect stops it.
+_Avoid_: retry loop, auto-pair
+
+**Local notification**:
+A per-conversation Android notification shown when an inbound message arrives
+while its thread is not on screen. It proves only that a frame reached the app,
+not delivery or read state.
+_Avoid_: push notification, alert

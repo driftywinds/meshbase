@@ -7,10 +7,10 @@ at tag `companion-v1.19.0`, not from the companion protocol document alone.
 
 | Type | Can chat (`TXT_TYPE_PLAIN`) | Management | Source |
 | --- | --- | --- | --- |
-| **Chat** (1) | Yes; plaintext message with an ACK | — | `src/helpers/BaseChatMesh.cpp:243-267` |
-| **Repeater** (2) | **No.** Text is only handled when `client->isAdmin()`; a plain chat message is dropped | Log in with the repeater password (`CMD_SEND_LOGIN`), then send CLI commands (`TXT_TYPE_CLI_COMMAND` = 3 or `TXT_TYPE_CLI_DATA` = 1); replies return as `TXT_TYPE_CLI_DATA` | `examples/simple_repeater/MyMesh.cpp:829-886`; `examples/simple_repeater/MyMesh.cpp:105-159` (login/password) |
-| **Room server** (3) | Only after the client has posting permission (the default guest role is ignored); a plain message becomes a room post and is ACKed | CLI only for admins; replies as `TXT_TYPE_CLI_DATA` | `examples/simple_room_server/MyMesh.cpp:444-500` |
-| **Sensor** (4) | **No.** Text is only handled when `from->isAdmin()` | Log in, then send CLI commands; replies as `TXT_TYPE_CLI_DATA` | `examples/simple_sensor/SensorMesh.cpp:731-786` |
+| **Chat** (1) | Yes; plaintext message with an ACK | Contact editing, telemetry, trace, path discovery, advert path, share/export | `src/helpers/BaseChatMesh.cpp:243-267` |
+| **Repeater** (2) | **No.** Text is only handled when `client->isAdmin()`; a plain chat message is dropped | Log in with the repeater password (`CMD_SEND_LOGIN`), then use the CLI transcript (`TXT_TYPE_CLI_COMMAND` = 3; replies as `TXT_TYPE_CLI_DATA` = 1); status/logout | `examples/simple_repeater/MyMesh.cpp:829-886`; `:105-159` (login/password) |
+| **Room server** (3) | Only after the client has posting permission (the default guest role is ignored); a plain message becomes a room post and is ACKed | CLI only for admins; replies as `TXT_TYPE_CLI_DATA`; login/status/logout | `examples/simple_room_server/MyMesh.cpp:444-500` |
+| **Sensor** (4) | **No.** Text is only handled when `from->isAdmin()` | Log in, then use the CLI transcript; telemetry | `examples/simple_sensor/SensorMesh.cpp:731-786` |
 | **None / transient** (0) | Not returned by `GET_CONTACTS` (reserved anonymous-contact slots); never messaged | — | `src/helpers/BaseChatMesh.cpp:987-1003`; catalogue §0/§1 |
 
 Signed text (`TXT_TYPE_SIGNED_PLAIN`, 2) reaches the host with the sender's
@@ -23,14 +23,65 @@ sensor: it returns `SENT` and expects an ACK, but the far end ignores the
 message. That is why the app must not offer a chat composer for them — silence
 on the air would look like a failed radio.
 
+## Contact flags
+
+The contact flags byte is stored with the contact and written back with
+`CMD_ADD_UPDATE_CONTACT`. Bits follow `src/helpers/ContactInfo.h:29-33`:
+
+| Bit | Meaning |
+| --- | --- |
+| 0 | Favourite |
+| 1 | Telemetry base allowed |
+| 2 | Telemetry location allowed |
+| 3 | Telemetry environment allowed |
+| 4 | Remote CLI allowed |
+
+The flags are preferences this client and the node use when deciding what to
+send. The app shows them read-only in the contact detail and edits them in the
+contact form; it never presents a flag as a cryptographic permission.
+
+## Paths
+
+A contact carries an encoded `out_path_len`: the low six bits are the hop
+count and the high two bits are the hash size minus one. `0xFF` means unknown,
+so sends flood. A known path is direct, with `hop_count` hops; `0` means direct
+to the node itself (`src/MeshCore.h:22`, `src/Packet.cpp:13-29`).
+
+Meshbase shows the encoded label (`Path: Direct · 2 hops` or
+`Path: Flood (unknown)`), the raw path bytes, and the path hash size. Editing a
+contact writes the path back in the full frame; a path-discovery result can be
+applied with one tap, because the firmware intercepts the response without
+updating the contact.
+
 ## In Meshbase
 
-- **Message** appears for Chat contacts, and for a Room server only after a LOGIN_SUCCESS on this link (login state is kept per session; clear on disconnect/logout). The composer is replaced by a note otherwise. Repeaters and sensors never show it, including in an existing thread from the Chats list.
-- Repeaters and sensors show a note instead, plus the node tools:
-  **Log in**, **Log out**, **Request status**, and **Send CLI command**
-  (`TXT_TYPE_CLI_COMMAND`).
-- Replies from the remote CLI arrive as contact messages with
-  `TXT_TYPE_CLI_DATA`; they are stored in that contact's thread like any other
-  message, so the conversation row appears once a reply exists.
+- **Message** appears for Chat contacts, and for a Room server only after a
+  LOGIN_SUCCESS on this link. Login state is also restored after an app restart
+  or reconnect by asking `CMD_HAS_CONNECTION` for every non-chat contact. The
+  composer is replaced by a note otherwise. Repeaters and sensors never show
+  it, including in an existing thread from the Chats list.
+- **CLI transcript** opens for repeaters, sensors and room servers. Commands are
+  `TXT_TYPE_CLI_COMMAND`; replies (`TXT_TYPE_CLI_DATA`) are stored in the
+  separate `cli:<contact id>` thread, not mixed into plain chat. The composer is
+  gated on the link and on this session's login.
+- **Contact form** adds by public key (32 bytes) or edits an existing contact:
+  name, type, flags, path bytes and hash size. It preserves the advert
+  timestamp, position and lastmod fields; the radio assigns `lastmod` itself on
+  update.
+- **Refresh from radio** re-reads one contact by its full key
+  (`CMD_GET_CONTACT_BY_KEY`), so an external advert or path change can be pulled
+  in without reconnecting.
+- **Telemetry** requests the node's CayenneLPP payload and shows decoded
+  base/location/environment values; a format error falls back to hex rather than
+  inventing fields.
+- **Trace path** uses the stored path and the hash size in its flags, generates
+  a random tag and auth code, and shows the hop SNRs and final SNR from the
+  radio's `TRACE_DATA` push. A contact without a known path cannot be traced;
+  the UI says so.
+- **Path discovery** sends `CMD_SEND_PATH_DISCOVERY_REQ` and offers `Use this
+  path`, which writes the returned out-path back through the contact frame.
+- Repeaters, sensors and room servers also expose **status** (raw response,
+  shown as text when printable, hex otherwise), **login/logout**, **share**,
+  **export**, **binary request** and **anonymous request**.
 - The companion protocol's push layouts and transaction rules are recorded in
   `docs/protocol.md` and the capability catalogue.
