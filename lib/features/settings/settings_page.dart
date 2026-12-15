@@ -215,36 +215,64 @@ class _MeshCoreTab extends StatelessWidget {
                   MeshbaseSpace.xs,
                 ),
                 children: <Widget>[
-                  ListTile(
-                    isThreeLine: true,
-                    leading: MeshAvatar(
-                      seed: nodeName ?? device.name,
-                      icon: Icons.bluetooth_connected,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      MeshbaseSpace.lg,
+                      MeshbaseSpace.md,
+                      MeshbaseSpace.sm,
+                      MeshbaseSpace.md,
                     ),
-                    title: Text(
-                      Strings.connectedTo(nodeName ?? device.name),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      key: const ValueKey<String>('connected-card-row'),
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
-                        Text(
-                          device.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        MeshAvatar(
+                          seed: nodeName ?? device.name,
+                          icon: Icons.bluetooth_connected,
                         ),
-                        Text(
-                          device.firmware,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: MeshbaseColors.textSecondary),
+                        const SizedBox(width: MeshbaseSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                Strings.connectedTo(nodeName ?? device.name),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                device.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                device.firmware,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: MeshbaseColors.textSecondary,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: MeshbaseSpace.xs),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MeshbaseSpace.sm,
+                            ),
+                            minimumSize: const Size(0, 40),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => unawaited(controller!.disconnect()),
+                          child: const Text(Strings.disconnectAction),
                         ),
                       ],
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => unawaited(controller!.disconnect()),
-                      child: const Text(Strings.disconnectAction),
                     ),
                   ),
                 ],
