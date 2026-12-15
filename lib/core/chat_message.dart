@@ -16,6 +16,7 @@ class ChatMessageView {
     this.senderName,
     this.txtType = 0,
     this.senderPrefix,
+    this.attempt = 0,
   });
 
   final String id;
@@ -39,16 +40,22 @@ class ChatMessageView {
   /// signature is exposed to the host.
   final String? senderPrefix;
 
-  ChatMessageView copyWith({MessageStatus? status}) => ChatMessageView(
-    id: id,
-    text: text,
-    isOutbound: isOutbound,
-    time: time,
-    status: status ?? this.status,
-    senderName: senderName,
-    txtType: txtType,
-    senderPrefix: senderPrefix,
-  );
+  /// The firmware's attempt byte (0–3 in the plaintext; higher values append
+  /// an extra byte and lower the text limit to 158 bytes).
+  final int attempt;
+
+  ChatMessageView copyWith({MessageStatus? status, int? attempt}) =>
+      ChatMessageView(
+        id: id,
+        text: text,
+        isOutbound: isOutbound,
+        time: time,
+        status: status ?? this.status,
+        senderName: senderName,
+        txtType: txtType,
+        senderPrefix: senderPrefix,
+        attempt: attempt ?? this.attempt,
+      );
 }
 
 String formatMessageTime(DateTime time) {

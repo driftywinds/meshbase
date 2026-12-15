@@ -235,6 +235,23 @@ void main() {
     expect(ids, <String>['rx-9']);
   });
 
+  test('the retry attempt byte round trips and updates', () async {
+    await store.insertMessage(
+      'contact:a1',
+      ChatMessageView(
+        id: 'rx-attempt',
+        text: 'try again',
+        isOutbound: true,
+        time: _fixedTime,
+        status: MessageStatus.failed,
+        attempt: 2,
+      ),
+    );
+    expect((await store.loadThreads())['contact:a1']!.single.attempt, 2);
+    await store.setMessageAttempt('rx-attempt', 3);
+    expect((await store.loadThreads())['contact:a1']!.single.attempt, 3);
+  });
+
   test('message text type and signed sender prefix round trip', () async {
     await store.insertMessage(
       'contact:a1',
@@ -340,6 +357,7 @@ void main() {
     expect(message.text, 'kept');
     expect(message.txtType, 0);
     expect(message.senderPrefix, isNull);
+    expect(message.attempt, 0);
     await upgraded.close();
   });
 }

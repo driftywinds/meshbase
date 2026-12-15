@@ -13,6 +13,7 @@ abstract interface class RadioLink {
     required String threadKey,
     required String text,
     required String messageId,
+    int attempt = 0,
   });
 }
 
@@ -508,4 +509,40 @@ class AppModel extends ChangeNotifier {
       );
     }
   }
+
+  /// Retries a failed direct message with the next attempt byte. The message
+  /// keeps its identity, so the store updates rather than duplicating it.
+  void retryMessage(String threadKey, String messageId) {
+    final list = _threads[threadKey];
+    if (list == null) return;
+    final index = list.indexWhere((ChatMessageView m) => m.id == messageId);
+    if (index == -1) return;
+    final current = list[index];
+    if (!current.isOutbound ||
+        current.status != MessageStatus.failed ||
+        threadKey.startsWith('channel:') ||
+        threadKey.startsWith('cli:')) {
+      return;
+    }
+    final next = current.copyWith(
+      status: MessageStatus.queued,
+      attempt: current.attempt + 1,
+    );
+    list[index] = next;
+    notifyListeners();
+    final link = radioLink;
+    if (link != null) {
+      unawaited(
+        link.send(
+          threadKey: threadKey,
+          text: next.text,
+          messageId: next.id,
+          attempt: next.attempt,
+        ),
+      );
+    }
+  }
+
+  /// Every thread key currently in memory, for reconnect housekeeping.
+  List<String> get threadKeys => List<String>.unmodifiable(_threads.keys);
 }

@@ -34,6 +34,13 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   late final RadioController _controller = RadioController(
     _model,
     store: widget.store,
+    reconnect: (String id) => BleRadioScanner().connect(
+      DiscoveredRadio(
+        id: id,
+        name: 'MeshCore radio',
+        device: BluetoothDevice.fromId(id),
+      ),
+    ),
   );
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
