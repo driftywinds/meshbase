@@ -2,7 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:meshcore_protocol/meshcore_protocol.dart' show ChannelInfo;
+import 'package:meshcore_protocol/meshcore_protocol.dart'
+    show ChannelInfo, hashtagChannelKey;
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
@@ -82,6 +83,43 @@ class _ChannelsPageState extends State<ChannelsPage> {
         index: index,
         name: result.name,
         secret: result.secret,
+      );
+      _snack(Strings.changeApplied);
+    } on Object catch (error) {
+      _snack('$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _remove(ChatChannelView channel) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.removeChannelConfirmTitle),
+        content: const Text(Strings.removeChannelConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.removeChannelAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      // Deleting a channel is SET_CHANNEL with an empty name and a zero key
+      // (docs/companion_protocol.md "Channel Lifecycle").
+      await _controller.saveChannel(
+        index: int.parse(channel.id),
+        name: '',
+        secret: List<int>.filled(16, 0),
       );
       _snack(Strings.changeApplied);
     } on Object catch (error) {
@@ -185,10 +223,20 @@ class _ChannelsPageState extends State<ChannelsPage> {
                     style: const TextStyle(color: MeshbaseColors.textSecondary),
                   ),
                   onTap: _busy ? null : () => _edit(channel: channel),
-                  trailing: IconButton(
-                    tooltip: Strings.channelSendData,
-                    icon: const Icon(Icons.send_outlined),
-                    onPressed: _busy ? null : () => _sendData(channel),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      IconButton(
+                        tooltip: Strings.channelSendData,
+                        icon: const Icon(Icons.send_outlined),
+                        onPressed: _busy ? null : () => _sendData(channel),
+                      ),
+                      IconButton(
+                        tooltip: Strings.removeChannelAction,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _busy ? null : () => _remove(channel),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -240,6 +288,16 @@ class _ChannelDialogState extends State<_ChannelDialog> {
     _secret.text = hexOfBytes(bytes);
   }
 
+  void _hashtag() {
+    final name = _name.text.trim();
+    if (!name.startsWith('#') || name.length < 2) {
+      setState(() => _error = Strings.invalidHashtagName);
+      return;
+    }
+    _secret.text = hexOfBytes(hashtagChannelKey(name));
+    setState(() => _error = null);
+  }
+
   void _save() {
     final name = _name.text.trim();
     final key = parseHexBytes(_secret.text, length: 16);
@@ -276,12 +334,18 @@ class _ChannelDialogState extends State<_ChannelDialog> {
               errorText: _error,
             ),
           ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _generate,
-              child: const Text(Strings.generateKeyAction),
-            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: <Widget>[
+              TextButton(
+                onPressed: _generate,
+                child: const Text(Strings.generateKeyAction),
+              ),
+              TextButton(
+                onPressed: _hashtag,
+                child: const Text(Strings.hashtagKeyAction),
+              ),
+            ],
           ),
         ],
       ),

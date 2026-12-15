@@ -162,11 +162,14 @@ abstract final class Commands {
     if (secret.length != 16) {
       throw ArgumentError.value(secret.length, 'secret', 'must be 16 bytes');
     }
-    if (secret.every((int b) => b == 0)) {
+    // Deleting a channel is SET_CHANNEL with an empty name and a zero
+    // secret (`docs/companion_protocol.md` "Channel Lifecycle"). A named
+    // channel with a zero key is still refused: that key is public.
+    if (secret.every((int b) => b == 0) && nameBytes.isNotEmpty) {
       throw ArgumentError.value(
         secret,
         'secret',
-        'an all-zero secret is a known public key, not a private channel',
+        'an all-zero secret is only valid to clear a channel slot',
       );
     }
     return Frame(Command.setChannel, <int>[

@@ -111,7 +111,7 @@ void main() {
         expect(find.text(Strings.messageAction), findsNothing);
         expect(find.text(Strings.repeaterManagedNote), findsOneWidget);
         expect(find.text(Strings.loginAction), findsOneWidget);
-        expect(find.text(Strings.sendCommandAction), findsOneWidget);
+        expect(find.text(Strings.cliTranscriptAction), findsOneWidget);
       }
     },
   );

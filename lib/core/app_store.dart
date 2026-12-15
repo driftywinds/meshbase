@@ -422,6 +422,15 @@ class AppStore {
     return threads;
   }
 
+  /// Deletes every stored message of one thread (the user's clear action).
+  Future<void> clearThread(String threadKey) async {
+    await _db.delete(
+      'messages',
+      where: 'thread_key = ?',
+      whereArgs: <Object?>[threadKey],
+    );
+  }
+
   /// Substring search over message text. Android's system SQLite cannot be
   /// relied on to include FTS5 (verified on the owner's device: "no such
   /// module: fts5"), so search uses a plain LIKE instead — see ADR-0004.

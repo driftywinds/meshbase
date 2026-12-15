@@ -57,6 +57,21 @@ void main() {
       expect(bytes.sublist(34, 50), secret);
     });
 
+    test('set channel clears a slot with an empty name and zero secret', () {
+      // docs/companion_protocol.md "Channel Lifecycle" step 3.
+      final frame = Commands.setChannel(
+        index: 2,
+        name: '',
+        secret: List<int>.filled(16, 0),
+      );
+      final bytes = frame.encode();
+      expect(bytes.length, 50);
+      expect(bytes[0], Command.setChannel);
+      expect(bytes[1], 2);
+      expect(bytes.sublist(2, 34), List<int>.filled(32, 0));
+      expect(bytes.sublist(34, 50), List<int>.filled(16, 0));
+    });
+
     test('set channel refuses a long name, wrong secret size, zero secret', () {
       expect(
         () => Commands.setChannel(
