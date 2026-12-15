@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 List<int> le32(int value) => <int>[
   value & 0xFF,
@@ -275,5 +277,88 @@ void main() {
         await controller.disconnect();
       },
     );
+
+    test(
+      'attach persists to the store and restore reloads it on restart',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+
+        final model = AppModel.demo();
+        final controller = RadioController(model, store: store);
+        await controller.attach(scriptedTransport());
+
+        expect(model.demoMode, isFalse);
+        expect((await store.loadDevice())!.name, 'Heltec V3');
+        expect((await store.loadContacts()).single.name, 'drifty');
+        expect((await store.loadChannels()).single.name, 'Public');
+        expect((await store.loadThreads())['channel:0']!.single.text, 'hello');
+        await controller.disconnect();
+
+        // Simulate an app restart: new model and controller over the same db.
+        final restartedModel = AppModel.demo();
+        final restarted = RadioController(restartedModel, store: store);
+        final restored = await restarted.restore();
+
+        expect(restored, isTrue);
+        expect(restartedModel.demoMode, isFalse);
+        expect(restartedModel.connection, RadioConnection.disconnected);
+        expect(restartedModel.device.name, 'Heltec V3');
+        expect(restartedModel.contacts.single.name, 'drifty');
+        expect(restartedModel.messagesFor('channel:0').single.text, 'hello');
+
+        await store.close();
+      },
+    );
+
+    test('an outbound send and its push confirmation are persisted', () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final model = AppModel.demo();
+      final controller = RadioController(model, store: store);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendTextMessage) {
+          transport.emit(<int>[0x06, 0, ...le32(0x11223344), ...le32(10000)]);
+        }
+      };
+
+      model.sendThreadMessage('contact:010203040506', 'persisted');
+      await _settle();
+      expect(
+        (await store.loadThreads())['contact:010203040506']!.last.status,
+        MessageStatus.sent,
+      );
+
+      transport.emit(<int>[
+        PushCode.sendConfirmed,
+        ...le32(0x11223344),
+        ...le32(50),
+      ]);
+      await _settle();
+      expect(
+        (await store.loadThreads())['contact:010203040506']!.last.status,
+        MessageStatus.acknowledged,
+      );
+
+      await controller.disconnect();
+      await store.close();
+    });
   });
 }

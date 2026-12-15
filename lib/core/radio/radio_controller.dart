@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../app_model.dart';
+import '../app_store.dart';
 import '../chat_message.dart';
 
 String hexOf(List<int> bytes) =>
@@ -16,9 +17,10 @@ List<int> bytesFromHex(String hex) => <int>[
 /// Turns a [MeshcoreTransport] into live app state: runs the handshake, drains
 /// queued messages, sends what the UI asks for, and follows delivery pushes.
 class RadioController implements RadioLink {
-  RadioController(this.model);
+  RadioController(this.model, {this.store});
 
   final AppModel model;
+  final AppStore? store;
 
   MeshcoreSession? _session;
   MeshcoreClient? _client;
@@ -42,7 +44,7 @@ class RadioController implements RadioLink {
     try {
       final result = await client.handshake();
       final battery = await client.getBattery();
-      _applyHandshake(result, battery);
+      await _applyHandshake(result, battery);
       _session = session;
       _client = client;
       model.radioLink = this;
@@ -77,7 +79,10 @@ class RadioController implements RadioLink {
     }
   }
 
-  void _applyHandshake(HandshakeResult result, BatteryInfo battery) {
+  Future<void> _applyHandshake(
+    HandshakeResult result,
+    BatteryInfo battery,
+  ) async {
     final device = result.device;
     final self = result.self;
     final channels = <ChatChannelView>[];
@@ -103,28 +108,69 @@ class RadioController implements RadioLink {
     }
     final modelName = device.model ?? '';
     final version = device.version ?? '';
-    model.applyRadio(
-      device: RadioDevice(
-        name: modelName.isEmpty ? 'MeshCore radio' : modelName,
-        firmware: version.isEmpty ? 'code ${device.firmwareVersion}' : version,
-        nodeName: self.nodeName,
-        publicKeyHex: self.publicKeyHex,
-        channelSlots: device.maxChannels ?? channels.length,
-        contactCap: device.maxContacts ?? contacts.length,
-        freqKhz: self.freqKhz,
-        bwHz: self.bandwidthHz,
-        sf: self.spreadingFactor,
-        cr: self.codingRate,
-        txPowerDbm: self.txPowerDbm,
-        batteryMv: battery.millivolts,
-        storageUsedKb: battery.usedStorageKb,
-        storageTotalKb: battery.totalStorageKb,
-        pathHashMode: device.pathHashMode ?? 0,
-      ),
-      channels: channels,
-      contacts: contacts,
-      threads: threads,
+    final deviceView = RadioDevice(
+      name: modelName.isEmpty ? 'MeshCore radio' : modelName,
+      firmware: version.isEmpty ? 'code ${device.firmwareVersion}' : version,
+      nodeName: self.nodeName,
+      publicKeyHex: self.publicKeyHex,
+      channelSlots: device.maxChannels ?? channels.length,
+      contactCap: device.maxContacts ?? contacts.length,
+      freqKhz: self.freqKhz,
+      bwHz: self.bandwidthHz,
+      sf: self.spreadingFactor,
+      cr: self.codingRate,
+      txPowerDbm: self.txPowerDbm,
+      batteryMv: battery.millivolts,
+      storageUsedKb: battery.usedStorageKb,
+      storageTotalKb: battery.totalStorageKb,
+      pathHashMode: device.pathHashMode ?? 0,
     );
+
+    final store = this.store;
+    if (store == null) {
+      model.applyRadio(
+        device: deviceView,
+        channels: channels,
+        contacts: contacts,
+        threads: threads,
+      );
+      return;
+    }
+
+    // The radio forgets a drained message the moment we take it; persist
+    // first, then show the stored history (including anything from before
+    // this connection).
+    await store.saveDevice(deviceView);
+    await store.replaceContacts(contacts);
+    await store.replaceChannels(channels);
+    for (final entry in threads.entries) {
+      for (final message in entry.value) {
+        await store.insertMessage(entry.key, message);
+      }
+    }
+    model.applyRadio(
+      device: deviceView,
+      channels: await store.loadChannels(),
+      contacts: await store.loadContacts(),
+      threads: await store.loadThreads(),
+    );
+  }
+
+  /// Loads the saved state into the model at app start. Returns false when
+  /// nothing has been saved yet (the demo seed stays).
+  Future<bool> restore() async {
+    final store = this.store;
+    if (store == null) return false;
+    final device = await store.loadDevice();
+    if (device == null) return false;
+    model.applyRadio(
+      device: device,
+      channels: await store.loadChannels(),
+      contacts: await store.loadContacts(),
+      threads: await store.loadThreads(),
+    );
+    model.setConnection(RadioConnection.disconnected);
+    return true;
   }
 
   ContactView _contactView(Contact c) {
@@ -245,6 +291,7 @@ class RadioController implements RadioLink {
           for (final message in messages) {
             final (threadKey, view) = _toThreadMessage(message);
             model.addMessage(threadKey, view, unread: true);
+            await store?.insertMessage(threadKey, view);
           }
         } on Object {
           // A failed drain leaves the queue on the radio for the next
@@ -256,6 +303,10 @@ class RadioController implements RadioLink {
         if (messageId != null) {
           _timeouts.remove(messageId)?.cancel();
           model.updateMessageStatus(messageId, MessageStatus.acknowledged);
+          await store?.updateMessageStatus(
+            messageId,
+            MessageStatus.acknowledged,
+          );
         }
       case PushCode.advert:
       case PushCode.newAdvert:
@@ -263,7 +314,9 @@ class RadioController implements RadioLink {
       case PushCode.contactDeleted:
         try {
           final contacts = await client.getContacts();
-          model.replaceContacts(contacts.map(_contactView).toList());
+          final views = contacts.map(_contactView).toList();
+          model.replaceContacts(views);
+          await store?.replaceContacts(views);
         } on Object {
           // Keep the old contact list rather than blanking it on a hiccup.
         }
@@ -325,6 +378,10 @@ class RadioController implements RadioLink {
     final client = _client;
     if (client == null) return;
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final outgoing = model.messageById(messageId);
+    if (outgoing != null) {
+      await store?.insertMessage(threadKey, outgoing);
+    }
     try {
       if (threadKey.startsWith('channel:')) {
         final id = threadKey.substring('channel:'.length);
@@ -347,6 +404,8 @@ class RadioController implements RadioLink {
         );
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);
+        await store?.setAckTag(messageId, sent.expectedAck);
+        await store?.updateMessageStatus(messageId, MessageStatus.sent);
         _timeouts.remove(messageId)?.cancel();
         // The radio suggested this timeout in its SENT response; the app does
         // not invent one.
@@ -356,12 +415,16 @@ class RadioController implements RadioLink {
             if (_ackToMessage[sent.expectedAck] == messageId) {
               _ackToMessage.remove(sent.expectedAck);
               model.updateMessageStatus(messageId, MessageStatus.failed);
+              unawaited(
+                store?.updateMessageStatus(messageId, MessageStatus.failed),
+              );
             }
           },
         );
       }
     } on Object {
       model.updateMessageStatus(messageId, MessageStatus.failed);
+      await store?.updateMessageStatus(messageId, MessageStatus.failed);
     }
   }
 }

@@ -8,6 +8,10 @@ that store must hold and the rules that keep it honest.
 Storage is SQLite through `sqflite`, with FTS5 for search (ADR-0003). Tests run
 the same schema on `sqflite_common_ffi`.
 
+Implemented in `lib/core/app_store.dart` (v1 schema). The radio's drained
+messages are written to the store before the model is rebuilt, so a message
+the radio has already handed over is never lost if the app closes.
+
 ## Tables
 
 ```sql

@@ -379,6 +379,15 @@ class AppModel extends ChangeNotifier {
     return null;
   }
 
+  ChatMessageView? messageById(String id) {
+    for (final list in _threads.values) {
+      for (final message in list) {
+        if (message.id == id) return message;
+      }
+    }
+    return null;
+  }
+
   String displayTitleFor(String threadKey) {
     if (threadKey.startsWith('channel:')) {
       return channelById(threadKey.substring('channel:'.length))?.name ??

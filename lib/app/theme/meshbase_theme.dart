@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// `ColorScheme` derived from it, so a future theme is a token-set change
 /// rather than a screen-by-screen rewrite.
 abstract final class MeshbaseColors {
-  /// Near-black page ground, matching the reference client's character.
+  /// Near-black page ground.
   static const ground = Color(0xFF0E0F11);
 
   /// Cards, bars and sheets sitting on the ground.
@@ -27,7 +27,7 @@ abstract final class MeshbaseColors {
   /// Destructive actions and failed sends.
   static const danger = Color(0xFFE5615F);
 
-  /// Outbound message bubbles, taken from the reference thread capture.
+  /// Outbound message bubbles.
   static const ownBubble = Color(0xFF0C449E);
 }
 

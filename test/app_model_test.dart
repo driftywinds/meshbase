@@ -93,7 +93,7 @@ void main() {
       },
     );
 
-    test('the theme exposes the reference own-bubble blue', () {
+    test('the theme exposes the own-bubble blue', () {
       expect(MeshbaseColors.ownBubble, isNotNull);
     });
   });

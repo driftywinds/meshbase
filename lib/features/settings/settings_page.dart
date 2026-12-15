@@ -8,15 +8,14 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
 
-/// Two top tabs, `App` and `MeshCore`, matching the reference layout minus the
-/// Airlink tab Meshbase does not have.
+/// Two top tabs: `App` and `MeshCore`.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({required this.model, this.controller, super.key});
 
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '0.3.1';
+  static const String appVersion = '0.4.0';
 
   @override
   Widget build(BuildContext context) {

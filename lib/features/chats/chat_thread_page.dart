@@ -10,9 +10,8 @@ import '../../core/strings.dart';
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
 /// A pushed conversation route: no bottom navigation, back arrow, title and
-/// optional subtitle, overflow in the app bar. Layout follows
-/// `_research/meshos-frames/INDEX-chat-threads.md`, with the improvements
-/// named in `docs/chat-thread.md`.
+/// optional subtitle, overflow in the app bar. Layout and behaviour are
+/// described in `docs/chat-thread.md`.
 class ChatThreadPage extends StatefulWidget {
   const ChatThreadPage({
     required this.title,

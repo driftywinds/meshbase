@@ -142,6 +142,9 @@ abstract final class Strings {
   static String connectingTo(String name) => 'Connecting to $name…';
   static const connectFailed = 'Could not connect';
   static const disconnectAction = 'Disconnect';
+  static const disconnectConfirmTitle = 'Disconnect from radio?';
+  static const disconnectConfirmBody =
+      'Messages will queue on this device until you reconnect to the radio.';
   static String connectedTo(String name) => 'Connected to $name';
   static const notConnectedTooltip = 'No radio connected';
   static const connectedTooltip = 'Radio connected';

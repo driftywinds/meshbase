@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
 
@@ -92,6 +93,67 @@ void main() {
       await tester.pumpWidget(_app(model));
 
       expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+    });
+
+    testWidgets(
+      'the radio button is white when disconnected, green when connected, '
+      'and asks before disconnecting',
+      (tester) async {
+        final model = AppModel.demo();
+        final controller = RadioController(model);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: ChatsPage(model: model, controller: controller),
+          ),
+        );
+
+        // Demo mode is not a real radio: white disconnected icon.
+        expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
+        expect(
+          tester.widget<Icon>(find.byIcon(Icons.bluetooth_disabled)).color,
+          MeshbaseColors.textPrimary,
+        );
+
+        model.demoMode = false;
+        model.setConnection(RadioConnection.disconnected);
+        model.setConnection(RadioConnection.connected);
+        await tester.pump();
+
+        expect(find.byIcon(Icons.bluetooth_connected), findsOneWidget);
+        expect(
+          tester.widget<Icon>(find.byIcon(Icons.bluetooth_connected)).color,
+          MeshbaseColors.accent,
+        );
+
+        await tester.tap(find.byIcon(Icons.bluetooth_connected));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+
+        await tester.tap(find.text(Strings.disconnectAction));
+        await tester.pumpAndSettle();
+        expect(model.connection, RadioConnection.disconnected);
+        expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
+      },
+    );
+
+    testWidgets('tapping the disconnected icon opens the scan screen', (
+      tester,
+    ) async {
+      final model = AppModel.demo();
+      final controller = RadioController(model);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatsPage(model: model, controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.bluetooth_disabled));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.connectRadio), findsOneWidget);
+      expect(find.text(Strings.scanForRadios), findsOneWidget);
     });
   });
 }
