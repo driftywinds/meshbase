@@ -42,6 +42,50 @@ class RadioController implements RadioLink {
   /// Asynchronous radio replies (telemetry, trace, login, status, binary…).
   Stream<RadioEvent> get events => _events.stream;
 
+  /// A capped, in-memory log of asynchronous radio events for the activity
+  /// screen. Nothing here is persisted; it exists so pushes the user did not
+  /// explicitly ask for are still visible.
+  final List<RadioActivity> activity = <RadioActivity>[];
+
+  void _emit(RadioEvent event) {
+    activity.add(RadioActivity(DateTime.now(), _describeEvent(event)));
+    if (activity.length > 200) activity.removeAt(0);
+    _events.add(event);
+  }
+
+  String _describeEvent(RadioEvent event) => switch (event) {
+    TelemetryReceived e =>
+      'Telemetry ${hexOf(e.response.pubkeyPrefix)} '
+          '(${e.response.data.length} bytes)',
+    TraceReceived e =>
+      'Trace tag 0x${e.data.tag.toRadixString(16)}: ${e.data.hopCount} hops, '
+          '${e.data.snrToNode.toStringAsFixed(2)} dB to node',
+    LoginSucceeded e => 'Login success ${hexOf(e.info.pubkeyPrefix)}',
+    LoginFailed e => 'Login failed ${hexOf(e.info.pubkeyPrefix)}',
+    StatusReceived e =>
+      'Status ${hexOf(e.response.pubkeyPrefix)} (${e.response.data.length} bytes)',
+    BinaryReceived e =>
+      'Binary response tag 0x${e.response.tag.toRadixString(16)} '
+          '(${e.response.data.length} bytes)',
+    PathDiscovered e =>
+      'Path ${hexOf(e.response.pubkeyPrefix)}: out '
+          '${hexOf(e.response.outPath)}, in ${hexOf(e.response.inPath)}',
+    RawDataReceived e =>
+      'Raw data SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI ${e.push.rssi} '
+          'dBm (${e.push.data.length} bytes)',
+    ControlDataReceived e =>
+      'Control data SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI '
+          '${e.push.rssi} dBm (${e.push.data.length} bytes)',
+    LogRxReceived e =>
+      'Log RX SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI ${e.push.rssi} '
+          'dBm (${e.push.data.length} bytes)',
+    AdvertReceived e =>
+      'Advert from ${hexOf(e.pubkey)}${e.isNew ? ' (not stored)' : ''}',
+    PathUpdated e => 'Path updated ${hexOf(e.pubkey)}',
+    ContactDeleted e => 'Contact deleted ${hexOf(e.pubkey)}',
+    ContactsFull() => 'Contact table full',
+  };
+
   /// True after a `LOGIN_SUCCESS` from this node in the current link; cleared
   /// on disconnect or logout. Keyed by the 6-byte pubkey prefix in hex.
   bool isLoggedIn(String pubkeyPrefixHex) =>
@@ -862,43 +906,45 @@ class RadioController implements RadioLink {
           );
         }
       case PushCode.telemetryResponse:
-        _events.add(TelemetryReceived(parseTelemetryResponse(frame)));
+        _emit(TelemetryReceived(parseTelemetryResponse(frame)));
       case PushCode.traceData:
-        _events.add(TraceReceived(parseTraceData(frame)));
+        _emit(TraceReceived(parseTraceData(frame)));
       case PushCode.loginSuccess:
         final success = parseLoginSuccess(frame);
         _loggedIn.add(hexOf(success.pubkeyPrefix));
         model.touch();
-        _events.add(LoginSucceeded(success));
+        _emit(LoginSucceeded(success));
       case PushCode.loginFail:
         final failure = parseLoginFail(frame);
         _loggedIn.remove(hexOf(failure.pubkeyPrefix));
         model.touch();
-        _events.add(LoginFailed(failure));
+        _emit(LoginFailed(failure));
       case PushCode.statusResponse:
-        _events.add(StatusReceived(parseStatusResponse(frame)));
+        _emit(StatusReceived(parseStatusResponse(frame)));
       case PushCode.binaryResponse:
-        _events.add(BinaryReceived(parseBinaryResponse(frame)));
+        _emit(BinaryReceived(parseBinaryResponse(frame)));
       case PushCode.pathDiscoveryResponse:
-        _events.add(PathDiscovered(parsePathDiscoveryResponse(frame)));
+        _emit(PathDiscovered(parsePathDiscoveryResponse(frame)));
       case PushCode.rawData:
-        _events.add(RawDataReceived(parseRawDataPush(frame)));
+        _emit(RawDataReceived(parseRawDataPush(frame)));
       case PushCode.controlData:
-        _events.add(ControlDataReceived(parseControlDataPush(frame)));
+        _emit(ControlDataReceived(parseControlDataPush(frame)));
       case PushCode.logRxData:
-        _events.add(LogRxReceived(parseLogRxData(frame)));
+        _emit(LogRxReceived(parseLogRxData(frame)));
       case PushCode.advert:
+        _emit(AdvertReceived(parsePubkeyPush(frame), isNew: false));
+        await _refreshContactsQuietly(client);
       case PushCode.newAdvert:
+        _emit(AdvertReceived(parseContact(frame).pubkey, isNew: true));
+        await _refreshContactsQuietly(client);
       case PushCode.pathUpdated:
+        _emit(PathUpdated(parsePubkeyPush(frame)));
+        await _refreshContactsQuietly(client);
       case PushCode.contactDeleted:
-        try {
-          final contacts = await client.getContacts();
-          final views = contacts.map(_contactView).toList();
-          model.replaceContacts(views);
-          await store?.replaceContacts(views);
-        } on Object {
-          // Keep the old contact list rather than blanking it on a hiccup.
-        }
+        _emit(ContactDeleted(parsePubkeyPush(frame)));
+        await _refreshContactsQuietly(client);
+      case PushCode.contactsFull:
+        _emit(const ContactsFull());
       default:
         break;
     }
@@ -908,6 +954,17 @@ class RadioController implements RadioLink {
   /// transcript; plain and signed plain text belongs to its chat thread.
   String _contactThreadKey(String contactId, int textType) =>
       textType == 1 || textType == 3 ? 'cli:$contactId' : 'contact:$contactId';
+
+  Future<void> _refreshContactsQuietly(MeshcoreClient client) async {
+    try {
+      final contacts = await client.getContacts();
+      final views = contacts.map(_contactView).toList();
+      model.replaceContacts(views);
+      await store?.replaceContacts(views);
+    } on Object {
+      // Keep the old contact list rather than blanking it on a hiccup.
+    }
+  }
 
   (String, ChatMessageView) _toThreadMessage(ReceivedMessage message) {
     switch (message) {
@@ -1106,4 +1163,36 @@ final class ControlDataReceived extends RadioEvent {
 final class LogRxReceived extends RadioEvent {
   const LogRxReceived(this.push);
   final LogRxDataPush push;
+}
+
+final class AdvertReceived extends RadioEvent {
+  const AdvertReceived(this.pubkey, {required this.isNew});
+  final List<int> pubkey;
+
+  /// `PUSH_CODE_NEW_ADVERT` was received rather than `PUSH_CODE_ADVERT`.
+  /// Note that an auto-added contact produces the *advert* push, not this one
+  /// (`src/helpers/BaseChatMesh.cpp:158-202`), so this only means the push
+  /// type, not membership.
+  final bool isNew;
+}
+
+final class PathUpdated extends RadioEvent {
+  const PathUpdated(this.pubkey);
+  final List<int> pubkey;
+}
+
+final class ContactDeleted extends RadioEvent {
+  const ContactDeleted(this.pubkey);
+  final List<int> pubkey;
+}
+
+final class ContactsFull extends RadioEvent {
+  const ContactsFull();
+}
+
+/// One line of the in-memory radio activity log.
+final class RadioActivity {
+  const RadioActivity(this.time, this.label);
+  final DateTime time;
+  final String label;
 }

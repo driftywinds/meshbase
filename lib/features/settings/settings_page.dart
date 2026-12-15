@@ -9,6 +9,7 @@ import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
+import '../tools/activity_page.dart';
 import '../tools/advanced_tools_page.dart';
 import '../tools/cli_console_page.dart';
 import '../tools/custom_vars_page.dart';
@@ -313,6 +314,13 @@ class _MeshCoreTab extends StatelessWidget {
                       context,
                       AdvancedToolsPage(controller: controller!),
                     ),
+                  ),
+                  _ActionTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: Strings.activityTitle,
+                    enabled: true,
+                    onTap: () =>
+                        _push(context, ActivityPage(controller: controller!)),
                   ),
                 ],
               ),

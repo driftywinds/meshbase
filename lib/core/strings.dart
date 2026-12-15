@@ -385,5 +385,16 @@ abstract final class Strings {
   static const controlPayloadHint =
       'Payload bytes in hex; first byte must have bit 7 set';
   static const selfTelemetryEmpty = 'No self telemetry arrived.';
+  static const activityTitle = 'Radio activity';
+  static const activityEmpty = 'No asynchronous radio events yet.';
+  static const activityEmptyBody =
+      'Telemetry, trace, status, raw frames and advert pushes appear here as '
+      'the radio sends them.';
+  static const activityRecent = 'Recent events';
+  static const activityClearAction = 'Clear';
+  static const contactsFullNotice =
+      'The radio\'s contact list is full; a new advert was not stored.';
+  static const contactDeletedNotice =
+      'A contact was overwritten to make room for a new advert.';
   static String statsSeconds(int seconds) => '${seconds}s';
 }

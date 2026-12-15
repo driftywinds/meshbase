@@ -33,12 +33,16 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     _model,
     store: widget.store,
   );
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<RadioEvent>? _eventSubscription;
   bool _booting = false;
   bool _skippedOnboarding = false;
 
   @override
   void initState() {
     super.initState();
+    _eventSubscription = _controller.events.listen(_onRadioEvent);
     if (widget.store != null) {
       _booting = true;
       unawaited(_boot());
@@ -52,6 +56,25 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   /// How long the background reconnect to the last radio may take before the
   /// app stops waiting for it. The user can always connect by hand.
   static const Duration _reconnectTimeout = Duration(seconds: 25);
+
+  void _onRadioEvent(RadioEvent event) {
+    final message = switch (event) {
+      ContactsFull() => Strings.contactsFullNotice,
+      ContactDeleted() => Strings.contactDeletedNotice,
+      _ => null,
+    };
+    if (message == null) return;
+    final messenger = _messengerKey.currentState;
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      });
+    }
+  }
 
   /// Boot waits only for what lives on the phone. Reaching the radio over
   /// Bluetooth can take a minute or never answer (radio off, out of range,
@@ -98,6 +121,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   @override
   void dispose() {
+    _eventSubscription?.cancel();
     // The model is disposed right below, so the controller must not notify it
     // while the link closes.
     unawaited(_controller.disconnect(notifyModel: false));
@@ -110,6 +134,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: Strings.appName,
+      scaffoldMessengerKey: _messengerKey,
       debugShowCheckedModeBanner: false,
       theme: MeshbaseTheme.dark(),
       darkTheme: MeshbaseTheme.dark(),
