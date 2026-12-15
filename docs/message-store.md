@@ -5,8 +5,9 @@ The radio keeps no history: it holds a 16-slot RAM queue drained by
 and blobs. **Meshbase is the system of record.** This document specifies what
 that store must hold and the rules that keep it honest.
 
-Storage is SQLite through `sqflite`, with FTS5 for search (ADR-0003). Tests run
-the same schema on `sqflite_common_ffi`.
+Storage is SQLite through `sqflite` (ADR-0003); search uses LIKE because Android
+OEM SQLite builds cannot be relied on to include FTS5 (ADR-0004). Tests run the
+same schema on `sqflite_common_ffi`.
 
 Implemented in `lib/core/app_store.dart` (v1 schema). The radio's drained
 messages are written to the store before the model is rebuilt, so a message
@@ -67,8 +68,6 @@ CREATE TABLE thread_state (
   last_read_id     INTEGER NOT NULL DEFAULT 0
 );
 
--- Full-text search, kept in sync by triggers.
-CREATE VIRTUAL TABLE messages_fts USING fts5(text, content='messages', content_rowid='id');
 ```
 
 App-only fields (`favourite`, `last_heard_at`, `thread_state`) are never pushed
@@ -105,9 +104,8 @@ user, not to the contact row that happened to address it.
 
 ## Search
 
-FTS5 over `text` (and sender name for channel messages), synced by triggers.
-Search is local and works with no radio connected. Results are grouped by
-thread and ordered by `sent_at`.
+A substring `LIKE` over `text` (ADR-0004). Search is local and works with no
+radio connected. Results are grouped by thread and ordered by `sent_at`.
 
 ## Reconnect reconciliation
 

@@ -8,8 +8,9 @@ Future<void> main() async {
   AppStore? store;
   try {
     store = await AppStore.open();
-  } on Object {
+  } on Object catch (error) {
     // If the database cannot open, the app still runs with an in-memory model.
+    debugPrint('Meshbase: could not open the history store: $error');
     store = null;
   }
   runApp(MeshbaseApp(store: store));

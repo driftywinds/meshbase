@@ -1,5 +1,8 @@
 # SQLite via sqflite with FTS5 for search
 
+> **Amended by ADR-0004:** the FTS5 part did not survive contact with Android's
+> system SQLite. SQLite and sqflite stand; search uses LIKE.
+
 The message store is SQLite, opened through `sqflite`, with an FTS5 virtual
 table for search.
  
