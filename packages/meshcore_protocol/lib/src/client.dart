@@ -126,29 +126,38 @@ final class MeshcoreClient {
 
   /// Fetches the contact list. The answer is a sequence: `CONTACTS_START`,
   /// zero or more `CONTACT` frames, then `END_OF_CONTACTS`.
-  Future<List<Contact>> getContacts({int? since}) async {
-    final start = await session.request(Commands.getContacts(since: since));
-    _throwIfError(start);
-    if (start.type != PacketCode.contactStart) {
-      throw MeshcoreProtocolException(
-        'expected CONTACTS_START (0x02), got 0x${start.type.toRadixString(16)}',
+  ///
+  /// The whole sequence holds the link exclusively: the firmware streams the
+  /// iterator frames only while no command is in flight, and a second
+  /// `GET_CONTACTS` while iterating answers `ERR_CODE_BAD_STATE`
+  /// (`MyMesh.cpp:1229-1249,2567-2592`).
+  Future<List<Contact>> getContacts({int? since}) {
+    return session.runExclusive(() async {
+      final start = await session.requestWithinExclusive(
+        Commands.getContacts(since: since),
       );
-    }
-    final contacts = <Contact>[];
-    while (true) {
-      final frame = await session.nextResponse();
-      _throwIfError(frame);
-      if (frame.type == PacketCode.contact) {
-        contacts.add(parseContact(frame));
-      } else if (frame.type == PacketCode.contactEnd) {
-        break;
-      } else {
+      _throwIfError(start);
+      if (start.type != PacketCode.contactStart) {
         throw MeshcoreProtocolException(
-          'unexpected frame 0x${frame.type.toRadixString(16)} during contact list',
+          'expected CONTACTS_START (0x02), got 0x${start.type.toRadixString(16)}',
         );
       }
-    }
-    return contacts;
+      final contacts = <Contact>[];
+      while (true) {
+        final frame = await session.nextResponse();
+        _throwIfError(frame);
+        if (frame.type == PacketCode.contact) {
+          contacts.add(parseContact(frame));
+        } else if (frame.type == PacketCode.contactEnd) {
+          break;
+        } else {
+          throw MeshcoreProtocolException(
+            'unexpected frame 0x${frame.type.toRadixString(16)} during contact list',
+          );
+        }
+      }
+      return contacts;
+    });
   }
 
   /// Sends a direct message. The radio answers `SENT` with the expected ACK

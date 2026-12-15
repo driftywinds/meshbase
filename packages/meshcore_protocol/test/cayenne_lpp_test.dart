@@ -1,0 +1,113 @@
+import 'dart:typed_data';
+
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('hashtagChannelKey', () {
+    test('matches the documented #test key', () {
+      // docs/companion_protocol.md "Channel Types": #test has key
+      // 9cd8fcf22a47333b591d96a2b848b73f.
+      expect(
+        hashtagChannelKey('#test')
+            .map((int b) => b.toRadixString(16).padLeft(2, '0'))
+            .join(),
+        '9cd8fcf22a47333b591d96a2b848b73f',
+      );
+    });
+
+    test('rejects a name without a leading hash', () {
+      expect(() => hashtagChannelKey('test'), throwsArgumentError);
+    });
+  });
+
+  group('parseCayenneLpp', () {
+    test('decodes temperature, voltage and humidity on separate channels', () {
+      final bytes = Uint8List.fromList(<int>[
+        1, CayenneLppType.temperature, 0x02, 0x26, // 55.0 °C
+        2, CayenneLppType.relativeHumidity, 0x02, 0xBC, // 70.0 %
+        3, CayenneLppType.voltage, 0x0C, 0x0E, // 30.86 V
+      ]);
+      final entries = parseCayenneLpp(bytes);
+      expect(entries, hasLength(3));
+      expect(entries[0].kind, CayenneLppKind.temperature);
+      expect(entries[0].values.single, closeTo(55.0, 0.001));
+      expect(entries[1].kind, CayenneLppKind.relativeHumidity);
+      expect(entries[1].values.single, closeTo(70.0, 0.001));
+      expect(entries[2].kind, CayenneLppKind.voltage);
+      expect(entries[2].values.single, closeTo(30.86, 0.001));
+    });
+
+    test('decodes a negative temperature', () {
+      final bytes = Uint8List.fromList(<int>[
+        1, CayenneLppType.temperature, 0xFF, 0xCE, // -50 / 10
+      ]);
+      expect(parseCayenneLpp(bytes).single.values.single, closeTo(-5.0, 0.001));
+    });
+
+    test('decodes GPS lat, lon and altitude with their own scales', () {
+      // LPPWriter::writeGPS: lat/lon x10000, altitude x100, big-endian 3-byte
+      // signed fields.
+      int three(int value) => value & 0xFFFFFF;
+      final lat = three((52.1234 * 10000).round());
+      final lon = three((4.1234 * 10000).round());
+      final alt = three((12.34 * 100).round());
+      final bytes = Uint8List.fromList(<int>[
+        1,
+        CayenneLppType.gps,
+        (lat >> 16) & 0xFF,
+        (lat >> 8) & 0xFF,
+        lat & 0xFF,
+        (lon >> 16) & 0xFF,
+        (lon >> 8) & 0xFF,
+        lon & 0xFF,
+        (alt >> 16) & 0xFF,
+        (alt >> 8) & 0xFF,
+        alt & 0xFF,
+      ]);
+      final entry = parseCayenneLpp(bytes).single;
+      expect(entry.kind, CayenneLppKind.gps);
+      expect(entry.values[0], closeTo(52.1234, 0.0001));
+      expect(entry.values[1], closeTo(4.1234, 0.0001));
+      expect(entry.values[2], closeTo(12.34, 0.01));
+    });
+
+    test('stops at channel 0 and reads multiple entries', () {
+      final bytes = Uint8List.fromList(<int>[
+        1,
+        CayenneLppType.presence,
+        1,
+        0,
+        1,
+        CayenneLppType.temperature,
+        0x00,
+        0x0A,
+      ]);
+      final entries = parseCayenneLpp(bytes);
+      expect(entries, hasLength(1));
+      expect(entries.single.kind, CayenneLppKind.presence);
+      expect(entries.single.values.single, 1);
+    });
+
+    test('refuses a truncated entry instead of guessing', () {
+      final bytes = Uint8List.fromList(<int>[
+        1,
+        CayenneLppType.temperature,
+        0x02,
+      ]);
+      expect(() => parseCayenneLpp(bytes), throwsFormatException);
+    });
+
+    test('refuses variable-length polyline entries', () {
+      final bytes = Uint8List.fromList(<int>[1, CayenneLppType.polyline, 0]);
+      expect(() => parseCayenneLpp(bytes), throwsFormatException);
+    });
+
+    test('keeps an unknown type as one byte, matching the firmware reader', () {
+      final bytes = Uint8List.fromList(<int>[1, 0x7F, 0xAB]);
+      final entry = parseCayenneLpp(bytes).single;
+      expect(entry.kind, CayenneLppKind.unknown);
+      expect(entry.raw, <int>[0xAB]);
+    });
+  });
+}
