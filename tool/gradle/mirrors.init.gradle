@@ -6,16 +6,19 @@
 //
 // Installed by CI as ~/.gradle/init.d/meshbase-mirrors.gradle. It is not part of
 // the app; it only decides where Gradle is allowed to look.
+//
+// Do not list repo.maven.apache.org / repo1.maven.org here: GitHub's shared
+// runner IPs get HTTP 429 from Maven Central, and Gradle aborts on the first
+// repo that errors instead of trying the next one.
 def mirrorUrls = [
-    "https://repo1.maven.org/maven2",
-    "https://maven-central.storage-download.googleapis.com/maven2/",
     "https://maven.aliyun.com/repository/public",
+    "https://maven-central.storage-download.googleapis.com/maven2/",
 ]
 
 beforeSettings { settings ->
     def pluginMirrors = [
         "https://maven.aliyun.com/repository/gradle-plugin",
-        "https://repo1.maven.org/maven2",
+        "https://maven.aliyun.com/repository/public",
         "https://maven-central.storage-download.googleapis.com/maven2/",
     ]
 
@@ -23,7 +26,6 @@ beforeSettings { settings ->
     settings.pluginManagement.repositories {
         pluginMirrors.each { mirror -> maven { url = uri(mirror) } }
         google()
-        mavenCentral()
         gradlePluginPortal()
     }
     // Flutter's included build asks for the Kotlin DSL plugin by its marker,
@@ -39,7 +41,6 @@ beforeSettings { settings ->
     settings.dependencyResolutionManagement.repositories {
         mirrorUrls.each { mirror -> maven { url = uri(mirror) } }
         google()
-        mavenCentral()
     }
 }
 
