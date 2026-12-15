@@ -17,11 +17,12 @@ Dark only, Material 3, one hand-tuned design language (ADR-0002,
   threads with claimed-sender avatars, day separators, grouping, copy and
   jump-to-latest. A message composed offline is queued and sent after the next
   connect.
-- **Contacts** — add by public key or edit the full contact frame (name, type,
-  flags, path bytes and hash size), refresh one contact from the radio, request
-  telemetry, trace a known path with hop SNRs, apply a discovered path, view an
-  advert path, share/export, binary and anonymous requests, and log in to
-  repeaters, sensors and room servers.
+- **Contacts** — add by public key, import an advert packet, scan a MeshCore
+  contact QR or show this node's own QR (`meshcore://contact/add…`); edit the
+  full contact frame (name, type, flags, path bytes and hash size), refresh one
+  contact from the radio, request telemetry, trace a known path with hop SNRs,
+  apply a discovered path, view an advert path, share/export, binary and
+  anonymous requests, and log in to repeaters, sensors and room servers.
 - **Remote CLI** — a per-node transcript for repeaters, sensors and room
   servers: commands go out as `TXT_TYPE_CLI_COMMAND`, replies are kept apart
   from plain chat, and the console is gated on the link and on login.

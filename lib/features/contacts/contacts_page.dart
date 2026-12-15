@@ -9,6 +9,7 @@ import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
 import 'contact_detail_page.dart';
 import 'contact_edit_page.dart';
+import 'contact_qr_page.dart';
 
 /// Nodes the user has heard or added: search, count, and rows carrying the
 /// node type, last-heard age and a location marker when the advert had one.
@@ -153,6 +154,22 @@ class _ContactsPageState extends State<ContactsPage> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             ListTile(
+              leading: const Icon(Icons.qr_code_scanner),
+              title: const Text(Strings.scanContactQr),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _openQr(0);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.qr_code_2),
+              title: const Text(Strings.showMyContactQr),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _openQr(1);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.key),
               title: const Text(Strings.addContactAction),
               onTap: () {
@@ -178,6 +195,21 @@ class _ContactsPageState extends State<ContactsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openQr(int initialTab) async {
+    final controller = widget.controller;
+    if (controller == null) return;
+    final result = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (BuildContext context) => ContactQrPage(
+          model: widget.model,
+          controller: controller,
+          initialTab: initialTab,
+        ),
+      ),
+    );
+    if (result != null && mounted) _snack(result);
   }
 
   Future<void> _addByKey() async {

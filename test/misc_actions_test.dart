@@ -8,6 +8,7 @@ import 'package:meshbase/features/chats/chat_thread_page.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
 import 'package:meshbase/features/chats/cli_transcript_page.dart';
 import 'package:meshbase/features/contacts/contact_edit_page.dart';
+import 'package:meshbase/features/contacts/contact_qr_page.dart';
 import 'package:meshbase/features/contacts/contacts_page.dart';
 import 'package:meshbase/features/settings/channels_page.dart';
 import 'package:meshbase/features/tools/advanced_tools_page.dart';
@@ -147,12 +148,23 @@ void main() {
 
     await tester.tap(find.byTooltip(Strings.addContactAction));
     await tester.pumpAndSettle();
+    expect(find.text(Strings.scanContactQr), findsOneWidget);
+    expect(find.text(Strings.showMyContactQr), findsOneWidget);
     expect(find.text(Strings.addContactAction), findsOneWidget);
     expect(find.text(Strings.importContactAction), findsOneWidget);
 
     await tester.tap(find.text(Strings.addContactAction));
     await tester.pumpAndSettle();
     expect(find.text(Strings.addContactTitle), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip(Strings.addContactAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.showMyContactQr));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.contactQrTitle), findsOneWidget);
+    expect(find.byType(ContactQrImage), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

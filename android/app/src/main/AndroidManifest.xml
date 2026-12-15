@@ -11,6 +11,8 @@
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="30" />
+    <!-- Contact QR scanning; the camera is never used for anything else. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- Foreground service that keeps the radio link alive, and the
          notification permission the ongoing notification needs on 13+. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
