@@ -5,6 +5,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
+import 'link_service.dart';
 
 String hexOf(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -57,6 +58,7 @@ class RadioController implements RadioLink {
         unawaited(_onPush(frame));
       });
       model.setConnection(RadioConnection.connected);
+      unawaited(LinkService.start(model.device?.name ?? 'radio'));
     } on Object {
       await session.close();
       model.setConnection(RadioConnection.disconnected);
@@ -72,6 +74,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    unawaited(LinkService.stop());
     final session = _session;
     _session = null;
     _client = null;
