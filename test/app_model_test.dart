@@ -83,6 +83,29 @@ void main() {
       expect(model.chatList.map((e) => e.key), contains('channel:40'));
     });
 
+    test('an unknown-type contact is not treated as chat', () {
+      final model = testModel();
+      model.ensureContact(
+        const ContactView(
+          id: 'zz',
+          name: 'Transient',
+          type: ContactType.unknown,
+          publicKeyHex: 'zz',
+        ),
+      );
+      expect(model.chatList.map((e) => e.key), isNot(contains('contact:zz')));
+      model.addMessage(
+        'contact:zz',
+        ChatMessageView(
+          id: 'z1',
+          text: 'x',
+          isOutbound: false,
+          time: DateTime(2026, 1, 1),
+        ),
+      );
+      expect(model.chatList.map((e) => e.key), contains('contact:zz'));
+    });
+
     test(
       'the chat list carries channels first, then contacts with messages',
       () {
