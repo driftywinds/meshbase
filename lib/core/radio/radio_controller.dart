@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -21,10 +22,28 @@ List<int> bytesFromHex(String hex) => <int>[
 /// Turns a [MeshcoreTransport] into live app state: runs the handshake, drains
 /// queued messages, sends what the UI asks for, and follows delivery pushes.
 class RadioController implements RadioLink {
-  RadioController(this.model, {this.store, this.onInboundNotification});
+  RadioController(
+    this.model, {
+    this.store,
+    this.onInboundNotification,
+    this.reconnect,
+    this.reconnectDelay,
+    this.reconnectTimeout = const Duration(seconds: 25),
+  });
 
   final AppModel model;
   final AppStore? store;
+
+  /// Opens a fresh transport to [radioId] after the link drops. Null in tests
+  /// and on platforms without Bluetooth, which disables auto-reconnect.
+  final Future<MeshcoreTransport> Function(String radioId)? reconnect;
+
+  /// Override for the backoff in tests; the default is 1, 2, 4, 8, 16 then 30
+  /// seconds (`docs/companion_protocol.md` "Connection Management").
+  final Duration Function(int attempt)? reconnectDelay;
+
+  /// How long one reconnect attempt may take before the next backoff step.
+  final Duration reconnectTimeout;
 
   /// Test seam for local notifications. The app leaves it null and the
   /// default [ChatNotifications.show] channel is used.
@@ -40,6 +59,12 @@ class RadioController implements RadioLink {
   final Map<String, Timer> _timeouts = <String, Timer>{};
   final Set<String> _loggedIn = <String>{};
   int _rxCounter = 0;
+  String? _radioId;
+  bool _manualDisconnect = false;
+  Timer? _reconnectTimer;
+  int _reconnectAttempt = 0;
+  bool _reconnecting = false;
+  int _linkGeneration = 0;
 
   MeshcoreSession? get session => _session;
   MeshcoreClient? get client => _client;
@@ -102,6 +127,11 @@ class RadioController implements RadioLink {
   /// On any failure the session is closed, the model is left disconnected and
   /// the error is rethrown so the UI can say what went wrong.
   Future<void> attach(MeshcoreTransport transport) async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _manualDisconnect = false;
+    _linkGeneration++;
+    final generation = _linkGeneration;
     model.setConnection(RadioConnection.connecting);
     final session = MeshcoreSession(transport);
     final client = MeshcoreClient(session);
@@ -112,12 +142,16 @@ class RadioController implements RadioLink {
       _session = session;
       _client = client;
       model.radioLink = this;
+      _reconnectAttempt = 0;
       await _restoreLoginStates();
       _pushSubscription = session.pushes.listen((Frame frame) {
         unawaited(_onPush(frame));
       });
+      // The transport closing is the only signal that the BLE link died.
+      unawaited(session.done.then((_) => _onLinkLost(session, generation)));
       model.setConnection(RadioConnection.connected);
       unawaited(LinkService.start(model.device?.name ?? 'radio'));
+      await _resumeQueuedMessages();
     } on Object {
       await session.close();
       model.setConnection(RadioConnection.disconnected);
@@ -126,6 +160,11 @@ class RadioController implements RadioLink {
   }
 
   Future<void> disconnect({bool notifyModel = true}) async {
+    _manualDisconnect = true;
+    _linkGeneration++;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempt = 0;
     await _pushSubscription?.cancel();
     _pushSubscription = null;
     for (final timer in _timeouts.values) {
@@ -679,6 +718,14 @@ class RadioController implements RadioLink {
     );
   }
 
+  /// Stores a message composed while the radio was away. It stays `queued`
+  /// and [_resumeQueuedMessages] sends it after the next successful connect.
+  ChatMessageView enqueueMessage(String threadKey, String text) {
+    final message = model.sendMessage(threadKey, text);
+    unawaited(store?.insertMessage(threadKey, message));
+    return message;
+  }
+
   /// Clears one conversation's history from the model and the store. The
   /// radio holds no history, so there is nothing to tell it.
   Future<void> clearThread(String threadKey) async {
@@ -741,11 +788,92 @@ class RadioController implements RadioLink {
 
   /// Remembers the BLE address/name of the radio for the next launch.
   Future<void> rememberRadio({required String id, required String name}) async {
+    _radioId = id;
     await store?.saveLastRadio(id: id, name: name);
   }
 
   Future<({String id, String name})?> rememberedRadio() async {
     return store?.loadLastRadio();
+  }
+
+  Future<void> _onLinkLost(MeshcoreSession session, int generation) async {
+    if (_session != session ||
+        _manualDisconnect ||
+        generation != _linkGeneration) {
+      return;
+    }
+    await _pushSubscription?.cancel();
+    _pushSubscription = null;
+    for (final timer in _timeouts.values) {
+      timer.cancel();
+    }
+    _timeouts.clear();
+    _ackToMessage.clear();
+    _loggedIn.clear();
+    unawaited(LinkService.stop());
+    _session = null;
+    _client = null;
+    model.radioLink = null;
+    model.setConnection(RadioConnection.disconnected);
+    await session.close();
+    await _scheduleReconnect();
+  }
+
+  Future<void> _scheduleReconnect() async {
+    if (_manualDisconnect || reconnect == null) return;
+    _radioId ??= (await store?.loadLastRadio())?.id;
+    if (_radioId == null) return;
+    if (_reconnectTimer != null || _reconnecting) return;
+    final delay =
+        reconnectDelay?.call(_reconnectAttempt) ??
+        Duration(seconds: min(30, 1 << min(_reconnectAttempt, 4)));
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+      unawaited(_attemptReconnect());
+    });
+  }
+
+  Future<void> _attemptReconnect() async {
+    final connector = reconnect;
+    final radioId = _radioId;
+    if (_manualDisconnect || connector == null || radioId == null) return;
+    if (isConnected) return;
+    _reconnecting = true;
+    model.setConnection(RadioConnection.connecting);
+    var failed = false;
+    try {
+      final transport = await connector(radioId).timeout(reconnectTimeout);
+      await attach(transport);
+    } on Object {
+      failed = true;
+      _reconnectAttempt++;
+    } finally {
+      _reconnecting = false;
+    }
+    if (failed && !_manualDisconnect && !isConnected) {
+      model.setConnection(RadioConnection.disconnected);
+      await _scheduleReconnect();
+    }
+  }
+
+  /// Re-sends direct messages that were persisted as `queued` but never
+  /// accepted by the radio. Messages in `sent` state may already be on the air,
+  /// so they are never replayed.
+  Future<void> _resumeQueuedMessages() async {
+    for (final threadKey in model.threadKeys) {
+      if (!threadKey.startsWith('contact:')) continue;
+      for (final message in model.messagesFor(threadKey)) {
+        if (!message.isOutbound || message.status != MessageStatus.queued) {
+          continue;
+        }
+        await send(
+          threadKey: threadKey,
+          text: message.text,
+          messageId: message.id,
+          attempt: message.attempt,
+        );
+      }
+    }
   }
 
   /// Sends a channel data datagram; flood unless a direct path is supplied.
@@ -1077,6 +1205,7 @@ class RadioController implements RadioLink {
     required String threadKey,
     required String text,
     required String messageId,
+    int attempt = 0,
   }) async {
     final client = _client;
     if (client == null) return;
@@ -1084,6 +1213,7 @@ class RadioController implements RadioLink {
     final outgoing = model.messageById(messageId);
     if (outgoing != null) {
       await store?.insertMessage(threadKey, outgoing);
+      await store?.setMessageAttempt(messageId, attempt);
     }
     try {
       if (threadKey.startsWith('cli:')) {
@@ -1115,10 +1245,21 @@ class RadioController implements RadioLink {
         final contact = model.contactById(id);
         if (contact == null) throw StateError('Unknown contact $id');
         final prefix = bytesFromHex(contact.publicKeyHex.substring(0, 12));
+        // For attempt > 3 the firmware appends NUL + attempt after the text,
+        // so only 158 text bytes fit (`BaseChatMesh.cpp:463-482`).
+        final maxBytes = attempt > 3 ? 158 : 160;
+        if (utf8.encode(text).length > maxBytes) {
+          throw ArgumentError.value(
+            text,
+            'text',
+            'is over $maxBytes bytes for attempt $attempt',
+          );
+        }
         final sent = await client.sendText(
           pubkeyPrefix: prefix,
           text: text,
           timestamp: timestamp,
+          attempt: attempt,
         );
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);

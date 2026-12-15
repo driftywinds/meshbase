@@ -80,7 +80,19 @@ class _ThreadRouteState extends State<ThreadRoute> {
               ? Strings.roomPostNeedsLogin
               : null,
           onSend: canSend
-              ? (String text) => widget.model.sendThreadMessage(key, text)
+              ? (String text) {
+                  final radio = widget.controller;
+                  if (radio != null &&
+                      widget.model.connection != RadioConnection.connected) {
+                    radio.enqueueMessage(key, text);
+                  } else {
+                    widget.model.sendThreadMessage(key, text);
+                  }
+                }
+              : null,
+          onRetry: !isChannel && canSend
+              ? (ChatMessageView message) =>
+                    widget.model.retryMessage(key, message.id)
               : null,
           onMenuSelected: (String item) =>
               _onMenu(context, item, isChannel, contact),

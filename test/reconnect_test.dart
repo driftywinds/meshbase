@@ -1,0 +1,221 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'radio_controller_test.dart' show scriptedTransport;
+
+List<int> le32(int value) => <int>[
+  value & 0xFF,
+  (value >> 8) & 0xFF,
+  (value >> 16) & 0xFF,
+  (value >> 24) & 0xFF,
+];
+
+void main() {
+  sqfliteFfiInit();
+
+  test('a dropped link reconnects and becomes connected again', () async {
+    final model = AppModel();
+    var connects = 0;
+    final controller = RadioController(
+      model,
+      reconnect: (String id) async {
+        connects++;
+        return scriptedTransport();
+      },
+      reconnectDelay: (int attempt) => const Duration(milliseconds: 5),
+    );
+    await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+    final first = scriptedTransport();
+    await controller.attach(first);
+    expect(model.connection, RadioConnection.connected);
+
+    await first.close();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(connects, 1);
+    expect(model.connection, RadioConnection.connected);
+    await controller.disconnect();
+  });
+
+  test('an explicit disconnect is not undone by auto-reconnect', () async {
+    final model = AppModel();
+    var connects = 0;
+    final controller = RadioController(
+      model,
+      reconnect: (String id) async {
+        connects++;
+        return scriptedTransport();
+      },
+      reconnectDelay: (int attempt) => const Duration(milliseconds: 5),
+    );
+    await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+    await controller.attach(scriptedTransport());
+    await controller.disconnect();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(connects, 0);
+    expect(model.connection, RadioConnection.disconnected);
+  });
+
+  test('failed reconnect attempts back off and then succeed', () async {
+    final model = AppModel();
+    var connects = 0;
+    final controller = RadioController(
+      model,
+      reconnect: (String id) async {
+        connects++;
+        if (connects < 3) throw StateError('radio asleep');
+        return scriptedTransport();
+      },
+      reconnectDelay: (int attempt) => const Duration(milliseconds: 5),
+    );
+    await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+    final first = scriptedTransport();
+    await controller.attach(first);
+    await first.close();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+
+    expect(connects, 3);
+    expect(model.connection, RadioConnection.connected);
+    await controller.disconnect();
+  });
+
+  test('queued direct messages are sent when the link comes up', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion,
+        onCreate: (Database db, int version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = AppStore(db);
+    await store.insertMessage(
+      'contact:010203040506',
+      ChatMessageView(
+        id: 'queued-1',
+        text: 'sent while offline',
+        isOutbound: true,
+        time: DateTime.now().subtract(const Duration(minutes: 1)),
+        status: MessageStatus.queued,
+      ),
+    );
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    final transport = scriptedTransport();
+    final base = transport.onSend!;
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendTextMessage) {
+        transport.emit(<int>[0x06, 0, ...le32(0x99), ...le32(1000)]);
+      } else {
+        base(frame);
+      }
+    };
+    await controller.attach(transport);
+
+    expect(
+      transport.sent.where((List<int> f) => f[0] == Command.sendTextMessage),
+      hasLength(1),
+    );
+    expect(
+      model.messagesFor('contact:010203040506').single.status,
+      MessageStatus.sent,
+    );
+    await controller.disconnect();
+    await store.close();
+  });
+
+  test('a message composed offline is persisted and sent on connect', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion,
+        onCreate: (Database db, int version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = AppStore(db);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    controller.enqueueMessage('contact:010203040506', 'offline hello');
+    expect(
+      (await store.loadThreads())['contact:010203040506']!.single.status,
+      MessageStatus.queued,
+    );
+
+    final transport = scriptedTransport();
+    final base = transport.onSend!;
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendTextMessage) {
+        transport.emit(<int>[0x06, 0, ...le32(0x55), ...le32(1000)]);
+      } else {
+        base(frame);
+      }
+    };
+    await controller.attach(transport);
+
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.sendTextMessage),
+      hasLength(1),
+    );
+    expect(
+      model.messagesFor('contact:010203040506').single.status,
+      MessageStatus.sent,
+    );
+    await controller.disconnect();
+    await store.close();
+  });
+
+  test('retrying a failed message increments the attempt byte', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    final message = model.sendMessage('contact:010203040506', 'retry me');
+    model.updateMessageStatus(message.id, MessageStatus.failed);
+
+    final base = transport.onSend!;
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendTextMessage) {
+        transport.emit(<int>[0x06, 0, ...le32(0x77), ...le32(1000)]);
+      } else {
+        base(frame);
+      }
+    };
+    model.retryMessage('contact:010203040506', message.id);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    final sent = transport.sent.firstWhere(
+      (List<int> f) => f[0] == Command.sendTextMessage,
+    );
+    expect(sent[2], 1);
+    expect(
+      model.messagesFor('contact:010203040506').last.status,
+      MessageStatus.sent,
+    );
+    await controller.disconnect();
+  });
+
+  test('attempt 4 refuses text longer than 158 bytes', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    await controller.attach(scriptedTransport());
+    final message = model.sendMessage('contact:010203040506', 'x' * 159);
+    await controller.send(
+      threadKey: 'contact:010203040506',
+      text: message.text,
+      messageId: message.id,
+      attempt: 4,
+    );
+    expect(
+      model.messagesFor('contact:010203040506').last.status,
+      MessageStatus.failed,
+    );
+    await controller.disconnect();
+  });
+}

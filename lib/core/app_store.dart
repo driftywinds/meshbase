@@ -27,7 +27,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -38,7 +38,7 @@ class AppStore {
 
   /// Upgrades an existing database in place. v1's FTS5 table is dropped
   /// (ADR-0004); v3 adds the contact flags/path/lastmod columns and the
-  /// message text-type/sender-prefix columns.
+  /// message text-type/sender-prefix columns; v4 adds the attempt byte.
   static Future<void> migrate(
     DatabaseExecutor db,
     int oldVersion,
@@ -72,6 +72,13 @@ class AppStore {
         'ALTER TABLE messages ADD COLUMN txt_type INTEGER NOT NULL DEFAULT 0',
       );
       await db.execute('ALTER TABLE messages ADD COLUMN sender_prefix TEXT');
+    }
+    if (oldVersion < 4) {
+      // v4 stores the firmware attempt byte so a failed direct message can be
+      // retried with a new attempt and a new ACK hash.
+      await db.execute(
+        'ALTER TABLE messages ADD COLUMN attempt INTEGER NOT NULL DEFAULT 0',
+      );
     }
   }
 
@@ -114,6 +121,7 @@ class AppStore {
         sender_name TEXT,
         txt_type INTEGER NOT NULL DEFAULT 0,
         sender_prefix TEXT,
+        attempt INTEGER NOT NULL DEFAULT 0,
         dedupe_key TEXT NOT NULL UNIQUE
       )
     ''');
@@ -365,6 +373,7 @@ class AppStore {
       'sender_name': message.senderName,
       'txt_type': message.txtType,
       'sender_prefix': message.senderPrefix,
+      'attempt': message.attempt,
       'dedupe_key': dedupe,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
     return id != 0;
@@ -377,6 +386,15 @@ class AppStore {
     await _db.update(
       'messages',
       <String, Object?>{'status': statusToInt(status)},
+      where: 'client_id = ?',
+      whereArgs: <Object?>[clientId],
+    );
+  }
+
+  Future<void> setMessageAttempt(String clientId, int attempt) async {
+    await _db.update(
+      'messages',
+      <String, Object?>{'attempt': attempt},
       where: 'client_id = ?',
       whereArgs: <Object?>[clientId],
     );
@@ -418,6 +436,7 @@ class AppStore {
         senderName: row['sender_name'] as String?,
         txtType: row['txt_type'] as int? ?? 0,
         senderPrefix: row['sender_prefix'] as String?,
+        attempt: row['attempt'] as int? ?? 0,
       );
       (threads[row['thread_key']! as String] ??= <ChatMessageView>[]).add(view);
     }
