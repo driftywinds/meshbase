@@ -45,6 +45,7 @@ void main() {
       storageUsedKb: 2,
       storageTotalKb: 1404,
       pathHashMode: 0,
+      firmwareVersion: 14,
     );
     await store.saveDevice(device);
 
@@ -54,6 +55,7 @@ void main() {
     expect(loaded.contactCap, 350);
     expect(loaded.batteryMv, 4150);
     expect(loaded.storageTotalKb, 1404);
+    expect(loaded.firmwareVersion, 14);
   });
 
   test('a device that was never saved loads as null', () async {

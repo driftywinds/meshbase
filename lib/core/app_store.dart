@@ -228,6 +228,7 @@ class AppStore {
       'manualAddContacts': device.manualAddContacts,
       'repeat': device.repeat,
       'maxTxPowerDbm': device.maxTxPowerDbm,
+      'firmwareVersion': device.firmwareVersion,
     };
     await _db.insert('meta', <String, Object?>{
       'key': 'device',
@@ -269,6 +270,7 @@ class AppStore {
       manualAddContacts: json['manualAddContacts'] as bool? ?? false,
       repeat: json['repeat'] as bool? ?? false,
       maxTxPowerDbm: json['maxTxPowerDbm'] as int? ?? 0,
+      firmwareVersion: json['firmwareVersion'] as int? ?? 0,
     );
   }
 

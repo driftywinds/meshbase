@@ -153,6 +153,30 @@ void main() {
       expect(MeshbaseColors.ownBubble, isNotNull);
     });
 
+    test('an older firmware version does not advertise newer features', () {
+      const device = RadioDevice(
+        name: 'Old radio',
+        firmware: 'v1.8',
+        nodeName: 'old',
+        publicKeyHex: 'aa',
+        channelSlots: 1,
+        contactCap: 100,
+        freqKhz: 867200,
+        bwHz: 62500,
+        sf: 7,
+        cr: 5,
+        txPowerDbm: 20,
+        batteryMv: 4000,
+        storageUsedKb: 1,
+        storageTotalKb: 100,
+        pathHashMode: 0,
+        firmwareVersion: 8,
+      );
+      expect(device.supports(8), isTrue);
+      expect(device.supports(9), isFalse);
+      expect(device.supports(14), isFalse);
+    });
+
     test('markRead tells the persistence callback', () {
       final model = testModel();
       final read = <String>[];

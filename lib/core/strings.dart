@@ -335,6 +335,8 @@ abstract final class Strings {
   static const recvDirectRow = 'Received direct';
   static const recvErrorsRow = 'Receive errors';
   static const invalidValue = 'Not a valid value';
+  static const firmwareUnsupported =
+      "This radio's firmware does not support this.";
   static const noRadioForTools = 'Connect a radio to use its tools.';
   static const changeApplied = 'Saved';
   static const loadFailed = 'Could not read that from the radio';

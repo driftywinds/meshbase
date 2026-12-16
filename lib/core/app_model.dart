@@ -46,6 +46,7 @@ class RadioDevice {
     this.manualAddContacts = false,
     this.repeat = false,
     this.maxTxPowerDbm = 0,
+    this.firmwareVersion = 0,
   });
 
   final String name;
@@ -79,6 +80,14 @@ class RadioDevice {
 
   /// The board's maximum TX power from `SELF_INFO` byte 3; 0 when unknown.
   final int maxTxPowerDbm;
+
+  /// Firmware protocol code from DEVICE_INFO; 0 means unknown (older data).
+  final int firmwareVersion;
+
+  /// Whether this firmware has the command introduced in [minVersion].
+  /// Unknown versions allow the row so older saved records stay usable.
+  bool supports(int minVersion) =>
+      firmwareVersion == 0 || firmwareVersion >= minVersion;
 
   String get publicKeyPrefix =>
       publicKeyHex.length <= 12 ? publicKeyHex : publicKeyHex.substring(0, 12);

@@ -353,11 +353,12 @@ class ContactDetailPage extends StatelessWidget {
                               ? () => _requestStatus(context, contact)
                               : null,
                         ),
-                        _tool(
-                          Icons.terminal,
-                          Strings.cliTranscriptAction,
-                          () => _openCli(context, contact),
-                        ),
+                        if (model.device?.supports(14) ?? true)
+                          _tool(
+                            Icons.terminal,
+                            Strings.cliTranscriptAction,
+                            () => _openCli(context, contact),
+                          ),
                         _tool(
                           Icons.code,
                           Strings.binaryAction,

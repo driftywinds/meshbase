@@ -1,9 +1,15 @@
 import 'dart:async';
 
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+
 /// Turns a caught radio/store error into a sentence a person can act on.
 /// Raw exception types (TimeoutException, StateError, SQLite messages) are
 /// never useful in a snackbar.
 String describeError(Object error) {
+  if (error is MeshcoreProtocolException &&
+      error.errorCode == ErrorCode.unsupportedCommand) {
+    return "This radio's firmware does not support this.";
+  }
   if (error is TimeoutException) {
     return 'The radio did not answer. Move closer and try again.';
   }

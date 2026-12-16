@@ -47,10 +47,13 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     TuningParams? tuning;
     FloodScope? scope;
     List<RepeatFrequencyRange>? repeatRanges;
-    try {
-      autoAdd = await _controller.getAutoAddConfig();
-    } on Object {
-      // Left at null; the row shows '—'.
+    final device = _controller.model.device;
+    if (device?.supports(14) ?? true) {
+      try {
+        autoAdd = await _controller.getAutoAddConfig();
+      } on Object {
+        // Left at null; the row shows '—'.
+      }
     }
     try {
       tuning = await _controller.getTuningParams();
@@ -62,10 +65,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     } on Object {
       // Left at null; the row shows '—'.
     }
-    try {
-      repeatRanges = await _controller.getAllowedRepeatFreq();
-    } on Object {
-      // Left at null; the row shows '—'.
+    if (device?.supports(9) ?? true) {
+      try {
+        repeatRanges = await _controller.getAllowedRepeatFreq();
+      } on Object {
+        // Left at null; the row shows '—'.
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -238,7 +243,9 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                   SwitchListTile(
                     title: const Text(Strings.repeatRow),
                     value: device.repeat,
-                    onChanged: _busy ? null : (bool v) => _setParams(repeat: v),
+                    onChanged: _busy || !device.supports(9)
+                        ? null
+                        : (bool v) => _setParams(repeat: v),
                   ),
                   _row(
                     Strings.txPowerLabel,
@@ -297,6 +304,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                         await _run(() => _controller.setPathHashMode(v));
                       },
                     ),
+                    enabled: device.supports(10),
                   ),
                   _row(
                     Strings.floodScopeRow,
@@ -311,6 +319,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                         : 'mask ${_autoAdd!.configMask}, '
                               '${_autoAdd!.maxHops} hops',
                     () => _editAutoAdd(),
+                    enabled: device.supports(14),
                   ),
                   _row(
                     Strings.allowedRepeatRow,
@@ -344,7 +353,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     );
   }
 
-  Widget _row(String title, String value, VoidCallback onTap) {
+  Widget _row(
+    String title,
+    String value,
+    VoidCallback onTap, {
+    bool enabled = true,
+  }) {
     return ListTile(
       title: Text(title),
       trailing: Row(
@@ -368,8 +382,8 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
           ),
         ],
       ),
-      enabled: !_busy,
-      onTap: _busy ? null : onTap,
+      enabled: enabled && !_busy,
+      onTap: enabled && !_busy ? onTap : null,
     );
   }
 

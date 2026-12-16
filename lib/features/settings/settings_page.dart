@@ -435,14 +435,14 @@ class _MeshCoreTab extends StatelessWidget {
                   _ActionTile(
                     icon: Icons.terminal,
                     title: Strings.cliConsoleTitle,
-                    enabled: connected,
+                    enabled: connected && (device?.supports(14) ?? false),
                     onTap: () =>
                         _push(context, CliConsolePage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.insights,
                     title: Strings.statsTitle,
-                    enabled: connected,
+                    enabled: connected && (device?.supports(8) ?? false),
                     onTap: () =>
                         _push(context, StatsPage(controller: controller!)),
                   ),

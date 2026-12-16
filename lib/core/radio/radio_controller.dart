@@ -313,6 +313,7 @@ class RadioController implements RadioLink {
       manualAddContacts: self.manualAddContacts != 0,
       repeat: device.clientRepeat ?? false,
       maxTxPowerDbm: self.maxTxPowerDbm,
+      firmwareVersion: device.firmwareVersion,
     );
 
     final store = this.store;
@@ -427,6 +428,7 @@ class RadioController implements RadioLink {
       manualAddContacts: self.manualAddContacts != 0,
       repeat: info.clientRepeat ?? device.repeat,
       maxTxPowerDbm: self.maxTxPowerDbm,
+      firmwareVersion: device.firmwareVersion,
     );
     model.updateDevice(merged);
     await store?.saveDevice(merged);
