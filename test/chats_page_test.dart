@@ -36,6 +36,22 @@ void main() {
       expect(find.text('2'), findsOneWidget);
     });
 
+    testWidgets('an empty chat list offers one clear action', (tester) async {
+      final model = AppModel();
+      final controller = RadioController(model);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatsPage(model: model, controller: controller),
+        ),
+      );
+      expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, Strings.connectRadio),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('tapping a channel opens its thread and clears its unread', (
       tester,
     ) async {

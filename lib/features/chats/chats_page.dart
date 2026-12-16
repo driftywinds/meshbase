@@ -63,10 +63,22 @@ class ChatsPage extends StatelessWidget {
             child: const Icon(Icons.add),
           ),
           body: entries.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.forum_outlined,
                   title: Strings.chatsEmptyTitle,
                   body: Strings.chatsEmptyBody,
+                  action: controller == null
+                      ? null
+                      : FilledButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) =>
+                                  ConnectPage(controller: controller!),
+                            ),
+                          ),
+                          icon: const Icon(Icons.bluetooth_searching),
+                          label: const Text(Strings.connectRadio),
+                        ),
                 )
               : ListView(
                   padding: const EdgeInsets.only(bottom: 88),
