@@ -142,6 +142,22 @@ FakeTransport scriptedTransport({
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 20));
 
+class FailingStore extends AppStore {
+  FailingStore(super.db, {required this.failText});
+
+  final String failText;
+
+  @override
+  Future<bool> insertMessage(
+    String threadKey,
+    ChatMessageView message, {
+    int? ackTag,
+  }) async {
+    if (message.text == failText) throw StateError('disk full');
+    return super.insertMessage(threadKey, message, ackTag: ackTag);
+  }
+}
+
 void main() {
   group('RadioController', () {
     test(
@@ -282,6 +298,56 @@ void main() {
         await controller.disconnect();
       },
     );
+
+    test('one store failure during a drain does not drop later messages',
+        () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = FailingStore(db, failText: 'first');
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+
+      final base = transport.onSend!;
+      var step = 0;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] != Command.syncNextMessage) {
+          base(frame);
+          return;
+        }
+        step++;
+        if (step == 1) {
+          transport.emit(channelMessageFrame('first'));
+        } else if (step == 2) {
+          transport.emit(channelMessageFrame('second'));
+        } else {
+          transport.emit(<int>[0x0A]);
+        }
+      };
+      transport.emit(<int>[PushCode.messagesWaiting]);
+      await _settle();
+
+      final texts = model
+          .messagesFor('channel:0')
+          .map((ChatMessageView m) => m.text)
+          .toList();
+      expect(texts, containsAll(<String>['first', 'second']));
+      expect(
+        (await store.loadThreads())['channel:0']!
+            .map((ChatMessageView m) => m.text)
+            .toList(),
+        contains('second'),
+      );
+      await controller.disconnect();
+      await store.close();
+    });
 
     test(
       'attach persists to the store and restore reloads it on restart',

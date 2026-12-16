@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -1116,17 +1117,33 @@ class RadioController implements RadioLink {
     if (client == null) return;
     switch (frame.type) {
       case PushCode.messagesWaiting:
+        final List<ReceivedMessage> messages;
         try {
-          final messages = await client.drainMessages();
-          for (final message in messages) {
-            final (threadKey, view) = _toThreadMessage(message);
-            model.addMessage(threadKey, view, unread: true);
-            await store?.insertMessage(threadKey, view);
-            _notifyInbound(threadKey, message, view);
-          }
-        } on Object {
+          messages = await client.drainMessages();
+        } on Object catch (error) {
           // A failed drain leaves the queue on the radio for the next
           // reconnect; nothing is lost and nothing is invented.
+          developer.log('drain failed: $error', name: 'meshbase');
+          break;
+        }
+        // The radio has already removed every one of these frames. Persist
+        // and show each in its own try so one store error cannot drop the
+        // rest of the queue.
+        for (final message in messages) {
+          try {
+            final (threadKey, view) = _toThreadMessage(message);
+            model.addMessage(threadKey, view, unread: true);
+            final inserted = await store?.insertMessage(threadKey, view);
+            if (inserted == false) {
+              developer.log(
+                'message ${view.id} was already stored',
+                name: 'meshbase',
+              );
+            }
+            _notifyInbound(threadKey, message, view);
+          } on Object catch (error) {
+            developer.log('could not store a message: $error', name: 'meshbase');
+          }
         }
       case PushCode.sendConfirmed:
         final confirmed = parseSendConfirmed(frame);
