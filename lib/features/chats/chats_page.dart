@@ -290,6 +290,20 @@ class _ThreadRow extends StatelessWidget {
     final key = entry.key;
     final message = entry.value;
     final isChannel = model.isChannelThread(key);
+    final isCli = key.startsWith('cli:');
+    final contactId = isChannel
+        ? null
+        : key.substring(isCli ? 'cli:'.length : 'contact:'.length);
+    final contact = contactId == null ? null : model.contactById(contactId);
+    final IconData? avatarIcon = isChannel
+        ? Icons.tag
+        : isCli ||
+              contact?.type == ContactType.repeater ||
+              contact?.type == ContactType.sensor
+        ? Icons.terminal
+        : contact?.type == ContactType.roomServer
+        ? Icons.forum_outlined
+        : null;
     final title = model.displayTitleFor(key);
     final unread = model.unreadFor(key);
     final preview = message == null
@@ -302,9 +316,7 @@ class _ThreadRow extends StatelessWidget {
 
     final hasUnread = unread > 0;
     return ListTile(
-      leading: isChannel
-          ? MeshAvatar(seed: title, icon: Icons.tag)
-          : MeshAvatar(seed: title),
+      leading: MeshAvatar(seed: title, icon: avatarIcon),
       title: Text(
         title,
         maxLines: 1,
@@ -355,21 +367,34 @@ class _ThreadRow extends StatelessWidget {
               ),
             if (hasUnread) ...<Widget>[
               const SizedBox(height: 4),
-              Container(
-                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: MeshbaseColors.accent,
-                  borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
-                ),
-                child: Text(
-                  '$unread',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: MeshbaseColors.ground,
-                    letterSpacing: 0,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Semantics(
+                    label: '$unread unread',
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: MeshbaseColors.accent,
+                        borderRadius: BorderRadius.circular(
+                          MeshbaseRadius.pill,
+                        ),
+                      ),
+                      child: Text(
+                        '$unread',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: MeshbaseColors.ground,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ],

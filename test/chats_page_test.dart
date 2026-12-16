@@ -86,6 +86,30 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
+    testWidgets(
+      'a repeater CLI thread gets a terminal avatar and compact badge',
+      (tester) async {
+        final model = testModel();
+        model.addMessage(
+          'cli:north-repeater',
+          ChatMessageView(
+            id: 'cli-1',
+            text: 'OK - Advert sent',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+        );
+        await tester.pumpWidget(_app(model));
+
+        expect(find.text('North repeater · CLI'), findsOneWidget);
+        expect(find.byIcon(Icons.terminal), findsOneWidget);
+        final badge = find
+            .ancestor(of: find.text('2'), matching: find.byType(Container))
+            .first;
+        expect(tester.getSize(badge).width, lessThan(30));
+      },
+    );
+
     testWidgets('sending in a direct thread appends to the model', (
       tester,
     ) async {

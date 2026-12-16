@@ -326,6 +326,45 @@ void main() {
     expect(find.text('open'), findsOneWidget);
   });
 
+  testWidgets('a repeater CLI thread is locked until the node is logged in', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, _) = await menuRadio();
+    final model = controller.model;
+    model.ensureContact(
+      const ContactView(
+        id: '999999999999',
+        name: 'North repeater',
+        type: ContactType.repeater,
+        publicKeyHex:
+            '9999999999999999999999999999999999999999999999999999999999999999',
+      ),
+    );
+    model.addMessage(
+      'cli:999999999999',
+      ChatMessageView(
+        id: 'cli-locked',
+        text: 'OK - Advert sent',
+        isOutbound: false,
+        time: DateTime(2026, 1, 2, 12, 30),
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        ThreadRoute(
+          model: model,
+          threadKey: 'cli:999999999999',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.cliNeedsLogin), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
   testWidgets('direct overflow opens the telemetry, path and reset actions', (
     tester,
   ) async {

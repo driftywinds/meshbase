@@ -64,17 +64,29 @@ class _ThreadRouteState extends State<ThreadRoute> {
       builder: (BuildContext context, Widget? _) {
         final key = widget.threadKey;
         final isChannel = widget.model.isChannelThread(key);
+        final isCli = key.startsWith('cli:');
         final contact = isChannel
             ? null
-            : widget.model.contactById(key.substring('contact:'.length));
-        final cliOnly =
+            : widget.model.contactById(
+                key.substring(isCli ? 'cli:'.length : 'contact:'.length),
+              );
+        final cliOnlyContact =
             contact?.type == ContactType.repeater ||
             contact?.type == ContactType.sensor;
+        final loggedIn =
+            contact != null &&
+            (widget.controller?.isLoggedIn(contact.publicKeyPrefix) ?? false);
+        final cliLocked = isCli && !loggedIn;
+        final cliUnsupported =
+            isCli && !(widget.model.device?.supports(14) ?? true);
+        final plainCliOnly = !isCli && cliOnlyContact;
         final roomLocked =
+            !isCli &&
             contact != null &&
             contact.type == ContactType.roomServer &&
-            !(widget.controller?.isLoggedIn(contact.publicKeyPrefix) ?? false);
-        final canSend = !cliOnly && !roomLocked;
+            !loggedIn;
+        final canSend =
+            !plainCliOnly && !roomLocked && !cliLocked && !cliUnsupported;
         final channelPrefix = widget.model.device?.nodeName.trim() ?? '';
         final channelBudget =
             maxTextLength - utf8.encode('$channelPrefix: ').length;
@@ -85,7 +97,11 @@ class _ThreadRouteState extends State<ThreadRoute> {
           messages: widget.model.messagesFor(key),
           connected: widget.model.connection == RadioConnection.connected,
           queuedCount: widget.model.queuedCount,
-          composerNotice: cliOnly
+          composerNotice: cliUnsupported
+              ? Strings.firmwareUnsupported
+              : cliLocked
+              ? Strings.cliNeedsLogin
+              : plainCliOnly
               ? Strings.cliOnlyThreadNotice
               : roomLocked
               ? Strings.roomPostNeedsLogin
