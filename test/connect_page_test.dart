@@ -128,6 +128,7 @@ void main() {
     await tester.pump();
 
     expect(find.text(Strings.bluetoothPermissionDenied), findsOneWidget);
+    expect(find.text(Strings.openSettingsAction), findsOneWidget);
     expect(scanner.started, isFalse);
     expect(find.text(Strings.pairingHint), findsOneWidget);
   });

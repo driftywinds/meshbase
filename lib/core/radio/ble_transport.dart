@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -49,6 +50,19 @@ abstract interface class RadioScanner {
 }
 
 class BleRadioScanner implements RadioScanner {
+  static const MethodChannel _linkChannel = MethodChannel(
+    'com.dw.meshbase/link',
+  );
+
+  Future<bool> _needsLegacyLocation() async {
+    try {
+      final sdk = await _linkChannel.invokeMethod<int>('androidSdk');
+      return sdk != null && sdk <= 30;
+    } on Object {
+      return false;
+    }
+  }
+
   @override
   Future<bool> requestPermissions() async {
     final scan = await Permission.bluetoothScan.request();
@@ -57,8 +71,11 @@ class BleRadioScanner implements RadioScanner {
     // scanning works without it, so a denial is not fatal.
     await Permission.notification.request();
     if (scan.isGranted && connect.isGranted) return true;
-    // Android 11 and below have no bluetoothScan permission; a scan needs
-    // location instead.
+    // Android 11 and below have no BLUETOOTH_SCAN/CONNECT permissions; a
+    // scan needs location instead. On Android 12+ a denied Bluetooth grant
+    // is final: asking for location there was unrelated and reported success
+    // when the scan could never work.
+    if (!await _needsLegacyLocation()) return false;
     final location = await Permission.locationWhenInUse.request();
     return location.isGranted;
   }

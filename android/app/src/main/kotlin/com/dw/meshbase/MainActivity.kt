@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, LinkService::class.java))
                     result.success(null)
                 }
+                "androidSdk" -> result.success(Build.VERSION.SDK_INT)
                 else -> result.notImplemented()
             }
         }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -183,6 +184,15 @@ class _ConnectPageState extends State<ConnectPage> {
                   tone: BannerTone.danger,
                 ),
               ),
+              if (_error == Strings.bluetoothPermissionDenied)
+                Padding(
+                  padding: const EdgeInsets.only(top: MeshbaseSpace.sm),
+                  child: TextButton.icon(
+                    onPressed: () => openAppSettings(),
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text(Strings.openSettingsAction),
+                  ),
+                ),
             ],
             if (_found.isNotEmpty) ...<Widget>[
               Padding(
