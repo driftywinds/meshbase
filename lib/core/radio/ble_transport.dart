@@ -124,50 +124,63 @@ final class BleMeshcoreTransport implements MeshcoreTransport {
       mtu: 512,
     );
 
-    final services = await device.discoverServices();
-    BluetoothService? service;
-    for (final candidate in services) {
-      if (candidate.serviceUuid == meshcoreServiceUuid) service = candidate;
-    }
-    if (service == null) {
-      await device.disconnect();
-      throw StateError(
-        'This device does not offer the MeshCore service '
-        '${meshcoreServiceUuid.toString()}; is it running companion firmware?',
-      );
-    }
-
-    BluetoothCharacteristic? rx;
-    BluetoothCharacteristic? tx;
-    for (final characteristic in service.characteristics) {
-      if (characteristic.characteristicUuid == meshcoreRxUuid)
-        rx = characteristic;
-      if (characteristic.characteristicUuid == meshcoreTxUuid)
-        tx = characteristic;
-    }
-    if (rx == null || tx == null) {
-      await device.disconnect();
-      throw StateError(
-        'MeshCore service found but RX/TX characteristics are missing',
-      );
-    }
-
-    final transport = BleMeshcoreTransport._(device, rx);
-    transport._notifications = tx.onValueReceived.listen((List<int> value) {
-      if (!transport._inbound.isClosed) {
-        transport._inbound.add(Uint8List.fromList(value));
+    BleMeshcoreTransport? transport;
+    try {
+      final services = await device.discoverServices();
+      BluetoothService? service;
+      for (final candidate in services) {
+        if (candidate.serviceUuid == meshcoreServiceUuid) service = candidate;
       }
-    });
-    transport._connection = device.connectionState.listen((
-      BluetoothConnectionState state,
-    ) {
-      if (state == BluetoothConnectionState.disconnected &&
-          !transport._inbound.isClosed) {
-        transport._inbound.close();
+      if (service == null) {
+        throw StateError(
+          'This device does not offer the MeshCore service '
+          '${meshcoreServiceUuid.toString()}; is it running companion firmware?',
+        );
       }
-    });
-    await tx.setNotifyValue(true);
-    return transport;
+
+      BluetoothCharacteristic? rx;
+      BluetoothCharacteristic? tx;
+      for (final characteristic in service.characteristics) {
+        if (characteristic.characteristicUuid == meshcoreRxUuid) {
+          rx = characteristic;
+        }
+        if (characteristic.characteristicUuid == meshcoreTxUuid) {
+          tx = characteristic;
+        }
+      }
+      if (rx == null || tx == null) {
+        throw StateError(
+          'MeshCore service found but RX/TX characteristics are missing',
+        );
+      }
+
+      final opened = BleMeshcoreTransport._(device, rx);
+      transport = opened;
+      opened._notifications = tx.onValueReceived.listen((List<int> value) {
+        if (!opened._inbound.isClosed) {
+          opened._inbound.add(Uint8List.fromList(value));
+        }
+      });
+      opened._connection = device.connectionState.listen((
+        BluetoothConnectionState state,
+      ) {
+        if (state == BluetoothConnectionState.disconnected &&
+            !opened._inbound.isClosed) {
+          opened._inbound.close();
+        }
+      });
+      await tx.setNotifyValue(true);
+      return opened;
+    } on Object {
+      // A failure after the GATT connect must not leave the device connected
+      // or its two stream subscriptions alive.
+      if (transport != null) {
+        await transport.close();
+      } else if (device.isConnected) {
+        await device.disconnect();
+      }
+      rethrow;
+    }
   }
 
   @override
