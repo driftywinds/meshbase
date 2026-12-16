@@ -400,7 +400,7 @@ class AppStore {
     final seconds = message.time.millisecondsSinceEpoch ~/ 1000;
     final dedupe = message.isOutbound
         ? 'out|${message.id}'
-        : '$threadKey|in|$seconds|${message.senderName ?? ''}|${message.text}';
+        : 'in|$threadKey|${message.id}';
     final id = await _db.insert('messages', <String, Object?>{
       'client_id': message.id,
       'thread_key': threadKey,

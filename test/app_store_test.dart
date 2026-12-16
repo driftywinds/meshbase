@@ -173,6 +173,49 @@ void main() {
     expect(threads['channel:0']!.length, 2);
   });
 
+  test('identical inbound texts in the same second both survive', () async {
+    // A stuck radio clock or two people saying "ok" at once is not proof the
+    // frames are the same message. Each drained frame has its own client id.
+    for (final id in <String>['in-1-0', 'in-1-1']) {
+      expect(
+        await store.insertMessage(
+          'channel:0',
+          ChatMessageView(
+            id: id,
+            text: 'ok',
+            isOutbound: false,
+            senderName: 'anne',
+            time: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+          ),
+        ),
+        isTrue,
+      );
+    }
+    expect((await store.loadThreads())['channel:0'], hasLength(2));
+  });
+
+  test('a room-server message survives a different author prefix', () async {
+    for (final (id, prefix) in <(String, String?)>[
+      ('in-2-0', 'aa11bb22'),
+      ('in-2-1', 'cc33dd44'),
+    ]) {
+      expect(
+        await store.insertMessage(
+          'contact:room',
+          ChatMessageView(
+            id: id,
+            text: 'ok',
+            isOutbound: false,
+            time: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+            senderPrefix: prefix,
+          ),
+        ),
+        isTrue,
+      );
+    }
+    expect((await store.loadThreads())['contact:room'], hasLength(2));
+  });
+
   test(
     'outbound acknowledgement by ack tag updates the stored status',
     () async {
