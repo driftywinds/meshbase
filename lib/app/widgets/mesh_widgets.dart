@@ -101,12 +101,14 @@ class StatusBanner extends StatelessWidget {
     required this.text,
     this.icon = Icons.info_outline,
     this.tone = BannerTone.neutral,
+    this.action,
     super.key,
   });
 
   final String text;
   final IconData icon;
   final BannerTone tone;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +148,7 @@ class StatusBanner extends StatelessWidget {
                   ?.copyWith(color: foreground),
             ),
           ),
+          if (action != null) action!,
         ],
       ),
     );

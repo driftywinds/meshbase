@@ -130,6 +130,23 @@ void main() {
       expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
     });
 
+    testWidgets('a scheduled reconnect shows its countdown and Connect now', (
+      tester,
+    ) async {
+      final model = testModel();
+      model.connection = RadioConnection.disconnected;
+      model.setReconnectSeconds(8);
+      final controller = RadioController(model);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatsPage(model: model, controller: controller),
+        ),
+      );
+      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
+      expect(find.text(Strings.connectNowAction), findsOneWidget);
+    });
+
     testWidgets(
       'the radio button is white when disconnected, green when connected, '
       'and asks before disconnecting',

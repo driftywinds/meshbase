@@ -118,6 +118,29 @@ void main() {
     },
   );
 
+  test('a scheduled reconnect exposes its countdown and Connect now', () async {
+    final model = AppModel();
+    final controller = RadioController(
+      model,
+      reconnect: (String id) async => scriptedTransport(),
+      reconnectDelay: (int attempt) => attempt == 0
+          ? const Duration(seconds: 5)
+          : const Duration(milliseconds: 1),
+    );
+    await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+    final first = scriptedTransport();
+    await controller.attach(first);
+    await first.close();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(model.reconnectSeconds, 5);
+    await controller.reconnectNow();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(model.connection, RadioConnection.connected);
+    expect(model.reconnectSeconds, isNull);
+    await controller.disconnect();
+  });
+
   test('queued direct messages are sent when the link comes up', () async {
     final db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,

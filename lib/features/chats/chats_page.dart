@@ -85,10 +85,19 @@ class ChatsPage extends StatelessWidget {
                   children: <Widget>[
                     if (model.connection != RadioConnection.connected)
                       StatusBanner(
-                        text: model.queuedCount > 0
+                        text: model.reconnectSeconds != null
+                            ? Strings.reconnectingIn(model.reconnectSeconds!)
+                            : model.queuedCount > 0
                             ? Strings.queuedMessagesWaiting(model.queuedCount)
                             : Strings.radioDisconnectedBar,
                         icon: Icons.link_off,
+                        action:
+                            model.reconnectSeconds != null && controller != null
+                            ? TextButton(
+                                onPressed: () => controller!.reconnectNow(),
+                                child: const Text(Strings.connectNowAction),
+                              )
+                            : null,
                       ),
                     if (channelEntries.isNotEmpty) ...<Widget>[
                       const SectionHeader(Strings.channelsSection),

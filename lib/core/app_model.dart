@@ -247,6 +247,7 @@ class AppModel extends ChangeNotifier {
 
   RadioConnection connection;
   RadioDevice? device;
+  int? reconnectSeconds;
 
   /// Set once a radio is connected; null while disconnected.
   RadioLink? radioLink;
@@ -497,6 +498,12 @@ class AppModel extends ChangeNotifier {
   void setConnection(RadioConnection value) {
     if (connection == value) return;
     connection = value;
+    notifyListeners();
+  }
+
+  void setReconnectSeconds(int? seconds) {
+    if (reconnectSeconds == seconds) return;
+    reconnectSeconds = seconds;
     notifyListeners();
   }
 

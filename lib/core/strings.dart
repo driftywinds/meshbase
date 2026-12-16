@@ -236,6 +236,8 @@ abstract final class Strings {
   static const disconnectConfirmTitle = 'Disconnect from radio?';
   static const disconnectConfirmBody =
       'Messages will queue on this device until you reconnect to the radio.';
+  static String reconnectingIn(int seconds) => 'Reconnecting in $seconds s';
+  static const connectNowAction = 'Connect now';
   static String connectedTo(String name) => 'Connected to $name';
   static const notConnectedTooltip = 'No radio connected';
   static const connectedTooltip = 'Radio connected';

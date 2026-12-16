@@ -75,6 +75,7 @@ class RadioController implements RadioLink {
   String? _radioId;
   bool _manualDisconnect = false;
   Timer? _reconnectTimer;
+  Timer? _reconnectCountdown;
   int _reconnectAttempt = 0;
   bool _reconnecting = false;
   int _linkGeneration = 0;
@@ -159,6 +160,9 @@ class RadioController implements RadioLink {
   Future<void> attach(MeshcoreTransport transport) async {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _reconnectCountdown?.cancel();
+    _reconnectCountdown = null;
+    model.setReconnectSeconds(null);
     _manualDisconnect = false;
     _linkGeneration++;
     final generation = _linkGeneration;
@@ -230,6 +234,9 @@ class RadioController implements RadioLink {
     _linkGeneration++;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _reconnectCountdown?.cancel();
+    _reconnectCountdown = null;
+    model.setReconnectSeconds(null);
     _reconnectAttempt = 0;
     await _pushSubscription?.cancel();
     _pushSubscription = null;
@@ -1005,10 +1012,40 @@ class RadioController implements RadioLink {
     final delay =
         reconnectDelay?.call(_reconnectAttempt) ??
         Duration(seconds: min(30, 1 << min(_reconnectAttempt, 4)));
+    if (delay.inSeconds > 0) {
+      _reconnectCountdown?.cancel();
+      model.setReconnectSeconds(delay.inSeconds);
+      _reconnectCountdown = Timer.periodic(const Duration(seconds: 1), (
+        Timer timer,
+      ) {
+        final left = (model.reconnectSeconds ?? 1) - 1;
+        if (left <= 0) {
+          timer.cancel();
+          _reconnectCountdown = null;
+          model.setReconnectSeconds(null);
+        } else {
+          model.setReconnectSeconds(left);
+        }
+      });
+    }
     _reconnectTimer = Timer(delay, () {
       _reconnectTimer = null;
+      _reconnectCountdown?.cancel();
+      _reconnectCountdown = null;
+      model.setReconnectSeconds(null);
       unawaited(_attemptReconnect());
     });
+  }
+
+  /// Skips the remaining backoff and tries the last radio immediately.
+  Future<void> reconnectNow() async {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectCountdown?.cancel();
+    _reconnectCountdown = null;
+    model.setReconnectSeconds(null);
+    if (isConnected || _reconnecting) return;
+    await _attemptReconnect();
   }
 
   Future<void> _attemptReconnect() async {
@@ -1016,6 +1053,9 @@ class RadioController implements RadioLink {
     final radioId = _radioId;
     if (_manualDisconnect || connector == null || radioId == null) return;
     if (isConnected) return;
+    _reconnectCountdown?.cancel();
+    _reconnectCountdown = null;
+    model.setReconnectSeconds(null);
     _reconnecting = true;
     model.setConnection(RadioConnection.connecting);
     var failed = false;
