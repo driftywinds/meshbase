@@ -50,6 +50,35 @@ void main() {
       expect(find.byTooltip(Strings.participantsTooltip), findsOneWidget);
     });
 
+    testWidgets(
+      'a known channel sender shows its local alias but stays unverified',
+      (tester) async {
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'Public',
+              isChannel: true,
+              senderLabelFor: (String name) =>
+                  name == 'goreth' ? 'headless' : name,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'alias-1',
+                  text: 'hello',
+                  isOutbound: false,
+                  senderName: 'goreth',
+                  time: DateTime(2026, 1, 1, 14, 3),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('headless'), findsOneWidget);
+        expect(find.text('goreth'), findsNothing);
+        expect(find.text(Strings.unverifiedSender), findsOneWidget);
+      },
+    );
+
     testWidgets('a direct thread shows its lane and the delivery states', (
       tester,
     ) async {

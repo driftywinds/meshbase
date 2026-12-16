@@ -47,6 +47,9 @@ then the list timestamp. `formatListTimestamp` is the chat-list time.
   `LoadingView`, `LoadFailure`, an `EmptyState` and the populated list.
 - **Avatars are tonal**, never grey: the same node or channel looks the same in
   the chat list, the contact list, a thread and its detail page.
+- **Chat and contact rows** give the name the full title line, wrapping to two
+  lines when needed. Timestamps, ages, type chips and status icons sit in the
+  subtitle; only the unread badge or overflow action stays in the trailing slot.
 - **A one-line condition** (offline, login needed) is a `StatusBanner`, never a
   bare `Text` in a coloured box.
 - **Console text** (CLI, transcripts, keys, paths) is monospace on `surface`.

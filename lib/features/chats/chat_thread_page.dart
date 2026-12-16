@@ -36,6 +36,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onLoadOlder,
     this.maxTextBytes,
     this.muted = false,
+    this.senderLabelFor,
     super.key,
   });
 
@@ -59,6 +60,11 @@ class ChatThreadPage extends StatefulWidget {
   /// `: ` separator the firmware prepends on air.
   final int? maxTextBytes;
   final bool muted;
+
+  /// Maps a channel sender's claimed node name to a display label. The
+  /// controller passes the model's local-alias lookup; standalone widgets
+  /// default to the claimed name. This never affects the `unverified` marker.
+  final String Function(String claimedName)? senderLabelFor;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
   final String? composerNotice;
@@ -136,7 +142,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             if (!message.isOutbound &&
                 message.senderName != null &&
                 message.senderName!.isNotEmpty)
-              message.senderName!,
+              _senderLabel(message.senderName!),
         }.toList()..sort(
           (String a, String b) => a.toLowerCase().compareTo(b.toLowerCase()),
         );
@@ -249,6 +255,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     if (!isSameDay(earlier.time, later.time)) return false;
     return later.time.difference(earlier.time).abs() < _groupGap;
   }
+
+  String _senderLabel(String claimedName) =>
+      widget.senderLabelFor?.call(claimedName) ?? claimedName;
 
   /// Haptics are a nicety: a device or a test host without them is fine.
   Future<void> _tryHaptic() async {
@@ -490,6 +499,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               isChannel: widget.isChannel,
               firstInGroup: firstInGroup,
               lastInGroup: lastInGroup,
+              senderLabel: message.senderName == null
+                  ? null
+                  : _senderLabel(message.senderName!),
               card: message.txtType == 0
                   ? parseContactQr(message.text.trim()).data
                   : null,
@@ -846,6 +858,7 @@ class _MessageRow extends StatelessWidget {
     required this.firstInGroup,
     required this.lastInGroup,
     required this.onLongPress,
+    this.senderLabel,
     this.card,
     this.onContactTap,
     this.onRetry,
@@ -856,6 +869,7 @@ class _MessageRow extends StatelessWidget {
   final bool firstInGroup;
   final bool lastInGroup;
   final VoidCallback onLongPress;
+  final String? senderLabel;
   final ContactQrData? card;
   final ValueChanged<ContactQrData>? onContactTap;
   final VoidCallback? onRetry;
@@ -871,6 +885,7 @@ class _MessageRow extends StatelessWidget {
     // a cue for telling names apart, not a statement of identity.
     final showAvatar = isChannel && !out;
     final claimedName = message.senderName;
+    final displayName = senderLabel ?? claimedName ?? '';
 
     final Widget? header = firstInGroup && !out
         ? isChannel
@@ -883,11 +898,11 @@ class _MessageRow extends StatelessWidget {
                           children: <Widget>[
                             Flexible(
                               child: Text(
-                                claimedName,
+                                displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelLarge?.copyWith(
-                                  color: MeshbaseTone.of(claimedName)
+                                  color: MeshbaseTone.of(displayName)
                                       .foreground,
                                 ),
                               ),
@@ -971,7 +986,7 @@ class _MessageRow extends StatelessWidget {
                 SizedBox(
                   width: _avatarSize,
                   child: lastInGroup
-                      ? MeshAvatar(seed: claimedName ?? '', size: _avatarSize)
+                      ? MeshAvatar(seed: displayName, size: _avatarSize)
                       : null,
                 ),
                 const SizedBox(width: MeshbaseSpace.sm),

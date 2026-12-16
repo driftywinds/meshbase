@@ -128,6 +128,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
               ? null
               : () => widget.controller!.loadOlderMessages(key),
           muted: widget.model.isMuted(key),
+          senderLabelFor: widget.model.channelSenderLabel,
           maxTextBytes: isChannel
               ? (channelBudget > 0 ? channelBudget : 1)
               : null,

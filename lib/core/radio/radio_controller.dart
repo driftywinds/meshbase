@@ -993,7 +993,7 @@ class RadioController implements RadioLink {
       _ =>
         view.senderName == null
             ? view.text
-            : '${view.senderName}: ${view.text}',
+            : '${model.channelSenderLabel(view.senderName!)}: ${view.text}',
     };
     if (body == null || body.isEmpty) return;
     final title = model.displayTitleFor(threadKey);

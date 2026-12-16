@@ -6,7 +6,7 @@ import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
 
-import 'radio_controller_test.dart' show scriptedTransport;
+import 'radio_controller_test.dart' show channelMessageFrame, scriptedTransport;
 
 List<int> le32(int value) => <int>[
   value & 0xFF,
@@ -125,6 +125,33 @@ void main() {
     expect(notified.single.$3, 'hello');
     await controller.disconnect();
   });
+
+  test(
+    'a channel notification uses the local alias of a known sender',
+    () async {
+      final model = AppModel();
+      final notified = <(String, String, String)>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String key, String title, String body) {
+          notified.add((key, title, body));
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      model.putContact(
+        model
+            .contactById('010203040506')!
+            .copyWith(name: 'goreth', localName: 'headless'),
+      );
+      await _drain(transport, channelMessageFrame('goreth: hi'));
+
+      expect(notified, hasLength(1));
+      expect(notified.single.$1, 'channel:0');
+      expect(notified.single.$3, 'headless: hi');
+      await controller.disconnect();
+    },
+  );
 
   test('CLI replies do not notify', () async {
     final notified = <(String, String, String)>[];

@@ -41,6 +41,23 @@ void main() {
       expect(model.messagesFor('contact:mc-c').length, count);
     });
 
+    test('a channel sender resolves to a unique local alias only', () {
+      final model = testModel();
+      model.putContact(model.contactById('anne')!.copyWith(localName: 'Annie'));
+      expect(model.channelSenderLabel('Anne'), 'Annie');
+      expect(model.channelSenderLabel('anne'), 'anne');
+
+      model.ensureContact(
+        const ContactView(
+          id: 'duplicate-anne',
+          name: 'Anne',
+          type: ContactType.chat,
+          publicKeyHex: 'e6700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7cc',
+        ),
+      );
+      expect(model.channelSenderLabel('Anne'), 'Anne');
+    });
+
     test('a thread whose contact vanished stays visible as Unknown node', () {
       final model = testModel();
       model.removeContact('mc-c');

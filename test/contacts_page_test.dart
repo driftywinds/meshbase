@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -63,6 +64,31 @@ void main() {
       expect(find.text('Room server'), findsOneWidget);
       expect(find.byIcon(Icons.cell_tower), findsOneWidget);
       expect(find.text('12m ago'), findsOneWidget);
+    });
+
+    testWidgets('a long contact name is not clipped on a phone-width row', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final model = testModel();
+      model.putContact(
+        model
+            .contactById('north-repeater')!
+            .copyWith(name: "drifty's MC Repeater"),
+      );
+      await tester.pumpWidget(_app(model));
+
+      final title = find.text("drifty's MC Repeater");
+      expect(title, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+        isFalse,
+      );
     });
 
     testWidgets('search filters by name and by key prefix', (tester) async {

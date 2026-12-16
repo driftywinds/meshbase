@@ -339,12 +339,16 @@ class _ThreadRow extends StatelessWidget {
     final preview = message == null
         ? Strings.noMessagesYet
         : isChannel && message.senderName != null && !message.isOutbound
-        ? '${message.senderName}: ${message.text}'
+        ? '${model.channelSenderLabel(message.senderName!)}: ${message.text}'
         : message.isOutbound
         ? '${Strings.you}: ${message.text}'
         : message.text;
 
     final hasUnread = unread > 0;
+    final failed =
+        message != null &&
+        message.isOutbound &&
+        message.status == MessageStatus.failed;
     return ListTile(
       leading: MeshAvatar(seed: title, icon: avatarIcon),
       title: Row(
@@ -352,7 +356,7 @@ class _ThreadRow extends StatelessWidget {
           Flexible(
             child: Text(
               title,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: hasUnread
                   ? theme.textTheme.titleSmall
@@ -367,70 +371,59 @@ class _ThreadRow extends StatelessWidget {
           ],
         ],
       ),
-      subtitle: Text(
-        preview,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: hasUnread
-              ? MeshbaseColors.textPrimary
-              : MeshbaseColors.textSecondary,
-        ),
-      ),
-      trailing: SizedBox(
-        width: 84,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (message != null)
-              FittedBox(
-                alignment: Alignment.centerRight,
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (message.isOutbound &&
-                        message.status == MessageStatus.failed) ...<Widget>[
-                      const Icon(
-                        Icons.error_outline,
-                        size: 14,
-                        color: MeshbaseColors.danger,
-                      ),
-                      const SizedBox(width: 3),
-                    ],
-                    Text(
-                      formatListTimestamp(message.time),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: hasUnread
-                            ? MeshbaseColors.accent
-                            : MeshbaseColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+      subtitle: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              preview,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: hasUnread
+                    ? MeshbaseColors.textPrimary
+                    : MeshbaseColors.textSecondary,
               ),
-            if (hasUnread) ...<Widget>[
-              const SizedBox(height: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Semantics(
-                    label: '$unread unread',
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 18,
-                        minHeight: 18,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: MeshbaseColors.accent,
-                        borderRadius: BorderRadius.circular(
-                          MeshbaseRadius.pill,
-                        ),
-                      ),
+            ),
+          ),
+          if (message != null) ...<Widget>[
+            const SizedBox(width: MeshbaseSpace.sm),
+            if (failed) ...<Widget>[
+              const Icon(
+                Icons.error_outline,
+                size: 14,
+                color: MeshbaseColors.danger,
+              ),
+              const SizedBox(width: 3),
+            ],
+            Text(
+              formatListTimestamp(message.time),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: hasUnread
+                    ? MeshbaseColors.accent
+                    : MeshbaseColors.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+      trailing: hasUnread
+          ? SizedBox(
+              width: 24,
+              child: Center(
+                child: Semantics(
+                  label: '$unread unread',
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: MeshbaseColors.accent,
+                      borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+                    ),
+                    child: Center(
+                      widthFactor: 1,
                       child: Text(
                         '$unread',
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -440,12 +433,10 @@ class _ThreadRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ],
-          ],
-        ),
-      ),
+            )
+          : null,
       onTap: () {
         model.markRead(key);
         Navigator.of(context).push(

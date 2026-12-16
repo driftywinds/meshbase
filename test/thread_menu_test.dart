@@ -49,6 +49,27 @@ void main() {
     expect(find.text(Strings.participantsClaimedNote), findsOneWidget);
   });
 
+  testWidgets(
+    'participants and headers use a known local alias, still unverified',
+    (tester) async {
+      final model = testModel();
+      model.putContact(
+        model.contactById('anne')!.copyWith(name: 'anne', localName: 'Annie'),
+      );
+      await tester.pumpWidget(
+        _app(ThreadRoute(model: model, threadKey: 'channel:public')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Annie'), findsOneWidget);
+      expect(find.text('anne'), findsNothing);
+      expect(find.text(Strings.unverifiedSender), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.participantsTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text('Annie'), findsWidgets);
+    },
+  );
+
   testWidgets('signed direct messages show their claimed sender prefix', (
     tester,
   ) async {

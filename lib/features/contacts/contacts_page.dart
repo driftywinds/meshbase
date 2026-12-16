@@ -346,120 +346,120 @@ class _ContactRow extends StatelessWidget {
     final hasPlace = contact.latE6 != null && contact.lonE6 != null;
     return ListTile(
       leading: MeshAvatar(seed: contact.displayName, icon: _typeIcon),
-      title: Row(
-        children: <Widget>[
-          Flexible(
-            child: Text(
-              contact.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (contact.type == ContactType.repeater ||
-              contact.type == ContactType.roomServer ||
-              contact.type == ContactType.sensor) ...<Widget>[
-            const SizedBox(width: MeshbaseSpace.sm),
-            MeshChip(label: contact.typeLabel),
-          ],
-        ],
+      title: Text(
+        contact.displayName,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(
-        contact.pathLabel,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: MeshbaseColors.textSecondary,
-        ),
-      ),
-      trailing: Row(
+      subtitle: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
+          Row(
             children: <Widget>[
-              if (heard != null)
-                Text(
-                  formatAge(heard),
+              Expanded(
+                child: Text(
+                  contact.pathLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: MeshbaseColors.textSecondary,
                   ),
                 ),
-              if (hasPlace || contact.favourite)
+              ),
+              if (heard != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (hasPlace)
-                        const Icon(
-                          Icons.place_outlined,
-                          size: 16,
-                          color: MeshbaseColors.textSecondary,
-                        ),
-                      if (hasPlace && contact.favourite)
-                        const SizedBox(width: 4),
-                      if (contact.favourite)
-                        const Icon(
-                          Icons.star,
-                          size: 16,
-                          color: MeshbaseColors.accent,
-                        ),
-                    ],
+                  padding: const EdgeInsets.only(left: MeshbaseSpace.sm),
+                  child: Text(
+                    formatAge(heard),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: MeshbaseColors.textSecondary,
+                    ),
                   ),
                 ),
             ],
           ),
-          PopupMenuButton<_RowAction>(
-            tooltip: Strings.moreTooltip,
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.more_vert, size: 20),
-            onSelected: (_RowAction action) {
-              switch (action) {
-                case _RowAction.info:
-                  onTap();
-                case _RowAction.message:
-                  onMessage?.call();
-                case _RowAction.resetPath:
-                  onResetPath?.call();
-                case _RowAction.favourite:
-                  onToggleFavourite();
-              }
-            },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
-              const PopupMenuItem<_RowAction>(
-                value: _RowAction.info,
-                child: _RowMenuItem(
-                  icon: Icons.info_outline,
-                  label: Strings.contactInfoAction,
-                ),
+          if (contact.type == ContactType.repeater ||
+              contact.type == ContactType.roomServer ||
+              contact.type == ContactType.sensor ||
+              hasPlace ||
+              contact.favourite)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: MeshbaseSpace.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  if (contact.type == ContactType.repeater ||
+                      contact.type == ContactType.roomServer ||
+                      contact.type == ContactType.sensor)
+                    MeshChip(label: contact.typeLabel),
+                  if (hasPlace)
+                    const Icon(
+                      Icons.place_outlined,
+                      size: 16,
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  if (contact.favourite)
+                    const Icon(
+                      Icons.star,
+                      size: 16,
+                      color: MeshbaseColors.accent,
+                    ),
+                ],
               ),
-              PopupMenuItem<_RowAction>(
-                value: _RowAction.favourite,
-                child: _RowMenuItem(
-                  icon: contact.favourite ? Icons.star : Icons.star_border,
-                  label: contact.favourite
-                      ? Strings.removeFavouriteAction
-                      : Strings.addFavouriteAction,
-                ),
-              ),
-              if (onMessage != null)
-                const PopupMenuItem<_RowAction>(
-                  value: _RowAction.message,
-                  child: _RowMenuItem(
-                    icon: Icons.chat_bubble_outline,
-                    label: Strings.messageAction,
-                  ),
-                ),
-              if (onResetPath != null)
-                const PopupMenuItem<_RowAction>(
-                  value: _RowAction.resetPath,
-                  child: _RowMenuItem(
-                    icon: Icons.link_off,
-                    label: Strings.resetPathAction,
-                  ),
-                ),
-            ],
+            ),
+        ],
+      ),
+      trailing: PopupMenuButton<_RowAction>(
+        tooltip: Strings.moreTooltip,
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.more_vert, size: 20),
+        onSelected: (_RowAction action) {
+          switch (action) {
+            case _RowAction.info:
+              onTap();
+            case _RowAction.message:
+              onMessage?.call();
+            case _RowAction.resetPath:
+              onResetPath?.call();
+            case _RowAction.favourite:
+              onToggleFavourite();
+          }
+        },
+        itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
+          const PopupMenuItem<_RowAction>(
+            value: _RowAction.info,
+            child: _RowMenuItem(
+              icon: Icons.info_outline,
+              label: Strings.contactInfoAction,
+            ),
           ),
+          PopupMenuItem<_RowAction>(
+            value: _RowAction.favourite,
+            child: _RowMenuItem(
+              icon: contact.favourite ? Icons.star : Icons.star_border,
+              label: contact.favourite
+                  ? Strings.removeFavouriteAction
+                  : Strings.addFavouriteAction,
+            ),
+          ),
+          if (onMessage != null)
+            const PopupMenuItem<_RowAction>(
+              value: _RowAction.message,
+              child: _RowMenuItem(
+                icon: Icons.chat_bubble_outline,
+                label: Strings.messageAction,
+              ),
+            ),
+          if (onResetPath != null)
+            const PopupMenuItem<_RowAction>(
+              value: _RowAction.resetPath,
+              child: _RowMenuItem(
+                icon: Icons.link_off,
+                label: Strings.resetPathAction,
+              ),
+            ),
         ],
       ),
       onTap: onTap,

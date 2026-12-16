@@ -68,6 +68,11 @@ or failed). Because a channel send has no acknowledgement, a disconnect must
 not turn a `sent` channel message into failed; only an unconfirmed direct
 message is failed when its link drops.
 
+When a channel message claims a node name that matches exactly one stored
+contact's canonical node name, the bubble and preview show that contact's
+app-only local name. The claim is still unverified — no public key or signature
+crosses the channel — so the bubble keeps `unverified`.
+
 Signed direct messages (`TXT_TYPE_SIGNED_PLAIN`) show the 4-byte claimed sender
 prefix above the bubble. That field is what the host frame carries; no signature
 is exposed to the host, so the label says `Sender prefix`, not "verified".

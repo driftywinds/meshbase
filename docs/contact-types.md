@@ -134,7 +134,9 @@ different: it asks the radio to send that contact's stored advert zero-hop
 - **Local name** is an app-only label stored with the contact. Lists and chat
   titles prefer it for readability; Contact info still shows the firmware's
   node name, which is refreshed whenever a newer advert arrives. It is never
-  sent to the radio.
+  sent to the radio. Channel bubbles and previews also use it when exactly one
+  contact's canonical node name matches the message's claimed sender name; the
+  sender is still marked unverified because channel messages carry no identity.
 - **Refresh from radio** re-reads one contact by its full key
   (`CMD_GET_CONTACT_BY_KEY`), so an external advert or path change can be pulled
   in without reconnecting.
