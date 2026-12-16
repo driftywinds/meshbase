@@ -63,6 +63,11 @@ message carries a channel index and no sender identity, so a tick would claim
 exactly what the protocol cannot prove. The thread carries one honest line —
 "Names in channels are claimed, not verified." — instead.
 
+Outbound channel messages still show the local radio send state (queued, sent
+or failed). Because a channel send has no acknowledgement, a disconnect must
+not turn a `sent` channel message into failed; only an unconfirmed direct
+message is failed when its link drops.
+
 Signed direct messages (`TXT_TYPE_SIGNED_PLAIN`) show the 4-byte claimed sender
 prefix above the bubble. That field is what the host frame carries; no signature
 is exposed to the host, so the label says `Sender prefix`, not "verified".

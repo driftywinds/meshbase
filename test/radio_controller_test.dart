@@ -1071,6 +1071,25 @@ void main() {
       );
     });
 
+    test('a sent channel message stays sent across a disconnect', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendChannelTextMessage) {
+          transport.emit(<int>[0x00]);
+        }
+      };
+
+      model.sendThreadMessage('channel:0', 'already on the air');
+      await _settle();
+      expect(model.messagesFor('channel:0').last.status, MessageStatus.sent);
+
+      await controller.disconnect();
+      expect(model.messagesFor('channel:0').last.status, MessageStatus.sent);
+    });
+
     test(
       'inbound messages from a later launch do not collide with old rows',
       () async {

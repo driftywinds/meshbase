@@ -1101,11 +1101,17 @@ class RadioController implements RadioLink {
     await _scheduleReconnect();
   }
 
-  /// A frame marked `sent` has no delivery proof yet. Once the link is gone
-  /// no ACK can arrive, so leave the message failed (and retryable) instead of
-  /// showing a hopeful tick forever.
+  /// A direct frame marked `sent` has no delivery proof yet. Once the link is
+  /// gone no ACK can arrive, so leave that message failed (and retryable)
+  /// instead of showing a hopeful tick forever.
+  ///
+  /// Channel and CLI sends never expect `PUSH_CODE_SEND_CONFIRMED`
+  /// (`MyMesh.cpp` CMD_SEND_CHANNEL_TXT_MSG / CMD_SEND_TXT_MSG CLI branches).
+  /// Their `sent` state only means the radio accepted the frame, so a
+  /// disconnect must not rewrite them as `Not sent`.
   Future<void> _failUnconfirmedSends({bool persist = true}) async {
     for (final threadKey in model.threadKeys) {
+      if (!threadKey.startsWith('contact:')) continue;
       for (final message in model.messagesFor(threadKey)) {
         if (!message.isOutbound || message.status != MessageStatus.sent) {
           continue;
