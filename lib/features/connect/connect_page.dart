@@ -45,9 +45,12 @@ class _ConnectPageState extends State<ConnectPage> {
   bool _hasScanned = false;
   String? _error;
   String? _connectingId;
+  Timer? _scanTimer;
+  int _connectGeneration = 0;
 
   @override
   void dispose() {
+    _scanTimer?.cancel();
     _subscription?.cancel();
     unawaited(_scanner.stop());
     super.dispose();
@@ -77,21 +80,33 @@ class _ConnectPageState extends State<ConnectPage> {
       setState(() => _found = radios);
     });
     await _scanner.start();
-    await Future<void>.delayed(widget.scanDuration);
-    if (!mounted) return;
+    _scanTimer = Timer(widget.scanDuration, () => unawaited(_stopScan()));
+  }
+
+  Future<void> _stopScan() async {
+    _scanTimer?.cancel();
+    _scanTimer = null;
     await _scanner.stop();
     if (!mounted) return;
     setState(() => _scanning = false);
   }
 
   Future<void> _connect(DiscoveredRadio radio) async {
+    await _stopScan();
+    if (!mounted) return;
+    final generation = ++_connectGeneration;
     setState(() {
       _connectingId = radio.id;
       _error = null;
     });
     try {
       final transport = await _scanner.connect(radio);
+      if (generation != _connectGeneration) {
+        await transport.close();
+        return;
+      }
       await widget.controller.attach(transport);
+      if (generation != _connectGeneration) return;
       await widget.controller.rememberRadio(id: radio.id, name: radio.name);
       if (!mounted) return;
       if (!widget.onboarding) {
@@ -104,6 +119,14 @@ class _ConnectPageState extends State<ConnectPage> {
         _error = '${Strings.connectFailed}: $error';
       });
     }
+  }
+
+  void _cancelConnect() {
+    _connectGeneration++;
+    setState(() {
+      _connectingId = null;
+      _error = null;
+    });
   }
 
   @override
@@ -194,6 +217,14 @@ class _ConnectPageState extends State<ConnectPage> {
                   ),
                 ),
             ],
+            if (_scanning)
+              Padding(
+                padding: const EdgeInsets.only(top: MeshbaseSpace.sm),
+                child: TextButton(
+                  onPressed: () => unawaited(_stopScan()),
+                  child: const Text(Strings.cancelAction),
+                ),
+              ),
             if (_found.isNotEmpty) ...<Widget>[
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -262,10 +293,18 @@ class _ConnectPageState extends State<ConnectPage> {
             if (_connectingId != null)
               Padding(
                 padding: const EdgeInsets.only(top: MeshbaseSpace.md),
-                child: Text(
-                  Strings.connectingTo(_connectingName()),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      Strings.connectingTo(_connectingName()),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    TextButton(
+                      onPressed: _cancelConnect,
+                      child: const Text(Strings.cancelAction),
+                    ),
+                  ],
                 ),
               ),
             if (widget.onboarding && widget.onSkip != null)

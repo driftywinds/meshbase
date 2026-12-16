@@ -133,6 +133,28 @@ void main() {
     expect(find.text(Strings.pairingHint), findsOneWidget);
   });
 
+  testWidgets('a scan can be cancelled before its timeout', (tester) async {
+    final model = testModel();
+    final controller = RadioController(model);
+    final scanner = FakeScanner();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scanner,
+          scanDuration: const Duration(seconds: 10),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    expect(scanner.started, isTrue);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pump();
+    expect(scanner.started, isFalse);
+  });
+
   testWidgets('a failed connection shows an error and stays on the page', (
     tester,
   ) async {
