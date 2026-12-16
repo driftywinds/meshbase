@@ -231,7 +231,7 @@ void main() {
     await tester.tap(find.text(Strings.allowedRepeatRow));
     await tester.pumpAndSettle();
     expect(find.textContaining('433.000 MHz'), findsWidgets);
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(Strings.closeAction));
     await tester.pumpAndSettle();
 
     // Other parameters.

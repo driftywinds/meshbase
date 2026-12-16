@@ -359,7 +359,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(find.text(Strings.telemetryTitle), findsOneWidget);
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(Strings.closeAction));
     await tester.pumpAndSettle();
 
     await _openMenu(tester);

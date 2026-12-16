@@ -351,7 +351,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.cancelAction),
+            child: const Text(Strings.closeAction),
           ),
         ],
       ),
