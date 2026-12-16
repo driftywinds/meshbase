@@ -51,11 +51,12 @@ abstract final class Commands {
 
   /// `CMD_ADD_UPDATE_CONTACT` (0x09). The full 148-byte form: pubkey, type,
   /// flags, path length, 64-byte path, 32-byte name, last advert, lat, lon,
-  /// lastmod. The firmware only guards length 36 but reads through byte 135.
+  /// lastmod. The firmware overwrites the last name byte with NUL, so only
+  /// 31 UTF-8 bytes survive (`MyMesh.cpp` ADD_UPDATE_CONTACT handler).
   static Frame addUpdateContact(Contact contact) {
     final name = utf8.encode(contact.name);
-    if (name.length > 32) {
-      throw ArgumentError.value(contact.name, 'name', 'over 32 bytes');
+    if (name.length > 31) {
+      throw ArgumentError.value(contact.name, 'name', 'over 31 bytes');
     }
     final bytes = <int>[
       ...contact.pubkey,

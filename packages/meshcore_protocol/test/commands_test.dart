@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:test/test.dart';
 
@@ -138,6 +140,26 @@ void main() {
     test('get battery is 14 and get device time is 05', () {
       expect(Commands.getBattery().encode(), <int>[0x14]);
       expect(Commands.getDeviceTime().encode(), <int>[0x05]);
+    });
+
+    test('contact names are limited to the 31 bytes the firmware keeps', () {
+      Contact contact(String name) => Contact(
+        pubkey: Uint8List(32),
+        type: 1,
+        flags: 0,
+        outPathLen: 0xFF,
+        outPath: Uint8List(64),
+        name: name,
+        lastAdvertTimestamp: 0,
+        latE6: 0,
+        lonE6: 0,
+        lastmod: 0,
+      );
+      expect(Commands.addUpdateContact(contact('a' * 31)).payload.length, 147);
+      expect(
+        () => Commands.addUpdateContact(contact('a' * 32)),
+        throwsArgumentError,
+      );
     });
   });
 }
