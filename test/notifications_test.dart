@@ -142,7 +142,11 @@ void main() {
       model.putContact(
         model
             .contactById('010203040506')!
-            .copyWith(name: 'goreth', localName: 'headless'),
+            .copyWith(
+              name: 'goreth',
+              advertName: 'goreth',
+              localName: 'headless',
+            ),
       );
       await _drain(transport, channelMessageFrame('goreth: hi'));
 

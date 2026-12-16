@@ -114,6 +114,7 @@ void main() {
         latE6: -100,
         lonE6: 200,
         localName: 'Work',
+        advertName: 'MC C',
       ),
       const ContactView(
         id: 'b2',
@@ -139,6 +140,7 @@ void main() {
     expect(mc.lonE6, 200);
     expect(mc.lastAdvert, saved);
     expect(mc.localName, 'Work');
+    expect(mc.advertName, 'MC C');
     expect(mc.displayName, 'Work');
     expect(
       loaded.firstWhere((ContactView c) => c.id == 'b2').type,
@@ -618,6 +620,7 @@ void main() {
     expect(contact.outPathLen, 0xFF);
     expect(contact.pathUnknown, isTrue);
     expect(contact.localName, '');
+    expect(contact.advertName, 'Starred');
     final message = (await upgraded.loadThreads())['contact:a1']!.single;
     expect(message.text, 'kept');
     expect(message.txtType, 0);

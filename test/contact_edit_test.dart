@@ -52,7 +52,7 @@ Uint8List _paddedPath(String hex) {
 }
 
 void main() {
-  testWidgets('editing a contact stores local name and sends flags/path', (
+  testWidgets('editing a contact writes its node name, local name and flags', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 2600);
@@ -71,7 +71,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'Renamed');
+    await tester.enterText(find.byType(TextField).first, 'Renamed node');
+    await tester.enterText(find.byType(TextField).at(1), 'Renamed');
     await tester.tap(
       find.widgetWithText(SwitchListTile, Strings.favouriteLabel),
     );
@@ -93,7 +94,7 @@ void main() {
         flags: 0x01,
         outPathLen: 0x02,
         outPath: _paddedPath('aabb'),
-        name: 'drifty',
+        name: 'Renamed node',
         lastAdvertTimestamp: 5,
         latE6: 0,
         lonE6: 0,
@@ -104,7 +105,8 @@ void main() {
     expect(sent, expected);
 
     final updated = controller.model.contactById('010203040506')!;
-    expect(updated.name, 'drifty');
+    expect(updated.name, 'Renamed node');
+    expect(updated.advertName, 'drifty');
     expect(updated.localName, 'Renamed');
     expect(updated.favourite, isTrue);
     expect(updated.outPathLen, 0x02);
@@ -131,15 +133,67 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'Local alias');
+    await tester.enterText(find.byType(TextField).at(1), 'Local alias');
     await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(transport.sent.length, before);
     final updated = controller.model.contactById('010203040506')!;
     expect(updated.name, 'drifty');
+    expect(updated.advertName, 'drifty');
     expect(updated.localName, 'Local alias');
     expect(updated.displayName, 'Local alias');
+  });
+
+  testWidgets('a node-name-only edit writes the radio and keeps the alias', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (controller, transport) = await _connected();
+    await controller.setContactLocalName('010203040506', 'Local alias');
+    final contact = controller.model.contactById('010203040506')!;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller, contact: contact),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'falroth');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pumpAndSettle();
+
+    final sent = transport.sent
+        .where((Uint8List f) => f[0] == Command.addUpdateContact)
+        .single;
+    expect(
+      sent,
+      Commands.addUpdateContact(
+        Contact(
+          pubkey: Uint8List.fromList(List<int>.generate(32, (int i) => i + 1)),
+          type: 1,
+          flags: 0,
+          outPathLen: 0xFF,
+          outPath: Uint8List(64),
+          name: 'falroth',
+          lastAdvertTimestamp: 5,
+          latE6: 0,
+          lonE6: 0,
+          lastmod: 5,
+        ),
+        includeLastmod: false,
+      ).encode(),
+    );
+    final updated = controller.model.contactById('010203040506')!;
+    expect(updated.name, 'falroth');
+    expect(updated.advertName, 'drifty');
+    expect(updated.localName, 'Local alias');
+    expect(controller.model.channelSenderLabel('drifty'), 'Local alias');
   });
 
   testWidgets('adding a contact by public key writes type, flags and a path', (

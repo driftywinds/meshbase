@@ -209,8 +209,11 @@ abstract final class Strings {
   static const nodeNameLabel = 'Node name';
   static const localNameLabel = 'Local name';
   static const localNameEditAction = 'Edit local name';
+  static const nodeNameEditAction = 'Edit node name';
+  static const nodeNameSaveHint =
+      'Saved to the radio contact list. A newer advert can replace it.';
   static const localNameHint =
-      'Shown only on this phone. The node name stays as the radio reports it.';
+      'Shown only on this phone; overrides the node name in the app.';
   static const deviceLabel = 'Device';
   static const connectionLabel = 'Connection';
   static const connected = 'Connected';
@@ -363,6 +366,7 @@ abstract final class Strings {
       "This radio's firmware does not support this.";
   static const noRadioForTools = 'Connect a radio to use its tools.';
   static const changeApplied = 'Saved';
+  static const nodeNameSaved = 'Node name saved';
   static const localNameSaved = 'Local name saved';
   static const loadFailed = 'Could not read that from the radio';
   static const notAvailableOnFirmware = 'Not available on this firmware';

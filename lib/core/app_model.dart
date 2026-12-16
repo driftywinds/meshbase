@@ -137,6 +137,7 @@ class ContactView {
     this.latE6,
     this.lonE6,
     this.localName = '',
+    this.advertName = '',
   });
 
   final String id;
@@ -164,6 +165,15 @@ class ContactView {
   /// App-only display label. The node's own [name] stays authoritative and is
   /// updated from every advert.
   final String localName;
+
+  /// The node name last observed in an advert (or the initial contact-table
+  /// name). It is app-only metadata used to recognise the unauthenticated
+  /// claimed sender in channel messages; [name] is what the radio's contact
+  /// table holds and may have been edited.
+  final String advertName;
+
+  /// The name a channel message would claim for this node.
+  String get claimedNodeName => advertName.trim().isEmpty ? name : advertName;
 
   String get displayName {
     final local = localName.trim();
@@ -204,6 +214,7 @@ class ContactView {
 
   ContactView copyWith({
     String? name,
+    String? advertName,
     int? flags,
     int? outPathLen,
     String? outPathHex,
@@ -238,6 +249,7 @@ class ContactView {
       latE6: latE6,
       lonE6: lonE6,
       localName: localName ?? this.localName,
+      advertName: advertName ?? this.advertName,
     );
   }
 }
@@ -475,7 +487,7 @@ class AppModel extends ChangeNotifier {
   String channelSenderLabel(String claimedName) {
     ContactView? match;
     for (final contact in _contacts) {
-      if (contact.name != claimedName) continue;
+      if (contact.claimedNodeName != claimedName) continue;
       if (match != null) return claimedName;
       match = contact;
     }

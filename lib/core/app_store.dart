@@ -48,7 +48,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -125,6 +125,16 @@ class AppStore {
         "ALTER TABLE contacts ADD COLUMN localName TEXT NOT NULL DEFAULT ''",
       );
     }
+    if (oldVersion < 6) {
+      // v6 remembers the name last heard in an advert separately from the
+      // radio contact-table name, which the app can now edit again.
+      await db.execute(
+        "ALTER TABLE contacts ADD COLUMN advertName TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        "UPDATE contacts SET advertName = name WHERE advertName = ''",
+      );
+    }
   }
 
   /// Creates the current schema. Shared with tests that open an in-memory
@@ -150,7 +160,8 @@ class AppStore {
         lastmod INTEGER NOT NULL DEFAULT 0,
         latE6 INTEGER,
         lonE6 INTEGER,
-        localName TEXT NOT NULL DEFAULT ''
+        localName TEXT NOT NULL DEFAULT '',
+        advertName TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute('''
@@ -405,6 +416,7 @@ class AppStore {
           'latE6': c.latE6,
           'lonE6': c.lonE6,
           'localName': c.localName,
+          'advertName': c.advertName,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
@@ -424,6 +436,7 @@ class AppStore {
       'latE6': contact.latE6,
       'lonE6': contact.lonE6,
       'localName': contact.localName,
+      'advertName': contact.advertName,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -452,6 +465,7 @@ class AppStore {
         latE6: row['latE6'] as int?,
         lonE6: row['lonE6'] as int?,
         localName: row['localName'] as String? ?? '',
+        advertName: row['advertName'] as String? ?? '',
       );
     }).toList();
   }

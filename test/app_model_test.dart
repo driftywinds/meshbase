@@ -58,6 +58,15 @@ void main() {
       expect(model.channelSenderLabel('Anne'), 'Anne');
     });
 
+    test('a renamed contact keeps matching its last advert name', () {
+      final model = testModel();
+      final contact = model.contactById('anne')!;
+      model.putContact(contact.copyWith(name: 'Falroth', advertName: 'Anne'));
+      expect(model.channelSenderLabel('Anne'), 'Falroth');
+      model.putContact(model.contactById('anne')!.copyWith(localName: 'Annie'));
+      expect(model.channelSenderLabel('Anne'), 'Annie');
+    });
+
     test('a thread whose contact vanished stays visible as Unknown node', () {
       final model = testModel();
       model.removeContact('mc-c');

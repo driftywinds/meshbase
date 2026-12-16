@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,6 +221,52 @@ void main() {
       );
       expect(find.text('Goreth'), findsWidgets);
     });
+
+    testWidgets(
+      'editing a node name writes the radio and keeps the local name',
+      (tester) async {
+        _bigScreen(tester);
+        final (controller, transport) = await menuRadio();
+        final model = controller.model;
+        model.putContact(
+          model.contactById('010203040506')!.copyWith(localName: 'Headless'),
+        );
+        final base = transport.onSend!;
+        List<int>? updated;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.addUpdateContact) {
+            updated = frame.toList()..[0] = 0x03;
+            if (updated!.length == 144) {
+              updated = <int>[...updated!, 100, 0, 0, 0];
+            }
+            transport.emit(<int>[0x00]);
+          } else if (frame[0] == Command.getContacts && updated != null) {
+            transport.emit(<int>[0x02, 1, 0, 0, 0]);
+            transport.emit(updated!);
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          } else {
+            base(frame);
+          }
+        };
+        await tester.pumpWidget(_appWithController(model, controller));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Headless'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(Strings.nodeNameEditAction));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Falroth');
+        await tester.tap(find.text(Strings.saveAction));
+        await tester.pumpAndSettle();
+
+        expect(updated, isNotNull);
+        final contact = model.contactById('010203040506')!;
+        expect(contact.name, 'Falroth');
+        expect(contact.advertName, 'drifty');
+        expect(contact.localName, 'Headless');
+        expect(find.text(Strings.nodeNameSaved), findsOneWidget);
+      },
+    );
 
     testWidgets('a local name changes the list but not the node name in info', (
       tester,

@@ -26,6 +26,9 @@ class ContactEditPage extends StatefulWidget {
 
 class _ContactEditPageState extends State<ContactEditPage> {
   late final TextEditingController _name = TextEditingController(
+    text: widget.contact?.name ?? '',
+  );
+  late final TextEditingController _localName = TextEditingController(
     text: widget.contact?.localName ?? '',
   );
   late final TextEditingController _pubkey = TextEditingController(
@@ -56,6 +59,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
   @override
   void dispose() {
     _name.dispose();
+    _localName.dispose();
     _pubkey.dispose();
     _path.dispose();
     super.dispose();
@@ -70,8 +74,11 @@ class _ContactEditPageState extends State<ContactEditPage> {
 
   Future<void> _save() async {
     if (_saving) return;
-    final localName = _name.text.trim();
-    if (utf8.encode(localName).length > 31 || (!_isEdit && localName.isEmpty)) {
+    final name = _name.text.trim();
+    final localName = _localName.text.trim();
+    if (name.isEmpty ||
+        utf8.encode(name).length > 31 ||
+        (_isEdit && utf8.encode(localName).length > 31)) {
       setState(() => _error = Strings.invalidValue);
       return;
     }
@@ -115,6 +122,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
       if (_isEdit) {
         final existing = widget.contact!;
         final radioChanged =
+            name != existing.name ||
             _flags != existing.flags ||
             _type != existing.type ||
             outPathLen != existing.outPathLen ||
@@ -127,6 +135,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
               outPathLen: outPathLen,
               outPathHex: pathHex,
               type: _type,
+              name: name,
             ),
           );
         }
@@ -150,7 +159,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
           flags: _flags,
           outPathLen: outPathLen,
           outPath: Uint8List.fromList(pathBytes),
-          name: localName,
+          name: name,
           lastAdvertTimestamp: 0,
           latE6: 0,
           lonE6: 0,
@@ -181,23 +190,32 @@ class _ContactEditPageState extends State<ContactEditPage> {
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           if (_isEdit) ...<Widget>[
-            Text(
-              '${Strings.nodeNameLabel}: ${widget.contact!.name}',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: MeshbaseColors.textSecondary),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: Strings.nodeNameLabel,
+                helperText: Strings.nodeNameSaveHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _localName,
+              decoration: const InputDecoration(
+                labelText: Strings.localNameLabel,
+                helperText: Strings.localNameHint,
+              ),
             ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: _isEdit
-                  ? Strings.localNameLabel
-                  : Strings.contactNameHint,
-              helperText: _isEdit ? Strings.localNameHint : null,
+          if (!_isEdit) ...<Widget>[
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: Strings.contactNameHint,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _pubkey,
             enabled: !_isEdit,

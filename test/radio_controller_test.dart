@@ -646,7 +646,10 @@ void main() {
         // A write forces a full contact fetch, not a since query.
         expect(sinceAsked, 0);
         expect(model.contactById('010203040506')!.name, 'falroth');
+        expect(model.contactById('010203040506')!.advertName, 'drifty');
+        expect(model.channelSenderLabel('drifty'), 'falroth');
         expect((await store.loadContacts()).single.name, 'falroth');
+        expect((await store.loadContacts()).single.advertName, 'drifty');
         await controller.disconnect();
         await store.close();
       },

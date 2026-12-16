@@ -177,7 +177,17 @@ class ContactDetailPage extends StatelessWidget {
                     label: Strings.contactType,
                     value: contact.typeLabel,
                   ),
-                  _InfoRow(label: Strings.nodeNameLabel, value: contact.name),
+                  _InfoRow(
+                    label: Strings.nodeNameLabel,
+                    value: contact.name,
+                    trailing: controller == null
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            tooltip: Strings.nodeNameEditAction,
+                            onPressed: () => _editNodeName(context, contact),
+                          ),
+                  ),
                   _InfoRow(
                     label: Strings.localNameLabel,
                     value: contact.localName.trim().isEmpty
@@ -440,6 +450,29 @@ class ContactDetailPage extends StatelessWidget {
     }
     await radio.setContactLocalName(contact.id, text);
     if (context.mounted) _snack(context, Strings.localNameSaved);
+  }
+
+  Future<void> _editNodeName(BuildContext context, ContactView contact) async {
+    final radio = controller;
+    if (radio == null) return;
+    final text = await promptText(
+      context,
+      title: Strings.nodeNameLabel,
+      initial: contact.name,
+      helper: Strings.nodeNameSaveHint,
+    );
+    if (text == null || !context.mounted) return;
+    final name = text.trim();
+    if (name.isEmpty || utf8.encode(name).length > 31) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    try {
+      await radio.updateContact(radio.contactFrameFor(contact, name: name));
+      if (context.mounted) _snack(context, Strings.nodeNameSaved);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, describeError(error));
+    }
   }
 
   void _openThread(BuildContext context, ContactView contact) {

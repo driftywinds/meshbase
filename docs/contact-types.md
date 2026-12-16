@@ -126,17 +126,21 @@ different: it asks the radio to send that contact's stored advert zero-hop
   not mixed into plain chat. The composer is gated on the link and on this
   session's login; the app-bar login action uses the same password dialog.
 - **Contact form** adds a new contact by public key (32 bytes, with the name
-  written to the radio) or edits an existing contact's type, flags, path bytes
-  and hash size. An existing contact's node name is read-only: adverts update
-  it, and the form only edits the app-local name. It preserves the advert
-  timestamp, position and lastmod fields; the radio assigns `lastmod` itself on
-  update.
+  written to the radio) or edits an existing contact's node name, app-local
+  name, type, flags, path bytes and hash size. The node name is written back
+  to the radio through `CMD_ADD_UPDATE_CONTACT`, just like MeshCore's original
+  contact table; a newer advert can replace it. The form preserves the advert
+  timestamp, position and lastmod fields; the radio assigns `lastmod` itself
+  on update. Contact info also offers a quick pencil for the node name.
 - **Local name** is an app-only label stored with the contact. Lists and chat
-  titles prefer it for readability; Contact info still shows the firmware's
-  node name, which is refreshed whenever a newer advert arrives. It is never
-  sent to the radio. Channel bubbles and previews also use it when exactly one
-  contact's canonical node name matches the message's claimed sender name; the
-  sender is still marked unverified because channel messages carry no identity.
+  titles prefer it for readability; Contact info still shows the radio's node
+  name. It is never sent to the radio.
+- **Channel sender matching** uses the app-only `advertName` — the name last
+  heard in an advert, saved separately from any manual contact-table rename —
+  so an edited contact name still shows up in channel bubbles and previews.
+  A unique matching contact's display label is the local name when set,
+  otherwise the edited contact name. The sender is still marked unverified
+  because channel messages carry no identity.
 - **Refresh from radio** re-reads one contact by its full key
   (`CMD_GET_CONTACT_BY_KEY`), so an external advert or path change can be pulled
   in without reconnecting.

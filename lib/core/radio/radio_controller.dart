@@ -346,8 +346,11 @@ class RadioController implements RadioLink {
     };
     for (var i = 0; i < contacts.length; i++) {
       final prior = priorById[contacts[i].id];
-      if (prior != null && prior.localName.isNotEmpty) {
-        contacts[i] = contacts[i].copyWith(localName: prior.localName);
+      if (prior != null) {
+        contacts[i] = contacts[i].copyWith(
+          localName: prior.localName,
+          advertName: _advertNameFor(prior, contacts[i].name),
+        );
       }
     }
     if (store != null && contactsSince > 0) {
@@ -664,11 +667,19 @@ class RadioController implements RadioLink {
     final aliases = <String, String>{
       for (final contact in existing) contact.id: contact.localName,
     };
+    final priorById = <String, ContactView>{
+      for (final contact in existing) contact.id: contact,
+    };
     final fetched =
         (await _requireClient().getContacts(since: since > 0 ? since : null))
-            .map(
-              (Contact c) => _contactView(c, localName: aliases[_contactId(c)]),
-            )
+            .map((Contact c) {
+              final prior = priorById[_contactId(c)];
+              return _contactView(
+                c,
+                localName: prior?.localName ?? aliases[_contactId(c)],
+                advertName: _advertNameFor(prior, c.name),
+              );
+            })
             .toList();
     final List<ContactView> views;
     if (since > 0) {
@@ -736,7 +747,11 @@ class RadioController implements RadioLink {
     final refreshed = await _requireClient().getContactByKey(
       bytesFromHex(contact.publicKeyHex),
     );
-    final view = _contactView(refreshed, localName: contact.localName);
+    final view = _contactView(
+      refreshed,
+      localName: contact.localName,
+      advertName: _advertNameFor(contact, refreshed.name),
+    );
     model.putContact(view);
     await store?.upsertContact(view);
     return view;
@@ -748,6 +763,15 @@ class RadioController implements RadioLink {
   /// next incremental `GET_CONTACTS since` refresh.
   Future<void> updateContact(Contact contact) async {
     await _requireClient().addUpdateContact(contact, includeLastmod: false);
+    final id = hexOf(contact.pubkey).substring(0, 12);
+    final existing = model.contactById(id);
+    if (existing != null && existing.name != contact.name) {
+      // Record the new radio contact name before the full refresh, so the
+      // refresh keeps the last advert name for channel-sender matching.
+      final renamed = existing.copyWith(name: contact.name);
+      model.putContact(renamed);
+      await store?.upsertContact(renamed);
+    }
     await refreshContacts(full: true);
   }
 
@@ -1248,7 +1272,7 @@ class RadioController implements RadioLink {
 
   String _contactId(Contact c) => hexOf(c.pubkey).substring(0, 12);
 
-  ContactView _contactView(Contact c, {String? localName}) {
+  ContactView _contactView(Contact c, {String? localName, String? advertName}) {
     final hex = hexOf(c.pubkey);
     final id = _contactId(c);
     var outPathLen = c.outPathLen;
@@ -1279,7 +1303,17 @@ class RadioController implements RadioLink {
       latE6: c.latE6 == 0 && c.lonE6 == 0 ? null : c.latE6,
       lonE6: c.latE6 == 0 && c.lonE6 == 0 ? null : c.lonE6,
       localName: localName ?? '',
+      advertName: advertName ?? c.name,
     );
+  }
+
+  /// Keeps the advert-derived node name separate from a manual contact-table
+  /// rename. A changed radio name is treated as an external (advert) update;
+  /// an unchanged name preserves the previous advert claim.
+  String _advertNameFor(ContactView? prior, String radioName) {
+    if (prior == null) return radioName;
+    if (prior.name != radioName) return radioName;
+    return prior.advertName.trim().isEmpty ? radioName : prior.advertName;
   }
 
   ContactType _contactType(int type) => switch (type) {
@@ -1475,7 +1509,11 @@ class RadioController implements RadioLink {
         // onDiscoveredContact), so apply it without an extra round trip.
         final contact = parseContact(frame);
         final existing = model.contactById(_contactId(contact));
-        final view = _contactView(contact, localName: existing?.localName);
+        final view = _contactView(
+          contact,
+          localName: existing?.localName,
+          advertName: contact.name,
+        );
         model.putContact(view);
         await store?.upsertContact(view);
         _emit(AdvertReceived(contact.pubkey, isNew: true));
@@ -1501,14 +1539,17 @@ class RadioController implements RadioLink {
   Future<void> _refreshContactsQuietly(MeshcoreClient client) async {
     try {
       final contacts = await client.getContacts();
-      final aliases = <String, String>{
-        for (final contact in model.contacts) contact.id: contact.localName,
+      final priorById = <String, ContactView>{
+        for (final contact in model.contacts) contact.id: contact,
       };
-      final views = contacts
-          .map(
-            (Contact c) => _contactView(c, localName: aliases[_contactId(c)]),
-          )
-          .toList();
+      final views = contacts.map((Contact c) {
+        final prior = priorById[_contactId(c)];
+        return _contactView(
+          c,
+          localName: prior?.localName,
+          advertName: _advertNameFor(prior, c.name),
+        );
+      }).toList();
       model.replaceContacts(views);
       await store?.replaceContacts(views);
     } on Object {
@@ -1525,7 +1566,11 @@ class RadioController implements RadioLink {
     try {
       final contact = await client.getContactByKey(pubkey);
       final existing = model.contactById(_contactId(contact));
-      final view = _contactView(contact, localName: existing?.localName);
+      final view = _contactView(
+        contact,
+        localName: existing?.localName,
+        advertName: _advertNameFor(existing, contact.name),
+      );
       model.putContact(view);
       await store?.upsertContact(view);
     } on Object {
