@@ -159,14 +159,6 @@ class _AppTabState extends State<_AppTab> {
         const SectionHeader(Strings.sectionAppearance),
         MeshCard(
           children: <Widget>[
-            const ListTile(
-              leading: Icon(Icons.dark_mode_outlined),
-              title: Text(Strings.themeLabel),
-              trailing: Text(
-                Strings.themeDark,
-                style: TextStyle(color: MeshbaseColors.textSecondary),
-              ),
-            ),
             SwitchListTile(
               secondary: const Icon(Icons.notifications_off_outlined),
               title: const Text(Strings.hidePreviewsLabel),

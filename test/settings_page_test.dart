@@ -52,7 +52,7 @@ void main() {
       );
       for (
         var i = 0;
-        i < 20 && find.text(Strings.themeLabel).evaluate().isEmpty;
+        i < 20 && find.text(Strings.hidePreviewsLabel).evaluate().isEmpty;
         i++
       ) {
         await tester.runAsync(
@@ -62,7 +62,7 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.themeLabel), findsOneWidget);
+      expect(find.text(Strings.hidePreviewsLabel), findsOneWidget);
       await store.close();
     });
     testWidgets('the MeshCore tab shows the radio, battery and network data', (
@@ -93,7 +93,9 @@ void main() {
       expect(find.text('100'), findsOneWidget);
     });
 
-    testWidgets('the App tab shows the theme and about rows', (tester) async {
+    testWidgets('the App tab shows notification and about rows', (
+      tester,
+    ) async {
       final model = testModel();
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
@@ -101,8 +103,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(Strings.appTagline), findsOneWidget);
-      expect(find.text(Strings.themeLabel), findsOneWidget);
-      expect(find.text(Strings.themeDark), findsOneWidget);
+      expect(find.text(Strings.themeLabel), findsNothing);
+      expect(find.text(Strings.hidePreviewsLabel), findsOneWidget);
       expect(find.text(Strings.versionLabel), findsOneWidget);
       expect(find.text(SettingsPage.appVersion), findsOneWidget);
       expect(find.text(Strings.licencesLabel), findsOneWidget);
