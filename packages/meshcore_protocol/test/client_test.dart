@@ -163,6 +163,36 @@ void main() {
       },
     );
 
+    test(
+      'handshake survives a radio clock that is already ahead of the phone',
+      () async {
+        transport.onSend = (Uint8List frame) {
+          switch (frame[0]) {
+            case Command.appStart:
+              transport.emit(selfInfoFrame());
+            case Command.deviceQuery:
+              transport.emit(
+                deviceInfoFrame(maxContactsRaw: 50, maxChannels: 0),
+              );
+            case Command.setDeviceTime:
+              transport.emit(<int>[0x01, ErrorCode.illegalArgument]);
+            case Command.getContacts:
+              transport.emit(<int>[0x02, 1, 0, 0, 0]);
+              transport.emit(<int>[0x04, 5, 0, 0, 0]);
+            case Command.syncNextMessage:
+              transport.emit(<int>[0x0A]);
+            default:
+              transport.emit(<int>[0x01, ErrorCode.unsupportedCommand]);
+          }
+        };
+
+        final result = await client.handshake();
+
+        expect(result.self.nodeName, 'drifty');
+        expect(result.messages, isEmpty);
+      },
+    );
+
     test('sendText builds the direct message and parses SENT', () async {
       transport.onSend = (Uint8List frame) {
         transport.emit(<int>[0x06, 0, ...le32(0xAABBCCDD), ...le32(5000)]);

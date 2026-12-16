@@ -38,9 +38,14 @@ final class MeshcoreClient {
   Future<HandshakeResult> handshake({String appName = 'meshbase'}) async {
     final self = await appStart(appName: appName);
     final device = await deviceQuery();
-    // The radio's clock never moves backwards; setting it to "now" is safe
-    // and keeps message timestamps honest.
-    await setDeviceTime(DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    // The radio rejects SET_DEVICE_TIME with ILLEGAL_ARG when its own clock is
+    // already ahead of the phone (MyMesh.cpp:1278). That is not a connection
+    // failure: carry on with the radio's clock.
+    try {
+      await setDeviceTime(DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    } on MeshcoreProtocolException catch (error) {
+      if (error.errorCode != ErrorCode.illegalArgument) rethrow;
+    }
     final contacts = await getContacts();
     final channels = <ChannelInfo>[];
     final slots = device.maxChannels ?? 0;
