@@ -47,15 +47,15 @@ object MessageNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
+        // Use separate builders: Notification.Builder reuses its Notification
+        // instance, so building the public version and the private version from
+        // the same builder makes publicVersion point at itself. Android then
+        // recurses in Notification.cloneInto until StackOverflowError.
+        val publicBuilder = newBuilder(context)
+        val builder = newBuilder(context)
         val shownTitle = if (hidePreviews) "New message" else title
         val shownBody = if (hidePreviews) "Message preview hidden." else body
-        val publicVersion = builder
+        val publicVersion = publicBuilder
             .setContentTitle("New message")
             .setContentText("Open Meshbase to read it.")
             .setSmallIcon(R.drawable.ic_stat_message)
@@ -85,6 +85,14 @@ object MessageNotifications {
         context.getSystemService(NotificationManager::class.java)
             .notify(threadKey, ID_BASE, notification)
     }
+
+    private fun newBuilder(context: Context): Notification.Builder =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
 
     fun cancel(context: Context, threadKey: String) {
         context.getSystemService(NotificationManager::class.java)

@@ -13,5 +13,7 @@ void main() {
     expect(source, contains('setVisibility(Notification.VISIBILITY_PRIVATE)'));
     expect(source, contains('setPublicVersion(publicVersion)'));
     expect(source, contains('"New message"'));
+    expect(source, contains('val publicBuilder = newBuilder(context)'));
+    expect(source, contains('val builder = newBuilder(context)'));
   });
 }
