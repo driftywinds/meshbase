@@ -209,7 +209,7 @@ abstract final class Command {
 /// ranges is not something the firmware is known to send.
 abstract final class FrameKind {
   static bool isResponse(int type) => type >= 0x00 && type <= 0x1D;
-  static bool isPush(int type) => type >= 0x80 && type <= 0x90;
+  static bool isPush(int type) => type >= 0x80;
 }
 
 /// One host frame: a type byte and its payload.

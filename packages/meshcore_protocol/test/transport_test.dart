@@ -55,6 +55,8 @@ void main() {
       expect(FrameKind.isResponse(0x1D), isTrue);
       expect(FrameKind.isPush(0x80), isTrue);
       expect(FrameKind.isPush(0x90), isTrue);
+      expect(FrameKind.isPush(0x91), isTrue);
+      expect(FrameKind.isPush(0xFF), isTrue);
       expect(FrameKind.isPush(0x00), isFalse);
       expect(FrameKind.isResponse(0x90), isFalse);
     });
