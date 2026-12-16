@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
@@ -51,6 +52,22 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('2'), findsNothing);
+    });
+
+    testWidgets('a failed latest message is marked in its row', (tester) async {
+      final model = testModel();
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'failed-row',
+          text: 'did not go out',
+          isOutbound: true,
+          status: MessageStatus.failed,
+          time: DateTime.now(),
+        ),
+      );
+      await tester.pumpWidget(_app(model));
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
     testWidgets('sending in a direct thread appends to the model', (

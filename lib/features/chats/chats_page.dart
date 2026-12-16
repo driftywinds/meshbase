@@ -301,20 +301,34 @@ class _ThreadRow extends StatelessWidget {
         ),
       ),
       trailing: SizedBox(
-        width: 72,
+        width: 84,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (message != null)
-              Text(
-                formatListTimestamp(message.time),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: hasUnread
-                      ? MeshbaseColors.accent
-                      : MeshbaseColors.textSecondary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (message.isOutbound &&
+                      message.status == MessageStatus.failed) ...<Widget>[
+                    const Icon(
+                      Icons.error_outline,
+                      size: 14,
+                      color: MeshbaseColors.danger,
+                    ),
+                    const SizedBox(width: 3),
+                  ],
+                  Text(
+                    formatListTimestamp(message.time),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: hasUnread
+                          ? MeshbaseColors.accent
+                          : MeshbaseColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             if (hasUnread) ...<Widget>[
               const SizedBox(height: 4),
