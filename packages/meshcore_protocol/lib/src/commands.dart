@@ -49,11 +49,16 @@ abstract final class Commands {
   static Frame getContactByKey(List<int> pubkey) =>
       Frame(Command.getContactByKey, _pubkey(pubkey));
 
-  /// `CMD_ADD_UPDATE_CONTACT` (0x09). The full 148-byte form: pubkey, type,
-  /// flags, path length, 64-byte path, 32-byte name, last advert, lat, lon,
+  /// `CMD_ADD_UPDATE_CONTACT` (0x09): pubkey, type, flags, path length,
+  /// 64-byte path, 32-byte name, last advert, lat, lon and optionally
   /// lastmod. The firmware overwrites the last name byte with NUL, so only
   /// 31 UTF-8 bytes survive (`MyMesh.cpp` ADD_UPDATE_CONTACT handler).
-  static Frame addUpdateContact(Contact contact) {
+  ///
+  /// The firmware's `updateContactFromFrame` treats lat/lon/lastmod as
+  /// optional. When lastmod is absent it assigns the radio's RTC, which is
+  /// what the app wants for a contact write; passing an old lastmod back
+  /// would deliberately roll the radio's contact timestamp backwards.
+  static Frame addUpdateContact(Contact contact, {bool includeLastmod = true}) {
     final name = utf8.encode(contact.name);
     if (name.length > 31) {
       throw ArgumentError.value(contact.name, 'name', 'over 31 bytes');
@@ -69,9 +74,9 @@ abstract final class Commands {
       ..._u32(contact.lastAdvertTimestamp),
       ..._i32(contact.latE6),
       ..._i32(contact.lonE6),
-      ..._u32(contact.lastmod),
+      if (includeLastmod) ..._u32(contact.lastmod),
     ];
-    if (bytes.length != 147) {
+    if (bytes.length != (includeLastmod ? 147 : 143)) {
       throw StateError('ADD_UPDATE_CONTACT payload is ${bytes.length}');
     }
     return Frame(Command.addUpdateContact, bytes);

@@ -157,6 +157,13 @@ void main() {
       );
       expect(Commands.addUpdateContact(contact('a' * 31)).payload.length, 147);
       expect(
+        Commands.addUpdateContact(
+          contact('a' * 31),
+          includeLastmod: false,
+        ).payload.length,
+        143,
+      );
+      expect(
         () => Commands.addUpdateContact(contact('a' * 32)),
         throwsArgumentError,
       );

@@ -506,8 +506,13 @@ class RadioController implements RadioLink {
   }
 
   Future<void> setAdvertName(String name) async {
-    await _requireClient().setAdvertName(name);
+    final client = _requireClient();
+    await client.setAdvertName(name);
     await refreshSelf();
+    // CMD_SET_ADVERT_NAME only saves the preference; it does not transmit
+    // (`MyMesh.cpp` SET_ADVERT_NAME handler). Announce the new name so peers
+    // holding this node as a contact can refresh it.
+    await client.sendSelfAdvert(flood: false);
   }
 
   Future<void> setAdvertLatLon({required int latE6, required int lonE6}) async {
@@ -637,12 +642,14 @@ class RadioController implements RadioLink {
   }
 
   /// Re-reads the radio's contact table into the model and the store.
-  Future<void> refreshContacts() async {
+  Future<void> refreshContacts({bool full = false}) async {
     final store = this.store;
     final existing = store == null
         ? model.contacts
         : await store.loadContacts();
-    final since = store == null ? 0 : await store.highestContactLastmod();
+    final since = store == null || full
+        ? 0
+        : await store.highestContactLastmod();
     final fetched = (await _requireClient().getContacts(
       since: since > 0 ? since : null,
     )).map(_contactView).toList();
@@ -719,10 +726,21 @@ class RadioController implements RadioLink {
   }
 
   /// Writes a whole contact back (`CMD_ADD_UPDATE_CONTACT`): the firmware has
-  /// no dedicated flag or path command, so edits send the full frame.
+  /// no dedicated flag or path command. The frame omits lastmod so the radio
+  /// stamps its own current time, which also makes the edit visible to the
+  /// next incremental `GET_CONTACTS since` refresh.
   Future<void> updateContact(Contact contact) async {
-    await _requireClient().addUpdateContact(contact);
-    await refreshContacts();
+    await _requireClient().addUpdateContact(contact, includeLastmod: false);
+    await refreshContacts(full: true);
+  }
+
+  /// Sets or clears the firmware's favourite flag on [contact] and returns
+  /// the new state.
+  Future<bool> toggleFavourite(ContactView contact) async {
+    final favourite = !contact.favourite;
+    final flags = favourite ? contact.flags | 0x01 : contact.flags & ~0x01;
+    await updateContact(contactFrameFor(contact, flags: flags));
+    return favourite;
   }
 
   /// Builds the frame fields for updating [contact] with new flags or path,
@@ -814,17 +832,17 @@ class RadioController implements RadioLink {
 
   Future<void> resetContactPath(List<int> pubkey) async {
     await _requireClient().resetPath(pubkey);
-    await refreshContacts();
+    await refreshContacts(full: true);
   }
 
   Future<void> removeContact(List<int> pubkey) async {
     await _requireClient().removeContact(pubkey);
-    await refreshContacts();
+    await refreshContacts(full: true);
   }
 
   Future<void> addUpdateContact(Contact contact) async {
-    await _requireClient().addUpdateContact(contact);
-    await refreshContacts();
+    await _requireClient().addUpdateContact(contact, includeLastmod: false);
+    await refreshContacts(full: true);
   }
 
   Future<void> shareContact(List<int> pubkey) =>
@@ -1414,9 +1432,13 @@ class RadioController implements RadioLink {
         _emit(AdvertReceived(pubkey, isNew: false));
         await _refreshContactQuietly(client, pubkey);
       case PushCode.newAdvert:
-        final pubkey = parseContact(frame).pubkey;
-        _emit(AdvertReceived(pubkey, isNew: true));
-        await _refreshContactQuietly(client, pubkey);
+        // NEW_ADVERT carries the whole contact frame (MyMesh.cpp
+        // onDiscoveredContact), so apply it without an extra round trip.
+        final contact = parseContact(frame);
+        final view = _contactView(contact);
+        model.putContact(view);
+        await store?.upsertContact(view);
+        _emit(AdvertReceived(contact.pubkey, isNew: true));
       case PushCode.pathUpdated:
         final pubkey = parsePubkeyPush(frame);
         _emit(PathUpdated(pubkey));

@@ -74,6 +74,20 @@ List<int> contactFrame() => <int>[
   ...le32(5),
 ];
 
+List<int> namedContactFrame(String name, {int lastmod = 5}) => <int>[
+  0x03,
+  ...List<int>.generate(32, (int i) => i + 1),
+  1,
+  0,
+  0xFF,
+  ...List<int>.filled(64, 0),
+  ...padded(name, 32),
+  ...le32(5),
+  ...le32(0),
+  ...le32(0),
+  ...le32(lastmod),
+];
+
 List<int> channelInfoFrame(int index, String name, List<int> secret) => <int>[
   0x12,
   index,
@@ -419,6 +433,155 @@ void main() {
       );
       await controller.disconnect();
     });
+
+    test(
+      'an advert update replaces the contact name in model and store',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.getContactByKey) {
+            transport.emit(namedContactFrame('falroth', lastmod: 100));
+          } else {
+            base(frame);
+          }
+        };
+
+        transport.emit(<int>[
+          PushCode.advert,
+          ...List<int>.generate(32, (int i) => i + 1),
+        ]);
+        await _settle();
+
+        expect(model.contactById('010203040506')!.name, 'falroth');
+        expect((await store.loadContacts()).single.name, 'falroth');
+        await controller.disconnect();
+        await store.close();
+      },
+    );
+
+    test('a NEW_ADVERT push applies its full contact frame directly', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      final base = transport.onSend!;
+      var contactLookups = 0;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.getContactByKey) contactLookups++;
+        base(frame);
+      };
+
+      transport.emit(<int>[
+        PushCode.newAdvert,
+        ...namedContactFrame('falroth', lastmod: 100).sublist(1),
+      ]);
+      await _settle();
+
+      expect(contactLookups, 0);
+      expect(model.contactById('010203040506')!.name, 'falroth');
+      await controller.disconnect();
+    });
+
+    test('changing the node name broadcasts a zero-hop advert', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.setAdvertName ||
+            frame[0] == Command.sendSelfAdvert) {
+          transport.emit(<int>[0x00]);
+        } else {
+          base(frame);
+        }
+      };
+
+      await controller.setAdvertName('goreth');
+
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setAdvertName)
+            .length,
+        1,
+      );
+      final advert = transport.sent.lastWhere(
+        (Uint8List f) => f[0] == Command.sendSelfAdvert,
+      );
+      expect(advert, <int>[Command.sendSelfAdvert]);
+      await controller.disconnect();
+    });
+
+    test(
+      'editing a contact name persists after the radio stamps lastmod',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        final base = transport.onSend!;
+        var addPayloadLength = 0;
+        var sinceAsked = 0;
+        var radioLastmod = 5;
+        var updatedName = 'drifty';
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.addUpdateContact) {
+            addPayloadLength = frame.length - 1;
+            updatedName = 'falroth';
+            // Firmware takes lastmod from the frame when the optional field is
+            // present; otherwise it stamps its own RTC.
+            radioLastmod = frame.length >= 148 ? 5 : 100;
+            transport.emit(<int>[0x00]);
+          } else if (frame[0] == Command.getContacts) {
+            sinceAsked = frame.length >= 5 ? frame[1] : 0;
+            transport.emit(<int>[0x02, 1, 0, 0, 0]);
+            if (radioLastmod > sinceAsked) {
+              transport.emit(
+                namedContactFrame(updatedName, lastmod: radioLastmod),
+              );
+            }
+            transport.emit(<int>[0x04, ...le32(radioLastmod)]);
+          } else {
+            base(frame);
+          }
+        };
+        final contact = model.contactById('010203040506')!;
+
+        await controller.updateContact(
+          controller.contactFrameFor(contact, name: 'falroth'),
+        );
+
+        expect(addPayloadLength, 143);
+        // A write forces a full contact fetch, not a since query.
+        expect(sinceAsked, 0);
+        expect(model.contactById('010203040506')!.name, 'falroth');
+        expect((await store.loadContacts()).single.name, 'falroth');
+        await controller.disconnect();
+        await store.close();
+      },
+    );
 
     test(
       'refreshContacts asks for contacts newer than the stored lastmod',

@@ -448,8 +448,15 @@ final class MeshcoreClient {
     return parseContact(frame);
   }
 
-  Future<void> addUpdateContact(Contact contact) async {
-    _expectOk(await session.request(Commands.addUpdateContact(contact)));
+  Future<void> addUpdateContact(
+    Contact contact, {
+    bool includeLastmod = true,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.addUpdateContact(contact, includeLastmod: includeLastmod),
+      ),
+    );
   }
 
   Future<void> shareContact(List<int> pubkey) async {
