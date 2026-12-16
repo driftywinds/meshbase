@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'dart:typed_data';
 
 import 'commands.dart';
@@ -236,13 +237,25 @@ final class MeshcoreClient {
       final frame = await session.request(Commands.syncNextMessage());
       _throwIfError(frame);
       if (frame.type == PacketCode.noMoreMsgs) break;
-      final message = parseReceivedMessage(frame);
-      if (message == null) {
-        throw MeshcoreProtocolException(
-          'unexpected frame 0x${frame.type.toRadixString(16)} while draining',
+      try {
+        final message = parseReceivedMessage(frame);
+        if (message == null) {
+          developer.log(
+            'dropping unexpected frame 0x${frame.type.toRadixString(16)} '
+            'while draining',
+            name: 'meshcore_protocol',
+          );
+          continue;
+        }
+        messages.add(message);
+      } on FormatException catch (error) {
+        // A malformed frame must not throw away the frames already taken
+        // from the radio's queue. Keep draining and log the bad one.
+        developer.log(
+          'dropping malformed message frame: $error',
+          name: 'meshcore_protocol',
         );
       }
-      messages.add(message);
     }
     return messages;
   }

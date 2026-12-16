@@ -312,5 +312,35 @@ void main() {
         expect((messages[1] as ContactMessage).text, 'second');
       },
     );
+
+    test('a malformed frame does not abort the rest of the drain', () async {
+      var step = 0;
+      transport.onSend = (Uint8List frame) {
+        step++;
+        switch (step) {
+          case 1:
+            // Too short for a channel message: parseReceivedMessage throws.
+            transport.emit(<int>[0x08, 0]);
+          case 2:
+            // Invalid UTF-8 must decode with replacement characters.
+            transport.emit(<int>[
+              0x08,
+              0,
+              0,
+              0,
+              ...le32(1700000000),
+              0xFF,
+              0xFE,
+            ]);
+          default:
+            transport.emit(<int>[0x0A]);
+        }
+      };
+
+      final messages = await client.drainMessages();
+
+      expect(messages, hasLength(1));
+      expect((messages.single as ChannelMessage).text.isNotEmpty, isTrue);
+    });
   });
 }

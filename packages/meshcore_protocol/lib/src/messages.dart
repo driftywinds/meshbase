@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'bytes.dart';
 import 'frame.dart';
 import 'packets.dart';
 
@@ -318,7 +319,7 @@ class _DocBytes {
 
   String readUtf8(int offset) {
     _require(offset, 0);
-    return utf8.decode(Uint8List.sublistView(_bytes, offset));
+    return utf8Decode(Uint8List.sublistView(_bytes, offset));
   }
 
   /// A fixed-size UTF-8 field, null-padded and null-terminated.
@@ -326,6 +327,6 @@ class _DocBytes {
     final raw = readBytes(offset, count);
     final end = raw.indexOf(0);
     final slice = end == -1 ? raw : Uint8List.sublistView(raw, 0, end);
-    return utf8.decode(slice);
+    return utf8Decode(slice);
   }
 }
