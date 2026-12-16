@@ -32,6 +32,7 @@ void main() {
     tester,
   ) async {
     _bigScreen(tester);
+    mockSecureDisplay();
     final (controller, transport) = await menuRadio();
     final model = controller.model;
     await tester.pumpWidget(
@@ -113,8 +114,11 @@ void main() {
     await _openMenu(tester);
     await tester.tap(find.text(Strings.channelInfo));
     await tester.pumpAndSettle();
-    expect(find.text('11' * 16), findsOneWidget);
-    await tester.tap(find.text(Strings.cancelAction));
+    expect(find.text('11' * 16), findsNothing);
+    await tester.tap(find.text(Strings.revealAction));
+    await tester.pump();
+    expect(find.text('11111111 11111111 11111111 11111111'), findsOneWidget);
+    await tester.tap(find.text(Strings.closeAction));
     await tester.pumpAndSettle();
   });
 
@@ -122,6 +126,7 @@ void main() {
     tester,
   ) async {
     _bigScreen(tester);
+    mockSecureDisplay();
     final (controller, transport) = await menuRadio();
     final model = controller.model;
     final key = List<String>.filled(32, 'ab').join();
@@ -171,6 +176,7 @@ void main() {
     tester,
   ) async {
     _bigScreen(tester);
+    mockSecureDisplay();
     final (controller, transport) = await menuRadio();
     final model = controller.model;
     await tester.pumpWidget(

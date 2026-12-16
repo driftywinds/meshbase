@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/contact_qr.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/secure_display.dart';
 import '../../core/strings.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
@@ -243,45 +245,64 @@ class _ThreadRouteState extends State<ThreadRoute> {
       }
     }
     if (!context.mounted) return;
-    final action = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(channel.name),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              _InfoRow(label: Strings.slotLabel, value: channel.id),
-              _InfoRow(
-                label: Strings.channelHashLabel,
-                value: channel.hashLabel,
-              ),
-              _InfoRow(label: Strings.channelKeyLabel, value: keyHex ?? '—'),
-              _InfoRow(
-                label: Strings.pathHashModeLabel,
-                value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
-                last: true,
-              ),
-            ],
-          ),
-        ),
-        actions: <Widget>[
-          if (connected)
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: MeshbaseColors.danger,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop('remove'),
-              child: const Text(Strings.removeChannelAction),
+    if (keyHex != null &&
+        !await SecureDisplay.authenticate(Strings.channelKeyLabel)) {
+      if (context.mounted) _snack(context, Strings.screenLockFailed);
+      return;
+    }
+    if (!context.mounted) return;
+    if (keyHex != null) await SecureDisplay.protect();
+    if (!context.mounted) {
+      if (keyHex != null) await SecureDisplay.unprotect();
+      return;
+    }
+    String? action;
+    try {
+      action = await showDialog<String>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: Text(channel.name),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _InfoRow(label: Strings.slotLabel, value: channel.id),
+                _InfoRow(
+                  label: Strings.channelHashLabel,
+                  value: channel.hashLabel,
+                ),
+                if (keyHex != null)
+                  _SecretInfoRow(hex: keyHex)
+                else
+                  const _InfoRow(label: Strings.channelKeyLabel, value: '—'),
+                _InfoRow(
+                  label: Strings.pathHashModeLabel,
+                  value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
+                  last: true,
+                ),
+              ],
             ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.cancelAction),
           ),
-        ],
-      ),
-    );
+          actions: <Widget>[
+            if (connected)
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: MeshbaseColors.danger,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop('remove'),
+                child: const Text(Strings.removeChannelAction),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text(Strings.closeAction),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      if (keyHex != null) await SecureDisplay.unprotect();
+    }
     if (action == 'remove' && context.mounted) {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -490,6 +511,30 @@ class _InfoRow extends StatelessWidget {
               color: MeshbaseColors.textPrimary,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SecretInfoRow extends StatelessWidget {
+  const _SecretInfoRow({required this.hex});
+
+  final String hex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MeshbaseSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            Strings.channelKeyLabel,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: 2),
+          SensitiveHex(hex: hex),
         ],
       ),
     );
