@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 
 /**
@@ -30,11 +31,12 @@ object MessageNotifications {
 
         val launch = Intent(context, MainActivity::class.java).apply {
             putExtra("threadKey", threadKey)
+            data = Uri.parse("meshbase://thread/${Uri.encode(threadKey)}")
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val pending = PendingIntent.getActivity(
             context,
-            idFor(threadKey),
+            ID_BASE,
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -65,12 +67,12 @@ object MessageNotifications {
             .build()
 
         context.getSystemService(NotificationManager::class.java)
-            .notify(idFor(threadKey), notification)
+            .notify(threadKey, ID_BASE, notification)
     }
 
     fun cancel(context: Context, threadKey: String) {
         context.getSystemService(NotificationManager::class.java)
-            .cancel(idFor(threadKey))
+            .cancel(threadKey, ID_BASE)
     }
 
     private fun ensureChannel(context: Context) {
@@ -86,8 +88,4 @@ object MessageNotifications {
         context.getSystemService(NotificationManager::class.java)
             .createNotificationChannel(channel)
     }
-
-    /** Stable per-thread id, kept away from the foreground-service id 1001. */
-    private fun idFor(threadKey: String): Int =
-        ID_BASE + (threadKey.hashCode() and 0x3FFFFF) % 100000
 }
