@@ -11,6 +11,7 @@ import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
 import '../notifications.dart';
+import '../strings.dart';
 import 'link_service.dart';
 
 String hexOf(List<int> bytes) =>
@@ -954,7 +955,20 @@ class RadioController implements RadioLink {
     _timeouts.clear();
     _ackToMessage.clear();
     _loggedIn.clear();
-    unawaited(LinkService.stop());
+    final canReconnect =
+        !_manualDisconnect &&
+        reconnect != null &&
+        (_radioId != null || await store?.loadLastRadio() != null);
+    if (canReconnect) {
+      unawaited(
+        LinkService.start(
+          _linkLabel(),
+          status: Strings.linkStatusReconnectingTo(_linkLabel()),
+        ),
+      );
+    } else {
+      unawaited(LinkService.stop());
+    }
     _session = null;
     _client = null;
     model.radioLink = null;

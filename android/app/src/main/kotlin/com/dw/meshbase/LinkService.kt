@@ -28,9 +28,15 @@ class LinkService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val name = intent?.getStringExtra("name") ?: "radio"
-        startForeground(NOTIFICATION_ID, buildNotification(name))
-        return START_STICKY
+        if (intent == null) {
+            // A sticky restart has no Dart engine or BLE link behind it.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val name = intent.getStringExtra("name") ?: "radio"
+        val status = intent.getStringExtra("status") ?: "Connected to $name"
+        startForeground(NOTIFICATION_ID, buildNotification(status))
+        return START_NOT_STICKY
     }
 
     private fun createChannel() {
@@ -48,7 +54,7 @@ class LinkService : Service() {
         }
     }
 
-    private fun buildNotification(name: String): Notification {
+    private fun buildNotification(status: String): Notification {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         val pending = PendingIntent.getActivity(
             this,
@@ -64,7 +70,7 @@ class LinkService : Service() {
         }
         return builder
             .setContentTitle("Meshbase")
-            .setContentText("Connected to $name")
+            .setContentText(status)
             .setSmallIcon(R.drawable.ic_stat_link)
             .setContentIntent(pending)
             .setOngoing(true)

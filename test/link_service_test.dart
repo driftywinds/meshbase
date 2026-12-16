@@ -54,4 +54,35 @@ void main() {
     expect((start.arguments as Map<Object?, Object?>)['name'], 'drifty');
     await controller.disconnect();
   });
+
+  test('a lost link updates the notification to reconnecting', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(linkServiceChannel, (MethodCall call) async {
+          calls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(linkServiceChannel, null),
+    );
+
+    final controller = RadioController(
+      AppModel(),
+      reconnect: (String id) async => throw StateError('offline'),
+      reconnectDelay: (int attempt) => const Duration(hours: 1),
+    );
+    await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    await transport.close();
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+
+    final start = calls.lastWhere((MethodCall c) => c.method == 'start');
+    expect(
+      (start.arguments as Map<Object?, Object?>)['status'],
+      'Reconnecting to drifty…',
+    );
+    await controller.disconnect();
+  });
 }

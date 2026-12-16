@@ -27,7 +27,12 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "start" -> {
                     val intent = Intent(this, LinkService::class.java)
-                    intent.putExtra("name", call.argument<String>("name") ?: "radio")
+                    val name = call.argument<String>("name") ?: "radio"
+                    intent.putExtra("name", name)
+                    intent.putExtra(
+                        "status",
+                        call.argument<String>("status") ?: "Connected to $name"
+                    )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         startForegroundService(intent)
                     } else {
@@ -93,5 +98,15 @@ class MainActivity : FlutterActivity() {
             "notificationTap",
             mapOf("threadKey" to threadKey)
         )
+    }
+
+    override fun onDestroy() {
+        // The BLE link lives in this activity's Flutter engine. When the
+        // activity is finished (Back, swipe from recents), that engine goes
+        // away; do not leave a foreground service claiming "Connected".
+        if (isFinishing) {
+            stopService(Intent(this, LinkService::class.java))
+        }
+        super.onDestroy()
     }
 }

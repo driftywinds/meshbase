@@ -286,6 +286,9 @@ abstract final class Strings {
       'the old file was kept as a backup.';
   static String radioHistoryArchived(String oldRadio, String newRadio) =>
       'History from $oldRadio was archived before connecting to $newRadio.';
+  static String linkStatusConnectedTo(String name) => 'Connected to $name';
+  static String linkStatusReconnectingTo(String name) =>
+      'Reconnecting to $name…';
 
   // Contact / node tools.
   static const contactToolsSection = 'Node tools';
