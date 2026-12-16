@@ -155,5 +155,26 @@ void main() {
       expect(list, hasLength(before + 1));
       expect(list.first.id, 'old');
     });
+
+    test('removing or replacing a channel clears its old history', () {
+      final model = testModel();
+      expect(model.messagesFor('channel:ops'), isNotEmpty);
+      model.putChannel(
+        const ChatChannelView(id: 'ops', name: 'Ops 2', hash: 0xEE),
+      );
+      expect(model.messagesFor('channel:ops'), isEmpty);
+
+      model.addMessage(
+        'channel:ops',
+        ChatMessageView(
+          id: 'new',
+          text: 'new channel',
+          isOutbound: false,
+          time: DateTime(2026, 1, 1),
+        ),
+      );
+      model.removeChannel('ops');
+      expect(model.messagesFor('channel:ops'), isEmpty);
+    });
   });
 }

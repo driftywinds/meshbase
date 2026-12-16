@@ -380,6 +380,67 @@ void main() {
       await controller.disconnect();
     });
 
+    test('a changed channel secret clears the slot history', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      expect(model.messagesFor('channel:0'), isNotEmpty);
+
+      var saved = false;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.setChannel) {
+          saved = true;
+          transport.emit(<int>[0x00]);
+        } else if (frame[0] == Command.getChannel && frame[1] == 0) {
+          transport.emit(
+            channelInfoFrame(
+              0,
+              'Public',
+              List<int>.filled(16, saved ? 0x22 : 0x11),
+            ),
+          );
+        } else {
+          transport.emit(<int>[0x01, ErrorCode.unsupportedCommand]);
+        }
+      };
+
+      await controller.saveChannel(
+        index: 0,
+        name: 'Public',
+        secret: List<int>.filled(16, 0x22),
+      );
+      expect(model.messagesFor('channel:0'), isEmpty);
+      await controller.disconnect();
+    });
+
+    test('a channel rename with the same secret keeps its history', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.setChannel) {
+          transport.emit(<int>[0x00]);
+        } else if (frame[0] == Command.getChannel && frame[1] == 0) {
+          transport.emit(
+            channelInfoFrame(0, 'Renamed', List<int>.filled(16, 0x11)),
+          );
+        } else {
+          transport.emit(<int>[0x01, ErrorCode.unsupportedCommand]);
+        }
+      };
+
+      await controller.saveChannel(
+        index: 0,
+        name: 'Renamed',
+        secret: List<int>.filled(16, 0x11),
+      );
+      expect(model.messagesFor('channel:0'), isNotEmpty);
+      await controller.disconnect();
+    });
+
     test(
       'one store failure during a drain does not drop later messages',
       () async {

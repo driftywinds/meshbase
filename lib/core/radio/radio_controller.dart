@@ -872,16 +872,40 @@ class RadioController implements RadioLink {
     required List<int> secret,
   }) async {
     final client = _requireClient();
+    ChannelInfo? before;
+    try {
+      before = await client.getChannel(index);
+    } on Object {
+      // A new slot has no old channel to compare with.
+    }
     await client.setChannel(index: index, name: name, secret: secret);
     final info = await client.getChannel(index);
     if (info.name.isEmpty) {
       model.removeChannel('$index');
+      await clearThread('channel:$index');
     } else {
+      final secretChanged =
+          before != null &&
+          before.name.isNotEmpty &&
+          !_sameBytes(before.secret, info.secret);
+      if (secretChanged) {
+        // The firmware's one-byte channel hash can collide; compare the full
+        // secret so a new key never inherits the old channel's history.
+        await clearThread('channel:$index');
+      }
       model.putChannel(
         ChatChannelView(id: '${info.index}', name: info.name, hash: info.hash),
       );
     }
     await store?.replaceChannels(model.channels);
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   Future<ChannelInfo> channelInfo(int index) =>

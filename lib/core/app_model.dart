@@ -438,6 +438,12 @@ class AppModel extends ChangeNotifier {
     if (index == -1) {
       _channels.add(channel);
     } else {
+      if (_channels[index].hash != channel.hash) {
+        // The slot now carries a different channel; its old history must not
+        // appear under the new name.
+        _threads.remove(channel.key);
+        _unread.remove(channel.key);
+      }
       _channels[index] = channel;
     }
     notifyListeners();
@@ -446,6 +452,8 @@ class AppModel extends ChangeNotifier {
   void removeChannel(String id) {
     final before = _channels.length;
     _channels.removeWhere((ChatChannelView c) => c.id == id);
+    _threads.remove('channel:$id');
+    _unread.remove('channel:$id');
     if (_channels.length != before) notifyListeners();
   }
 
