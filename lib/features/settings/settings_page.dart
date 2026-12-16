@@ -32,7 +32,12 @@ class SettingsPage extends StatefulWidget {
   final AppModel model;
   final RadioController? controller;
 
-  static const String appVersion = '1.2.2';
+  /// The release tag supplies this at build time; local builds show the
+  /// current development version.
+  static const String appVersion = String.fromEnvironment(
+    'MESHBASE_BUILD',
+    defaultValue: '1.4.0',
+  );
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
