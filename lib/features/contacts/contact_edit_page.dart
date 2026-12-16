@@ -26,7 +26,7 @@ class ContactEditPage extends StatefulWidget {
 
 class _ContactEditPageState extends State<ContactEditPage> {
   late final TextEditingController _name = TextEditingController(
-    text: widget.contact?.name ?? '',
+    text: widget.contact?.localName ?? '',
   );
   late final TextEditingController _pubkey = TextEditingController(
     text: widget.contact?.publicKeyHex ?? '',
@@ -70,8 +70,8 @@ class _ContactEditPageState extends State<ContactEditPage> {
 
   Future<void> _save() async {
     if (_saving) return;
-    final name = _name.text.trim();
-    if (name.isEmpty || utf8.encode(name).length > 31) {
+    final localName = _name.text.trim();
+    if (utf8.encode(localName).length > 31 || (!_isEdit && localName.isEmpty)) {
       setState(() => _error = Strings.invalidValue);
       return;
     }
@@ -112,22 +112,33 @@ class _ContactEditPageState extends State<ContactEditPage> {
       _error = null;
     });
     try {
-      final Contact contact;
       if (_isEdit) {
-        contact = widget.controller.contactFrameFor(
-          widget.contact!,
-          flags: _flags,
-          outPathLen: outPathLen,
-          outPathHex: pathHex,
-          name: name,
-          type: _type,
-        );
+        final existing = widget.contact!;
+        final radioChanged =
+            _flags != existing.flags ||
+            _type != existing.type ||
+            outPathLen != existing.outPathLen ||
+            pathHex != existing.outPathHex;
+        if (radioChanged) {
+          await widget.controller.updateContact(
+            widget.controller.contactFrameFor(
+              existing,
+              flags: _flags,
+              outPathLen: outPathLen,
+              outPathHex: pathHex,
+              type: _type,
+            ),
+          );
+        }
+        if (localName != existing.localName) {
+          await widget.controller.setContactLocalName(existing.id, localName);
+        }
       } else {
         final pathBytes = <int>[
           ...bytesFromHex(pathHex),
           ...List<int>.filled(64, 0),
         ].sublist(0, 64);
-        contact = Contact(
+        final contact = Contact(
           pubkey: Uint8List.fromList(pubkey!),
           type: switch (_type) {
             ContactType.chat => 1,
@@ -139,14 +150,14 @@ class _ContactEditPageState extends State<ContactEditPage> {
           flags: _flags,
           outPathLen: outPathLen,
           outPath: Uint8List.fromList(pathBytes),
-          name: name,
+          name: localName,
           lastAdvertTimestamp: 0,
           latE6: 0,
           lonE6: 0,
           lastmod: 0,
         );
+        await widget.controller.updateContact(contact);
       }
-      await widget.controller.updateContact(contact);
       if (mounted) Navigator.of(context).pop(true);
     } on Object catch (error) {
       if (mounted) {
@@ -169,10 +180,21 @@ class _ContactEditPageState extends State<ContactEditPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          if (_isEdit) ...<Widget>[
+            Text(
+              '${Strings.nodeNameLabel}: ${widget.contact!.name}',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: MeshbaseColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: Strings.contactNameHint,
+            decoration: InputDecoration(
+              labelText: _isEdit
+                  ? Strings.localNameLabel
+                  : Strings.contactNameHint,
+              helperText: _isEdit ? Strings.localNameHint : null,
             ),
           ),
           const SizedBox(height: 12),

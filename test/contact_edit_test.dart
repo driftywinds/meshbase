@@ -52,7 +52,7 @@ Uint8List _paddedPath(String hex) {
 }
 
 void main() {
-  testWidgets('editing a contact sends the full frame with flags and path', (
+  testWidgets('editing a contact stores local name and sends flags/path', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 2600);
@@ -93,7 +93,7 @@ void main() {
         flags: 0x01,
         outPathLen: 0x02,
         outPath: _paddedPath('aabb'),
-        name: 'Renamed',
+        name: 'drifty',
         lastAdvertTimestamp: 5,
         latE6: 0,
         lonE6: 0,
@@ -104,11 +104,42 @@ void main() {
     expect(sent, expected);
 
     final updated = controller.model.contactById('010203040506')!;
-    expect(updated.name, 'Renamed');
+    expect(updated.name, 'drifty');
+    expect(updated.localName, 'Renamed');
     expect(updated.favourite, isTrue);
     expect(updated.outPathLen, 0x02);
     expect(updated.outPathHex, 'aabb');
     expect(updated.pathLabel, 'Path: Direct · 2 hops');
+  });
+
+  testWidgets('a local-name-only edit sends nothing to the radio', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final (controller, transport) = await _connected();
+    final contact = controller.model.contactById('010203040506')!;
+    final before = transport.sent.length;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller, contact: contact),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Local alias');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pumpAndSettle();
+
+    expect(transport.sent.length, before);
+    final updated = controller.model.contactById('010203040506')!;
+    expect(updated.name, 'drifty');
+    expect(updated.localName, 'Local alias');
+    expect(updated.displayName, 'Local alias');
   });
 
   testWidgets('adding a contact by public key writes type, flags and a path', (

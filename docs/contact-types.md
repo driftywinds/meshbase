@@ -125,8 +125,10 @@ different: it asks the radio to send that contact's stored advert zero-hop
   (`TXT_TYPE_CLI_DATA`) are stored in the separate `cli:<contact id>` thread,
   not mixed into plain chat. The composer is gated on the link and on this
   session's login; the app-bar login action uses the same password dialog.
-- **Contact form** adds by public key (32 bytes) or edits an existing contact:
-  name, type, flags, path bytes and hash size. It preserves the advert
+- **Contact form** adds a new contact by public key (32 bytes, with the name
+  written to the radio) or edits an existing contact's type, flags, path bytes
+  and hash size. An existing contact's node name is read-only: adverts update
+  it, and the form only edits the app-local name. It preserves the advert
   timestamp, position and lastmod fields; the radio assigns `lastmod` itself on
   update.
 - **Local name** is an app-only label stored with the contact. Lists and chat
