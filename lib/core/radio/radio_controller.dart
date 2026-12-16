@@ -1203,14 +1203,17 @@ class RadioController implements RadioLink {
       case PushCode.logRxData:
         _emit(LogRxReceived(parseLogRxData(frame)));
       case PushCode.advert:
-        _emit(AdvertReceived(parsePubkeyPush(frame), isNew: false));
-        await _refreshContactsQuietly(client);
+        final pubkey = parsePubkeyPush(frame);
+        _emit(AdvertReceived(pubkey, isNew: false));
+        await _refreshContactQuietly(client, pubkey);
       case PushCode.newAdvert:
-        _emit(AdvertReceived(parseContact(frame).pubkey, isNew: true));
-        await _refreshContactsQuietly(client);
+        final pubkey = parseContact(frame).pubkey;
+        _emit(AdvertReceived(pubkey, isNew: true));
+        await _refreshContactQuietly(client, pubkey);
       case PushCode.pathUpdated:
-        _emit(PathUpdated(parsePubkeyPush(frame)));
-        await _refreshContactsQuietly(client);
+        final pubkey = parsePubkeyPush(frame);
+        _emit(PathUpdated(pubkey));
+        await _refreshContactQuietly(client, pubkey);
       case PushCode.contactDeleted:
         _emit(ContactDeleted(parsePubkeyPush(frame)));
         await _refreshContactsQuietly(client);
@@ -1234,6 +1237,23 @@ class RadioController implements RadioLink {
       await store?.replaceContacts(views);
     } on Object {
       // Keep the old contact list rather than blanking it on a hiccup.
+    }
+  }
+
+  /// An advert, path or contact update names one node. Read that node only
+  /// instead of downloading and rewriting the whole table for every advert.
+  Future<void> _refreshContactQuietly(
+    MeshcoreClient client,
+    List<int> pubkey,
+  ) async {
+    try {
+      final contact = await client.getContactByKey(pubkey);
+      final view = _contactView(contact);
+      model.putContact(view);
+      await store?.upsertContact(view);
+    } on Object {
+      // Not stored on the radio (a heard advert) or a hiccup: keep what the
+      // app already knows rather than blanking the contact list.
     }
   }
 

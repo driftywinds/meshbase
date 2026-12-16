@@ -342,6 +342,44 @@ void main() {
       },
     );
 
+    test('an advert push refreshes only that contact', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.getContactByKey) {
+          transport.emit(<int>[0x01, ErrorCode.notFound]);
+        } else {
+          base(frame);
+        }
+      };
+      final contactsBefore = transport.sent
+          .where((Uint8List f) => f[0] == Command.getContacts)
+          .length;
+
+      transport.emit(<int>[
+        PushCode.advert,
+        ...List<int>.generate(32, (int i) => i + 1),
+      ]);
+      await _settle();
+
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.getContactByKey)
+            .length,
+        1,
+      );
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.getContacts)
+            .length,
+        contactsBefore,
+      );
+      await controller.disconnect();
+    });
+
     test(
       'one store failure during a drain does not drop later messages',
       () async {
