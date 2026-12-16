@@ -175,3 +175,38 @@ fake-transport coverage in CI in the meantime.
   sending a contact card into a channel, and adding a received card. Those
   paths are covered by widget/unit tests; the password and the over-the-air
   message were not entered from the test shell.
+
+## Result — two-radio pass, 16 Dec 2026
+
+Two Heltec V3 companion radios on `v1.19.0-a292187` were connected at the same
+time to separate phones: `goreth` to a CPH2649 (Android 17, app 1.3.1) and
+`falroth` to a OnePlus 5 (Android 15, app 1.3.1).
+
+**Observed on hardware**
+
+- Both radios connected over BLE and showed their own node name in Settings.
+- Sending a zero-hop advert from Radio settings on each radio refreshed the
+  other radio's contact entry: `falroth` appeared on the CPH2649 and `goreth`
+  appeared on the OnePlus 5, both with a fresh `Last heard` age. This proves
+  the advert push plus `GET_CONTACT_BY_KEY` refresh path on two real radios.
+- Receiving a channel message on the CPH2649 reproduced the crash twice
+  (`10:28:44` and `10:33:12`), and on the OnePlus 5 at `10:28:04`; the
+  CPH2649 crashed again at `11:11:33` on the public channel. The crash buffer
+  shows `java.lang.StackOverflowError` from repeated
+  `android.app.Notification.cloneInto` under
+  `Notification$Builder.setPublicVersion`. The cause was one
+  `Notification.Builder` reused to build both the public and private
+  versions, making the public version point at itself. The source fix gives
+  the public version its own builder; it is unit-tested in
+  `android_native_test.dart` and needs the next APK to confirm on hardware.
+
+**Still open for #8**
+
+- Direct message A → B with `PACKET_ACK` / `SEND_CONFIRMED` observed on
+  hardware after the notification crash fix.
+- Confirming the notification posts and opens its thread from a real inbound
+  message on the next build.
+- Hardware checks for the other fixes in this pass: Bluetooth being switched
+  on by the scan flow, the scan screen greying out while connected, a contact
+  rename surviving the radio's `lastmod` refresh, and a newer advert updating
+  the node name while the app-only local name stays unchanged.
