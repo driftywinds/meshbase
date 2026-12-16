@@ -148,7 +148,7 @@ class StatusBanner extends StatelessWidget {
                   ?.copyWith(color: foreground),
             ),
           ),
-          if (action != null) action!,
+          ?action,
         ],
       ),
     );

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
-import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';

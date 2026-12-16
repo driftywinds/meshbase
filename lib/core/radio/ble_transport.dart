@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:permission_handler/permission_handler.dart';
 

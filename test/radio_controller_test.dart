@@ -460,7 +460,7 @@ void main() {
         );
         final store = AppStore(db, databasePath: path);
         await store.saveDevice(
-        RadioDevice(
+          RadioDevice(
             name: 'Old radio',
             firmware: 'v1.19.0',
             nodeName: 'old',

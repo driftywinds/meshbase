@@ -7,7 +7,12 @@ import '../theme/meshbase_theme.dart';
 TextStyle terminalStyle({
   Color color = MeshbaseColors.textPrimary,
   double size = 13.5,
-}) => TextStyle(fontFamily: 'monospace', fontSize: size, height: 1.45, color: color);
+}) => TextStyle(
+  fontFamily: 'monospace',
+  fontSize: size,
+  height: 1.45,
+  color: color,
+);
 
 /// A scrolling terminal log that stays pinned to the newest line.
 ///
@@ -124,9 +129,8 @@ class TerminalEntry extends StatelessWidget {
               if (!isReply)
                 TextSpan(
                   text: '> ',
-                  style: terminalStyle(color: MeshbaseColors.accent).copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: terminalStyle(color: MeshbaseColors.accent)
+                      .copyWith(fontWeight: FontWeight.w700),
                 ),
               TextSpan(text: command),
             ],
@@ -138,10 +142,7 @@ class TerminalEntry extends StatelessWidget {
           ),
         ),
         if (pending)
-          Text(
-            '…',
-            style: terminalStyle(color: MeshbaseColors.textSecondary),
-          )
+          Text('…', style: terminalStyle(color: MeshbaseColors.textSecondary))
         else if (reply != null)
           Text(reply!, style: terminalStyle()),
       ],

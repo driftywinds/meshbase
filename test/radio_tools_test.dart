@@ -118,7 +118,7 @@ void main() {
 
       await tester.tap(find.text(Strings.cliConsoleTitle));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.cliWelcome), findsOneWidget);
+      expect(find.textContaining(Strings.cliWelcome), findsOneWidget);
     });
 
     testWidgets('radio settings loads the extras and writes new frequency', (

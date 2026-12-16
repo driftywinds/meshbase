@@ -81,6 +81,7 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'ver');
+      await tester.pump();
       await tester.tap(find.text(Strings.sendAction));
       await tester.pumpAndSettle();
 
