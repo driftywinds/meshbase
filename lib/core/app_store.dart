@@ -301,6 +301,25 @@ class AppStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<void> saveHidePreviews(bool hide) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'hidePreviews',
+      'value': hide ? '1' : '0',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<bool> loadHidePreviews() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['hidePreviews'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return false;
+    return rows.single['value'] == '1';
+  }
+
   Future<({String id, String name})?> loadLastRadio() async {
     final rows = await _db.query(
       'meta',

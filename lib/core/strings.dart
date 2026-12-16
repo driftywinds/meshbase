@@ -160,6 +160,9 @@ abstract final class Strings {
   static const sectionAbout = 'About';
   static const themeLabel = 'Theme';
   static const themeDark = 'Dark';
+  static const hidePreviewsLabel = 'Hide message previews';
+  static const hidePreviewsHint =
+      'Notifications only say "New message"; sender and text stay in the app.';
   static const versionLabel = 'Version';
   static const licencesLabel = 'Licences';
   static const firmwareLabel = 'Firmware';

@@ -6,6 +6,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
@@ -85,15 +86,42 @@ class _SettingsPageState extends State<SettingsPage>
         controller: _tabs,
         children: <Widget>[
           _MeshCoreTab(model: widget.model, controller: widget.controller),
-          const _AppTab(),
+          _AppTab(controller: widget.controller),
         ],
       ),
     );
   }
 }
 
-class _AppTab extends StatelessWidget {
-  const _AppTab();
+class _AppTab extends StatefulWidget {
+  const _AppTab({this.controller});
+
+  final RadioController? controller;
+
+  @override
+  State<_AppTab> createState() => _AppTabState();
+}
+
+class _AppTabState extends State<_AppTab> {
+  bool _hidePreviews = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPreference());
+  }
+
+  Future<void> _loadPreference() async {
+    final value = await widget.controller?.store?.loadHidePreviews();
+    if (!mounted || value == null) return;
+    setState(() => _hidePreviews = value);
+  }
+
+  Future<void> _setHidePreviews(bool value) async {
+    setState(() => _hidePreviews = value);
+    ChatNotifications.hidePreviews = value;
+    await widget.controller?.store?.saveHidePreviews(value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,15 +157,22 @@ class _AppTab extends StatelessWidget {
           ),
         ),
         const SectionHeader(Strings.sectionAppearance),
-        const MeshCard(
+        MeshCard(
           children: <Widget>[
-            ListTile(
+            const ListTile(
               leading: Icon(Icons.dark_mode_outlined),
               title: Text(Strings.themeLabel),
               trailing: Text(
                 Strings.themeDark,
                 style: TextStyle(color: MeshbaseColors.textSecondary),
               ),
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.notifications_off_outlined),
+              title: const Text(Strings.hidePreviewsLabel),
+              subtitle: const Text(Strings.hidePreviewsHint),
+              value: _hidePreviews,
+              onChanged: _setHidePreviews,
             ),
           ],
         ),

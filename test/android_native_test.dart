@@ -10,5 +10,8 @@ void main() {
     expect(source, contains('.notify(threadKey, ID_BASE, notification)'));
     expect(source, contains('.cancel(threadKey, ID_BASE)'));
     expect(source, isNot(contains('idFor(threadKey)')));
+    expect(source, contains('setVisibility(Notification.VISIBILITY_PRIVATE)'));
+    expect(source, contains('setPublicVersion(publicVersion)'));
+    expect(source, contains('"New message"'));
   });
 }

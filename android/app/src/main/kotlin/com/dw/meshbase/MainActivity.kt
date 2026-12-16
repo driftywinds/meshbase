@@ -73,7 +73,8 @@ class MainActivity : FlutterActivity() {
                             this@MainActivity,
                             threadKey,
                             call.argument<String>("title") ?: "Meshbase",
-                            call.argument<String>("body") ?: ""
+                            call.argument<String>("body") ?: "",
+                            call.argument<Boolean>("hidePreviews") ?: false
                         )
                         result.success(null)
                     }

@@ -318,6 +318,7 @@ class RadioController implements RadioLink {
       );
       return;
     }
+    ChatNotifications.hidePreviews = await store.loadHidePreviews();
 
     // The radio forgets a drained message the moment we take it; persist
     // first, then show the stored history (including anything from before
@@ -361,6 +362,7 @@ class RadioController implements RadioLink {
   Future<bool> restore() async {
     final store = this.store;
     if (store == null) return false;
+    ChatNotifications.hidePreviews = await store.loadHidePreviews();
     final device = await store.loadDevice();
     if (device == null) return false;
     model.applyRadio(

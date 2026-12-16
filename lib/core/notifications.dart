@@ -14,6 +14,7 @@ abstract final class ChatNotifications {
   static final StreamController<String> _taps =
       StreamController<String>.broadcast();
   static bool _handlerInstalled = false;
+  static bool hidePreviews = false;
 
   /// Thread keys from notification taps: the app pushes the matching thread.
   static Stream<String> get taps => _taps.stream;
@@ -40,10 +41,11 @@ abstract final class ChatNotifications {
     // controller, a unit test) there is no messenger to talk to.
     if (!_handlerInstalled) return;
     try {
-      await channel.invokeMethod<void>('notify', <String, String>{
+      await channel.invokeMethod<void>('notify', <String, Object?>{
         'threadKey': threadKey,
         'title': title,
         'body': body,
+        'hidePreviews': hidePreviews,
       });
     } on MissingPluginException {
       // Tests, desktop or an install without the native shell.

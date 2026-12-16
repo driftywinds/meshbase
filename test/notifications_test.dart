@@ -32,6 +32,7 @@ void main() {
   setUp(() {
     calls.clear();
     launchThread = null;
+    ChatNotifications.hidePreviews = false;
     ChatNotifications.ensureHandler();
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       ChatNotifications.channel,
@@ -57,15 +58,29 @@ void main() {
       body: 'hello',
     );
     expect(calls.last.method, 'notify');
-    expect(calls.last.arguments, <String, String>{
+    expect(calls.last.arguments, <String, Object?>{
       'threadKey': 'contact:abc',
       'title': 'Anne',
       'body': 'hello',
+      'hidePreviews': false,
     });
 
     await ChatNotifications.cancel('contact:abc');
     expect(calls.last.method, 'cancel');
     expect(calls.last.arguments, <String, String>{'threadKey': 'contact:abc'});
+  });
+
+  test('hide-previews travels with the notification', () async {
+    ChatNotifications.hidePreviews = true;
+    await ChatNotifications.show(
+      threadKey: 'contact:abc',
+      title: 'Anne',
+      body: 'hello',
+    );
+    expect(
+      (calls.last.arguments as Map<Object?, Object?>)['hidePreviews'],
+      isTrue,
+    );
   });
 
   test('a cold-start thread key is requested from the shell', () async {

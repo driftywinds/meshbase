@@ -79,6 +79,14 @@ void main() {
     expect(saved?.name, 'Heltec V3');
   });
 
+  test('the hide-previews preference round trips and defaults off', () async {
+    expect(await store.loadHidePreviews(), isFalse);
+    await store.saveHidePreviews(true);
+    expect(await store.loadHidePreviews(), isTrue);
+    await store.saveHidePreviews(false);
+    expect(await store.loadHidePreviews(), isFalse);
+  });
+
   test('contacts round trip, including the app-only fields', () async {
     final saved = DateTime.fromMillisecondsSinceEpoch(1700000000000);
     final contacts = <ContactView>[

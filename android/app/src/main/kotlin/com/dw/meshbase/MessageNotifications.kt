@@ -20,7 +20,13 @@ object MessageNotifications {
     private const val CHANNEL_ID = "meshbase_messages"
     private const val ID_BASE = 2000
 
-    fun show(context: Context, threadKey: String, title: String, body: String) {
+    fun show(
+        context: Context,
+        threadKey: String,
+        title: String,
+        body: String,
+        hidePreviews: Boolean = false
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -47,10 +53,18 @@ object MessageNotifications {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
         }
+        val shownTitle = if (hidePreviews) "New message" else title
+        val shownBody = if (hidePreviews) "Message preview hidden." else body
+        val publicVersion = builder
+            .setContentTitle("New message")
+            .setContentText("Open Meshbase to read it.")
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .build()
         val notification = builder
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setContentTitle(shownTitle)
+            .setContentText(shownBody)
+            .setStyle(Notification.BigTextStyle().bigText(shownBody))
             .setSmallIcon(R.drawable.ic_stat_message)
             .setContentIntent(pending)
             .setAutoCancel(true)
@@ -58,6 +72,8 @@ object MessageNotifications {
             .setGroup("meshbase_messages")
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .apply {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                     @Suppress("DEPRECATION")
