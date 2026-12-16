@@ -22,6 +22,11 @@ Future<(RadioController, FakeTransport)> _connected() async {
       // A contact response frame has the same layout as the update command,
       // with the response code (0x03) in place of the opcode (0x09).
       updated = frame.toList()..[0] = 0x03;
+      // The radio stamps the current lastmod the command omitted, so its
+      // stored contact response carries the 148-byte frame.
+      if (updated!.length == 144) {
+        updated = <int>[...updated!, 100, 0, 0, 0];
+      }
       transport.emit(<int>[0x00]);
     } else if (frame[0] == Command.getContacts && updated != null) {
       transport.emit(<int>[0x02, 1, 0, 0, 0]);
@@ -94,6 +99,7 @@ void main() {
         lonE6: 0,
         lastmod: 5,
       ),
+      includeLastmod: false,
     ).encode();
     expect(sent, expected);
 
@@ -157,6 +163,7 @@ void main() {
         lonE6: 0,
         lastmod: 0,
       ),
+      includeLastmod: false,
     ).encode();
     expect(sent, expected);
   });

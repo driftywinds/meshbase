@@ -152,8 +152,10 @@ void main() {
     final adverts = transport.sent
         .where((Uint8List f) => f[0] == Command.sendSelfAdvert)
         .toList();
-    expect(adverts, hasLength(2));
+    // Renaming sends one zero-hop advert; the two manual rows add two more.
+    expect(adverts, hasLength(3));
     expect(adverts.first.length, 1);
+    expect(adverts[1].length, 1);
     expect(adverts.last, hasLength(2));
     expect(adverts.last[1], 1);
     await _drainSnackbars(tester);

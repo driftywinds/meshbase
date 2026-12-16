@@ -122,6 +122,7 @@ void main() {
         lonE6: 0,
         lastmod: 0,
       ),
+      includeLastmod: false,
     ).encode();
     expect(sent, expected);
   });
