@@ -99,6 +99,8 @@ abstract final class Strings {
 
   static String bytesLeft(int left) => '$left bytes left';
   static const messageTooLong = 'Message is longer than 160 bytes';
+  static String messageTooLongFor(int maxBytes) =>
+      'Message is longer than $maxBytes bytes';
 
   // Delivery states, direct messages only.
   static const statusQueued = 'Queued';

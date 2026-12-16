@@ -72,6 +72,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
             contact.type == ContactType.roomServer &&
             !(widget.controller?.isLoggedIn(contact.publicKeyPrefix) ?? false);
         final canSend = !cliOnly && !roomLocked;
+        final channelPrefix = widget.model.device?.nodeName.trim() ?? '';
+        final channelBudget =
+            maxTextLength - utf8.encode('$channelPrefix: ').length;
         return ChatThreadPage(
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
@@ -104,6 +107,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
           onLoadOlder: widget.controller?.store == null
               ? null
               : () => widget.controller!.loadOlderMessages(key),
+          maxTextBytes: isChannel
+              ? (channelBudget > 0 ? channelBudget : 1)
+              : null,
         );
       },
     );

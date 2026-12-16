@@ -138,6 +138,23 @@ void main() {
       expect(find.text(Strings.messagePlaceholder('# public')), findsOneWidget);
     });
 
+    testWidgets('a channel budget accounts for the sender prefix', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const ChatThreadPage(
+            title: '# public',
+            isChannel: true,
+            maxTextBytes: 5,
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
+      expect(find.text(Strings.messageTooLongFor(5)), findsOneWidget);
+    });
+
     testWidgets('sending appends a queued message and clears the composer', (
       tester,
     ) async {

@@ -33,6 +33,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onMenuSelected,
     this.composerNotice,
     this.onLoadOlder,
+    this.maxTextBytes,
     super.key,
   });
 
@@ -50,6 +51,10 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
   final Future<int> Function()? onLoadOlder;
+
+  /// Message body budget. Channel threads subtract the node name and the
+  /// `: ` separator the firmware prepends on air.
+  final int? maxTextBytes;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
   final String? composerNotice;
@@ -433,6 +438,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             _Composer(
               hint: Strings.messagePlaceholder(widget.title),
               onSend: _send,
+              maxBytes: widget.maxTextBytes ?? maxTextLength,
             ),
         ],
       ),
@@ -577,10 +583,15 @@ IconData _menuIcon(String item) {
 /// The composer owns its text field, so typing rebuilds only this widget and
 /// never the message list.
 class _Composer extends StatefulWidget {
-  const _Composer({required this.hint, required this.onSend});
+  const _Composer({
+    required this.hint,
+    required this.onSend,
+    required this.maxBytes,
+  });
 
   final String hint;
   final ValueChanged<String> onSend;
+  final int maxBytes;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -610,7 +621,7 @@ class _ComposerState extends State<_Composer> {
 
   int get _byteCount => utf8.encode(_controller.text).length;
 
-  bool get _tooLong => _byteCount > maxTextLength;
+  bool get _tooLong => _byteCount > widget.maxBytes;
 
   bool get _canSend => _controller.text.trim().isNotEmpty && !_tooLong;
 
@@ -624,7 +635,7 @@ class _ComposerState extends State<_Composer> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final remaining = maxTextLength - _byteCount;
+    final remaining = widget.maxBytes - _byteCount;
     final counterColor = _tooLong
         ? MeshbaseColors.danger
         : remaining <= 40
@@ -701,7 +712,11 @@ class _ComposerState extends State<_Composer> {
                           padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
                           child: Text(
                             _tooLong
-                                ? Strings.messageTooLong
+                                ? (widget.maxBytes == maxTextLength
+                                      ? Strings.messageTooLong
+                                      : Strings.messageTooLongFor(
+                                          widget.maxBytes,
+                                        ))
                                 : Strings.bytesLeft(remaining),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: counterColor,
