@@ -190,7 +190,19 @@ class RadioController implements RadioLink {
     final session = MeshcoreSession(transport);
     final client = MeshcoreClient(session);
     try {
-      final result = await client.handshake();
+      final store = this.store;
+      final stored = store == null ? null : await store.loadDevice();
+      final storedLastmod = store == null
+          ? 0
+          : await store.highestContactLastmod();
+      final incremental =
+          stored != null && stored.publicKeyHex.isNotEmpty && storedLastmod > 0;
+      final result = await client.handshake(
+        contactsSince: (SelfInfo self) =>
+            incremental && stored.publicKeyHex == self.publicKeyHex
+            ? storedLastmod
+            : null,
+      );
       if (generation != _linkGeneration) {
         await session.close();
         return;
@@ -200,7 +212,14 @@ class RadioController implements RadioLink {
         await session.close();
         return;
       }
-      await _applyHandshake(result, battery);
+      await _applyHandshake(
+        result,
+        battery,
+        contactsSince:
+            incremental && stored.publicKeyHex == result.self.publicKeyHex
+            ? storedLastmod
+            : 0,
+      );
       if (generation != _linkGeneration) {
         await session.close();
         return;
@@ -263,8 +282,9 @@ class RadioController implements RadioLink {
 
   Future<void> _applyHandshake(
     HandshakeResult result,
-    BatteryInfo battery,
-  ) async {
+    BatteryInfo battery, {
+    int contactsSince = 0,
+  }) async {
     final device = result.device;
     final self = result.self;
     final channels = <ChatChannelView>[];
@@ -318,6 +338,21 @@ class RadioController implements RadioLink {
     );
 
     final store = this.store;
+    if (store != null && contactsSince > 0) {
+      final existing = await store.loadContacts();
+      final byId = <String, ContactView>{
+        for (final contact in existing) contact.id: contact,
+        for (final contact in contacts) contact.id: contact,
+      };
+      contacts
+        ..clear()
+        ..addAll(
+          byId.values.toList()..sort(
+            (ContactView a, b) =>
+                a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          ),
+        );
+    }
     if (store == null) {
       model.applyRadio(
         device: deviceView,

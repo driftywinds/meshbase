@@ -193,6 +193,42 @@ void main() {
       },
     );
 
+    test(
+      'handshake can request contacts incrementally after self info',
+      () async {
+        transport.onSend = (Uint8List frame) {
+          switch (frame[0]) {
+            case Command.appStart:
+              transport.emit(selfInfoFrame());
+            case Command.deviceQuery:
+              transport.emit(
+                deviceInfoFrame(maxContactsRaw: 50, maxChannels: 0),
+              );
+            case Command.setDeviceTime:
+              transport.emit(<int>[0x00]);
+            case Command.getContacts:
+              transport.emit(<int>[0x02, 1, 0, 0, 0]);
+              transport.emit(<int>[0x04, 5, 0, 0, 0]);
+            case Command.syncNextMessage:
+              transport.emit(<int>[0x0A]);
+            default:
+              transport.emit(<int>[0x01, ErrorCode.unsupportedCommand]);
+          }
+        };
+
+        await client.handshake(
+          contactsSince: (SelfInfo self) =>
+              self.nodeName == 'drifty' ? 5 : null,
+        );
+
+        final getContacts = transport.sent.firstWhere(
+          (Uint8List frame) => frame[0] == Command.getContacts,
+        );
+        expect(getContacts.length, 5);
+        expect(getContacts[1], 5);
+      },
+    );
+
     test('sendText builds the direct message and parses SENT', () async {
       transport.onSend = (Uint8List frame) {
         transport.emit(<int>[0x06, 0, ...le32(0xAABBCCDD), ...le32(5000)]);

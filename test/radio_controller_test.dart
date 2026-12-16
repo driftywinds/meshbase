@@ -456,6 +456,46 @@ void main() {
       },
     );
 
+    test(
+      'reconnecting to the same radio fetches contacts incrementally',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        final first = RadioController(testModel(), store: store);
+        await first.attach(scriptedTransport());
+        await first.disconnect();
+
+        final second = RadioController(testModel(), store: store);
+        final transport = scriptedTransport();
+        final base = transport.onSend!;
+        Uint8List? sinceFrame;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.getContacts) {
+            sinceFrame = frame;
+            transport.emit(<int>[0x02, 1, 0, 0, 0]);
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          } else {
+            base(frame);
+          }
+        };
+        await second.attach(transport);
+
+        expect(sinceFrame, isNotNull);
+        expect(sinceFrame!.length, 5);
+        expect(sinceFrame![1], 5);
+        expect(second.model.contactById('010203040506'), isNotNull);
+        await second.disconnect();
+        await store.close();
+      },
+    );
+
     test('a changed channel secret clears the slot history', () async {
       final model = testModel();
       final controller = RadioController(model);

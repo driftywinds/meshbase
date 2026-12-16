@@ -36,7 +36,10 @@ final class MeshcoreClient {
 
   /// App start, device query, clock, contacts, channels and any queued
   /// messages — in the order the upstream protocol document prescribes.
-  Future<HandshakeResult> handshake({String appName = 'meshbase'}) async {
+  Future<HandshakeResult> handshake({
+    String appName = 'meshbase',
+    int? Function(SelfInfo self)? contactsSince,
+  }) async {
     final self = await appStart(appName: appName);
     final device = await deviceQuery();
     // The radio rejects SET_DEVICE_TIME with ILLEGAL_ARG when its own clock is
@@ -47,7 +50,7 @@ final class MeshcoreClient {
     } on MeshcoreProtocolException catch (error) {
       if (error.errorCode != ErrorCode.illegalArgument) rethrow;
     }
-    final contacts = await getContacts();
+    final contacts = await getContacts(since: contactsSince?.call(self));
     final channels = <ChannelInfo>[];
     final slots = device.maxChannels ?? 0;
     for (var i = 0; i < slots; i++) {
