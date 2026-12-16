@@ -101,6 +101,12 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       // A bad or slow store: the app stays usable with an empty model.
     }
     if (!mounted) return;
+    final recovered = widget.store?.recoveryBackupPath;
+    if (recovered != null) {
+      _messengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text(Strings.historyRecoveredNotice)),
+      );
+    }
     setState(() => _booting = false);
     unawaited(_reconnectInBackground());
     unawaited(_openLaunchNotification());

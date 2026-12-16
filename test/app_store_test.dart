@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -261,6 +262,62 @@ void main() {
     expect((await store.loadThreads())['contact:a1']!.single.attempt, 2);
     await store.setMessageAttempt('rx-attempt', 3);
     expect((await store.loadThreads())['contact:a1']!.single.attempt, 3);
+  });
+
+  test('an unreadable database is preserved beside the fresh one', () async {
+    final dir = Directory.systemTemp.createTempSync('meshbase_open_');
+    final originalFactory = databaseFactoryOrNull;
+    addTearDown(() async {
+      databaseFactoryOrNull = originalFactory;
+      dir.deleteSync(recursive: true);
+    });
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactoryFfi.setDatabasesPath(dir.path);
+    final path = p.join(dir.path, 'meshbase.db');
+    File(path).writeAsStringSync('not a sqlite database');
+
+    final opened = await AppStore.open();
+    addTearDown(opened.close);
+
+    expect(opened.recoveryBackupPath, isNotNull);
+    expect(File(opened.recoveryBackupPath!).readAsStringSync(), isNotEmpty);
+    expect(await opened.loadDevice(), isNull);
+  });
+
+  test('a database from a newer schema keeps its history on downgrade', () async {
+    final dir = Directory.systemTemp.createTempSync('meshbase_downgrade_');
+    final originalFactory = databaseFactoryOrNull;
+    addTearDown(() async {
+      databaseFactoryOrNull = originalFactory;
+      dir.deleteSync(recursive: true);
+    });
+    databaseFactory = databaseFactoryFfi;
+    await databaseFactoryFfi.setDatabasesPath(dir.path);
+    final path = p.join(dir.path, 'meshbase.db');
+    final newer = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion + 1,
+        onCreate: (Database db, int version) => AppStore.createSchema(db),
+      ),
+    );
+    await newer.insert('messages', <String, Object?>{
+      'client_id': 'newer-1',
+      'thread_key': 'channel:0',
+      'direction': 0,
+      'text': 'still here',
+      'sent_at': 1700000000,
+      'received_at': 1700000000,
+      'status': 4,
+      'dedupe_key': 'newer-dedupe',
+    });
+    await newer.close();
+
+    final opened = await AppStore.open();
+    addTearDown(opened.close);
+
+    expect(opened.recoveryBackupPath, isNull);
+    expect((await opened.loadThreads())['channel:0']!.single.text, 'still here');
   });
 
   test('message text type and signed sender prefix round trip', () async {

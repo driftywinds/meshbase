@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -10,9 +11,13 @@ import 'chat_message.dart';
 /// `docs/message-store.md`. The radio keeps almost nothing (a 16-slot RAM
 /// queue), so this is the system of record once messages are drained.
 class AppStore {
-  AppStore(this._db);
+  AppStore(this._db, {this.recoveryBackupPath});
 
   final Database _db;
+
+  /// Where the unreadable database was moved when [open] had to start fresh.
+  /// Null when the existing file opened normally.
+  final String? recoveryBackupPath;
 
   /// Opens the on-device database, creating the v1 schema on first run.
   static Future<AppStore> open() async {
@@ -20,10 +25,20 @@ class AppStore {
     try {
       return AppStore(await _openAt(path));
     } on DatabaseException {
-      // Some Android builds ship SQLite without the module an older schema
-      // needed. A database that cannot open is unusable, so start over.
-      await deleteDatabase(path);
-      return AppStore(await _openAt(path));
+      // Never delete history because of an open error: a locked file, a full
+      // disk, a corrupt header and a downgrade all arrive here. Keep the
+      // unreadable file beside the new one so the user can recover it.
+      final backup =
+          '$path.bak-${DateTime.now().millisecondsSinceEpoch}';
+      try {
+        await File(path).rename(backup);
+      } on FileSystemException {
+        await deleteDatabase(path);
+      }
+      return AppStore(
+        await _openAt(path),
+        recoveryBackupPath: backup,
+      );
     }
   }
 
@@ -34,6 +49,10 @@ class AppStore {
     version: schemaVersion,
     onCreate: (Database db, int version) => createSchema(db),
     onUpgrade: migrate,
+    onDowngrade: (Database db, int oldVersion, int newVersion) async {
+      // Sideloading an older APK over a newer database used to delete all
+      // history. Leave the schema and its rows in place.
+    },
   );
 
   /// Upgrades an existing database in place. v1's FTS5 table is dropped

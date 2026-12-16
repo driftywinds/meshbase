@@ -277,6 +277,9 @@ abstract final class Strings {
   static const notAvailableOnFirmware = 'Not available on this firmware';
   static const advertSent = 'Advert sent';
   static const commandSent = 'Command sent';
+  static const historyRecoveredNotice =
+      'The history database could not be opened. A fresh one was started and '
+      'the old file was kept as a backup.';
 
   // Contact / node tools.
   static const contactToolsSection = 'Node tools';
