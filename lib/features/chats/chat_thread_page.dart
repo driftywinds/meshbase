@@ -1023,7 +1023,11 @@ class _Bubble extends StatelessWidget {
       height: 1.2,
     );
     final timeText = formatMessageTime(message.time);
-    final showStatusIcon = failed || (!isChannel && status != null);
+    // Channel messages have no per-recipient ACK, but queued and failed are
+    // still real states the user needs to see.
+    final showStatusIcon =
+        failed ||
+        (status != null && (!isChannel || status == MessageStatus.queued));
 
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
@@ -1033,7 +1037,8 @@ class _Bubble extends StatelessWidget {
             padding: EdgeInsets.only(right: 3),
             child: Icon(Icons.close, size: 14, color: MeshbaseColors.danger),
           )
-        else if (!isChannel && status != null)
+        else if (status != null &&
+            (!isChannel || status == MessageStatus.queued))
           Padding(
             padding: const EdgeInsets.only(right: 3),
             child: Tooltip(

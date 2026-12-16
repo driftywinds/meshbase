@@ -202,6 +202,51 @@ void main() {
     await store.close();
   });
 
+  test(
+    'a channel message composed offline is persisted and sent on connect',
+    () async {
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final model = AppModel();
+      final controller = RadioController(model, store: store);
+      controller.enqueueMessage('channel:0', 'offline channel hello');
+      expect(
+        (await store.loadThreads())['channel:0']!.single.status,
+        MessageStatus.queued,
+      );
+
+      final transport = scriptedTransport();
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendChannelTextMessage) {
+          transport.emit(<int>[0x00]);
+        } else {
+          base(frame);
+        }
+      };
+      await controller.attach(transport);
+
+      expect(
+        transport.sent.where(
+          (List<int> f) => f[0] == Command.sendChannelTextMessage,
+        ),
+        hasLength(1),
+      );
+      final sentMessage = model
+          .messagesFor('channel:0')
+          .firstWhere((ChatMessageView m) => m.text == 'offline channel hello');
+      expect(sentMessage.status, MessageStatus.sent);
+      await controller.disconnect();
+      await store.close();
+    },
+  );
+
   test('retrying a failed message increments the attempt byte', () async {
     final model = AppModel();
     final controller = RadioController(model);

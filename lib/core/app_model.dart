@@ -323,7 +323,7 @@ class AppModel extends ChangeNotifier {
       text: text,
       isOutbound: true,
       time: DateTime.now(),
-      status: threadKey.startsWith('channel:') ? null : MessageStatus.queued,
+      status: MessageStatus.queued,
       txtType: threadKey.startsWith('cli:') ? 3 : 0,
     );
     (_threads[threadKey] ??= <ChatMessageView>[]).add(message);

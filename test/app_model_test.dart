@@ -19,10 +19,10 @@ void main() {
       expect(model.messagesFor('contact:mc-c').last.text, 'hello');
     });
 
-    test('a channel send has no delivery status', () {
+    test('a channel send starts queued so it can be resumed', () {
       final model = testModel();
       final message = model.sendMessage('channel:public', 'hi all');
-      expect(message.status, isNull);
+      expect(message.status, MessageStatus.queued);
     });
 
     test('markRead clears the unread count for that thread only', () {

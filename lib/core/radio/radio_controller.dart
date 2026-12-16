@@ -994,7 +994,10 @@ class RadioController implements RadioLink {
   /// so they are never replayed.
   Future<void> _resumeQueuedMessages() async {
     for (final threadKey in model.threadKeys) {
-      if (!threadKey.startsWith('contact:')) continue;
+      if (!threadKey.startsWith('contact:') &&
+          !threadKey.startsWith('channel:')) {
+        continue;
+      }
       for (final message in model.messagesFor(threadKey)) {
         if (!message.isOutbound || message.status != MessageStatus.queued) {
           continue;
@@ -1399,6 +1402,8 @@ class RadioController implements RadioLink {
           text: text,
           timestamp: timestamp,
         );
+        model.updateMessageStatus(messageId, MessageStatus.sent);
+        await store?.updateMessageStatus(messageId, MessageStatus.sent);
       } else {
         final id = threadKey.substring('contact:'.length);
         final contact = model.contactById(id);
