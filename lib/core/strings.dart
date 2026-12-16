@@ -229,6 +229,12 @@ abstract final class Strings {
       'and is close to the phone (the Heltec V3 Bluetooth range is short).';
   static const bluetoothPermissionDenied =
       'Bluetooth permission is needed to scan for radios.';
+  static const bluetoothOff =
+      'Bluetooth is off. Turn it on to scan for radios.';
+  static const scanFailed =
+      'Could not start scanning. Check Bluetooth and try again.';
+  static const scanWhileConnected =
+      'Already connected to a radio. Disconnect it before scanning for another.';
   static String connectingTo(String name) => 'Connecting to $name…';
   static const pairingHint =
       'If your phone asks to pair, enter the radio\'s PIN. The default is '
@@ -461,6 +467,10 @@ abstract final class Strings {
   static const editContactAction = 'Edit contact';
   static const contactFlagsSection = 'Flags';
   static const favouriteLabel = 'Favourite';
+  static const addFavouriteAction = 'Add to favourites';
+  static const removeFavouriteAction = 'Remove from favourites';
+  static const favouriteAdded = 'Added to favourites';
+  static const favouriteRemoved = 'Removed from favourites';
   static const telemetryBaseLabel = 'Allow base telemetry';
   static const telemetryLocationLabel = 'Allow location telemetry';
   static const telemetryEnvironmentLabel = 'Allow environment telemetry';

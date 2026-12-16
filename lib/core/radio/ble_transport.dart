@@ -35,6 +35,11 @@ abstract interface class RadioScanner {
   /// when the user refuses them.
   Future<bool> requestPermissions();
 
+  /// Turns the phone's Bluetooth adapter on when it is off. Android shows
+  /// its own confirmation; returns false when the user refuses or the
+  /// adapter cannot be enabled.
+  Future<bool> ensureBluetoothOn();
+
   /// Devices found by the current scan.
   Stream<List<DiscoveredRadio>> get results;
 
@@ -77,6 +82,27 @@ class BleRadioScanner implements RadioScanner {
     if (!await _needsLegacyLocation()) return false;
     final location = await Permission.locationWhenInUse.request();
     return location.isGranted;
+  }
+
+  @override
+  Future<bool> ensureBluetoothOn() async {
+    try {
+      if (FlutterBluePlus.adapterStateNow != BluetoothAdapterState.on) {
+        await FlutterBluePlus.turnOn(timeout: 30);
+      }
+      if (FlutterBluePlus.adapterStateNow != BluetoothAdapterState.on) {
+        await FlutterBluePlus.adapterState
+            .where(
+              (BluetoothAdapterState state) =>
+                  state == BluetoothAdapterState.on,
+            )
+            .first
+            .timeout(const Duration(seconds: 10));
+      }
+      return FlutterBluePlus.adapterStateNow == BluetoothAdapterState.on;
+    } on Object {
+      return false;
+    }
   }
 
   @override

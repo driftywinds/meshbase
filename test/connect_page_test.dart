@@ -20,12 +20,20 @@ class FakeScanner implements RadioScanner {
   final StreamController<List<DiscoveredRadio>> _results =
       StreamController<List<DiscoveredRadio>>.broadcast();
   bool permissions = true;
+  bool bluetoothOn = true;
+  bool ensureBluetoothCalled = false;
   bool started = false;
   MeshcoreTransport? transport;
   Object? connectError;
 
   @override
   Future<bool> requestPermissions() async => permissions;
+
+  @override
+  Future<bool> ensureBluetoothOn() async {
+    ensureBluetoothCalled = true;
+    return bluetoothOn;
+  }
 
   @override
   Stream<List<DiscoveredRadio>> get results => _results.stream;
@@ -55,6 +63,7 @@ void main() {
     tester,
   ) async {
     final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
     final controller = RadioController(model);
     final scanner = FakeScanner()..transport = scriptedTransport();
     final device = BluetoothDevice.fromId('AA:BB:CC:DD:EE:FF');
@@ -110,6 +119,7 @@ void main() {
 
   testWidgets('denied permissions explain why no scan happens', (tester) async {
     final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
     final controller = RadioController(model);
     final scanner = FakeScanner()..permissions = false;
 
@@ -135,6 +145,7 @@ void main() {
 
   testWidgets('a scan can be cancelled before its timeout', (tester) async {
     final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
     final controller = RadioController(model);
     final scanner = FakeScanner();
     await tester.pumpWidget(
@@ -193,5 +204,64 @@ void main() {
     expect(model.connection, RadioConnection.disconnected);
     // Let the scan timer finish so no timer is left pending at test end.
     await tester.pump(const Duration(milliseconds: 20));
+  });
+
+  testWidgets('a scan asks the phone to turn Bluetooth on first', (
+    tester,
+  ) async {
+    final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
+    final controller = RadioController(model);
+    final scanner = FakeScanner()..bluetoothOn = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scanner,
+          scanDuration: const Duration(milliseconds: 5),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    await tester.pump();
+
+    expect(scanner.ensureBluetoothCalled, isTrue);
+    expect(scanner.started, isFalse);
+    expect(find.text(Strings.bluetoothOff), findsOneWidget);
+  });
+
+  testWidgets('connecting in the background greys out the scan screen', (
+    tester,
+  ) async {
+    final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
+    final controller = RadioController(model);
+    final scanner = FakeScanner();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scanner,
+          scanDuration: const Duration(seconds: 10),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    expect(scanner.started, isTrue);
+
+    model.setConnection(RadioConnection.connected);
+    await tester.pump();
+    await tester.pump();
+
+    expect(scanner.started, isFalse);
+    expect(find.text(Strings.scanWhileConnected), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(button.onPressed, isNull);
   });
 }
