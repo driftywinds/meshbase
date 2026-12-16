@@ -230,6 +230,7 @@ class RadioController implements RadioLink {
     _timeouts.clear();
     _ackToMessage.clear();
     _loggedIn.clear();
+    await _failUnconfirmedSends(persist: notifyModel);
     unawaited(LinkService.stop());
     final session = _session;
     _session = null;
@@ -885,8 +886,27 @@ class RadioController implements RadioLink {
     _client = null;
     model.radioLink = null;
     model.setConnection(RadioConnection.disconnected);
+    await _failUnconfirmedSends();
     await session.close();
     await _scheduleReconnect();
+  }
+
+  /// A frame marked `sent` has no delivery proof yet. Once the link is gone
+  /// no ACK can arrive, so leave the message failed (and retryable) instead of
+  /// showing a hopeful tick forever.
+  Future<void> _failUnconfirmedSends({bool persist = true}) async {
+    for (final threadKey in model.threadKeys) {
+      for (final message in model.messagesFor(threadKey)) {
+        if (!message.isOutbound ||
+            message.status != MessageStatus.sent) {
+          continue;
+        }
+        model.updateMessageStatus(message.id, MessageStatus.failed);
+        if (persist) {
+          await store?.updateMessageStatus(message.id, MessageStatus.failed);
+        }
+      }
+    }
   }
 
   Future<void> _scheduleReconnect() async {
@@ -1147,8 +1167,9 @@ class RadioController implements RadioLink {
         }
       case PushCode.sendConfirmed:
         final confirmed = parseSendConfirmed(frame);
-        final messageId = _ackToMessage.remove(confirmed.ack);
+        final messageId = _ackToMessage[confirmed.ack];
         if (messageId != null) {
+          _ackToMessage.remove(confirmed.ack);
           _timeouts.remove(messageId)?.cancel();
           model.updateMessageStatus(messageId, MessageStatus.acknowledged);
           await store?.updateMessageStatus(
@@ -1347,6 +1368,9 @@ class RadioController implements RadioLink {
           timestamp: timestamp,
           attempt: attempt,
         );
+        // A retry replaces this message's attempt, so an old ACK for an
+        // earlier attempt must not mark the new one acknowledged.
+        _ackToMessage.removeWhere((_, String id) => id == messageId);
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.setAckTag(messageId, sent.expectedAck);
@@ -1354,16 +1378,19 @@ class RadioController implements RadioLink {
         _timeouts.remove(messageId)?.cancel();
         // The radio suggested this timeout in its SENT response; the app does
         // not invent one.
+        final timeoutMs = sent.estimatedTimeoutMs > 0
+            ? sent.estimatedTimeoutMs
+            : 5000;
         _timeouts[messageId] = Timer(
-          Duration(milliseconds: sent.estimatedTimeoutMs),
+          Duration(milliseconds: timeoutMs),
           () {
             if (_ackToMessage[sent.expectedAck] == messageId) {
-              _ackToMessage.remove(sent.expectedAck);
               model.updateMessageStatus(messageId, MessageStatus.failed);
               unawaited(
                 store?.updateMessageStatus(messageId, MessageStatus.failed),
               );
             }
+            _timeouts.remove(messageId);
           },
         );
       }

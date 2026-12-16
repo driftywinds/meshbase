@@ -430,6 +430,86 @@ void main() {
       await store.close();
     });
 
+    test('a late ACK after the timeout upgrades failed to acknowledged',
+        () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendTextMessage) {
+          transport.emit(<int>[0x06, 0, ...le32(0xCAFEBABE), ...le32(20)]);
+        }
+      };
+
+      model.sendThreadMessage('contact:010203040506', 'late ack');
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.failed,
+      );
+
+      transport.emit(<int>[
+        PushCode.sendConfirmed,
+        ...le32(0xCAFEBABE),
+        ...le32(0),
+      ]);
+      await _settle();
+
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.acknowledged,
+      );
+      await controller.disconnect();
+    });
+
+    test('a zero timeout estimate falls back instead of failing at once',
+        () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendTextMessage) {
+          transport.emit(<int>[0x06, 0, ...le32(0x12345678), ...le32(0)]);
+        }
+      };
+
+      model.sendThreadMessage('contact:010203040506', 'still waiting');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.sent,
+      );
+      await controller.disconnect();
+    });
+
+    test('losing the link marks sent messages failed', () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendTextMessage) {
+          transport.emit(<int>[0x06, 0, ...le32(0x87654321), ...le32(10000)]);
+        }
+      };
+
+      model.sendThreadMessage('contact:010203040506', 'in flight');
+      await _settle();
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.sent,
+      );
+
+      await transport.close();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.failed,
+      );
+    });
+
     test('inbound messages from a later launch do not collide with old rows', ()
         async {
       sqfliteFfiInit();
