@@ -91,6 +91,18 @@ abstract final class Strings {
   static String addContactFromCardBody(String name) =>
       'Add $name to your contacts? Contact cards travel as unsigned channel '
       'messages, so verify the name and public key first.';
+  static String contactCardVerifyKey(String first, String last) =>
+      'Public key: $first…$last. Compare this with the sender\'s own contact '
+      'screen before adding.';
+  static String contactCardSameNameWarning(String name) =>
+      'A different contact named "$name" already exists with another key. '
+      'This card may be an impersonation.';
+  static String contactCardSameKeyUpdate(String name) =>
+      'This key is already saved. Confirm to rename that contact to $name; '
+      'its type and history are kept.';
+  static const contactCardPrefixCollision =
+      'Another contact already uses this key prefix on the radio, so both '
+      'cannot be stored. Nothing was changed.';
   static const signedMessages = 'Signed messages';
   static const clearAllMessages = 'Clear all messages';
   static const requestTelemetry = 'Request telemetry';

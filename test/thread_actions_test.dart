@@ -172,6 +172,104 @@ void main() {
     expect(find.text(Strings.contactQrAdded), findsOneWidget);
   });
 
+  testWidgets('a card with an existing name and a new key warns', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, transport) = await menuRadio();
+    final model = controller.model;
+    final key = List<String>.filled(32, 'cd').join();
+    final uri = buildContactQrUri(name: 'drifty', publicKeyHex: key, type: 1);
+    model.addMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'card-name-warning',
+        text: uri,
+        isOutbound: false,
+        senderName: 'Mallory',
+        time: DateTime(2026, 1, 2, 12, 30),
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        ThreadRoute(
+          model: model,
+          threadKey: 'channel:0',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(Strings.contactCardSameNameWarning('drifty')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('cdcdcdcd…'), findsOneWidget);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
+    expect(
+      transport.sent.where(
+        (Uint8List frame) => frame[0] == Command.addUpdateContact,
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets('a card for an existing key cannot change its type', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, transport) = await menuRadio();
+    final model = controller.model;
+    final existing = model.contacts.firstWhere(
+      (ContactView c) => c.id == '010203040506',
+    );
+    final uri = buildContactQrUri(
+      name: 'Renamed',
+      publicKeyHex: existing.publicKeyHex,
+      type: 2,
+    );
+    model.addMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'card-type-keep',
+        text: uri,
+        isOutbound: false,
+        senderName: 'Alice',
+        time: DateTime(2026, 1, 2, 12, 30),
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        ThreadRoute(
+          model: model,
+          threadKey: 'channel:0',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(Strings.contactCardSameKeyUpdate('Renamed')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.widgetWithText(TextButton, Strings.addScannedContactAction),
+    );
+    await tester.pumpAndSettle();
+    final frame = transport.sent
+        .where((Uint8List f) => f[0] == Command.addUpdateContact)
+        .single;
+    // Byte 33 is the contact type: it must stay "chat" (1), not become 2.
+    expect(frame[33], 1);
+  });
+
   testWidgets('channel info can remove the channel after confirmation', (
     tester,
   ) async {

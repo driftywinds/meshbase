@@ -418,14 +418,55 @@ class _ThreadRouteState extends State<ThreadRoute> {
       _snack(context, Strings.noRadioForTools);
       return;
     }
-    final existing = widget.model.contactById(
-      data.publicKeyHex.substring(0, 12),
-    );
+    final key = data.publicKeyHex.toLowerCase();
+    final prefix = key.substring(0, 12);
+    ContactView? existing;
+    ContactView? sameName;
+    for (final contact in widget.model.contacts) {
+      final sameKey = contact.publicKeyHex.toLowerCase() == key;
+      if (sameKey) existing = contact;
+      if (!sameKey && contact.name.toLowerCase() == data.name.toLowerCase()) {
+        sameName = contact;
+      }
+    }
+    final prefixOwner = widget.model.contactById(prefix);
+    final prefixCollision =
+        existing == null &&
+        prefixOwner != null &&
+        prefixOwner.publicKeyHex.toLowerCase() != key;
+    if (prefixCollision) {
+      _snack(context, Strings.contactCardPrefixCollision);
+      return;
+    }
+    final first = key.substring(0, 8);
+    final last = key.substring(key.length - 8);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text(Strings.addContactTitle),
-        content: Text(Strings.addContactFromCardBody(data.name)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(Strings.addContactFromCardBody(data.name)),
+            const SizedBox(height: MeshbaseSpace.sm),
+            SelectableText(
+              Strings.contactCardVerifyKey(first, last),
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+            if (existing != null) ...<Widget>[
+              const SizedBox(height: MeshbaseSpace.sm),
+              Text(Strings.contactCardSameKeyUpdate(data.name)),
+            ],
+            if (sameName != null) ...<Widget>[
+              const SizedBox(height: MeshbaseSpace.sm),
+              Text(
+                Strings.contactCardSameNameWarning(data.name),
+                style: const TextStyle(color: MeshbaseColors.warning),
+              ),
+            ],
+          ],
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -450,7 +491,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
     try {
       if (existing != null) {
         await radio.updateContact(
-          radio.contactFrameFor(existing, name: data.name, type: type),
+          radio.contactFrameFor(existing, name: data.name),
         );
       } else {
         await radio.updateContact(
