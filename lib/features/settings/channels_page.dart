@@ -8,6 +8,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import 'input_dialog.dart';
@@ -49,7 +50,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
       } on Object catch (error) {
         if (mounted) {
           setState(() => _busy = false);
-          _snack('$error');
+          _snack(describeError(error));
         }
         return;
       }
@@ -87,7 +88,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
       );
       _snack(Strings.changeApplied);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -124,7 +125,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
       );
       _snack(Strings.changeApplied);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -162,7 +163,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
       );
       _snack(Strings.commandSent);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     }
   }
 

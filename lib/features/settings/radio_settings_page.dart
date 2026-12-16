@@ -6,6 +6,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/node_tools.dart' show showFloodScopeDialog;
@@ -88,7 +89,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       await action();
       _snack(done ?? Strings.changeApplied);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -456,7 +457,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         );
       }
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     }
   }
 

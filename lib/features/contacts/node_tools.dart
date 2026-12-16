@@ -5,6 +5,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -114,7 +115,7 @@ Future<bool> loginToNode(
   } on TimeoutException {
     if (context.mounted) _snack(context, Strings.noResponse);
   } on Object catch (error) {
-    if (context.mounted) _snack(context, '$error');
+    if (context.mounted) _snack(context, describeError(error));
   }
   return false;
 }
@@ -241,7 +242,7 @@ Future<void> requestTelemetryAndShow(
   } on TimeoutException {
     if (context.mounted) _snack(context, Strings.noResponse);
   } on Object catch (error) {
-    if (context.mounted) _snack(context, '$error');
+    if (context.mounted) _snack(context, describeError(error));
   }
 }
 
@@ -284,7 +285,7 @@ Future<void> showPathHashModeDialog(
     await controller.setPathHashMode(chosen);
     if (context.mounted) _snack(context, Strings.pathHashModeSaved);
   } on Object catch (error) {
-    if (context.mounted) _snack(context, '$error');
+    if (context.mounted) _snack(context, describeError(error));
   }
 }
 
@@ -299,7 +300,7 @@ Future<void> showFloodScopeDialog(
   try {
     defaultScope = await controller.getDefaultFloodScope();
   } on Object catch (error) {
-    if (context.mounted) _snack(context, '$error');
+    if (context.mounted) _snack(context, describeError(error));
     return;
   }
   if (!context.mounted) return;
@@ -363,7 +364,7 @@ Future<void> showFloodScopeDialog(
     }
     if (context.mounted) _snack(context, Strings.scopeApplied);
   } on Object catch (error) {
-    if (context.mounted) _snack(context, '$error');
+    if (context.mounted) _snack(context, describeError(error));
   }
 }
 

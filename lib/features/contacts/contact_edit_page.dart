@@ -7,6 +7,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -151,7 +152,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = '$error';
+          _error = describeError(error);
         });
       }
     }

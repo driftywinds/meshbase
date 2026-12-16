@@ -1,0 +1,26 @@
+import 'dart:async';
+
+/// Turns a caught radio/store error into a sentence a person can act on.
+/// Raw exception types (TimeoutException, StateError, SQLite messages) are
+/// never useful in a snackbar.
+String describeError(Object error) {
+  if (error is TimeoutException) {
+    return 'The radio did not answer. Move closer and try again.';
+  }
+  final text = error.toString();
+  if (text.contains('No radio connected')) {
+    return 'Connect a radio first.';
+  }
+  if (text.contains('Unknown contact') ||
+      text.contains('Unknown channel') ||
+      text.contains('Unknown node')) {
+    return 'That node or channel is no longer on the radio.';
+  }
+  if (error is ArgumentError) {
+    return 'That value is outside the range this radio accepts.';
+  }
+  if (text.toLowerCase().contains('bluetooth')) {
+    return 'Bluetooth is unavailable. Check the radio is on and nearby.';
+  }
+  return 'The radio did not complete that. Try again.';
+}

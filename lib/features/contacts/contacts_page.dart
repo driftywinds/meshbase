@@ -4,6 +4,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
@@ -128,8 +129,8 @@ class _ContactsPageState extends State<ContactsPage> {
                             _ContactRow(
                               contact: contacts[index],
                               onTap: () => _openDetail(contacts[index]),
-                              onMessage: contacts[index].type ==
-                                      ContactType.chat
+                              onMessage:
+                                  contacts[index].type == ContactType.chat
                                   ? () => _openChat(contacts[index])
                                   : null,
                               onResetPath: widget.controller == null
@@ -181,7 +182,7 @@ class _ContactsPageState extends State<ContactsPage> {
       await controller.resetContactPath(bytesFromHex(contact.publicKeyHex));
       _snack(Strings.commandSent);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     }
   }
 
@@ -281,7 +282,7 @@ class _ContactsPageState extends State<ContactsPage> {
       await controller.importContact(bytes);
       _snack(Strings.importSent);
     } on Object catch (error) {
-      _snack('$error');
+      _snack(describeError(error));
     }
   }
 }
@@ -343,41 +344,42 @@ class _ContactRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (heard != null)
-                      Text(
-                        formatAge(heard),
-                        style: theme.textTheme.bodySmall?.copyWith(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (heard != null)
+                Text(
+                  formatAge(heard),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: MeshbaseColors.textSecondary,
+                  ),
+                ),
+              if (hasPlace || contact.favourite)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (hasPlace)
+                        const Icon(
+                          Icons.place_outlined,
+                          size: 16,
                           color: MeshbaseColors.textSecondary,
                         ),
-                      ),
-                    if (hasPlace || contact.favourite)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            if (hasPlace)
-                              const Icon(
-                                Icons.place_outlined,
-                                size: 16,
-                                color: MeshbaseColors.textSecondary,
-                              ),
-                            if (hasPlace && contact.favourite) const SizedBox(width: 4),
-                            if (contact.favourite)
-                              const Icon(
-                                Icons.star,
-                                size: 16,
-                                color: MeshbaseColors.accent,
-                              ),
-                          ],
+                      if (hasPlace && contact.favourite)
+                        const SizedBox(width: 4),
+                      if (contact.favourite)
+                        const Icon(
+                          Icons.star,
+                          size: 16,
+                          color: MeshbaseColors.accent,
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
+            ],
+          ),
           PopupMenuButton<_RowAction>(
             tooltip: Strings.moreTooltip,
             padding: EdgeInsets.zero,
@@ -392,32 +394,31 @@ class _ContactRow extends StatelessWidget {
                   onResetPath?.call();
               }
             },
-            itemBuilder: (BuildContext context) =>
-                <PopupMenuEntry<_RowAction>>[
-                  const PopupMenuItem<_RowAction>(
-                    value: _RowAction.info,
-                    child: _RowMenuItem(
-                      icon: Icons.info_outline,
-                      label: Strings.contactInfoAction,
-                    ),
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
+              const PopupMenuItem<_RowAction>(
+                value: _RowAction.info,
+                child: _RowMenuItem(
+                  icon: Icons.info_outline,
+                  label: Strings.contactInfoAction,
+                ),
+              ),
+              if (onMessage != null)
+                const PopupMenuItem<_RowAction>(
+                  value: _RowAction.message,
+                  child: _RowMenuItem(
+                    icon: Icons.chat_bubble_outline,
+                    label: Strings.messageAction,
                   ),
-                  if (onMessage != null)
-                    const PopupMenuItem<_RowAction>(
-                      value: _RowAction.message,
-                      child: _RowMenuItem(
-                        icon: Icons.chat_bubble_outline,
-                        label: Strings.messageAction,
-                      ),
-                    ),
-                  if (onResetPath != null)
-                    const PopupMenuItem<_RowAction>(
-                      value: _RowAction.resetPath,
-                      child: _RowMenuItem(
-                        icon: Icons.link_off,
-                        label: Strings.resetPathAction,
-                      ),
-                    ),
-                ],
+                ),
+              if (onResetPath != null)
+                const PopupMenuItem<_RowAction>(
+                  value: _RowAction.resetPath,
+                  child: _RowMenuItem(
+                    icon: Icons.link_off,
+                    label: Strings.resetPathAction,
+                  ),
+                ),
+            ],
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/contact_qr.dart';
+import '../../core/error_text.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
@@ -195,7 +196,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
           );
           if (context.mounted) _snack(context, Strings.commandSent);
         } on Object catch (error) {
-          if (context.mounted) _snack(context, '$error');
+          if (context.mounted) _snack(context, describeError(error));
         }
     }
   }
@@ -241,7 +242,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
         final info = await controller!.channelInfo(int.parse(channel.id));
         keyHex = hexOf(info.secret);
       } on Object catch (error) {
-        if (context.mounted) _snack(context, '$error');
+        if (context.mounted) _snack(context, describeError(error));
       }
     }
     if (!context.mounted) return;
@@ -333,7 +334,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
         );
         if (context.mounted) Navigator.of(context).pop();
       } on Object catch (error) {
-        if (context.mounted) _snack(context, '$error');
+        if (context.mounted) _snack(context, describeError(error));
       }
     }
   }
@@ -522,7 +523,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
         );
       }
     } on Object catch (error) {
-      if (mounted) _snack(context, '$error');
+      if (mounted) _snack(context, describeError(error));
     }
   }
 }

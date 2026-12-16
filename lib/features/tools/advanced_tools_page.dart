@@ -6,6 +6,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/telemetry_format.dart';
@@ -31,7 +32,7 @@ class AdvancedToolsPage extends StatelessWidget {
     try {
       await action();
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
@@ -278,7 +279,7 @@ class AdvancedToolsPage extends StatelessWidget {
     } on TimeoutException {
       if (context.mounted) _snack(context, Strings.noResponse);
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     } finally {
       unawaited(subscription.cancel());
     }

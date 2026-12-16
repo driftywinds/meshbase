@@ -6,6 +6,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/error_text.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
@@ -600,7 +601,7 @@ class _MeshCoreTab extends StatelessWidget {
       await controller.setPin(pin);
       if (context.mounted) _snack(context, Strings.pinTakesEffectAtBoot);
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
@@ -665,7 +666,7 @@ class _MeshCoreTab extends StatelessWidget {
         await SecureDisplay.unprotect();
       }
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
@@ -716,7 +717,7 @@ class _MeshCoreTab extends StatelessWidget {
         _snack(context, ok ? Strings.changeApplied : Strings.disabledFeature);
       }
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
@@ -747,7 +748,7 @@ class _MeshCoreTab extends StatelessWidget {
       await controller.reboot();
       if (context.mounted) _snack(context, Strings.commandSent);
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
@@ -778,7 +779,7 @@ class _MeshCoreTab extends StatelessWidget {
       await controller.factoryReset();
       if (context.mounted) _snack(context, Strings.commandSent);
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 }

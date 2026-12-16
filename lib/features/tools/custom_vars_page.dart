@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -42,7 +43,7 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = '$error';
+        _error = describeError(error);
         _loading = false;
       });
     }
@@ -62,7 +63,7 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
     } on Object catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$error')));
+          .showSnackBar(SnackBar(content: Text(describeError(error))));
     }
   }
 

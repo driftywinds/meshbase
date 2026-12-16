@@ -8,6 +8,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/terminal_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/node_tools.dart';
@@ -82,7 +83,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
       await controller.logout(bytesFromHex(contact.publicKeyHex));
       if (mounted) _snack(Strings.loggedOut);
     } on Object catch (error) {
-      if (mounted) _snack('$error');
+      if (mounted) _snack(describeError(error));
     }
   }
 
@@ -161,7 +162,8 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                 TerminalInput(
                   controller: _input,
                   hint: Strings.cliPlaceholder,
-                  canSend: canSend && !_tooLong && _input.text.trim().isNotEmpty,
+                  canSend:
+                      canSend && !_tooLong && _input.text.trim().isNotEmpty,
                   enabled: canSend,
                   onSubmit: _send,
                   footnote: nearLimit

@@ -9,6 +9,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/cli_transcript_page.dart';
@@ -758,7 +759,7 @@ class ContactDetailPage extends StatelessWidget {
     } on TimeoutException {
       if (context.mounted) _snack(context, Strings.noResponse);
     } on Object catch (error) {
-      if (context.mounted) _snack(context, '$error');
+      if (context.mounted) _snack(context, describeError(error));
     }
   }
 
