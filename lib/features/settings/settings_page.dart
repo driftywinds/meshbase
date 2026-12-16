@@ -517,6 +517,16 @@ class _MeshCoreTab extends StatelessWidget {
       title: Strings.pinRow,
       hint: Strings.pinHint,
       keyboardType: TextInputType.number,
+      obscureText: true,
+      enableSuggestions: false,
+      autocorrect: false,
+      validator: (String value) {
+        final pin = int.tryParse(value);
+        if (pin == null || (pin != 0 && (pin < 100000 || pin > 999999))) {
+          return Strings.invalidValue;
+        }
+        return null;
+      },
     );
     if (text == null) return;
     if (!context.mounted) return;
@@ -524,6 +534,40 @@ class _MeshCoreTab extends StatelessWidget {
     if (pin == null || (pin != 0 && (pin < 100000 || pin > 999999))) {
       _snack(context, Strings.invalidValue);
       return;
+    }
+    final confirm = await promptText(
+      context,
+      title: Strings.confirmPinTitle,
+      hint: Strings.pinHint,
+      keyboardType: TextInputType.number,
+      obscureText: true,
+      enableSuggestions: false,
+      autocorrect: false,
+      validator: (String value) => value != text ? Strings.pinMismatch : null,
+    );
+    if (confirm == null || !context.mounted) return;
+    if (pin == 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          title: const Text(Strings.disablePinTitle),
+          content: const Text(Strings.disablePinBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(Strings.cancelAction),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: MeshbaseColors.danger,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(Strings.disablePinAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
     }
     try {
       await controller.setPin(pin);

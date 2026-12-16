@@ -47,10 +47,8 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester, '123');
     expect(find.text(Strings.invalidValue), findsOneWidget);
-    await _drainSnackbars(tester);
-
-    await tester.tap(find.text(Strings.pinRow));
-    await tester.pumpAndSettle();
+    await _save(tester, '123456');
+    expect(find.text(Strings.confirmPinTitle), findsOneWidget);
     await _save(tester, '123456');
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.setPin).single,
