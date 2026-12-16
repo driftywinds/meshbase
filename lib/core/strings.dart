@@ -108,6 +108,8 @@ abstract final class Strings {
       'cannot be stored. Nothing was changed.';
   static const signedMessages = 'Signed messages';
   static const clearAllMessages = 'Clear all messages';
+  static const muteConversation = 'Mute conversation';
+  static const unmuteConversation = 'Unmute conversation';
   static const requestTelemetry = 'Request telemetry';
   static const setPath = 'Set path';
   static const resetOutgoingPath = 'Reset outgoing path';

@@ -244,6 +244,7 @@ class AppModel extends ChangeNotifier {
   final List<ContactView> _contacts;
   final Map<String, List<ChatMessageView>> _threads;
   final Map<String, int> _unread;
+  final Set<String> _muted = <String>{};
 
   RadioConnection connection;
   RadioDevice? device;
@@ -335,6 +336,22 @@ class AppModel extends ChangeNotifier {
   }
 
   int unreadFor(String threadKey) => _unread[threadKey] ?? 0;
+
+  bool isMuted(String threadKey) => _muted.contains(threadKey);
+
+  Set<String> get mutedThreads => Set<String>.unmodifiable(_muted);
+
+  void setMuted(String threadKey, bool muted) {
+    final changed = muted ? _muted.add(threadKey) : _muted.remove(threadKey);
+    if (changed) notifyListeners();
+  }
+
+  void replaceMuted(Iterable<String> keys) {
+    _muted
+      ..clear()
+      ..addAll(keys);
+    notifyListeners();
+  }
 
   /// Outbound messages composed offline that have not been sent yet.
   int get queuedCount {

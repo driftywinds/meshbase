@@ -111,6 +111,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
           onLoadOlder: widget.controller?.store == null
               ? null
               : () => widget.controller!.loadOlderMessages(key),
+          muted: widget.model.isMuted(key),
           maxTextBytes: isChannel
               ? (channelBudget > 0 ? channelBudget : 1)
               : null,
@@ -128,6 +129,17 @@ class _ThreadRouteState extends State<ThreadRoute> {
     final controller = widget.controller;
     if (item == Strings.clearAllMessages) {
       await _clearMessages(context);
+      return;
+    }
+    if (item == Strings.muteConversation ||
+        item == Strings.unmuteConversation) {
+      final mute = item == Strings.muteConversation;
+      final radio = widget.controller;
+      if (radio != null) {
+        await radio.setThreadMuted(widget.threadKey, mute);
+      } else {
+        widget.model.setMuted(widget.threadKey, mute);
+      }
       return;
     }
     if (item == Strings.signedMessages) {

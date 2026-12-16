@@ -362,6 +362,7 @@ class RadioController implements RadioLink {
       threads: await store.loadThreads(),
       unread: await store.loadUnreadCounts(),
     );
+    model.replaceMuted(await store.loadMutedThreads());
   }
 
   /// Loads the saved state into the model at app start. Returns false when
@@ -379,6 +380,7 @@ class RadioController implements RadioLink {
       threads: await store.loadThreads(),
       unread: await store.loadUnreadCounts(),
     );
+    model.replaceMuted(await store.loadMutedThreads());
     model.setConnection(RadioConnection.disconnected);
     return true;
   }
@@ -848,6 +850,11 @@ class RadioController implements RadioLink {
     unawaited(ChatNotifications.cancel(threadKey));
   }
 
+  Future<void> setThreadMuted(String threadKey, bool muted) async {
+    model.setMuted(threadKey, muted);
+    await store?.saveMutedThreads(model.mutedThreads);
+  }
+
   /// Loads the next older page of [threadKey] into the model. Returns how
   /// many messages were added so the caller can hide its pager at the start.
   Future<int> loadOlderMessages(String threadKey, {int limit = 200}) async {
@@ -872,7 +879,7 @@ class RadioController implements RadioLink {
     ReceivedMessage message,
     ChatMessageView view,
   ) {
-    if (model.activeThread == threadKey) return;
+    if (model.activeThread == threadKey || model.isMuted(threadKey)) return;
     final body = switch (message) {
       ContactMessage m when m.textType == 1 || m.textType == 3 => null,
       ChannelDataMessage() => null,

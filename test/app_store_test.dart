@@ -87,6 +87,15 @@ void main() {
     expect(await store.loadHidePreviews(), isFalse);
   });
 
+  test('muted conversations round trip', () async {
+    expect(await store.loadMutedThreads(), isEmpty);
+    await store.saveMutedThreads(<String>{'contact:abc', 'channel:0'});
+    expect(await store.loadMutedThreads(), <String>{
+      'contact:abc',
+      'channel:0',
+    });
+  });
+
   test('contacts round trip, including the app-only fields', () async {
     final saved = DateTime.fromMillisecondsSinceEpoch(1700000000000);
     final contacts = <ContactView>[

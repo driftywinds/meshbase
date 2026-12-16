@@ -35,6 +35,7 @@ class ChatThreadPage extends StatefulWidget {
     this.composerNotice,
     this.onLoadOlder,
     this.maxTextBytes,
+    this.muted = false,
     super.key,
   });
 
@@ -57,6 +58,7 @@ class ChatThreadPage extends StatefulWidget {
   /// Message body budget. Channel threads subtract the node name and the
   /// `: ` separator the firmware prepends on air.
   final int? maxTextBytes;
+  final bool muted;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
   final String? composerNotice;
@@ -210,22 +212,29 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     );
   }
 
-  List<String> get _menuItems => widget.isChannel
-      ? const <String>[
-          Strings.channelInfo,
-          Strings.pathHashSize,
-          Strings.regionScope,
-          Strings.shareMyContact,
-          Strings.signedMessages,
-          Strings.clearAllMessages,
-        ]
-      : const <String>[
-          Strings.requestTelemetry,
-          Strings.setPath,
-          Strings.resetOutgoingPath,
-          Strings.pathHashSize,
-          Strings.fixFloodMode,
-        ];
+  List<String> get _menuItems {
+    final mute = widget.muted
+        ? Strings.unmuteConversation
+        : Strings.muteConversation;
+    return widget.isChannel
+        ? <String>[
+            Strings.channelInfo,
+            Strings.pathHashSize,
+            Strings.regionScope,
+            Strings.shareMyContact,
+            Strings.signedMessages,
+            mute,
+            Strings.clearAllMessages,
+          ]
+        : <String>[
+            Strings.requestTelemetry,
+            Strings.setPath,
+            Strings.resetOutgoingPath,
+            Strings.pathHashSize,
+            Strings.fixFloodMode,
+            mute,
+          ];
+  }
 
   /// Whether [later] belongs to the same visual group as [earlier]: same
   /// sender, same day and close in time. Channel senders are compared by their
@@ -564,6 +573,10 @@ IconData _menuIcon(String item) {
       return Icons.link_off;
     case Strings.fixFloodMode:
       return Icons.hub_outlined;
+    case Strings.muteConversation:
+      return Icons.notifications_off_outlined;
+    case Strings.unmuteConversation:
+      return Icons.notifications_active_outlined;
     default:
       return Icons.chevron_right;
   }

@@ -320,6 +320,27 @@ class AppStore {
     return rows.single['value'] == '1';
   }
 
+  Future<Set<String>> loadMutedThreads() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['mutedThreads'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return <String>{};
+    final decoded = jsonDecode(rows.single['value']! as String);
+    if (decoded is! List) return <String>{};
+    return decoded.whereType<String>().toSet();
+  }
+
+  Future<void> saveMutedThreads(Set<String> threadKeys) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'mutedThreads',
+      'value': jsonEncode(threadKeys.toList()..sort()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
   Future<({String id, String name})?> loadLastRadio() async {
     final rows = await _db.query(
       'meta',

@@ -159,6 +159,24 @@ void main() {
     expect(notified, isEmpty);
     await controller.disconnect();
   });
+
+  test('a muted conversation does not notify', () async {
+    final model = AppModel();
+    model.setMuted('contact:010203040506', true);
+    final notified = <(String, String, String)>[];
+    final controller = RadioController(
+      model,
+      onInboundNotification: (String key, String title, String body) {
+        notified.add((key, title, body));
+      },
+    );
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    await _drain(transport, contactMessageFrame(0, 'quiet'));
+
+    expect(notified, isEmpty);
+    await controller.disconnect();
+  });
 }
 
 Future<void> _drain(FakeTransport transport, List<int> frame) async {
