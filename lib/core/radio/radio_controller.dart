@@ -819,6 +819,22 @@ class RadioController implements RadioLink {
     unawaited(ChatNotifications.cancel(threadKey));
   }
 
+  /// Loads the next older page of [threadKey] into the model. Returns how
+  /// many messages were added so the caller can hide its pager at the start.
+  Future<int> loadOlderMessages(String threadKey, {int limit = 200}) async {
+    final store = this.store;
+    final current = model.messagesFor(threadKey);
+    if (store == null || current.isEmpty) return 0;
+    final older = await store.loadOlderMessages(
+      threadKey,
+      current.first.id,
+      limit: limit,
+    );
+    if (older.isEmpty) return 0;
+    model.prependMessages(threadKey, older);
+    return older.length;
+  }
+
   /// A local notification for a newly drained inbound message. CLI data and
   /// channel-data frames are admin/diagnostic traffic, not conversations, and
   /// the open thread is already visible, so neither notifies.

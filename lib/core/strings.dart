@@ -50,6 +50,7 @@ abstract final class Strings {
   static const jumpToLatestTooltip = 'Jump to latest';
   static const retrySendAction = 'Retry sending';
   static const threadEmptyHint = 'Send the first message below.';
+  static const loadOlderMessages = 'Load older messages';
 
   // Thread overflow menus (see docs/chat-thread.md)
   static const channelInfo = 'Channel info';

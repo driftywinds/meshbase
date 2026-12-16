@@ -101,6 +101,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
           onContactCardTap: _addContactFromCard,
           onMenuSelected: (String item) =>
               _onMenu(context, item, isChannel, contact),
+          onLoadOlder: widget.controller?.store == null
+              ? null
+              : () => widget.controller!.loadOlderMessages(key),
         );
       },
     );
@@ -244,12 +247,14 @@ class _ThreadRouteState extends State<ThreadRoute> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               _InfoRow(label: Strings.slotLabel, value: channel.id),
-              _InfoRow(label: Strings.channelHashLabel, value: channel.hashLabel),
+              _InfoRow(
+                label: Strings.channelHashLabel,
+                value: channel.hashLabel,
+              ),
               _InfoRow(label: Strings.channelKeyLabel, value: keyHex ?? '—'),
               _InfoRow(
                 label: Strings.pathHashModeLabel,
-                value:
-                    '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
+                value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
                 last: true,
               ),
             ],

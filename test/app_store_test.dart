@@ -276,6 +276,32 @@ void main() {
     );
   });
 
+  test(
+    'startup loads the newest page per thread and pages older history',
+    () async {
+      for (var i = 0; i < 205; i++) {
+        await store.insertMessage(
+          'channel:0',
+          ChatMessageView(
+            id: 'in-page-$i',
+            text: 'message-$i',
+            isOutbound: false,
+            time: DateTime.fromMillisecondsSinceEpoch((1700000000 + i) * 1000),
+          ),
+        );
+      }
+      final loaded = (await store.loadThreads())['channel:0']!;
+      expect(loaded, hasLength(200));
+      expect(loaded.first.text, 'message-5');
+      expect(loaded.last.text, 'message-204');
+
+      final older = await store.loadOlderMessages('channel:0', loaded.first.id);
+      expect(older, hasLength(5));
+      expect(older.first.text, 'message-0');
+      expect(older.last.text, 'message-4');
+    },
+  );
+
   test('full-text search finds a message by a word in its text', () async {
     await store.insertMessage(
       'channel:0',

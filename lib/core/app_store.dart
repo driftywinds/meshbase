@@ -457,26 +457,74 @@ class AppStore {
     return count > 0;
   }
 
-  Future<Map<String, List<ChatMessageView>>> loadThreads() async {
-    final rows = await _db.query('messages', orderBy: 'sent_at ASC, id ASC');
+  ChatMessageView _messageFromRow(Map<String, Object?> row) => ChatMessageView(
+    id: row['client_id']! as String,
+    text: row['text']! as String,
+    isOutbound: (row['direction']! as int) == 1,
+    time: DateTime.fromMillisecondsSinceEpoch((row['sent_at']! as int) * 1000),
+    status: statusFromInt(row['status'] as int?),
+    senderName: row['sender_name'] as String?,
+    txtType: row['txt_type'] as int? ?? 0,
+    senderPrefix: row['sender_prefix'] as String?,
+    attempt: row['attempt'] as int? ?? 0,
+  );
+
+  /// Loads at most [perThreadLimit] newest messages for each thread. Older
+  /// history stays in SQLite until the thread asks for it with
+  /// [loadOlderMessages], so startup does not grow with the whole archive.
+  Future<Map<String, List<ChatMessageView>>> loadThreads({
+    int perThreadLimit = 200,
+  }) async {
+    final keyRows = await _db.query(
+      'messages',
+      columns: <String>['thread_key'],
+      distinct: true,
+      orderBy: 'thread_key ASC',
+    );
     final threads = <String, List<ChatMessageView>>{};
-    for (final row in rows) {
-      final view = ChatMessageView(
-        id: row['client_id']! as String,
-        text: row['text']! as String,
-        isOutbound: (row['direction']! as int) == 1,
-        time: DateTime.fromMillisecondsSinceEpoch(
-          (row['sent_at']! as int) * 1000,
-        ),
-        status: statusFromInt(row['status'] as int?),
-        senderName: row['sender_name'] as String?,
-        txtType: row['txt_type'] as int? ?? 0,
-        senderPrefix: row['sender_prefix'] as String?,
-        attempt: row['attempt'] as int? ?? 0,
+    for (final keyRow in keyRows) {
+      final key = keyRow['thread_key']! as String;
+      final rows = await _db.query(
+        'messages',
+        where: 'thread_key = ?',
+        whereArgs: <Object?>[key],
+        orderBy: 'sent_at DESC, id DESC',
+        limit: perThreadLimit,
       );
-      (threads[row['thread_key']! as String] ??= <ChatMessageView>[]).add(view);
+      if (rows.isEmpty) continue;
+      threads[key] = rows.reversed.map(_messageFromRow).toList();
     }
     return threads;
+  }
+
+  /// Messages older than [beforeClientId] in [threadKey], oldest first.
+  Future<List<ChatMessageView>> loadOlderMessages(
+    String threadKey,
+    String beforeClientId, {
+    int limit = 200,
+  }) async {
+    final anchorRows = await _db.query(
+      'messages',
+      columns: <String>['sent_at', 'id'],
+      where: 'thread_key = ? AND client_id = ?',
+      whereArgs: <Object?>[threadKey, beforeClientId],
+      limit: 1,
+    );
+    if (anchorRows.isEmpty) return const <ChatMessageView>[];
+    final anchor = anchorRows.single;
+    final rows = await _db.query(
+      'messages',
+      where: 'thread_key = ? AND (sent_at < ? OR (sent_at = ? AND id < ?))',
+      whereArgs: <Object?>[
+        threadKey,
+        anchor['sent_at'],
+        anchor['sent_at'],
+        anchor['id'],
+      ],
+      orderBy: 'sent_at DESC, id DESC',
+      limit: limit,
+    );
+    return rows.reversed.map(_messageFromRow).toList();
   }
 
   /// Marks everything currently in [threadKey] as read by remembering the

@@ -508,6 +508,14 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Prepends older history loaded by the pager, keeping chronological order.
+  void prependMessages(String threadKey, List<ChatMessageView> older) {
+    if (older.isEmpty) return;
+    final list = _threads[threadKey];
+    _threads[threadKey] = <ChatMessageView>[...older, ...?list];
+    notifyListeners();
+  }
+
   void updateMessageStatus(String messageId, MessageStatus status) {
     var changed = false;
     for (final list in _threads.values) {

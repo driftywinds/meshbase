@@ -139,5 +139,21 @@ void main() {
       model.markRead('channel:ops');
       expect(read, <String>['channel:ops']);
     });
+
+    test('older history is prepended in order', () {
+      final model = testModel();
+      final before = model.messagesFor('contact:mc-c').length;
+      model.prependMessages('contact:mc-c', <ChatMessageView>[
+        ChatMessageView(
+          id: 'old',
+          text: 'older',
+          isOutbound: false,
+          time: DateTime(2025, 1, 1),
+        ),
+      ]);
+      final list = model.messagesFor('contact:mc-c');
+      expect(list, hasLength(before + 1));
+      expect(list.first.id, 'old');
+    });
   });
 }

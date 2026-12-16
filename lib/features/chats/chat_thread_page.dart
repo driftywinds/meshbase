@@ -32,6 +32,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onContactCardTap,
     this.onMenuSelected,
     this.composerNotice,
+    this.onLoadOlder,
     super.key,
   });
 
@@ -48,6 +49,7 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
+  final Future<int> Function()? onLoadOlder;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
   final String? composerNotice;
@@ -62,6 +64,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   );
   final ScrollController _scroll = ScrollController();
   bool _showJump = false;
+  bool _loadingOlder = false;
+  bool _noMoreOlder = false;
 
   @override
   void initState() {
@@ -438,13 +442,31 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Widget _buildList() {
     final count = _messages.length;
     final now = DateTime.now();
+    final showOlder = widget.onLoadOlder != null && !_noMoreOlder && count > 0;
     return ListView.builder(
       controller: _scroll,
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(top: MeshbaseSpace.sm, bottom: 12),
-      itemCount: count,
+      itemCount: count + (showOlder ? 1 : 0),
       itemBuilder: (BuildContext context, int index) {
+        if (index == count) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(MeshbaseSpace.sm),
+              child: TextButton(
+                onPressed: _loadingOlder ? null : _loadOlder,
+                child: _loadingOlder
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text(Strings.loadOlderMessages),
+              ),
+            ),
+          );
+        }
         // The list is reversed: index 0 is the newest message.
         final i = count - 1 - index;
         final message = _messages[i];
@@ -479,6 +501,18 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         );
       },
     );
+  }
+
+  Future<void> _loadOlder() async {
+    final load = widget.onLoadOlder;
+    if (load == null || _loadingOlder) return;
+    setState(() => _loadingOlder = true);
+    final added = await load();
+    if (!mounted) return;
+    setState(() {
+      _loadingOlder = false;
+      _noMoreOlder = added == 0;
+    });
   }
 }
 
