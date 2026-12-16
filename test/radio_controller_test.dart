@@ -344,6 +344,44 @@ void main() {
       },
     );
 
+    test(
+      'a message stamped by a 1970 radio clock gets the receipt time',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        final base = transport.onSend!;
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) {
+            base(frame);
+            return;
+          }
+          step++;
+          if (step == 1) {
+            transport.emit(<int>[
+              0x08,
+              0,
+              0,
+              0,
+              ...le32(100),
+              ...'OK - Advert sent'.codeUnits,
+            ]);
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
+
+        final message = model.messagesFor('channel:0').last;
+        expect(message.text, 'OK - Advert sent');
+        expect(message.time.year, greaterThanOrEqualTo(2020));
+        await controller.disconnect();
+      },
+    );
+
     test('an advert push refreshes only that contact', () async {
       final model = testModel();
       final controller = RadioController(model);

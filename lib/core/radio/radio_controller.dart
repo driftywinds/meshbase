@@ -10,6 +10,7 @@ import '../admin_passwords.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
+import '../message_time.dart';
 import '../notifications.dart';
 import '../strings.dart';
 import 'link_service.dart';
@@ -1284,9 +1285,7 @@ class RadioController implements RadioLink {
     return null;
   }
 
-  DateTime _timeOf(int unixSeconds) => unixSeconds == 0
-      ? DateTime.now()
-      : DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+  DateTime _timeOf(int unixSeconds) => messageTimeFromUnix(unixSeconds);
 
   /// A channel message arrives as `"<name>: <body>"`; the name is claimed, not
   /// authenticated (no sender field on the wire).

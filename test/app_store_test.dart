@@ -296,6 +296,20 @@ void main() {
     );
   });
 
+  test('a 1970 radio timestamp is shown at receipt time', () async {
+    await store.insertMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'old-clock',
+        text: 'OK - Advert sent',
+        isOutbound: false,
+        time: DateTime.utc(1970),
+      ),
+    );
+    final loaded = (await store.loadThreads())['channel:0']!.single;
+    expect(loaded.time.year, greaterThanOrEqualTo(2020));
+  });
+
   test(
     'startup loads the newest page per thread and pages older history',
     () async {

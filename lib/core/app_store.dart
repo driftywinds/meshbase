@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
 import 'chat_message.dart';
+import 'message_time.dart';
 
 /// SQLite store for radio state and message history, implementing the schema in
 /// `docs/message-store.md`. The radio keeps almost nothing (a 16-slot RAM
@@ -54,6 +55,19 @@ class AppStore {
     version: schemaVersion,
     onCreate: (Database db, int version) => createSchema(db),
     onUpgrade: migrate,
+    onOpen: (Database db) async {
+      // Rewrite old rows stamped by a radio or peer whose clock was at the
+      // 1970 default. received_at is this phone's receipt time and is the
+      // best available truth.
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final max = now + 86400;
+      await db.rawUpdate(
+        'UPDATE messages SET sent_at = received_at '
+        'WHERE (sent_at < ? OR sent_at > ?) '
+        'AND received_at >= ? AND received_at <= ?',
+        <Object?>[minPlausibleUnixSeconds, max, minPlausibleUnixSeconds, max],
+      );
+    },
     onDowngrade: (Database db, int oldVersion, int newVersion) async {
       // Sideloading an older APK over a newer database used to delete all
       // history. Leave the schema and its rows in place.
@@ -552,7 +566,7 @@ class AppStore {
     id: row['client_id']! as String,
     text: row['text']! as String,
     isOutbound: (row['direction']! as int) == 1,
-    time: DateTime.fromMillisecondsSinceEpoch((row['sent_at']! as int) * 1000),
+    time: storedMessageTime(row['sent_at']! as int, row['received_at']! as int),
     status: statusFromInt(row['status'] as int?),
     senderName: row['sender_name'] as String?,
     txtType: row['txt_type'] as int? ?? 0,
