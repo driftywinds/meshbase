@@ -735,6 +735,7 @@ class _MeshCoreTab extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.rebootRow),
           ),
@@ -765,6 +766,7 @@ class _MeshCoreTab extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.factoryResetRow),
           ),
