@@ -49,10 +49,12 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   StreamSubscription<String>? _notificationTapSubscription;
   bool _booting = false;
   bool _skippedOnboarding = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     _eventSubscription = _controller.events.listen(_onRadioEvent);
     ChatNotifications.ensureHandler();
     _notificationTapSubscription = ChatNotifications.taps.listen(
@@ -61,6 +63,18 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     if (widget.store != null) {
       _booting = true;
       unawaited(_boot());
+    }
+  }
+
+  void _onLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    _model.setAppActive(active);
+    if (active) {
+      final threadKey = _model.activeThread;
+      if (threadKey != null) {
+        _model.markRead(threadKey);
+        unawaited(ChatNotifications.cancel(threadKey));
+      }
     }
   }
 
@@ -175,6 +189,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _eventSubscription?.cancel();
     _notificationTapSubscription?.cancel();
     // The model is disposed right below, so the controller must not notify it

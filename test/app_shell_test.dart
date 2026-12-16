@@ -53,5 +53,28 @@ void main() {
         MeshbaseColors.ground,
       );
     });
+
+    testWidgets('backgrounding and resuming updates the app-active state', (
+      tester,
+    ) async {
+      final model = testModel();
+      await tester.pumpWidget(MeshbaseApp(model: model));
+      expect(model.appActive, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(model.appActive, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(model.appActive, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(model.appActive, isTrue);
+    });
   });
 }

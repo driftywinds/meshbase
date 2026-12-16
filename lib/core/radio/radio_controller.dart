@@ -983,7 +983,10 @@ class RadioController implements RadioLink {
     ReceivedMessage message,
     ChatMessageView view,
   ) {
-    if (model.activeThread == threadKey || model.isMuted(threadKey)) return;
+    if ((model.appActive && model.activeThread == threadKey) ||
+        model.isMuted(threadKey)) {
+      return;
+    }
     final body = switch (message) {
       ContactMessage m when m.textType == 1 || m.textType == 3 => null,
       ChannelDataMessage() => null,
@@ -1408,7 +1411,7 @@ class RadioController implements RadioLink {
                 name: 'meshbase',
               );
             }
-            if (model.activeThread == threadKey) {
+            if (model.appActive && model.activeThread == threadKey) {
               await _markThreadRead(threadKey);
             }
             _notifyInbound(threadKey, message, view);

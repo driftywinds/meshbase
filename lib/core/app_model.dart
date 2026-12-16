@@ -278,6 +278,16 @@ class AppModel extends ChangeNotifier {
   /// counted as unread.
   String? activeThread;
 
+  /// Whether the app is resumed in the foreground. Notifications and unread
+  /// accounting for the open thread only pause while this is true.
+  bool appActive = true;
+
+  void setAppActive(bool active) {
+    if (appActive == active) return;
+    appActive = active;
+    notifyListeners();
+  }
+
   /// Persists a thread's read mark; wired to the store by the controller.
   Future<void> Function(String threadKey)? onThreadRead;
 
@@ -592,7 +602,7 @@ class AppModel extends ChangeNotifier {
     bool unread = false,
   }) {
     (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
-    if (unread && activeThread != threadKey) {
+    if (unread && !(appActive && activeThread == threadKey)) {
       _unread[threadKey] = (_unread[threadKey] ?? 0) + 1;
     }
     notifyListeners();

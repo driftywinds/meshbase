@@ -315,6 +315,72 @@ void main() {
       },
     );
 
+    test('a backgrounded app still notifies for its active thread', () async {
+      final model = testModel();
+      final notified = <String>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String threadKey, String title, String body) {
+          notified.add(threadKey);
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      model.activeThread = 'channel:0';
+      model.setAppActive(false);
+      final before = model.unreadFor('channel:0');
+
+      var step = 0;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] != Command.syncNextMessage) return;
+        step++;
+        if (step == 1) {
+          transport.emit(channelMessageFrame('from background'));
+        } else {
+          transport.emit(<int>[0x0A]);
+        }
+      };
+      transport.emit(<int>[PushCode.messagesWaiting]);
+      await _settle();
+
+      expect(notified, <String>['channel:0']);
+      expect(model.unreadFor('channel:0'), before + 1);
+      await controller.disconnect();
+    });
+
+    test('the foreground open thread stays silent', () async {
+      final model = testModel();
+      final notified = <String>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String threadKey, String title, String body) {
+          notified.add(threadKey);
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      model.activeThread = 'channel:0';
+      model.setAppActive(true);
+      final before = model.unreadFor('channel:0');
+
+      var step = 0;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] != Command.syncNextMessage) return;
+        step++;
+        if (step == 1) {
+          transport.emit(channelMessageFrame('already visible'));
+        } else {
+          transport.emit(<int>[0x0A]);
+        }
+      };
+      transport.emit(<int>[PushCode.messagesWaiting]);
+      await _settle();
+
+      expect(notified, isEmpty);
+      expect(model.unreadFor('channel:0'), before);
+      await controller.disconnect();
+    });
+
     test(
       'a message from an unknown node does not create a contact stub',
       () async {
