@@ -7,9 +7,10 @@ bottom-anchored above the composer.
 
 - **App bar** — a tonal avatar (a `#` glyph for channels, the title's initial for
   direct threads), the title, the lane as subtitle for direct threads
-  (`Path: Direct`), a participants action on channels and the overflow. The
-  overflow rows carry an icon; the destructive one is set apart by a divider and
-  the danger token.
+  (`Path: Direct`), a participants action on channels and the overflow. Tapping
+  the title of a direct thread opens that contact's details; channel titles are
+  not contact links. The overflow rows carry an icon; the destructive one is set
+  apart by a divider and the danger token.
 - **Day separators** — a quiet pill (`Today`, `Yesterday`, `Mon 12 Oct`) above the
   first message of each calendar day; a bare `HH:MM` where the conversation
   paused for five minutes or more within a day.

@@ -14,6 +14,7 @@ import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
+import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
 import 'chat_thread_page.dart';
@@ -122,6 +123,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
                     widget.model.retryMessage(key, message.id)
               : null,
           onContactCardTap: _addContactFromCard,
+          onTitleTap: contact == null
+              ? null
+              : () => _openContact(context, contact),
           onMenuSelected: (String item) =>
               _onMenu(context, item, isChannel, contact),
           onLoadOlder: widget.controller?.store == null
@@ -134,6 +138,18 @@ class _ThreadRouteState extends State<ThreadRoute> {
               : null,
         );
       },
+    );
+  }
+
+  void _openContact(BuildContext context, ContactView contact) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ContactDetailPage(
+          model: widget.model,
+          contactId: contact.id,
+          controller: widget.controller,
+        ),
+      ),
     );
   }
 

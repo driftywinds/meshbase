@@ -49,6 +49,36 @@ void main() {
     expect(find.text(Strings.participantsClaimedNote), findsOneWidget);
   });
 
+  testWidgets('tapping a direct chat title opens contact details', (
+    tester,
+  ) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'contact:mc-c')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MC C'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.nodeNameLabel), findsOneWidget);
+    expect(find.text(Strings.messageAction), findsOneWidget);
+  });
+
+  testWidgets('a channel title is not a contact link', (tester) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'channel:ops')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ops'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.nodeNameLabel), findsNothing);
+    expect(find.text('Net check at 20:00'), findsOneWidget);
+  });
+
   testWidgets(
     'participants and headers use a known local alias, still unverified',
     (tester) async {

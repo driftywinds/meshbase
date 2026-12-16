@@ -32,6 +32,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onRetry,
     this.onContactCardTap,
     this.onMenuSelected,
+    this.onTitleTap,
     this.composerNotice,
     this.onLoadOlder,
     this.maxTextBytes,
@@ -54,6 +55,10 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
+
+  /// When set, tapping the contact name in the app bar opens the contact's
+  /// details. Channel threads leave this null.
+  final VoidCallback? onTitleTap;
   final Future<int> Function()? onLoadOlder;
 
   /// Message body budget. Channel threads subtract the node name and the
@@ -341,41 +346,52 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final titleRow = Row(
+      children: <Widget>[
+        MeshAvatar(
+          seed: widget.title,
+          icon: widget.isChannel ? Icons.tag : null,
+          size: 38,
+        ),
+        const SizedBox(width: MeshbaseSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
+              ),
+              if (widget.subtitle != null)
+                Text(
+                  widget.subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final title = widget.onTitleTap == null
+        ? titleRow
+        : Semantics(
+            button: true,
+            child: InkWell(
+              onTap: widget.onTitleTap,
+              borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+              child: titleRow,
+            ),
+          );
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(
-          children: <Widget>[
-            MeshAvatar(
-              seed: widget.title,
-              icon: widget.isChannel ? Icons.tag : null,
-              size: 38,
-            ),
-            const SizedBox(width: MeshbaseSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  if (widget.subtitle != null)
-                    Text(
-                      widget.subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        title: title,
         actions: <Widget>[
           if (widget.isChannel)
             IconButton(
