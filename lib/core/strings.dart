@@ -284,6 +284,8 @@ abstract final class Strings {
   static const historyRecoveredNotice =
       'The history database could not be opened. A fresh one was started and '
       'the old file was kept as a backup.';
+  static String radioHistoryArchived(String oldRadio, String newRadio) =>
+      'History from $oldRadio was archived before connecting to $newRadio.';
 
   // Contact / node tools.
   static const contactToolsSection = 'Node tools';

@@ -133,6 +133,8 @@ class RadioController implements RadioLink {
     PathUpdated e => 'Path updated ${hexOf(e.pubkey)}',
     ContactDeleted e => 'Contact deleted ${hexOf(e.pubkey)}',
     ContactsFull() => 'Contact table full',
+    RadioHistoryArchived e =>
+      'Archived ${e.previousRadioName} history before ${e.newRadioName}',
   };
 
   /// True after a `LOGIN_SUCCESS` from this node in the current link; cleared
@@ -319,6 +321,23 @@ class RadioController implements RadioLink {
     // The radio forgets a drained message the moment we take it; persist
     // first, then show the stored history (including anything from before
     // this connection).
+    final previous = await store.loadDevice();
+    if (previous != null &&
+        previous.publicKeyHex.isNotEmpty &&
+        previous.publicKeyHex != deviceView.publicKeyHex) {
+      final archive = await store.archiveRadioData(previous.publicKeyHex);
+      _emit(
+        RadioHistoryArchived(
+          previousRadioName: previous.nodeName.trim().isEmpty
+              ? previous.name
+              : previous.nodeName,
+          newRadioName: deviceView.nodeName.trim().isEmpty
+              ? deviceView.name
+              : deviceView.nodeName,
+          archivePath: archive,
+        ),
+      );
+    }
     await store.saveDevice(deviceView);
     await store.replaceContacts(contacts);
     await store.replaceChannels(channels);
@@ -1557,6 +1576,20 @@ final class ContactDeleted extends RadioEvent {
 
 final class ContactsFull extends RadioEvent {
   const ContactsFull();
+}
+
+/// A different radio was connected, so the previous radio's history was
+/// archived and its contacts, channels and messages were cleared.
+final class RadioHistoryArchived extends RadioEvent {
+  const RadioHistoryArchived({
+    required this.previousRadioName,
+    required this.newRadioName,
+    required this.archivePath,
+  });
+
+  final String previousRadioName;
+  final String newRadioName;
+  final String? archivePath;
 }
 
 /// One line of the in-memory radio activity log.

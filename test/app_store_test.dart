@@ -395,6 +395,51 @@ void main() {
     },
   );
 
+  test(
+    'switching radios archives the old history before clearing it',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('meshbase_archive_');
+      final originalFactory = databaseFactoryOrNull;
+      addTearDown(() async {
+        databaseFactoryOrNull = originalFactory;
+        dir.deleteSync(recursive: true);
+      });
+      databaseFactoryOrNull = databaseFactoryFfi;
+      final path = p.join(dir.path, 'meshbase.db');
+      final db = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final fileStore = AppStore(db, databasePath: path);
+      await fileStore.insertMessage(
+        'channel:0',
+        ChatMessageView(
+          id: 'old-1',
+          text: 'from the old radio',
+          isOutbound: false,
+          time: _fixedTime,
+        ),
+      );
+
+      final archive = await fileStore.archiveRadioData('aa' * 32);
+      addTearDown(fileStore.close);
+
+      expect(archive, isNotNull);
+      expect(File(archive!).existsSync(), isTrue);
+      expect(await fileStore.loadThreads(), isEmpty);
+      final archived = await databaseFactoryFfi.openDatabase(
+        archive,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      final messages = await archived.query('messages');
+      expect(messages.single['text'], 'from the old radio');
+      await archived.close();
+    },
+  );
+
   test('message text type and signed sender prefix round trip', () async {
     await store.insertMessage(
       'contact:a1',

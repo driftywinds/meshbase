@@ -76,6 +76,10 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     final message = switch (event) {
       ContactsFull() => Strings.contactsFullNotice,
       ContactDeleted() => Strings.contactDeletedNotice,
+      RadioHistoryArchived e => Strings.radioHistoryArchived(
+        e.previousRadioName,
+        e.newRadioName,
+      ),
       _ => null,
     };
     if (message == null) return;

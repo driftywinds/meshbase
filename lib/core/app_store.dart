@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -11,9 +12,13 @@ import 'chat_message.dart';
 /// `docs/message-store.md`. The radio keeps almost nothing (a 16-slot RAM
 /// queue), so this is the system of record once messages are drained.
 class AppStore {
-  AppStore(this._db, {this.recoveryBackupPath});
+  AppStore(this._db, {this.recoveryBackupPath, this.databasePath});
 
   final Database _db;
+
+  /// The on-disk database path, when opened by [open]. Null for an in-memory
+  /// test database.
+  final String? databasePath;
 
   /// Where the unreadable database was moved when [open] had to start fresh.
   /// Null when the existing file opened normally.
@@ -23,7 +28,7 @@ class AppStore {
   static Future<AppStore> open() async {
     final path = p.join(await getDatabasesPath(), 'meshbase.db');
     try {
-      return AppStore(await _openAt(path));
+      return AppStore(await _openAt(path), databasePath: path);
     } on DatabaseException {
       // Never delete history because of an open error: a locked file, a full
       // disk, a corrupt header and a downgrade all arrive here. Keep the
@@ -34,7 +39,11 @@ class AppStore {
       } on FileSystemException {
         await deleteDatabase(path);
       }
-      return AppStore(await _openAt(path), recoveryBackupPath: backup);
+      return AppStore(
+        await _openAt(path),
+        recoveryBackupPath: backup,
+        databasePath: path,
+      );
     }
   }
 
@@ -159,6 +168,38 @@ class AppStore {
   }
 
   Future<void> close() => _db.close();
+
+  /// Copies the current radio's database beside the live one and clears the
+  /// radio-owned tables so a different radio can never inherit its messages,
+  /// contacts or channels. Returns the archive path, if there was a file.
+  Future<String?> archiveRadioData(String radioPublicKeyHex) async {
+    String? archive;
+    final source = databasePath;
+    if (source != null) {
+      final clean = radioPublicKeyHex.replaceAll(RegExp('[^0-9a-fA-F]'), '');
+      final prefix = clean.isEmpty
+          ? 'unknown'
+          : clean.substring(0, min(12, clean.length));
+      archive =
+          '${p.dirname(source)}${p.separator}meshbase-radio-$prefix-'
+          '${DateTime.now().millisecondsSinceEpoch}.db';
+      try {
+        await _db.execute('VACUUM INTO ?', <Object?>[archive]);
+      } on Object {
+        // Older SQLite has no VACUUM INTO. A checked-in WAL plus a file copy
+        // is the fallback; the source is not modified.
+        await _db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+        await File(source).copy(archive);
+      }
+    }
+    await _db.transaction((Transaction txn) async {
+      await txn.delete('messages');
+      await txn.delete('contacts');
+      await txn.delete('channels');
+      await txn.delete('thread_state');
+    });
+    return archive;
+  }
 
   // ---------------------------------------------------------------- device
 

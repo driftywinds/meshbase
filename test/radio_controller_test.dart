@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
@@ -440,6 +442,70 @@ void main() {
       expect(model.messagesFor('channel:0'), isNotEmpty);
       await controller.disconnect();
     });
+
+    test(
+      'connecting a different radio archives and clears the old history',
+      () async {
+        final dir = Directory.systemTemp.createTempSync(
+          'meshbase_radio_switch_',
+        );
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final path = p.join(dir.path, 'meshbase.db');
+        final db = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: AppStore.schemaVersion,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db, databasePath: path);
+        await store.saveDevice(
+        RadioDevice(
+            name: 'Old radio',
+            firmware: 'v1.19.0',
+            nodeName: 'old',
+            publicKeyHex: 'aa' * 32,
+            channelSlots: 1,
+            contactCap: 100,
+            freqKhz: 867200,
+            bwHz: 62500,
+            sf: 7,
+            cr: 5,
+            txPowerDbm: 22,
+            batteryMv: 4100,
+            storageUsedKb: 1,
+            storageTotalKb: 2048,
+            pathHashMode: 0,
+          ),
+        );
+        await store.insertMessage(
+          'channel:0',
+          ChatMessageView(
+            id: 'old-radio-message',
+            text: 'from the old radio',
+            isOutbound: false,
+            time: DateTime(2026, 1, 1),
+          ),
+        );
+
+        final controller = RadioController(testModel(), store: store);
+        await controller.attach(scriptedTransport());
+
+        final texts = (await store.loadThreads())['channel:0']!
+            .map((ChatMessageView m) => m.text)
+            .toList();
+        expect(texts, isNot(contains('from the old radio')));
+        expect(texts, contains('hello'));
+        expect(
+          dir.listSync().whereType<File>().any(
+            (File f) => p.basename(f.path).startsWith('meshbase-radio-'),
+          ),
+          isTrue,
+        );
+        await controller.disconnect();
+        await store.close();
+      },
+    );
 
     test(
       'one store failure during a drain does not drop later messages',
