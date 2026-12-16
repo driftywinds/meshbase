@@ -128,6 +128,27 @@ void main() {
       },
     );
 
+    test('the chat list follows latest activity with Public pinned', () {
+      final model = testModel();
+      model.addMessage(
+        'contact:anne',
+        ChatMessageView(
+          id: 'fresh',
+          text: 'just now',
+          isOutbound: false,
+          time: DateTime.now(),
+        ),
+      );
+      final keys = model.chatList
+          .map((MapEntry<String, ChatMessageView?> e) => e.key)
+          .toList();
+      expect(keys.first, 'channel:public');
+      expect(
+        keys.indexOf('contact:anne'),
+        lessThan(keys.indexOf('contact:mc-c')),
+      );
+    });
+
     test('the theme exposes the own-bubble blue', () {
       expect(MeshbaseColors.ownBubble, isNotNull);
     });

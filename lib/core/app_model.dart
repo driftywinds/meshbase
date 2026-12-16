@@ -270,22 +270,30 @@ class AppModel extends ChangeNotifier {
   /// Channels and contacts are ordered in the chat list, each with its latest
   /// message.
   List<MapEntry<String, ChatMessageView?>> get chatList {
-    final out = <MapEntry<String, ChatMessageView?>>[];
+    final channelEntries = <MapEntry<String, ChatMessageView?>>[];
     for (final channel in _channels) {
       final list = _threads[channel.key];
       final hasMessages = list != null && list.isNotEmpty;
       // Empty channel slots are not conversations: only the Public channel
       // and channels that have actually carried a message appear.
       if (!hasMessages && channel.name.toLowerCase() != 'public') continue;
-      out.add(
+      channelEntries.add(
         MapEntry(channel.key, list == null || list.isEmpty ? null : list.last),
       );
     }
+    // Public is pinned; the rest follow their latest message.
+    channelEntries.sort((MapEntry<String, ChatMessageView?> a, b) {
+      final aPublic = displayTitleFor(a.key).toLowerCase() == 'public';
+      final bPublic = displayTitleFor(b.key).toLowerCase() == 'public';
+      if (aPublic != bPublic) return aPublic ? -1 : 1;
+      return _latestSort(a, b);
+    });
+    final directEntries = <MapEntry<String, ChatMessageView?>>[];
     for (final contact in _contacts) {
       final list = _threads[contact.key];
       final hasMessages = list != null && list.isNotEmpty;
       if (hasMessages || contact.type == ContactType.chat) {
-        out.add(
+        directEntries.add(
           MapEntry(
             contact.key,
             list == null || list.isEmpty ? null : list.last,
@@ -296,7 +304,7 @@ class AppModel extends ChangeNotifier {
     // A message from a node that is not in the radio's contact table still
     // belongs to a conversation. Keep its thread visible as an unknown node
     // instead of hiding it until the contact table happens to include it.
-    final listed = out
+    final listed = directEntries
         .map((MapEntry<String, ChatMessageView?> e) => e.key)
         .toSet();
     for (final key in _threads.keys) {
@@ -304,9 +312,25 @@ class AppModel extends ChangeNotifier {
       if (!key.startsWith('contact:') && !key.startsWith('cli:')) continue;
       final list = _threads[key];
       if (list == null || list.isEmpty) continue;
-      out.add(MapEntry(key, list.last));
+      directEntries.add(MapEntry(key, list.last));
     }
-    return out;
+    directEntries.sort(_latestSort);
+    return <MapEntry<String, ChatMessageView?>>[
+      ...channelEntries,
+      ...directEntries,
+    ];
+  }
+
+  int _latestSort(
+    MapEntry<String, ChatMessageView?> a,
+    MapEntry<String, ChatMessageView?> b,
+  ) {
+    final at = a.value?.time;
+    final bt = b.value?.time;
+    if (at == null && bt == null) return 0;
+    if (at == null) return 1;
+    if (bt == null) return -1;
+    return bt.compareTo(at);
   }
 
   int unreadFor(String threadKey) => _unread[threadKey] ?? 0;
