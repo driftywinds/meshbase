@@ -1,8 +1,11 @@
 package com.dw.meshbase
 
+import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,6 +13,11 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var notificationChannel: MethodChannel? = null
     private var pendingThreadKey: String? = null
+    private var pendingAuth: MethodChannel.Result? = null
+
+    companion object {
+        private const val AUTH_REQUEST = 9001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +94,57 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.dw.meshbase/secure"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "protect" -> {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    result.success(null)
+                }
+                "unprotect" -> {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    result.success(null)
+                }
+                "authenticate" -> {
+                    val keyguard = getSystemService(KeyguardManager::class.java)
+                    if (keyguard == null || !keyguard.isDeviceSecure) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    if (pendingAuth != null) {
+                        result.error("busy", "A screen-lock check is already open", null)
+                        return@setMethodCallHandler
+                    }
+                    val reason = call.argument<String>("reason") ?: "Unlock to continue"
+                    @Suppress("DEPRECATION")
+                    val intent = keyguard.createConfirmDeviceCredentialIntent(
+                        "Meshbase",
+                        reason
+                    )
+                    if (intent == null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    pendingAuth = result
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, AUTH_REQUEST)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == AUTH_REQUEST) {
+            val result = pendingAuth
+            pendingAuth = null
+            result?.success(resultCode == Activity.RESULT_OK)
         }
     }
 

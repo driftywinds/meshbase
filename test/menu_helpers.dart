@@ -1,12 +1,34 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/admin_passwords.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/core/secure_display.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
 
 import 'radio_controller_test.dart' show contactFrame, scriptedTransport;
+
+/// Answers the secure-display channel like a phone with a confirmed screen
+/// lock. Returns the calls so a test can assert FLAG_SECURE was requested.
+List<MethodCall> mockSecureDisplay({bool authenticated = true}) {
+  final calls = <MethodCall>[];
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SecureDisplay.channel, (
+    MethodCall call,
+  ) async {
+    calls.add(call);
+    if (call.method == 'authenticate') return authenticated;
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SecureDisplay.channel, null),
+  );
+  return calls;
+}
 
 List<int> le32(int value) => <int>[
   value & 0xFF,

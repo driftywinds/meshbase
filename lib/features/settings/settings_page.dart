@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/secure_display.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
 import '../tools/activity_page.dart';
@@ -544,30 +545,54 @@ class _MeshCoreTab extends StatelessWidget {
         return;
       }
       final hex = hexOfBytes(key);
-      await showDialog<void>(
+      final confirmed = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.exportedKeyTitle),
-          content: SelectableText(
-            hex,
-            style: const TextStyle(fontFamily: 'monospace'),
-          ),
+          title: const Text(Strings.exportPrivateKeyConfirmTitle),
+          content: const Text(Strings.exportPrivateKeyConfirmBody),
           actions: <Widget>[
             TextButton(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: hex));
-                Navigator.of(dialogContext).pop();
-                _snack(context, Strings.copiedToClipboard);
-              },
-              child: const Text(Strings.copyAction),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(Strings.cancelAction),
             ),
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(Strings.cancelAction),
+              style: TextButton.styleFrom(
+                foregroundColor: MeshbaseColors.danger,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(Strings.exportPrivateKeyAction),
             ),
           ],
         ),
       );
+      if (confirmed != true || !context.mounted) return;
+      if (!await SecureDisplay.authenticate(Strings.exportedKeyTitle)) {
+        if (context.mounted) _snack(context, Strings.screenLockFailed);
+        return;
+      }
+      if (!context.mounted) return;
+      await SecureDisplay.protect();
+      if (!context.mounted) {
+        await SecureDisplay.unprotect();
+        return;
+      }
+      try {
+        await showDialog<void>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text(Strings.exportedKeyTitle),
+            content: SensitiveHex(hex: hex),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text(Strings.closeAction),
+              ),
+            ],
+          ),
+        );
+      } finally {
+        await SecureDisplay.unprotect();
+      }
     } on Object catch (error) {
       if (context.mounted) _snack(context, '$error');
     }

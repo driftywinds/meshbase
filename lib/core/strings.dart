@@ -136,7 +136,15 @@ abstract final class Strings {
       'The contact is removed from the radio and this device. Its message '
       'history stays on this device.';
   static const copiedToClipboard = 'Copied';
+  static const copiedClearsIn = 'Copied. Clipboard clears in 30 s.';
   static const copyAction = 'Copy';
+  static const closeAction = 'Close';
+  static const revealAction = 'Reveal';
+  static const hideAction = 'Hide';
+  static const screenLockFailed =
+      'Screen lock was not confirmed. Nothing sensitive was shown.';
+  static const screenLockRequired =
+      'Set a screen lock on this phone before viewing private keys.';
   static const pathUnknown = 'Path: Flood (unknown)';
   static String contactCount(int count) =>
       count == 1 ? '1 contact' : '$count contacts';
@@ -242,10 +250,31 @@ abstract final class Strings {
   static const noRepeatRanges = 'No repeat ranges reported';
   static const pinRow = 'BLE PIN';
   static const pinHint = 'Six digits, or 0';
+  static const confirmPinTitle = 'Confirm the BLE PIN';
+  static const pinMismatch = 'The two PINs do not match.';
+  static const disablePinTitle = 'Remove the BLE pairing PIN?';
+  static const disablePinBody =
+      'With a PIN of 0, any phone within Bluetooth range can connect to this '
+      'radio without pairing. Anyone who connects can also reach the identity '
+      'key export in the maintenance menu. Only continue if you trust '
+      'everyone nearby.';
+  static const disablePinAction = 'Remove PIN';
   static const exportPrivateKeyRow = 'Export private key';
   static const importPrivateKeyRow = 'Import private key';
   static const privateKeyHint = '128 hex characters';
+  static const importPrivateKeyConfirmTitle = 'Replace the radio identity?';
+  static const importPrivateKeyConfirmBody =
+      'The radio will adopt this private key as its node identity. Every '
+      'contact that knows the current identity will see a different node, and '
+      'the old identity cannot be recovered from the app.';
+  static const importPrivateKeyAction = 'Replace identity';
   static const exportedKeyTitle = 'Private key';
+  static const exportPrivateKeyConfirmTitle = 'Export the private key?';
+  static const exportPrivateKeyConfirmBody =
+      'This shows the radio\'s private identity key. Anyone who sees it can '
+      'impersonate this node permanently, and the clipboard keeps it until it '
+      'is cleared. Only continue if nobody else can see your screen.';
+  static const exportPrivateKeyAction = 'Export key';
   static const disabledFeature = 'This radio firmware disables that feature.';
   static const rebootRow = 'Reboot radio';
   static const rebootConfirmTitle = 'Reboot the radio?';

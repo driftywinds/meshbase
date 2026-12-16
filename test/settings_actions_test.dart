@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -125,5 +126,51 @@ void main() {
       hasLength(1),
     );
     expect(find.text(Strings.commandSent), findsOneWidget);
+  });
+
+  testWidgets('private key export needs confirmation, lock and a reveal', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final secureCalls = mockSecureDisplay();
+    final (controller, transport) = await menuRadio();
+    final base = transport.onSend!;
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.exportPrivateKey) {
+        transport.emit(<int>[
+          PacketCode.privateKey,
+          ...List<int>.filled(64, 0x11),
+        ]);
+      } else {
+        base(frame);
+      }
+    };
+    await tester.pumpWidget(
+      _app(SettingsPage(model: controller.model, controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.exportPrivateKeyRow));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.exportPrivateKeyConfirmTitle), findsOneWidget);
+    expect(find.text('11' * 64), findsNothing);
+
+    await tester.tap(
+      find.widgetWithText(TextButton, Strings.exportPrivateKeyAction),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      secureCalls.map((MethodCall c) => c.method),
+      containsAll(<String>['authenticate', 'protect']),
+    );
+    expect(find.text(Strings.revealAction), findsOneWidget);
+    expect(find.text('11' * 64), findsNothing);
+
+    await tester.tap(find.text(Strings.revealAction));
+    await tester.pump();
+    expect(find.textContaining('11111111 11111111'), findsOneWidget);
+    await tester.tap(find.text(Strings.closeAction));
+    await tester.pumpAndSettle();
+    expect(secureCalls.map((MethodCall c) => c.method), contains('unprotect'));
   });
 }
