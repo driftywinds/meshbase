@@ -84,8 +84,10 @@ class ChatsPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 88),
                   children: <Widget>[
                     if (model.connection != RadioConnection.connected)
-                      const StatusBanner(
-                        text: Strings.radioDisconnectedBar,
+                      StatusBanner(
+                        text: model.queuedCount > 0
+                            ? Strings.queuedMessagesWaiting(model.queuedCount)
+                            : Strings.radioDisconnectedBar,
                         icon: Icons.link_off,
                       ),
                     if (channelEntries.isNotEmpty) ...<Widget>[

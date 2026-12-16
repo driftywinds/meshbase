@@ -27,6 +27,7 @@ class ChatThreadPage extends StatefulWidget {
     this.subtitle,
     this.messages = const <ChatMessageView>[],
     this.connected = true,
+    this.queuedCount = 0,
     this.onSend,
     this.onRetry,
     this.onContactCardTap,
@@ -45,6 +46,7 @@ class ChatThreadPage extends StatefulWidget {
   /// False shows the non-blocking "messages will queue" bar and keeps the
   /// composer enabled.
   final bool connected;
+  final int queuedCount;
 
   final ValueChanged<String>? onSend;
   final ValueChanged<ChatMessageView>? onRetry;
@@ -386,8 +388,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               icon: Icons.info_outline,
             ),
           if (!widget.connected)
-            const StatusBanner(
-              text: Strings.radioDisconnectedBar,
+            StatusBanner(
+              text: widget.queuedCount > 0
+                  ? Strings.queuedMessagesWaiting(widget.queuedCount)
+                  : Strings.radioDisconnectedBar,
               icon: Icons.sensors_off_outlined,
               tone: BannerTone.warning,
             ),

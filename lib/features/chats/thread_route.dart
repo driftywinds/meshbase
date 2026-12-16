@@ -84,6 +84,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
           subtitle: contact?.pathLabel,
           messages: widget.model.messagesFor(key),
           connected: widget.model.connection == RadioConnection.connected,
+          queuedCount: widget.model.queuedCount,
           composerNotice: cliOnly
               ? Strings.cliOnlyThreadNotice
               : roomLocked

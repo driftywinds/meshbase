@@ -39,6 +39,9 @@ abstract final class Strings {
   static const retryTooltip = 'Not sent. Tap to retry.';
   static const radioDisconnectedBar =
       'Radio not connected; messages will queue.';
+  static String queuedMessagesWaiting(int count) => count == 1
+      ? '1 message is waiting to send.'
+      : '$count messages are waiting to send.';
   static const catchingUp = 'Catching up…';
   static const participantsTooltip = 'Participants';
   static String participantCount(int count) =>

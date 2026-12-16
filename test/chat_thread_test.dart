@@ -230,6 +230,22 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
+    testWidgets('a disconnected thread shows how many messages are waiting', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            connected: false,
+            queuedCount: 2,
+          ),
+        ),
+      );
+      expect(find.text(Strings.queuedMessagesWaiting(2)), findsOneWidget);
+    });
+
     testWidgets('consecutive messages from one sender share a single name', (
       tester,
     ) async {

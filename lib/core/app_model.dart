@@ -335,6 +335,19 @@ class AppModel extends ChangeNotifier {
 
   int unreadFor(String threadKey) => _unread[threadKey] ?? 0;
 
+  /// Outbound messages composed offline that have not been sent yet.
+  int get queuedCount {
+    var count = 0;
+    for (final list in _threads.values) {
+      for (final message in list) {
+        if (message.isOutbound && message.status == MessageStatus.queued) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
   void markRead(String threadKey) {
     if (_unread.remove(threadKey) != null) notifyListeners();
     final persist = onThreadRead;
