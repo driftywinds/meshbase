@@ -32,8 +32,14 @@ permissions:
 jobs:
   release:
     name: Build and publish
+    # A dispatch from an unreviewed branch must not be able to sign and
+    # publish a release. Tags and main are the only reviewed refs.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Signing secrets live in this protected environment, which requires
+    # approval before the job can read them.
+    environment: release
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
