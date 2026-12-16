@@ -16,6 +16,7 @@ void main() {
           ChatThreadPage(
             title: '# public',
             isChannel: true,
+            subtitle: Strings.channelWarning,
             messages: <ChatMessageView>[
               ChatMessageView(
                 id: 'in-1',

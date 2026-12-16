@@ -382,11 +382,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
       body: Column(
         children: <Widget>[
-          if (widget.isChannel)
-            const StatusBanner(
-              text: Strings.channelWarning,
-              icon: Icons.info_outline,
-            ),
           if (!widget.connected)
             StatusBanner(
               text: widget.queuedCount > 0

@@ -81,7 +81,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
         return ChatThreadPage(
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
-          subtitle: contact?.pathLabel,
+          subtitle: isChannel ? Strings.channelWarning : contact?.pathLabel,
           messages: widget.model.messagesFor(key),
           connected: widget.model.connection == RadioConnection.connected,
           queuedCount: widget.model.queuedCount,
