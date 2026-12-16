@@ -961,7 +961,21 @@ class RadioController implements RadioLink {
     model.setConnection(RadioConnection.connecting);
     var failed = false;
     try {
-      final transport = await connector(radioId).timeout(reconnectTimeout);
+      final connecting = connector(radioId);
+      final transport = await connecting.timeout(
+        reconnectTimeout,
+        onTimeout: () {
+          // `BleMeshcoreTransport.connect` can outlive our wait. The late
+          // result has no owner, so close it rather than leaking the GATT
+          // connection and its notification subscriptions.
+          unawaited(
+            connecting.then((MeshcoreTransport late) async {
+              await late.close();
+            }, onError: (Object _) {}),
+          );
+          throw TimeoutException('reconnect timed out');
+        },
+      );
       await attach(transport);
     } on Object {
       failed = true;

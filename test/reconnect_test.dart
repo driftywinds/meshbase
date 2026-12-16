@@ -6,6 +6,7 @@ import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:meshcore_protocol/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'radio_controller_test.dart' show scriptedTransport;
@@ -86,6 +87,36 @@ void main() {
     expect(model.connection, RadioConnection.connected);
     await controller.disconnect();
   });
+
+  test(
+    'a late reconnect result is closed instead of leaking the radio',
+    () async {
+      final model = AppModel();
+      final lateRadio = FakeTransport();
+      var lateClosed = false;
+      lateRadio.inbound.listen((_) {}, onDone: () => lateClosed = true);
+      final controller = RadioController(
+        model,
+        reconnect: (String id) async {
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          return lateRadio;
+        },
+        reconnectTimeout: const Duration(milliseconds: 20),
+        reconnectDelay: (int attempt) => attempt == 0
+            ? const Duration(milliseconds: 1)
+            : const Duration(hours: 1),
+      );
+      await controller.rememberRadio(id: 'AA:BB', name: 'radio');
+      final first = scriptedTransport();
+      await controller.attach(first);
+      await first.close();
+      await Future<void>.delayed(const Duration(milliseconds: 130));
+
+      expect(lateClosed, isTrue);
+      expect(model.connection, RadioConnection.disconnected);
+      await controller.disconnect();
+    },
+  );
 
   test('queued direct messages are sent when the link comes up', () async {
     final db = await databaseFactoryFfi.openDatabase(
