@@ -10,6 +10,10 @@ Future<String?> promptText(
   String initial = '',
   String? helper,
   TextInputType? keyboardType,
+  bool obscureText = false,
+  bool enableSuggestions = true,
+  bool autocorrect = true,
+  String? Function(String value)? validator,
 }) {
   return showDialog<String>(
     context: context,
@@ -19,6 +23,10 @@ Future<String?> promptText(
       initial: initial,
       helper: helper,
       keyboardType: keyboardType,
+      obscureText: obscureText,
+      enableSuggestions: enableSuggestions,
+      autocorrect: autocorrect,
+      validator: validator,
     ),
   );
 }
@@ -30,6 +38,10 @@ class _PromptDialog extends StatefulWidget {
     this.hint,
     this.helper,
     this.keyboardType,
+    this.obscureText = false,
+    this.enableSuggestions = true,
+    this.autocorrect = true,
+    this.validator,
   });
 
   final String title;
@@ -37,6 +49,10 @@ class _PromptDialog extends StatefulWidget {
   final String? hint;
   final String? helper;
   final TextInputType? keyboardType;
+  final bool obscureText;
+  final bool enableSuggestions;
+  final bool autocorrect;
+  final String? Function(String value)? validator;
 
   @override
   State<_PromptDialog> createState() => _PromptDialogState();
@@ -46,6 +62,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   late final TextEditingController _field = TextEditingController(
     text: widget.initial,
   );
+  String? _error;
 
   @override
   void dispose() {
@@ -61,9 +78,18 @@ class _PromptDialogState extends State<_PromptDialog> {
         controller: _field,
         autofocus: true,
         keyboardType: widget.keyboardType,
+        obscureText: widget.obscureText,
+        enableSuggestions: widget.enableSuggestions,
+        autocorrect: widget.autocorrect,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
         decoration: InputDecoration(
           hintText: widget.hint,
           helperText: widget.helper,
+          errorText: _error,
         ),
       ),
       actions: <Widget>[
@@ -71,12 +97,19 @@ class _PromptDialogState extends State<_PromptDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text(Strings.cancelAction),
         ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(_field.text.trim()),
-          child: const Text(Strings.saveAction),
-        ),
+        TextButton(onPressed: _submit, child: const Text(Strings.saveAction)),
       ],
     );
+  }
+
+  void _submit() {
+    final text = _field.text.trim();
+    final error = widget.validator?.call(text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(text);
   }
 }
 

@@ -70,11 +70,17 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester, 'abc');
     expect(find.text(Strings.invalidValue), findsOneWidget);
-    await _drainSnackbars(tester);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(Strings.importPrivateKeyRow));
     await tester.pumpAndSettle();
     await _save(tester, '11' * 64);
+    expect(find.text(Strings.importPrivateKeyConfirmTitle), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(TextButton, Strings.importPrivateKeyAction),
+    );
+    await tester.pumpAndSettle();
     expect(
       transport.sent
           .where((Uint8List f) => f[0] == Command.importPrivateKey)

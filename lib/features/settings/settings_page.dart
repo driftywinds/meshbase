@@ -606,6 +606,12 @@ class _MeshCoreTab extends StatelessWidget {
       context,
       title: Strings.importPrivateKeyRow,
       hint: Strings.privateKeyHint,
+      obscureText: true,
+      enableSuggestions: false,
+      autocorrect: false,
+      validator: (String value) => parseHexBytes(value, length: 64) == null
+          ? Strings.invalidValue
+          : null,
     );
     if (text == null) return;
     if (!context.mounted) return;
@@ -614,6 +620,25 @@ class _MeshCoreTab extends StatelessWidget {
       _snack(context, Strings.invalidValue);
       return;
     }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.importPrivateKeyConfirmTitle),
+        content: const Text(Strings.importPrivateKeyConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.importPrivateKeyAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     try {
       final ok = await controller.importPrivateKey(key);
       if (context.mounted) {
