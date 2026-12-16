@@ -136,6 +136,8 @@ class _ContactsPageState extends State<ContactsPage> {
                               onResetPath: widget.controller == null
                                   ? null
                                   : () => _resetPath(contacts[index]),
+                              onToggleFavourite: () =>
+                                  _toggleFavourite(contacts[index]),
                             ),
                       ),
               ),
@@ -181,6 +183,21 @@ class _ContactsPageState extends State<ContactsPage> {
     try {
       await controller.resetContactPath(bytesFromHex(contact.publicKeyHex));
       _snack(Strings.commandSent);
+    } on Object catch (error) {
+      _snack(describeError(error));
+    }
+  }
+
+  Future<void> _toggleFavourite(ContactView contact) async {
+    final controller = widget.controller;
+    if (controller == null ||
+        widget.model.connection != RadioConnection.connected) {
+      _snack(Strings.noRadioForTools);
+      return;
+    }
+    try {
+      final favourite = await controller.toggleFavourite(contact);
+      _snack(favourite ? Strings.favouriteAdded : Strings.favouriteRemoved);
     } on Object catch (error) {
       _snack(describeError(error));
     }
@@ -287,7 +304,7 @@ class _ContactsPageState extends State<ContactsPage> {
   }
 }
 
-enum _RowAction { info, message, resetPath }
+enum _RowAction { info, message, resetPath, favourite }
 
 class _ContactRow extends StatelessWidget {
   const _ContactRow({
@@ -295,12 +312,14 @@ class _ContactRow extends StatelessWidget {
     required this.onTap,
     this.onMessage,
     this.onResetPath,
+    required this.onToggleFavourite,
   });
 
   final ContactView contact;
   final VoidCallback onTap;
   final VoidCallback? onMessage;
   final VoidCallback? onResetPath;
+  final VoidCallback onToggleFavourite;
 
   /// Infrastructure nodes get a glyph; people get their initial.
   IconData? get _typeIcon => switch (contact.type) {
@@ -392,6 +411,8 @@ class _ContactRow extends StatelessWidget {
                   onMessage?.call();
                 case _RowAction.resetPath:
                   onResetPath?.call();
+                case _RowAction.favourite:
+                  onToggleFavourite();
               }
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
@@ -400,6 +421,15 @@ class _ContactRow extends StatelessWidget {
                 child: _RowMenuItem(
                   icon: Icons.info_outline,
                   label: Strings.contactInfoAction,
+                ),
+              ),
+              PopupMenuItem<_RowAction>(
+                value: _RowAction.favourite,
+                child: _RowMenuItem(
+                  icon: contact.favourite ? Icons.star : Icons.star_border,
+                  label: contact.favourite
+                      ? Strings.removeFavouriteAction
+                      : Strings.addFavouriteAction,
                 ),
               ),
               if (onMessage != null)

@@ -4,6 +4,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
@@ -284,6 +285,33 @@ class _ThreadRow extends StatelessWidget {
   final MapEntry<String, ChatMessageView?> entry;
   final RadioController? controller;
 
+  Future<void> _toggleFavourite(
+    BuildContext context,
+    ContactView contact,
+  ) async {
+    final radio = controller;
+    if (radio == null || model.connection != RadioConnection.connected) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text(Strings.noRadioForTools)));
+      return;
+    }
+    try {
+      final favourite = await radio.toggleFavourite(contact);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            favourite ? Strings.favouriteAdded : Strings.favouriteRemoved,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(describeError(error))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -317,13 +345,25 @@ class _ThreadRow extends StatelessWidget {
     final hasUnread = unread > 0;
     return ListTile(
       leading: MeshAvatar(seed: title, icon: avatarIcon),
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: hasUnread
-            ? theme.textTheme.titleSmall
-            : theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+      title: Row(
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: hasUnread
+                  ? theme.textTheme.titleSmall
+                  : theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+            ),
+          ),
+          if (contact?.favourite ?? false) ...<Widget>[
+            const SizedBox(width: 4),
+            const Icon(Icons.star, size: 14, color: MeshbaseColors.accent),
+          ],
+        ],
       ),
       subtitle: Text(
         preview,
@@ -412,6 +452,9 @@ class _ThreadRow extends StatelessWidget {
           ),
         );
       },
+      onLongPress: contact == null
+          ? null
+          : () => _toggleFavourite(context, contact),
     );
   }
 }

@@ -2,15 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contacts_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import 'fixtures.dart';
+import 'menu_helpers.dart';
 
 Widget _app(AppModel model) => MaterialApp(
   theme: MeshbaseTheme.dark(),
   home: ContactsPage(model: model),
 );
+
+Widget _appWithController(AppModel model, RadioController controller) =>
+    MaterialApp(
+      theme: MeshbaseTheme.dark(),
+      home: ContactsPage(model: model, controller: controller),
+    );
 
 void _bigScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 2400);
@@ -129,6 +138,42 @@ void main() {
       expect(model.contactById('mc-c'), isNull);
       expect(find.text('MC C'), findsNothing);
       expect(find.text('3 contacts'), findsOneWidget);
+    });
+
+    testWidgets('the contact menu adds a favourite and marks it in the radio', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      final model = controller.model;
+      await tester.pumpWidget(_appWithController(model, controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.addFavouriteAction), findsOneWidget);
+      await tester.tap(find.text(Strings.addFavouriteAction));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.favouriteAdded), findsOneWidget);
+      final frames = transport.sent
+          .where((f) => f[0] == Command.addUpdateContact)
+          .toList();
+      expect(frames, hasLength(1));
+      expect(frames.single[34] & 0x01, 1);
+    });
+
+    testWidgets('a favourite contact menu offers to remove it', (tester) async {
+      final (controller, _) = await menuRadio();
+      final model = controller.model;
+      final contact = model.contactById('010203040506')!;
+      model.putContact(contact.copyWith(flags: contact.flags | 0x01));
+      await tester.pumpWidget(_appWithController(model, controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.removeFavouriteAction), findsOneWidget);
     });
 
     testWidgets('cancelling the removal keeps the contact', (tester) async {

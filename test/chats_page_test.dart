@@ -6,13 +6,21 @@ import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import 'fixtures.dart';
+import 'menu_helpers.dart';
 
 Widget _app(AppModel model) => MaterialApp(
   theme: MeshbaseTheme.dark(),
   home: ChatsPage(model: model),
 );
+
+Widget _appWithController(AppModel model, RadioController controller) =>
+    MaterialApp(
+      theme: MeshbaseTheme.dark(),
+      home: ChatsPage(model: model, controller: controller),
+    );
 
 void main() {
   group('chat list', () {
@@ -142,6 +150,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('the new client looks good'), findsOneWidget);
+    });
+
+    testWidgets('long-pressing a contact toggles its favourite flag', (
+      tester,
+    ) async {
+      final (controller, transport) = await menuRadio();
+      final model = testModel();
+      await tester.pumpWidget(_appWithController(model, controller));
+
+      await tester.longPress(find.text('MC C'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.favouriteAdded), findsOneWidget);
+      final frames = transport.sent
+          .where((f) => f[0] == Command.addUpdateContact)
+          .toList();
+      expect(frames, hasLength(1));
+      expect(frames.single[34] & 0x01, 1);
     });
 
     testWidgets('a disconnected radio shows the queueing notice', (
