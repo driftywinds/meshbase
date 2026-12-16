@@ -123,6 +123,7 @@ abstract final class Strings {
   static const positionLabel = 'Position';
   static const messageAction = 'Message';
   static const resetPathAction = 'Reset path';
+  static const contactInfoAction = 'Contact info';
   static const removeContactAction = 'Remove contact';
   static const cancelAction = 'Cancel';
   static const removeAction = 'Remove';

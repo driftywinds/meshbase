@@ -9,6 +9,9 @@ abstract final class MeshbaseColors {
   /// Near-black page ground.
   static const ground = Color(0xFF0E0F11);
 
+  /// The terminal screens (CLI console and transcript): a shade below ground.
+  static const terminal = Color(0xFF07080A);
+
   /// Cards, bars and sheets sitting on the ground.
   static const surface = Color(0xFF16181B);
 
@@ -265,8 +268,39 @@ abstract final class MeshbaseTheme {
           ),
         ),
       ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: MeshbaseColors.textPrimary,
+        unselectedLabelColor: MeshbaseColors.textSecondary,
+        indicatorColor: MeshbaseColors.accent,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: MeshbaseColors.outline,
+        dividerHeight: 1,
+        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? MeshbaseColors.ground
+              : MeshbaseColors.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? MeshbaseColors.accent
+              : MeshbaseColors.surfaceRaised,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : MeshbaseColors.outlineStrong,
+        ),
+      ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: MeshbaseSpace.lg),
+        minVerticalPadding: 10,
         iconColor: MeshbaseColors.textSecondary,
         textColor: MeshbaseColors.textPrimary,
         subtitleTextStyle: TextStyle(
@@ -359,9 +393,13 @@ abstract final class MeshbaseTheme {
       popupMenuTheme: const PopupMenuThemeData(
         color: MeshbaseColors.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        elevation: 4,
+        elevation: 6,
+        shadowColor: Colors.black,
+        position: PopupMenuPosition.under,
+        menuPadding: EdgeInsets.symmetric(vertical: MeshbaseSpace.xs),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.lg)),
+          side: BorderSide(color: MeshbaseColors.outline),
         ),
         textStyle: TextStyle(fontSize: 15, color: MeshbaseColors.textPrimary),
       ),

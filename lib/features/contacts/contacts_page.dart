@@ -6,6 +6,7 @@ import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../chats/thread_route.dart';
 import '../settings/input_dialog.dart';
 import 'contact_detail_page.dart';
 import 'contact_edit_page.dart';
@@ -126,16 +127,14 @@ class _ContactsPageState extends State<ContactsPage> {
                         itemBuilder: (BuildContext context, int index) =>
                             _ContactRow(
                               contact: contacts[index],
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (BuildContext context) =>
-                                      ContactDetailPage(
-                                        model: widget.model,
-                                        contactId: contacts[index].id,
-                                        controller: widget.controller,
-                                      ),
-                                ),
-                              ),
+                              onTap: () => _openDetail(contacts[index]),
+                              onMessage: contacts[index].type ==
+                                      ContactType.chat
+                                  ? () => _openChat(contacts[index])
+                                  : null,
+                              onResetPath: widget.controller == null
+                                  ? null
+                                  : () => _resetPath(contacts[index]),
                             ),
                       ),
               ),
@@ -144,6 +143,46 @@ class _ContactsPageState extends State<ContactsPage> {
         );
       },
     );
+  }
+
+  void _openDetail(ContactView contact) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ContactDetailPage(
+          model: widget.model,
+          contactId: contact.id,
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  void _openChat(ContactView contact) {
+    widget.model.markRead(contact.key);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ThreadRoute(
+          model: widget.model,
+          threadKey: contact.key,
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _resetPath(ContactView contact) async {
+    final controller = widget.controller;
+    if (controller == null) return;
+    if (widget.model.connection != RadioConnection.connected) {
+      _snack(Strings.noRadioForTools);
+      return;
+    }
+    try {
+      await controller.resetContactPath(bytesFromHex(contact.publicKeyHex));
+      _snack(Strings.commandSent);
+    } on Object catch (error) {
+      _snack('$error');
+    }
   }
 
   Future<void> _showAddSheet() async {
@@ -247,11 +286,20 @@ class _ContactsPageState extends State<ContactsPage> {
   }
 }
 
+enum _RowAction { info, message, resetPath }
+
 class _ContactRow extends StatelessWidget {
-  const _ContactRow({required this.contact, required this.onTap});
+  const _ContactRow({
+    required this.contact,
+    required this.onTap,
+    this.onMessage,
+    this.onResetPath,
+  });
 
   final ContactView contact;
   final VoidCallback onTap;
+  final VoidCallback? onMessage;
+  final VoidCallback? onResetPath;
 
   /// Infrastructure nodes get a glyph; people get their initial.
   IconData? get _typeIcon => switch (contact.type) {
@@ -291,43 +339,107 @@ class _ContactRow extends StatelessWidget {
           color: MeshbaseColors.textSecondary,
         ),
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (heard != null)
-            Text(
-              formatAge(heard),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
-              ),
-            ),
-          if (hasPlace || contact.favourite)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (hasPlace)
-                    const Icon(
-                      Icons.place_outlined,
-                      size: 16,
-                      color: MeshbaseColors.textSecondary,
+          Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (heard != null)
+                      Text(
+                        formatAge(heard),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: MeshbaseColors.textSecondary,
+                        ),
+                      ),
+                    if (hasPlace || contact.favourite)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (hasPlace)
+                              const Icon(
+                                Icons.place_outlined,
+                                size: 16,
+                                color: MeshbaseColors.textSecondary,
+                              ),
+                            if (hasPlace && contact.favourite) const SizedBox(width: 4),
+                            if (contact.favourite)
+                              const Icon(
+                                Icons.star,
+                                size: 16,
+                                color: MeshbaseColors.accent,
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+          PopupMenuButton<_RowAction>(
+            tooltip: Strings.moreTooltip,
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.more_vert, size: 20),
+            onSelected: (_RowAction action) {
+              switch (action) {
+                case _RowAction.info:
+                  onTap();
+                case _RowAction.message:
+                  onMessage?.call();
+                case _RowAction.resetPath:
+                  onResetPath?.call();
+              }
+            },
+            itemBuilder: (BuildContext context) =>
+                <PopupMenuEntry<_RowAction>>[
+                  const PopupMenuItem<_RowAction>(
+                    value: _RowAction.info,
+                    child: _RowMenuItem(
+                      icon: Icons.info_outline,
+                      label: Strings.contactInfoAction,
                     ),
-                  if (hasPlace && contact.favourite) const SizedBox(width: 4),
-                  if (contact.favourite)
-                    const Icon(
-                      Icons.star,
-                      size: 16,
-                      color: MeshbaseColors.accent,
+                  ),
+                  if (onMessage != null)
+                    const PopupMenuItem<_RowAction>(
+                      value: _RowAction.message,
+                      child: _RowMenuItem(
+                        icon: Icons.chat_bubble_outline,
+                        label: Strings.messageAction,
+                      ),
+                    ),
+                  if (onResetPath != null)
+                    const PopupMenuItem<_RowAction>(
+                      value: _RowAction.resetPath,
+                      child: _RowMenuItem(
+                        icon: Icons.link_off,
+                        label: Strings.resetPathAction,
+                      ),
                     ),
                 ],
-              ),
-            ),
+          ),
         ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+class _RowMenuItem extends StatelessWidget {
+  const _RowMenuItem({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+        const SizedBox(width: MeshbaseSpace.md),
+        Expanded(child: Text(label)),
+      ],
     );
   }
 }

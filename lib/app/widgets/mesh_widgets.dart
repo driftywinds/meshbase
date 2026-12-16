@@ -129,7 +129,7 @@ class StatusBanner extends StatelessWidget {
       color: background,
       padding: const EdgeInsets.symmetric(
         horizontal: MeshbaseSpace.lg,
-        vertical: 10,
+        vertical: 11,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,10 +230,10 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        MeshbaseSpace.gutter,
+        MeshbaseSpace.gutter + MeshbaseSpace.xs,
         MeshbaseSpace.xl,
         MeshbaseSpace.gutter,
-        MeshbaseSpace.xs,
+        MeshbaseSpace.sm,
       ),
       child: Text(
         title,
@@ -262,7 +262,7 @@ class MeshChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
@@ -324,7 +324,11 @@ class MeshCard extends StatelessWidget {
       padding: margin,
       child: Material(
         color: MeshbaseColors.surface,
-        borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+        // A hairline keeps the card edge visible on the near-black ground.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+          side: const BorderSide(color: MeshbaseColors.outline),
+        ),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: rows),
       ),

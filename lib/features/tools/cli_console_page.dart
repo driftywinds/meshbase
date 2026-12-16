@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
-import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/terminal_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 
@@ -53,116 +53,37 @@ class _CliConsolePageState extends State<CliConsolePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final answered = _entries.where((_CliEntry e) => e.reply != null).length;
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.cliConsoleTitle)),
+      backgroundColor: MeshbaseColors.terminal,
+      appBar: AppBar(
+        backgroundColor: MeshbaseColors.terminal,
+        title: const Text(Strings.cliConsoleTitle),
+      ),
       body: Column(
         children: <Widget>[
           Expanded(
             child: _entries.isEmpty
-                ? const EmptyState(
-                    icon: Icons.terminal,
-                    title: Strings.cliWelcome,
-                  )
-                : SelectionArea(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                      itemCount: _entries.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        final entry = _entries[index];
-                        return Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(
-                            bottom: MeshbaseSpace.md,
-                          ),
-                          padding: const EdgeInsets.all(MeshbaseSpace.md),
-                          decoration: BoxDecoration(
-                            color: MeshbaseColors.surface,
-                            borderRadius: BorderRadius.circular(
-                              MeshbaseRadius.md,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '> ${entry.command}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontFamily: 'monospace',
-                                  fontSize: 14,
-                                  color: MeshbaseColors.accent,
-                                ),
-                              ),
-                              const SizedBox(height: MeshbaseSpace.xs),
-                              Text(
-                                entry.reply ?? Strings.catchingUp,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontFamily: 'monospace',
-                                  fontSize: 14,
-                                  color: entry.reply == null
-                                      ? MeshbaseColors.textSecondary
-                                      : MeshbaseColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                ? const TerminalEmpty(text: Strings.cliWelcome)
+                : TerminalLog(
+                    itemCount: _entries.length,
+                    revision: _entries.length + answered,
+                    itemBuilder: (BuildContext context, int index) {
+                      final entry = _entries[index];
+                      return TerminalEntry(
+                        command: entry.command,
+                        reply: entry.reply,
+                        pending: entry.reply == null,
+                      );
+                    },
                   ),
           ),
-          Material(
-            color: MeshbaseColors.surface,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MeshbaseSpace.md,
-                  MeshbaseSpace.sm,
-                  MeshbaseSpace.md,
-                  MeshbaseSpace.sm,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        controller: _input,
-                        enabled: !_busy,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        textInputAction: TextInputAction.send,
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 14,
-                        ),
-                        decoration: const InputDecoration(
-                          hintText: Strings.cliHint,
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(MeshbaseRadius.pill),
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(MeshbaseRadius.pill),
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        onSubmitted: (_) => _send(),
-                      ),
-                    ),
-                    const SizedBox(width: MeshbaseSpace.sm),
-                    FilledButton(
-                      onPressed: _busy ? null : _send,
-                      child: const Text(Strings.sendAction),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          TerminalInput(
+            controller: _input,
+            hint: Strings.cliHint,
+            enabled: !_busy,
+            canSend: !_busy,
+            onSubmit: _send,
           ),
         ],
       ),

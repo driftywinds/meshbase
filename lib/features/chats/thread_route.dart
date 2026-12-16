@@ -239,15 +239,20 @@ class _ThreadRouteState extends State<ThreadRoute> {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: Text(channel.name),
         content: SingleChildScrollView(
-          child: SelectableText(
-            <String>[
-              '${Strings.slotLabel}: ${channel.id}',
-              '${Strings.channelHashLabel}: ${channel.hashLabel}',
-              '${Strings.channelKeyLabel}: ${keyHex ?? '—'}',
-              '${Strings.pathHashModeLabel}: '
-                  '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
-            ].join('\n'),
-            style: const TextStyle(fontFamily: 'monospace'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _InfoRow(label: Strings.slotLabel, value: channel.id),
+              _InfoRow(label: Strings.channelHashLabel, value: channel.hashLabel),
+              _InfoRow(label: Strings.channelKeyLabel, value: keyHex ?? '—'),
+              _InfoRow(
+                label: Strings.pathHashModeLabel,
+                value:
+                    '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
+                last: true,
+              ),
+            ],
           ),
         ),
         actions: <Widget>[
@@ -446,5 +451,36 @@ class _ThreadRouteState extends State<ThreadRoute> {
     } on Object catch (error) {
       if (mounted) _snack(context, '$error');
     }
+  }
+}
+
+/// A label above its monospace, selectable value, for the info dialogs.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value, this.last = false});
+
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : MeshbaseSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 2),
+          SelectableText(
+            value,
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 14,
+              color: MeshbaseColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

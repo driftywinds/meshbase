@@ -5,6 +5,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart' show maxTextLength;
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/terminal_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
@@ -34,6 +35,9 @@ class CliTranscriptPage extends StatefulWidget {
 
 class _CliTranscriptPageState extends State<CliTranscriptPage> {
   final TextEditingController _input = TextEditingController();
+
+  /// Show the byte counter once this few bytes remain.
+  static const int _counterThreshold = 60;
 
   String get _threadKey => widget.model.cliThreadKey(widget.contactId);
 
@@ -93,7 +97,6 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
         final contact = widget.model.contactById(widget.contactId);
-        final theme = Theme.of(context);
         final connected = widget.model.connection == RadioConnection.connected;
         final loggedIn =
             widget.controller?.isLoggedIn(contact?.publicKeyPrefix ?? '') ??
@@ -106,12 +109,18 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             ? Strings.cliNeedsLogin
             : null;
 
+        final remaining = maxTextLength - _byteCount;
+        final nearLimit = _tooLong || remaining <= _counterThreshold;
         return Scaffold(
+          backgroundColor: MeshbaseColors.terminal,
           appBar: AppBar(
+            backgroundColor: MeshbaseColors.terminal,
             title: Text(
               contact == null
                   ? Strings.cliConsoleTitle
                   : '${contact.name} · ${Strings.cliPageTitle}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             actions: <Widget>[
               if (widget.controller != null && connected && contact != null)
@@ -128,52 +137,17 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             children: <Widget>[
               Expanded(
                 child: messages.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.terminal,
-                        title: Strings.cliEmpty,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                    ? const TerminalEmpty(text: Strings.cliEmpty)
+                    : TerminalLog(
                         itemCount: messages.length,
+                        revision: messages.length,
                         itemBuilder: (BuildContext context, int index) {
-                          final message = messages[messages.length - 1 - index];
+                          final message = messages[index];
                           final out = message.isOutbound;
-                          return Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(
-                              bottom: MeshbaseSpace.md,
-                            ),
-                            padding: const EdgeInsets.all(MeshbaseSpace.md),
-                            decoration: BoxDecoration(
-                              color: out
-                                  ? MeshbaseColors.accentContainer
-                                  : MeshbaseColors.surface,
-                              borderRadius: BorderRadius.circular(
-                                MeshbaseRadius.md,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                SelectableText(
-                                  out ? '> ${message.text}' : message.text,
-                                  style: TextStyle(
-                                    fontFamily: 'monospace',
-                                    fontSize: 14,
-                                    color: out
-                                        ? MeshbaseColors.onAccentContainer
-                                        : MeshbaseColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: MeshbaseSpace.xs),
-                                Text(
-                                  formatMessageTime(message.time),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: MeshbaseColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          return TerminalEntry(
+                            time: formatMessageTime(message.time),
+                            command: message.text,
+                            isReply: !out,
                           );
                         },
                       ),
@@ -184,49 +158,20 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                   icon: connected ? Icons.lock_outline : Icons.link_off,
                 )
               else
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4, bottom: 2),
-                          child: Text(
-                            _tooLong
-                                ? Strings.messageTooLong
-                                : Strings.bytesLeft(maxTextLength - _byteCount),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: _tooLong
-                                  ? MeshbaseColors.danger
-                                  : MeshbaseColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: TextField(
-                                controller: _input,
-                                enabled: canSend,
-                                decoration: const InputDecoration(
-                                  hintText: Strings.cliPlaceholder,
-                                  isDense: true,
-                                ),
-                                onSubmitted: (_) => _send(),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: canSend && !_tooLong ? _send : null,
-                              child: const Text(Strings.sendAction),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                TerminalInput(
+                  controller: _input,
+                  hint: Strings.cliPlaceholder,
+                  canSend: canSend && !_tooLong && _input.text.trim().isNotEmpty,
+                  enabled: canSend,
+                  onSubmit: _send,
+                  footnote: nearLimit
+                      ? (_tooLong
+                            ? Strings.messageTooLong
+                            : Strings.bytesLeft(remaining))
+                      : null,
+                  footnoteColor: _tooLong
+                      ? MeshbaseColors.danger
+                      : MeshbaseColors.textSecondary,
                 ),
             ],
           ),

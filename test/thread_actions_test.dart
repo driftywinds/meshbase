@@ -113,7 +113,7 @@ void main() {
     await _openMenu(tester);
     await tester.tap(find.text(Strings.channelInfo));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Channel key: ${'11' * 16}'), findsOneWidget);
+    expect(find.text('11' * 16), findsOneWidget);
     await tester.tap(find.text(Strings.cancelAction));
     await tester.pumpAndSettle();
   });
