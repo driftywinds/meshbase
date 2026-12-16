@@ -116,17 +116,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   void _send(String text) {
-    setState(() {
-      _messages.add(
-        ChatMessageView(
-          id: 'local-${_messages.length}',
-          text: text,
-          isOutbound: true,
-          time: DateTime.now(),
-          status: MessageStatus.queued,
-        ),
-      );
-    });
+    // The model owns the message and the parent rebuilds this page with it.
+    // A local echo here used to create a second, clashing id.
     widget.onSend?.call(text);
     _scrollToLatest();
   }

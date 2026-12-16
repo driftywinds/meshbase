@@ -155,30 +155,30 @@ void main() {
       expect(find.text(Strings.messageTooLongFor(5)), findsOneWidget);
     });
 
-    testWidgets('sending appends a queued message and clears the composer', (
-      tester,
-    ) async {
-      final sent = <String>[];
-      await tester.pumpWidget(
-        _app(
-          ChatThreadPage(title: 'drifty', isChannel: false, onSend: sent.add),
-        ),
-      );
+    testWidgets(
+      'sending hands the message to the parent and clears the composer',
+      (tester) async {
+        final sent = <String>[];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(title: 'drifty', isChannel: false, onSend: sent.add),
+          ),
+        );
 
-      // Empty: the send button is disabled.
-      expect(_sendButton(tester).onPressed, isNull);
+        // Empty: the send button is disabled.
+        expect(_sendButton(tester).onPressed, isNull);
 
-      await tester.enterText(find.byType(TextField), 'first contact');
-      await tester.pump();
-      await tester.tap(find.byTooltip(Strings.sendTooltip));
-      await tester.pump();
+        await tester.enterText(find.byType(TextField), 'first contact');
+        await tester.pump();
+        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        await tester.pump();
 
-      expect(sent, <String>['first contact']);
-      expect(find.text('first contact'), findsOneWidget);
-      expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
-      // An empty composer reserves no counter row.
-      expect(find.text(Strings.bytesLeft(160)), findsNothing);
-    });
+        expect(sent, <String>['first contact']);
+        expect(find.text('first contact'), findsNothing);
+        // An empty composer reserves no counter row.
+        expect(find.text(Strings.bytesLeft(160)), findsNothing);
+      },
+    );
 
     testWidgets('an empty thread says so by name', (tester) async {
       await tester.pumpWidget(
@@ -388,7 +388,7 @@ DateTime _today(int hour) {
 IconButton _sendButton(WidgetTester tester) {
   return tester.widget<IconButton>(
     find.ancestor(
-      of: find.byIcon(Icons.send),
+      of: find.byTooltip(Strings.sendTooltip),
       matching: find.byType(IconButton),
     ),
   );
