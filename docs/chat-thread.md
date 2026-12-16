@@ -96,6 +96,28 @@ is exposed to the host, so the label says `Sender prefix`, not "verified".
   contact; telemetry is decoded from CayenneLPP and path editing uses the full
   contact frame.
 
+## Top-bar advert actions
+
+The Chats and Contacts tabs expose the same overflow menu:
+
+- **Advert · Zero Hop** — `CMD_SEND_SELF_ADVERT` with no flood byte.
+- **Advert · Flood Routed** — `CMD_SEND_SELF_ADVERT` with the flood byte.
+- **Advert · To Clipboard** — copies the documented
+  `meshcore://contact/add?…` link for this radio; nothing is sent over the
+  radio.
+
+Both advert rows show a success banner naming the mode and stating whether
+repeaters will retransmit it. The clipboard row leaves the radio and mesh
+untouched and shows `Success / Copied to Clipboard`.
+
+## Notifications
+
+An inbound message notifies unless its thread is muted. A thread that is on
+screen suppresses its notification and unread count only while the app is
+resumed in the foreground. Backgrounding the app sends notifications for every
+incoming conversation, including the thread that was open; returning to that
+thread marks it read and removes its notification.
+
 ## Remote CLI transcript
 
 Repeaters, sensors and room servers do not take plain chat. Their contact page

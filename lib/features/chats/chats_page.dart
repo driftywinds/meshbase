@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/radio_advert_menu.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
@@ -56,6 +57,7 @@ class ChatsPage extends StatelessWidget {
                   ),
                 ),
               _RadioButton(model: model, controller: controller),
+              RadioAdvertMenu(model: model, controller: controller),
             ],
           ),
           floatingActionButton: FloatingActionButton(
@@ -383,27 +385,31 @@ class _ThreadRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (message != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (message.isOutbound &&
-                      message.status == MessageStatus.failed) ...<Widget>[
-                    const Icon(
-                      Icons.error_outline,
-                      size: 14,
-                      color: MeshbaseColors.danger,
+              FittedBox(
+                alignment: Alignment.centerRight,
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (message.isOutbound &&
+                        message.status == MessageStatus.failed) ...<Widget>[
+                      const Icon(
+                        Icons.error_outline,
+                        size: 14,
+                        color: MeshbaseColors.danger,
+                      ),
+                      const SizedBox(width: 3),
+                    ],
+                    Text(
+                      formatListTimestamp(message.time),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: hasUnread
+                            ? MeshbaseColors.accent
+                            : MeshbaseColors.textSecondary,
+                      ),
                     ),
-                    const SizedBox(width: 3),
                   ],
-                  Text(
-                    formatListTimestamp(message.time),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: hasUnread
-                          ? MeshbaseColors.accent
-                          : MeshbaseColors.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             if (hasUnread) ...<Widget>[
               const SizedBox(height: 4),

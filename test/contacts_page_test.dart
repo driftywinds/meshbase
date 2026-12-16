@@ -149,7 +149,12 @@ void main() {
       await tester.pumpWidget(_appWithController(model, controller));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'drifty'),
+          matching: find.byTooltip(Strings.moreTooltip),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text(Strings.addFavouriteAction), findsOneWidget);
       await tester.tap(find.text(Strings.addFavouriteAction));
@@ -218,7 +223,12 @@ void main() {
       await tester.pumpWidget(_appWithController(model, controller));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'drifty'),
+          matching: find.byTooltip(Strings.moreTooltip),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text(Strings.removeFavouriteAction), findsOneWidget);
     });

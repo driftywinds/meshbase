@@ -1,0 +1,172 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_model.dart';
+import '../../core/contact_qr.dart';
+import '../../core/error_text.dart';
+import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
+import '../theme/meshbase_theme.dart';
+
+enum RadioAdvertAction { zeroHop, flood, clipboard }
+
+/// Top-bar advert actions shared by the Chats and Contacts tabs.
+class RadioAdvertMenu extends StatelessWidget {
+  const RadioAdvertMenu({required this.model, this.controller, super.key});
+
+  final AppModel model;
+  final RadioController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<RadioAdvertAction>(
+      tooltip: Strings.moreTooltip,
+      icon: const Icon(Icons.more_vert),
+      onSelected: (RadioAdvertAction action) => _run(context, action),
+      itemBuilder: (BuildContext context) =>
+          const <PopupMenuEntry<RadioAdvertAction>>[
+            PopupMenuItem<RadioAdvertAction>(
+              value: RadioAdvertAction.zeroHop,
+              child: _MenuRow(
+                icon: Icons.podcasts,
+                label: Strings.advertZeroHopOption,
+              ),
+            ),
+            PopupMenuItem<RadioAdvertAction>(
+              value: RadioAdvertAction.flood,
+              child: _MenuRow(
+                icon: Icons.cell_tower,
+                label: Strings.advertFloodRoutedOption,
+              ),
+            ),
+            PopupMenuItem<RadioAdvertAction>(
+              value: RadioAdvertAction.clipboard,
+              child: _MenuRow(
+                icon: Icons.content_copy,
+                label: Strings.advertToClipboardOption,
+              ),
+            ),
+          ],
+    );
+  }
+
+  Future<void> _run(BuildContext context, RadioAdvertAction action) async {
+    if (action == RadioAdvertAction.clipboard) {
+      await _copyContact(context);
+      return;
+    }
+    final radio = controller;
+    if (radio == null || model.connection != RadioConnection.connected) {
+      _snack(context, Strings.noRadioForTools);
+      return;
+    }
+    final flood = action == RadioAdvertAction.flood;
+    try {
+      await radio.sendSelfAdvert(flood: flood);
+      if (!context.mounted) return;
+      _showSuccess(
+        context,
+        flood ? Strings.advertSentFloodTitle : Strings.advertSentZeroHopTitle,
+        flood ? Strings.advertSentFloodBody : Strings.advertSentZeroHopBody,
+      );
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, describeError(error));
+    }
+  }
+
+  Future<void> _copyContact(BuildContext context) async {
+    final device = model.device;
+    if (device == null) {
+      _snack(context, Strings.noRadioForTools);
+      return;
+    }
+    final nodeName = device.nodeName.trim();
+    final name = nodeName.isEmpty ? device.name.trim() : nodeName;
+    try {
+      final uri = buildContactQrUri(
+        name: name,
+        publicKeyHex: device.publicKeyHex,
+        type: 1,
+      );
+      await Clipboard.setData(ClipboardData(text: uri));
+      if (!context.mounted) return;
+      _showSuccess(
+        context,
+        Strings.clipboardSuccessTitle,
+        Strings.clipboardSuccessBody,
+      );
+    } on Object catch (error) {
+      if (context.mounted) {
+        _snack(
+          context,
+          error is ArgumentError ? Strings.myQrUnusable : describeError(error),
+        );
+      }
+    }
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _showSuccess(BuildContext context, String title, String body) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        backgroundColor: MeshbaseColors.accent,
+        duration: const Duration(seconds: 4),
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(Icons.check, color: MeshbaseColors.ground, size: 20),
+            ),
+            const SizedBox(width: MeshbaseSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: MeshbaseColors.ground,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: MeshbaseColors.ground),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+        const SizedBox(width: MeshbaseSpace.md),
+        Expanded(child: Text(label)),
+      ],
+    );
+  }
+}

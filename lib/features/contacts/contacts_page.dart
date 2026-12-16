@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/radio_advert_menu.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
@@ -47,7 +48,15 @@ class _ContactsPageState extends State<ContactsPage> {
                   .toList();
 
         return Scaffold(
-          appBar: AppBar(title: const Text(Strings.tabContacts)),
+          appBar: AppBar(
+            title: const Text(Strings.tabContacts),
+            actions: <Widget>[
+              RadioAdvertMenu(
+                model: widget.model,
+                controller: widget.controller,
+              ),
+            ],
+          ),
           floatingActionButton: widget.controller == null
               ? null
               : FloatingActionButton(

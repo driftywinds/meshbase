@@ -51,6 +51,20 @@ abstract final class Strings {
       'Names are claimed by senders and not verified. Only messages seen on '
       'this device are listed.';
   static const moreTooltip = 'More';
+  static const advertZeroHopOption = 'Advert · Zero Hop';
+  static const advertFloodRoutedOption = 'Advert · Flood Routed';
+  static const advertToClipboardOption = 'Advert · To Clipboard';
+  static const advertSentZeroHopTitle = 'Advert Sent · Zero Hop';
+  static const advertSentZeroHopBody =
+      "Your contact details have been broadcast to nearby devices. "
+      "They won't be retransmitted by any repeaters.";
+  static const advertSentFloodTitle = 'Advert Sent · Flood Routed';
+  static const advertSentFloodBody =
+      'Your contact details have been broadcast to nearby devices. '
+      'They will also be retransmitted across the mesh by all repeaters '
+      'that receive the advert.';
+  static const clipboardSuccessTitle = 'Success';
+  static const clipboardSuccessBody = 'Copied to Clipboard';
   static const jumpToLatestTooltip = 'Jump to latest';
   static const retrySendAction = 'Retry sending';
   static const threadEmptyHint = 'Send the first message below.';
