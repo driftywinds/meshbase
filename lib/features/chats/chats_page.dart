@@ -7,6 +7,7 @@ import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
+import 'message_search_page.dart';
 import 'thread_route.dart';
 
 /// The chat list: channels first, then direct conversations, each row carrying
@@ -40,6 +41,19 @@ class ChatsPage extends StatelessWidget {
           appBar: AppBar(
             title: const Text(Strings.tabChats),
             actions: <Widget>[
+              if (controller != null)
+                IconButton(
+                  tooltip: Strings.searchMessagesTitle,
+                  icon: const Icon(Icons.search),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) => MessageSearchPage(
+                        model: model,
+                        controller: controller!,
+                      ),
+                    ),
+                  ),
+                ),
               _RadioButton(model: model, controller: controller),
             ],
           ),

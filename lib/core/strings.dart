@@ -127,6 +127,14 @@ abstract final class Strings {
   static const noMessagesYet = 'No messages yet';
   static const newChatTooltip = 'New chat';
   static const newChatTitle = 'New direct message';
+  static const searchMessagesTitle = 'Search messages';
+  static const searchMessagesHint = 'Words in a message';
+  static const noMessagesMatch = 'No messages match';
+  static const noMessagesMatchBody =
+      'Try a different word. Search covers the history stored on this phone.';
+  static const searchUnavailableTitle = 'Search unavailable';
+  static const searchUnavailableBody =
+      'This session has no local history store to search.';
   static const noChatContacts = 'No contacts to message yet.';
   static const unknownNode = 'Unknown node';
   static const you = 'You';

@@ -637,11 +637,36 @@ class AppStore {
         .replaceAll('_', r'\_');
     final rows = await _db.rawQuery(
       "SELECT client_id FROM messages WHERE text LIKE ? ESCAPE '\\' "
-      'ORDER BY sent_at DESC',
+      'ORDER BY sent_at DESC LIMIT 200',
       <Object?>['%$escaped%'],
     );
     return rows
         .map((Map<String, Object?> r) => r['client_id']! as String)
+        .toList();
+  }
+
+  /// Search hits with their conversation, newest first. Uses the escaped
+  /// `searchMessageIds` query and keeps at most 200 rows.
+  Future<List<({String threadKey, ChatMessageView message})>> searchMessages(
+    String query,
+  ) async {
+    final ids = await searchMessageIds(query);
+    if (ids.isEmpty)
+      return const <({String threadKey, ChatMessageView message})>[];
+    final placeholders = List<String>.filled(ids.length, '?').join(',');
+    final rows = await _db.query(
+      'messages',
+      where: 'client_id IN ($placeholders)',
+      whereArgs: ids,
+      orderBy: 'sent_at DESC, id DESC',
+    );
+    return rows
+        .map(
+          (Map<String, Object?> row) => (
+            threadKey: row['thread_key']! as String,
+            message: _messageFromRow(row),
+          ),
+        )
         .toList();
   }
 }
