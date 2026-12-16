@@ -131,5 +131,13 @@ void main() {
     test('the theme exposes the own-bubble blue', () {
       expect(MeshbaseColors.ownBubble, isNotNull);
     });
+
+    test('markRead tells the persistence callback', () {
+      final model = testModel();
+      final read = <String>[];
+      model.onThreadRead = (String key) async => read.add(key);
+      model.markRead('channel:ops');
+      expect(read, <String>['channel:ops']);
+    });
   });
 }

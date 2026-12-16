@@ -255,6 +255,9 @@ class AppModel extends ChangeNotifier {
   /// counted as unread.
   String? activeThread;
 
+  /// Persists a thread's read mark; wired to the store by the controller.
+  Future<void> Function(String threadKey)? onThreadRead;
+
   List<ChatChannelView> get channels =>
       List<ChatChannelView>.unmodifiable(_channels);
   List<ContactView> get contacts => List<ContactView>.unmodifiable(_contacts);
@@ -310,6 +313,8 @@ class AppModel extends ChangeNotifier {
 
   void markRead(String threadKey) {
     if (_unread.remove(threadKey) != null) notifyListeners();
+    final persist = onThreadRead;
+    if (persist != null) unawaited(persist(threadKey));
   }
 
   ChatMessageView sendMessage(String threadKey, String text) {
@@ -459,6 +464,7 @@ class AppModel extends ChangeNotifier {
     required List<ChatChannelView> channels,
     required List<ContactView> contacts,
     required Map<String, List<ChatMessageView>> threads,
+    Map<String, int> unread = const <String, int>{},
   }) {
     this.device = device;
     _channels
@@ -478,7 +484,9 @@ class AppModel extends ChangeNotifier {
               ),
         ),
       );
-    _unread.clear();
+    _unread
+      ..clear()
+      ..addAll(unread);
     notifyListeners();
   }
 

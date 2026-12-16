@@ -32,7 +32,13 @@ class RadioController implements RadioLink {
     this.reconnectDelay,
     this.reconnectTimeout = const Duration(seconds: 25),
     this.passwords = const SecureAdminPasswordStore(),
-  });
+  }) {
+    model.onThreadRead = _markThreadRead;
+  }
+
+  Future<void> _markThreadRead(String threadKey) async {
+    await store?.markThreadRead(threadKey);
+  }
 
   final AppModel model;
   final AppStore? store;
@@ -326,6 +332,7 @@ class RadioController implements RadioLink {
       channels: await store.loadChannels(),
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
+      unread: await store.loadUnreadCounts(),
     );
   }
 
@@ -341,6 +348,7 @@ class RadioController implements RadioLink {
       channels: await store.loadChannels(),
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
+      unread: await store.loadUnreadCounts(),
     );
     model.setConnection(RadioConnection.disconnected);
     return true;
@@ -1155,6 +1163,9 @@ class RadioController implements RadioLink {
                 'message ${view.id} was already stored',
                 name: 'meshbase',
               );
+            }
+            if (model.activeThread == threadKey) {
+              await _markThreadRead(threadKey);
             }
             _notifyInbound(threadKey, message, view);
           } on Object catch (error) {

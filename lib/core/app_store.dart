@@ -28,17 +28,13 @@ class AppStore {
       // Never delete history because of an open error: a locked file, a full
       // disk, a corrupt header and a downgrade all arrive here. Keep the
       // unreadable file beside the new one so the user can recover it.
-      final backup =
-          '$path.bak-${DateTime.now().millisecondsSinceEpoch}';
+      final backup = '$path.bak-${DateTime.now().millisecondsSinceEpoch}';
       try {
         await File(path).rename(backup);
       } on FileSystemException {
         await deleteDatabase(path);
       }
-      return AppStore(
-        await _openAt(path),
-        recoveryBackupPath: backup,
-      );
+      return AppStore(await _openAt(path), recoveryBackupPath: backup);
     }
   }
 
@@ -481,6 +477,37 @@ class AppStore {
       (threads[row['thread_key']! as String] ??= <ChatMessageView>[]).add(view);
     }
     return threads;
+  }
+
+  /// Marks everything currently in [threadKey] as read by remembering the
+  /// newest row id. Unread state therefore survives a restart.
+  Future<void> markThreadRead(String threadKey) async {
+    await _db.rawInsert(
+      '''
+      INSERT INTO thread_state (thread_key, last_read_id)
+      VALUES (?, COALESCE((SELECT MAX(id) FROM messages WHERE thread_key = ?), 0))
+      ON CONFLICT(thread_key) DO UPDATE SET
+        last_read_id = COALESCE(
+          (SELECT MAX(id) FROM messages WHERE thread_key = ?), 0
+        )
+      ''',
+      <Object?>[threadKey, threadKey, threadKey],
+    );
+  }
+
+  /// Inbound messages newer than the thread's persisted read mark, per thread.
+  Future<Map<String, int>> loadUnreadCounts() async {
+    final rows = await _db.rawQuery('''
+      SELECT m.thread_key AS thread_key, COUNT(*) AS unread
+      FROM messages m
+      LEFT JOIN thread_state s ON s.thread_key = m.thread_key
+      WHERE m.direction = 0 AND m.id > COALESCE(s.last_read_id, 0)
+      GROUP BY m.thread_key
+    ''');
+    return <String, int>{
+      for (final row in rows)
+        row['thread_key']! as String: row['unread']! as int,
+    };
   }
 
   /// Deletes every stored message of one thread (the user's clear action).

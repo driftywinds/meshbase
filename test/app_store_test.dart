@@ -327,41 +327,47 @@ void main() {
     expect(await opened.loadDevice(), isNull);
   });
 
-  test('a database from a newer schema keeps its history on downgrade', () async {
-    final dir = Directory.systemTemp.createTempSync('meshbase_downgrade_');
-    final originalFactory = databaseFactoryOrNull;
-    addTearDown(() async {
-      databaseFactoryOrNull = originalFactory;
-      dir.deleteSync(recursive: true);
-    });
-    databaseFactory = databaseFactoryFfi;
-    await databaseFactoryFfi.setDatabasesPath(dir.path);
-    final path = p.join(dir.path, 'meshbase.db');
-    final newer = await databaseFactoryFfi.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: AppStore.schemaVersion + 1,
-        onCreate: (Database db, int version) => AppStore.createSchema(db),
-      ),
-    );
-    await newer.insert('messages', <String, Object?>{
-      'client_id': 'newer-1',
-      'thread_key': 'channel:0',
-      'direction': 0,
-      'text': 'still here',
-      'sent_at': 1700000000,
-      'received_at': 1700000000,
-      'status': 4,
-      'dedupe_key': 'newer-dedupe',
-    });
-    await newer.close();
+  test(
+    'a database from a newer schema keeps its history on downgrade',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('meshbase_downgrade_');
+      final originalFactory = databaseFactoryOrNull;
+      addTearDown(() async {
+        databaseFactoryOrNull = originalFactory;
+        dir.deleteSync(recursive: true);
+      });
+      databaseFactory = databaseFactoryFfi;
+      await databaseFactoryFfi.setDatabasesPath(dir.path);
+      final path = p.join(dir.path, 'meshbase.db');
+      final newer = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion + 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      await newer.insert('messages', <String, Object?>{
+        'client_id': 'newer-1',
+        'thread_key': 'channel:0',
+        'direction': 0,
+        'text': 'still here',
+        'sent_at': 1700000000,
+        'received_at': 1700000000,
+        'status': 4,
+        'dedupe_key': 'newer-dedupe',
+      });
+      await newer.close();
 
-    final opened = await AppStore.open();
-    addTearDown(opened.close);
+      final opened = await AppStore.open();
+      addTearDown(opened.close);
 
-    expect(opened.recoveryBackupPath, isNull);
-    expect((await opened.loadThreads())['channel:0']!.single.text, 'still here');
-  });
+      expect(opened.recoveryBackupPath, isNull);
+      expect(
+        (await opened.loadThreads())['channel:0']!.single.text,
+        'still here',
+      );
+    },
+  );
 
   test('message text type and signed sender prefix round trip', () async {
     await store.insertMessage(
@@ -378,6 +384,45 @@ void main() {
     final loaded = (await store.loadThreads())['contact:a1']!.single;
     expect(loaded.txtType, 2);
     expect(loaded.senderPrefix, 'a1b2c3d4');
+  });
+
+  test('unread counts survive a read mark and a restart', () async {
+    await store.insertMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'in-1',
+        text: 'one',
+        isOutbound: false,
+        time: _fixedTime,
+      ),
+    );
+    expect(await store.loadUnreadCounts(), <String, int>{'channel:0': 1});
+
+    await store.markThreadRead('channel:0');
+    expect(await store.loadUnreadCounts(), isEmpty);
+
+    await store.insertMessage(
+      'channel:0',
+      ChatMessageView(
+        id: 'in-2',
+        text: 'two',
+        isOutbound: false,
+        time: _fixedTime.add(const Duration(seconds: 1)),
+      ),
+    );
+    expect(await store.loadUnreadCounts(), <String, int>{'channel:0': 1});
+
+    await store.insertMessage(
+      'contact:a1',
+      ChatMessageView(
+        id: 'out-1',
+        text: 'mine',
+        isOutbound: true,
+        status: MessageStatus.sent,
+        time: _fixedTime,
+      ),
+    );
+    expect((await store.loadUnreadCounts())['contact:a1'], isNull);
   });
 
   test('a v2 database upgrades in place and keeps its rows', () async {

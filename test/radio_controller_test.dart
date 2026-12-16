@@ -465,6 +465,7 @@ void main() {
         expect(restartedModel.device!.name, 'Heltec V3');
         expect(restartedModel.contacts.single.name, 'drifty');
         expect(restartedModel.messagesFor('channel:0').single.text, 'hello');
+        expect(restartedModel.unreadFor('channel:0'), 1);
 
         await store.close();
       },
