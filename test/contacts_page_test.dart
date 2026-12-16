@@ -163,6 +163,53 @@ void main() {
       expect(frames.single[34] & 0x01, 1);
     });
 
+    testWidgets('editing a local name sends nothing to the radio', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      final model = controller.model;
+      await tester.pumpWidget(_appWithController(model, controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('drifty'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(Strings.localNameEditAction));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Goreth');
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+
+      expect(controller.model.contactById('010203040506')!.name, 'drifty');
+      expect(controller.model.contactById('010203040506')!.localName, 'Goreth');
+      expect(
+        transport.sent.where((f) => f[0] == Command.addUpdateContact),
+        isEmpty,
+      );
+      expect(find.text('Goreth'), findsWidgets);
+    });
+
+    testWidgets('a local name changes the list but not the node name in info', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final model = testModel();
+      model.putContact(
+        model.contactById('mc-c')!.copyWith(localName: 'Field team'),
+      );
+      await tester.pumpWidget(_app(model));
+
+      expect(find.text('Field team'), findsOneWidget);
+      expect(find.text('MC C'), findsNothing);
+      await tester.tap(find.text('Field team'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MC C'), findsWidgets);
+      expect(find.text('Field team'), findsOneWidget);
+      expect(find.text(Strings.nodeNameLabel), findsOneWidget);
+      expect(find.text(Strings.localNameLabel), findsOneWidget);
+    });
+
     testWidgets('a favourite contact menu offers to remove it', (tester) async {
       final (controller, _) = await menuRadio();
       final model = controller.model;

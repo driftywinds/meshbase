@@ -170,6 +170,19 @@ void main() {
       expect(frames.single[34] & 0x01, 1);
     });
 
+    testWidgets('a contact local name titles its chat list row', (
+      tester,
+    ) async {
+      final model = testModel();
+      model.putContact(
+        model.contactById('mc-c')!.copyWith(localName: 'Field team'),
+      );
+      await tester.pumpWidget(_app(model));
+
+      expect(find.text('Field team'), findsOneWidget);
+      expect(find.text('MC C'), findsNothing);
+    });
+
     testWidgets('a disconnected radio shows the queueing notice', (
       tester,
     ) async {

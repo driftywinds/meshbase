@@ -113,6 +113,7 @@ void main() {
         lastmod: 123,
         latE6: -100,
         lonE6: 200,
+        localName: 'Work',
       ),
       const ContactView(
         id: 'b2',
@@ -137,6 +138,8 @@ void main() {
     expect(mc.latE6, -100);
     expect(mc.lonE6, 200);
     expect(mc.lastAdvert, saved);
+    expect(mc.localName, 'Work');
+    expect(mc.displayName, 'Work');
     expect(
       loaded.firstWhere((ContactView c) => c.id == 'b2').type,
       ContactType.repeater,
@@ -614,6 +617,7 @@ void main() {
     expect(contact.favourite, isTrue);
     expect(contact.outPathLen, 0xFF);
     expect(contact.pathUnknown, isTrue);
+    expect(contact.localName, '');
     final message = (await upgraded.loadThreads())['contact:a1']!.single;
     expect(message.text, 'kept');
     expect(message.txtType, 0);

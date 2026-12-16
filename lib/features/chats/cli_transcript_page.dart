@@ -119,7 +119,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             title: Text(
               contact == null
                   ? Strings.cliConsoleTitle
-                  : '${contact.name} · ${Strings.cliPageTitle}',
+                  : '${contact.displayName} · ${Strings.cliPageTitle}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

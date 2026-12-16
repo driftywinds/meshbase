@@ -40,6 +40,7 @@ class _ContactsPageState extends State<ContactsPage> {
             : all
                   .where(
                     (ContactView c) =>
+                        c.displayName.toLowerCase().contains(query) ||
                         c.name.toLowerCase().contains(query) ||
                         c.publicKeyPrefix.toLowerCase().contains(query),
                   )
@@ -335,12 +336,12 @@ class _ContactRow extends StatelessWidget {
     final heard = contact.lastAdvert;
     final hasPlace = contact.latE6 != null && contact.lonE6 != null;
     return ListTile(
-      leading: MeshAvatar(seed: contact.name, icon: _typeIcon),
+      leading: MeshAvatar(seed: contact.displayName, icon: _typeIcon),
       title: Row(
         children: <Widget>[
           Flexible(
             child: Text(
-              contact.name,
+              contact.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

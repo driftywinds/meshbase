@@ -48,7 +48,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -118,6 +118,13 @@ class AppStore {
         'ALTER TABLE messages ADD COLUMN attempt INTEGER NOT NULL DEFAULT 0',
       );
     }
+    if (oldVersion < 5) {
+      // v5 keeps an app-only local name for each contact; the firmware's own
+      // name remains in `name` and is refreshed by adverts.
+      await db.execute(
+        "ALTER TABLE contacts ADD COLUMN localName TEXT NOT NULL DEFAULT ''",
+      );
+    }
   }
 
   /// Creates the current schema. Shared with tests that open an in-memory
@@ -142,7 +149,8 @@ class AppStore {
         outPathHex TEXT NOT NULL DEFAULT '',
         lastmod INTEGER NOT NULL DEFAULT 0,
         latE6 INTEGER,
-        lonE6 INTEGER
+        lonE6 INTEGER,
+        localName TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute('''
@@ -396,6 +404,7 @@ class AppStore {
           'lastmod': c.lastmod,
           'latE6': c.latE6,
           'lonE6': c.lonE6,
+          'localName': c.localName,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
@@ -414,6 +423,7 @@ class AppStore {
       'lastmod': contact.lastmod,
       'latE6': contact.latE6,
       'lonE6': contact.lonE6,
+      'localName': contact.localName,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -441,6 +451,7 @@ class AppStore {
         lastmod: row['lastmod'] as int? ?? 0,
         latE6: row['latE6'] as int?,
         lonE6: row['lonE6'] as int?,
+        localName: row['localName'] as String? ?? '',
       );
     }).toList();
   }

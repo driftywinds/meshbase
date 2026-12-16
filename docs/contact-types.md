@@ -129,6 +129,10 @@ different: it asks the radio to send that contact's stored advert zero-hop
   name, type, flags, path bytes and hash size. It preserves the advert
   timestamp, position and lastmod fields; the radio assigns `lastmod` itself on
   update.
+- **Local name** is an app-only label stored with the contact. Lists and chat
+  titles prefer it for readability; Contact info still shows the firmware's
+  node name, which is refreshed whenever a newer advert arrives. It is never
+  sent to the radio.
 - **Refresh from radio** re-reads one contact by its full key
   (`CMD_GET_CONTACT_BY_KEY`), so an external advert or path change can be pulled
   in without reconnecting.

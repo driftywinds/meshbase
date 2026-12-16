@@ -458,6 +458,7 @@ void main() {
             base(frame);
           }
         };
+        await controller.setContactLocalName('010203040506', 'Alias');
 
         transport.emit(<int>[
           PushCode.advert,
@@ -466,7 +467,9 @@ void main() {
         await _settle();
 
         expect(model.contactById('010203040506')!.name, 'falroth');
+        expect(model.contactById('010203040506')!.displayName, 'Alias');
         expect((await store.loadContacts()).single.name, 'falroth');
+        expect((await store.loadContacts()).single.localName, 'Alias');
         await controller.disconnect();
         await store.close();
       },

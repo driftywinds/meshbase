@@ -136,6 +136,7 @@ class ContactView {
     this.lastmod = 0,
     this.latE6,
     this.lonE6,
+    this.localName = '',
   });
 
   final String id;
@@ -159,6 +160,15 @@ class ContactView {
   final int lastmod;
   final int? latE6;
   final int? lonE6;
+
+  /// App-only display label. The node's own [name] stays authoritative and is
+  /// updated from every advert.
+  final String localName;
+
+  String get displayName {
+    final local = localName.trim();
+    return local.isEmpty ? name : local;
+  }
 
   String get key => 'contact:$id';
   String get publicKeyPrefix =>
@@ -202,6 +212,7 @@ class ContactView {
     bool? telemetryLocationAllowed,
     bool? telemetryEnvironmentAllowed,
     bool? remoteCliAllowed,
+    String? localName,
   }) {
     var nextFlags = flags ?? this.flags;
     void setBit(int mask, bool? value) {
@@ -226,6 +237,7 @@ class ContactView {
       lastmod: lastmod,
       latE6: latE6,
       lonE6: lonE6,
+      localName: localName ?? this.localName,
     );
   }
 }
@@ -438,10 +450,10 @@ class AppModel extends ChangeNotifier {
           threadKey;
     }
     if (threadKey.startsWith('cli:')) {
-      final name = contactById(threadKey.substring('cli:'.length))?.name;
+      final name = contactById(threadKey.substring('cli:'.length))?.displayName;
       return name == null ? '${Strings.unknownNode} · CLI' : '$name · CLI';
     }
-    return contactById(threadKey.substring('contact:'.length))?.name ??
+    return contactById(threadKey.substring('contact:'.length))?.displayName ??
         Strings.unknownNode;
   }
 

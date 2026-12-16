@@ -179,8 +179,8 @@ class ChatsPage extends StatelessWidget {
                       children: <Widget>[
                         for (final contact in contacts)
                           ListTile(
-                            leading: MeshAvatar(seed: contact.name),
-                            title: Text(contact.name),
+                            leading: MeshAvatar(seed: contact.displayName),
+                            title: Text(contact.displayName),
                             subtitle: Text(contact.pathLabel),
                             onTap: () {
                               Navigator.of(sheetContext).pop();

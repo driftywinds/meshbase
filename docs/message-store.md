@@ -9,7 +9,7 @@ Storage is SQLite through `sqflite` (ADR-0003); search uses LIKE because Android
 OEM SQLite builds cannot be relied on to include FTS5 (ADR-0004). Tests run the
 same schema on `sqflite_common_ffi`.
 
-Implemented in `lib/core/app_store.dart`, currently **schema v4**. Drained
+Implemented in `lib/core/app_store.dart`, currently **schema v5**. Drained
 messages are written before the model is rebuilt, so a frame the radio has
 already handed over is not lost if the app closes. A database that cannot be
 opened is deleted and recreated: an unusable store is worse than an empty one.
@@ -37,7 +37,8 @@ CREATE TABLE contacts (
   outPathHex   TEXT NOT NULL DEFAULT '',
   lastmod      INTEGER NOT NULL DEFAULT 0,    -- radio clock for incremental sync
   latE6        INTEGER,              -- millionths of a degree
-  lonE6        INTEGER
+  lonE6        INTEGER,
+  localName    TEXT NOT NULL DEFAULT ''  -- app-only display label
 );
 
 CREATE TABLE messages (
@@ -163,6 +164,7 @@ older database, migrates it, and asserts the new shape and preserved data.
 | 2 | Drops FTS5 (Android system SQLite lacks it); search uses LIKE |
 | 3 | Contact flags/path/lastmod and message text type/sender prefix; `favourite` folds into `flags` |
 | 4 | Message `attempt` byte |
+| 5 | Contact `localName` (app-only display label; the node `name` stays authoritative) |
 
 A migration is never edited after it ships; a wrong one is followed by a new
 one.

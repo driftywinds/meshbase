@@ -177,6 +177,20 @@ class ContactDetailPage extends StatelessWidget {
                     label: Strings.contactType,
                     value: contact.typeLabel,
                   ),
+                  _InfoRow(label: Strings.nodeNameLabel, value: contact.name),
+                  _InfoRow(
+                    label: Strings.localNameLabel,
+                    value: contact.localName.trim().isEmpty
+                        ? '—'
+                        : contact.localName,
+                    trailing: controller == null
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            tooltip: Strings.localNameEditAction,
+                            onPressed: () => _editLocalName(context, contact),
+                          ),
+                  ),
                   _InfoRow(
                     label: Strings.lastHeardLabel,
                     value: contact.lastAdvert == null
@@ -408,6 +422,24 @@ class ContactDetailPage extends StatelessWidget {
     );
     if (saved == true && context.mounted)
       _snack(context, Strings.changeApplied);
+  }
+
+  Future<void> _editLocalName(BuildContext context, ContactView contact) async {
+    final radio = controller;
+    if (radio == null) return;
+    final text = await promptText(
+      context,
+      title: Strings.localNameLabel,
+      initial: contact.localName,
+      helper: Strings.localNameHint,
+    );
+    if (text == null || !context.mounted) return;
+    if (utf8.encode(text.trim()).length > 31) {
+      _snack(context, Strings.invalidValue);
+      return;
+    }
+    await radio.setContactLocalName(contact.id, text);
+    if (context.mounted) _snack(context, Strings.localNameSaved);
   }
 
   void _openThread(BuildContext context, ContactView contact) {
