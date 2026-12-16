@@ -63,7 +63,7 @@ class RadioController implements RadioLink {
   final Map<int, String> _ackToMessage = <int, String>{};
   final Map<String, Timer> _timeouts = <String, Timer>{};
   final Set<String> _loggedIn = <String>{};
-  int _rxCounter = 0;
+  int _inboundSeq = 0;
   String? _radioId;
   bool _manualDisconnect = false;
   Timer? _reconnectTimer;
@@ -74,6 +74,12 @@ class RadioController implements RadioLink {
   MeshcoreSession? get session => _session;
   MeshcoreClient? get client => _client;
   bool get isConnected => _session != null;
+
+  /// An inbound message id that cannot collide with a stored row from an
+  /// earlier launch. A counter restarting at zero collided with the unique
+  /// `messages.client_id` column and silently dropped new messages (B1).
+  String _inboundId() =>
+      'in-${DateTime.now().microsecondsSinceEpoch}-${_inboundSeq++}';
 
   /// Asynchronous radio replies (telemetry, trace, login, status, binary…).
   Stream<RadioEvent> get events => _events.stream;
@@ -1019,7 +1025,7 @@ class RadioController implements RadioLink {
         final key = _contactThreadKey(contact.id, m.textType);
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
@@ -1044,7 +1050,7 @@ class RadioController implements RadioLink {
         final key = 'channel:${channel.id}';
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: parts.$2,
             isOutbound: false,
             senderName: parts.$1,
@@ -1068,7 +1074,7 @@ class RadioController implements RadioLink {
         final key = 'channel:${channel.id}';
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
             isOutbound: false,
             time: DateTime.now(),
@@ -1209,7 +1215,7 @@ class RadioController implements RadioLink {
         return (
           _contactThreadKey(hex, m.textType),
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
@@ -1232,7 +1238,7 @@ class RadioController implements RadioLink {
         return (
           'channel:$id',
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: parts.$2,
             isOutbound: false,
             senderName: parts.$1,
@@ -1254,7 +1260,7 @@ class RadioController implements RadioLink {
         return (
           'channel:$id',
           ChatMessageView(
-            id: 'rx-${_rxCounter++}',
+            id: _inboundId(),
             text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
             isOutbound: false,
             time: DateTime.now(),

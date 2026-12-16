@@ -97,7 +97,10 @@ List<int> batteryFrame() => <int>[
 
 /// A fake radio that answers the whole handshake, then stops answering on
 /// its own so a test can script the next step.
-FakeTransport scriptedTransport({List<int>? contact}) {
+FakeTransport scriptedTransport({
+  List<int>? contact,
+  String channelText = 'hello',
+}) {
   final transport = FakeTransport();
   var drained = false;
   transport.onSend = (Uint8List frame) {
@@ -123,7 +126,7 @@ FakeTransport scriptedTransport({List<int>? contact}) {
       case Command.syncNextMessage:
         if (!drained) {
           drained = true;
-          transport.emit(channelMessageFrame('hello'));
+          transport.emit(channelMessageFrame(channelText));
         } else {
           transport.emit(<int>[0x0A]);
         }
@@ -358,6 +361,33 @@ void main() {
       );
 
       await controller.disconnect();
+      await store.close();
+    });
+
+    test('inbound messages from a later launch do not collide with old rows', ()
+        async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final first = RadioController(testModel(), store: store);
+      await first.attach(scriptedTransport());
+      await first.disconnect();
+
+      final second = RadioController(testModel(), store: store);
+      await second.attach(scriptedTransport(channelText: 'second launch'));
+      expect(
+        (await store.loadThreads())['channel:0']!
+            .map((ChatMessageView m) => m.text)
+            .toList(),
+        <String>['hello', 'second launch'],
+      );
+      await second.disconnect();
       await store.close();
     });
 
