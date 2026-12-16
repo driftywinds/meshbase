@@ -867,13 +867,28 @@ class _MessageRow extends StatelessWidget {
                     ? null
                     : Padding(
                         padding: const EdgeInsets.only(left: 12, bottom: 3),
-                        child: Text(
-                          claimedName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: MeshbaseTone.of(claimedName).foreground,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                claimedName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: MeshbaseTone.of(claimedName)
+                                      .foreground,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              Strings.unverifiedSender,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: MeshbaseColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ))
               : (message.senderPrefix == null

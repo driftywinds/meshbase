@@ -34,6 +34,7 @@ abstract final class Strings {
   static String threadEmpty(String title) => 'No messages in $title';
   static String messagePlaceholder(String title) => 'Message $title...';
   static const channelWarning = 'Names in channels are claimed, not verified.';
+  static const unverifiedSender = 'unverified';
   static const sendTooltip = 'Send';
   static const retryTooltip = 'Not sent. Tap to retry.';
   static const radioDisconnectedBar =

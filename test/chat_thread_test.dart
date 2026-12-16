@@ -38,6 +38,7 @@ void main() {
 
       expect(find.text(Strings.channelWarning), findsOneWidget);
       expect(find.text('anna'), findsOneWidget);
+      expect(find.text(Strings.unverifiedSender), findsOneWidget);
       expect(find.text('hello mesh'), findsOneWidget);
       // A channel message has no per-recipient acknowledgement: no tick.
       expect(find.byIcon(Icons.check), findsNothing);
