@@ -141,6 +141,7 @@ void main() {
       loaded.firstWhere((ContactView c) => c.id == 'b2').type,
       ContactType.repeater,
     );
+    expect(await store.highestContactLastmod(), 123);
   });
 
   test('channels round trip', () async {

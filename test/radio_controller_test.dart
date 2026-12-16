@@ -382,6 +382,42 @@ void main() {
       await controller.disconnect();
     });
 
+    test(
+      'refreshContacts asks for contacts newer than the stored lastmod',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        Uint8List? sinceFrame;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.getContacts) {
+            sinceFrame = frame;
+            transport.emit(<int>[0x02, 1, 0, 0, 0]);
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          }
+        };
+
+        await controller.refreshContacts();
+
+        expect(sinceFrame, isNotNull);
+        expect(sinceFrame!.length, 5);
+        expect(sinceFrame![1], 5);
+        expect(model.contactById('010203040506'), isNotNull);
+        await controller.disconnect();
+        await store.close();
+      },
+    );
+
     test('a changed channel secret clears the slot history', () async {
       final model = testModel();
       final controller = RadioController(model);

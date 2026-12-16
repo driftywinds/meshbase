@@ -236,6 +236,14 @@ class AppStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Highest contact lastmod, for an incremental GET_CONTACTS since query.
+  Future<int> highestContactLastmod() async {
+    final rows = await _db.rawQuery(
+      'SELECT MAX(lastmod) AS lastmod FROM contacts',
+    );
+    return (rows.single['lastmod'] as int?) ?? 0;
+  }
+
   Future<RadioDevice?> loadDevice() async {
     final rows = await _db.query(
       'meta',

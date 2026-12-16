@@ -602,9 +602,30 @@ class RadioController implements RadioLink {
 
   /// Re-reads the radio's contact table into the model and the store.
   Future<void> refreshContacts() async {
-    final views = (await _requireClient().getContacts())
-        .map(_contactView)
-        .toList();
+    final store = this.store;
+    final existing = store == null
+        ? model.contacts
+        : await store.loadContacts();
+    final since = store == null ? 0 : await store.highestContactLastmod();
+    final fetched = (await _requireClient().getContacts(
+      since: since > 0 ? since : null,
+    )).map(_contactView).toList();
+    final List<ContactView> views;
+    if (since > 0) {
+      // A since query returns only changed contacts; merge them into what is
+      // already stored instead of dropping the untouched ones.
+      final byId = <String, ContactView>{
+        for (final contact in existing) contact.id: contact,
+        for (final contact in fetched) contact.id: contact,
+      };
+      views = byId.values.toList()
+        ..sort(
+          (ContactView a, b) =>
+              a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+    } else {
+      views = fetched;
+    }
     model.replaceContacts(views);
     await store?.replaceContacts(views);
     await _restoreLoginStates();
