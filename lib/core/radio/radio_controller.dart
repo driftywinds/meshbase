@@ -579,6 +579,9 @@ class RadioController implements RadioLink {
     if (client == null) return;
     final prefixes = <String>{};
     for (final contact in model.contacts) {
+      // A short prefix is a thread stub, not a full public key: asking
+      // HAS_CONNECTION for it would send the firmware a malformed key.
+      if (contact.publicKeyHex.length != 64) continue;
       if (contact.type == ContactType.chat ||
           contact.type == ContactType.unknown) {
         continue;
@@ -604,6 +607,9 @@ class RadioController implements RadioLink {
     final contact = model.contactById(contactId);
     if (contact == null) {
       throw StateError('Unknown contact $contactId');
+    }
+    if (contact.publicKeyHex.length != 64) {
+      throw StateError('This node has no full public key on this device');
     }
     final refreshed = await _requireClient().getContactByKey(
       bytesFromHex(contact.publicKeyHex),
@@ -897,8 +903,7 @@ class RadioController implements RadioLink {
   Future<void> _failUnconfirmedSends({bool persist = true}) async {
     for (final threadKey in model.threadKeys) {
       for (final message in model.messagesFor(threadKey)) {
-        if (!message.isOutbound ||
-            message.status != MessageStatus.sent) {
+        if (!message.isOutbound || message.status != MessageStatus.sent) {
           continue;
         }
         model.updateMessageStatus(message.id, MessageStatus.failed);
@@ -1034,16 +1039,7 @@ class RadioController implements RadioLink {
       case ContactMessage m:
         final hex = hexOf(m.pubkeyPrefix);
         var contact = _findContact(contacts, hex);
-        if (contact == null) {
-          contact = ContactView(
-            id: hex,
-            name: 'Unknown $hex',
-            type: ContactType.chat,
-            publicKeyHex: hex,
-          );
-          contacts.add(contact);
-        }
-        final key = _contactThreadKey(contact.id, m.textType);
+        final key = _contactThreadKey(contact?.id ?? hex, m.textType);
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
             id: _inboundId(),
@@ -1162,7 +1158,10 @@ class RadioController implements RadioLink {
             }
             _notifyInbound(threadKey, message, view);
           } on Object catch (error) {
-            developer.log('could not store a message: $error', name: 'meshbase');
+            developer.log(
+              'could not store a message: $error',
+              name: 'meshbase',
+            );
           }
         }
       case PushCode.sendConfirmed:
@@ -1242,14 +1241,6 @@ class RadioController implements RadioLink {
     switch (message) {
       case ContactMessage m:
         final hex = hexOf(m.pubkeyPrefix);
-        model.ensureContact(
-          ContactView(
-            id: hex,
-            name: 'Unknown $hex',
-            type: ContactType.chat,
-            publicKeyHex: hex,
-          ),
-        );
         return (
           _contactThreadKey(hex, m.textType),
           ChatMessageView(
@@ -1381,18 +1372,15 @@ class RadioController implements RadioLink {
         final timeoutMs = sent.estimatedTimeoutMs > 0
             ? sent.estimatedTimeoutMs
             : 5000;
-        _timeouts[messageId] = Timer(
-          Duration(milliseconds: timeoutMs),
-          () {
-            if (_ackToMessage[sent.expectedAck] == messageId) {
-              model.updateMessageStatus(messageId, MessageStatus.failed);
-              unawaited(
-                store?.updateMessageStatus(messageId, MessageStatus.failed),
-              );
-            }
-            _timeouts.remove(messageId);
-          },
-        );
+        _timeouts[messageId] = Timer(Duration(milliseconds: timeoutMs), () {
+          if (_ackToMessage[sent.expectedAck] == messageId) {
+            model.updateMessageStatus(messageId, MessageStatus.failed);
+            unawaited(
+              store?.updateMessageStatus(messageId, MessageStatus.failed),
+            );
+          }
+          _timeouts.remove(messageId);
+        });
       }
     } on Object {
       model.updateMessageStatus(messageId, MessageStatus.failed);

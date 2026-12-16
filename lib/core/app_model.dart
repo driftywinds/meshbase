@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'chat_message.dart';
+import 'strings.dart';
 
 enum RadioConnection { disconnected, connecting, connected }
 
@@ -289,6 +290,19 @@ class AppModel extends ChangeNotifier {
         );
       }
     }
+    // A message from a node that is not in the radio's contact table still
+    // belongs to a conversation. Keep its thread visible as an unknown node
+    // instead of hiding it until the contact table happens to include it.
+    final listed = out
+        .map((MapEntry<String, ChatMessageView?> e) => e.key)
+        .toSet();
+    for (final key in _threads.keys) {
+      if (listed.contains(key)) continue;
+      if (!key.startsWith('contact:') && !key.startsWith('cli:')) continue;
+      final list = _threads[key];
+      if (list == null || list.isEmpty) continue;
+      out.add(MapEntry(key, list.last));
+    }
     return out;
   }
 
@@ -356,10 +370,10 @@ class AppModel extends ChangeNotifier {
     }
     if (threadKey.startsWith('cli:')) {
       final name = contactById(threadKey.substring('cli:'.length))?.name;
-      return name == null ? threadKey : '$name · CLI';
+      return name == null ? '${Strings.unknownNode} · CLI' : '$name · CLI';
     }
     return contactById(threadKey.substring('contact:'.length))?.name ??
-        threadKey;
+        Strings.unknownNode;
   }
 
   bool isCliThread(String threadKey) => threadKey.startsWith('cli:');

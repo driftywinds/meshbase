@@ -112,6 +112,7 @@ abstract final class Strings {
   static const newChatTooltip = 'New chat';
   static const newChatTitle = 'New direct message';
   static const noChatContacts = 'No contacts to message yet.';
+  static const unknownNode = 'Unknown node';
   static const you = 'You';
 
   // Contacts

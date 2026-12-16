@@ -299,55 +299,100 @@ void main() {
       },
     );
 
-    test('one store failure during a drain does not drop later messages',
-        () async {
-      sqfliteFfiInit();
-      final db = await databaseFactoryFfi.openDatabase(
-        inMemoryDatabasePath,
-        options: OpenDatabaseOptions(
-          version: 1,
-          onCreate: (Database db, int version) => AppStore.createSchema(db),
-        ),
-      );
-      final store = FailingStore(db, failText: 'first');
-      final model = testModel();
-      final controller = RadioController(model, store: store);
-      final transport = scriptedTransport();
-      await controller.attach(transport);
+    test(
+      'a message from an unknown node does not create a contact stub',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        final base = transport.onSend!;
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) {
+            base(frame);
+            return;
+          }
+          step++;
+          if (step == 1) {
+            transport.emit(<int>[
+              0x07,
+              ...List<int>.filled(6, 0xAB),
+              0xFF,
+              0,
+              ...le32(1700000000),
+              ...'from nowhere'.codeUnits,
+            ]);
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
 
-      final base = transport.onSend!;
-      var step = 0;
-      transport.onSend = (Uint8List frame) {
-        if (frame[0] != Command.syncNextMessage) {
-          base(frame);
-          return;
-        }
-        step++;
-        if (step == 1) {
-          transport.emit(channelMessageFrame('first'));
-        } else if (step == 2) {
-          transport.emit(channelMessageFrame('second'));
-        } else {
-          transport.emit(<int>[0x0A]);
-        }
-      };
-      transport.emit(<int>[PushCode.messagesWaiting]);
-      await _settle();
+        const key = 'contact:abababababab';
+        expect(model.contactById('abababababab'), isNull);
+        expect(model.messagesFor(key).last.text, 'from nowhere');
+        expect(
+          model.chatList.map((MapEntry<String, ChatMessageView?> e) => e.key),
+          contains(key),
+        );
+        expect(model.displayTitleFor(key), 'Unknown node');
+        await controller.disconnect();
+      },
+    );
 
-      final texts = model
-          .messagesFor('channel:0')
-          .map((ChatMessageView m) => m.text)
-          .toList();
-      expect(texts, containsAll(<String>['first', 'second']));
-      expect(
-        (await store.loadThreads())['channel:0']!
+    test(
+      'one store failure during a drain does not drop later messages',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = FailingStore(db, failText: 'first');
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+
+        final base = transport.onSend!;
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) {
+            base(frame);
+            return;
+          }
+          step++;
+          if (step == 1) {
+            transport.emit(channelMessageFrame('first'));
+          } else if (step == 2) {
+            transport.emit(channelMessageFrame('second'));
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
+
+        final texts = model
+            .messagesFor('channel:0')
             .map((ChatMessageView m) => m.text)
-            .toList(),
-        contains('second'),
-      );
-      await controller.disconnect();
-      await store.close();
-    });
+            .toList();
+        expect(texts, containsAll(<String>['first', 'second']));
+        expect(
+          (await store.loadThreads())['channel:0']!
+              .map((ChatMessageView m) => m.text)
+              .toList(),
+          contains('second'),
+        );
+        await controller.disconnect();
+        await store.close();
+      },
+    );
 
     test(
       'attach persists to the store and restore reloads it on restart',
@@ -430,59 +475,63 @@ void main() {
       await store.close();
     });
 
-    test('a late ACK after the timeout upgrades failed to acknowledged',
-        () async {
-      final model = testModel();
-      final controller = RadioController(model);
-      final transport = scriptedTransport();
-      await controller.attach(transport);
-      transport.onSend = (Uint8List frame) {
-        if (frame[0] == Command.sendTextMessage) {
-          transport.emit(<int>[0x06, 0, ...le32(0xCAFEBABE), ...le32(20)]);
-        }
-      };
+    test(
+      'a late ACK after the timeout upgrades failed to acknowledged',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.sendTextMessage) {
+            transport.emit(<int>[0x06, 0, ...le32(0xCAFEBABE), ...le32(20)]);
+          }
+        };
 
-      model.sendThreadMessage('contact:010203040506', 'late ack');
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(
-        model.messagesFor('contact:010203040506').last.status,
-        MessageStatus.failed,
-      );
+        model.sendThreadMessage('contact:010203040506', 'late ack');
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(
+          model.messagesFor('contact:010203040506').last.status,
+          MessageStatus.failed,
+        );
 
-      transport.emit(<int>[
-        PushCode.sendConfirmed,
-        ...le32(0xCAFEBABE),
-        ...le32(0),
-      ]);
-      await _settle();
+        transport.emit(<int>[
+          PushCode.sendConfirmed,
+          ...le32(0xCAFEBABE),
+          ...le32(0),
+        ]);
+        await _settle();
 
-      expect(
-        model.messagesFor('contact:010203040506').last.status,
-        MessageStatus.acknowledged,
-      );
-      await controller.disconnect();
-    });
+        expect(
+          model.messagesFor('contact:010203040506').last.status,
+          MessageStatus.acknowledged,
+        );
+        await controller.disconnect();
+      },
+    );
 
-    test('a zero timeout estimate falls back instead of failing at once',
-        () async {
-      final model = testModel();
-      final controller = RadioController(model);
-      final transport = scriptedTransport();
-      await controller.attach(transport);
-      transport.onSend = (Uint8List frame) {
-        if (frame[0] == Command.sendTextMessage) {
-          transport.emit(<int>[0x06, 0, ...le32(0x12345678), ...le32(0)]);
-        }
-      };
+    test(
+      'a zero timeout estimate falls back instead of failing at once',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.sendTextMessage) {
+            transport.emit(<int>[0x06, 0, ...le32(0x12345678), ...le32(0)]);
+          }
+        };
 
-      model.sendThreadMessage('contact:010203040506', 'still waiting');
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(
-        model.messagesFor('contact:010203040506').last.status,
-        MessageStatus.sent,
-      );
-      await controller.disconnect();
-    });
+        model.sendThreadMessage('contact:010203040506', 'still waiting');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(
+          model.messagesFor('contact:010203040506').last.status,
+          MessageStatus.sent,
+        );
+        await controller.disconnect();
+      },
+    );
 
     test('losing the link marks sent messages failed', () async {
       final model = testModel();
@@ -510,32 +559,34 @@ void main() {
       );
     });
 
-    test('inbound messages from a later launch do not collide with old rows', ()
-        async {
-      sqfliteFfiInit();
-      final db = await databaseFactoryFfi.openDatabase(
-        inMemoryDatabasePath,
-        options: OpenDatabaseOptions(
-          version: 1,
-          onCreate: (Database db, int version) => AppStore.createSchema(db),
-        ),
-      );
-      final store = AppStore(db);
-      final first = RadioController(testModel(), store: store);
-      await first.attach(scriptedTransport());
-      await first.disconnect();
+    test(
+      'inbound messages from a later launch do not collide with old rows',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        final first = RadioController(testModel(), store: store);
+        await first.attach(scriptedTransport());
+        await first.disconnect();
 
-      final second = RadioController(testModel(), store: store);
-      await second.attach(scriptedTransport(channelText: 'second launch'));
-      expect(
-        (await store.loadThreads())['channel:0']!
-            .map((ChatMessageView m) => m.text)
-            .toList(),
-        <String>['hello', 'second launch'],
-      );
-      await second.disconnect();
-      await store.close();
-    });
+        final second = RadioController(testModel(), store: store);
+        await second.attach(scriptedTransport(channelText: 'second launch'));
+        expect(
+          (await store.loadThreads())['channel:0']!
+              .map((ChatMessageView m) => m.text)
+              .toList(),
+          <String>['hello', 'second launch'],
+        );
+        await second.disconnect();
+        await store.close();
+      },
+    );
 
     test('attach restores a room login from HAS_CONNECTION', () async {
       final pubkey = List<int>.generate(32, (int i) => i + 1);

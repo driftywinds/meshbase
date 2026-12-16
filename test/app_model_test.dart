@@ -41,6 +41,16 @@ void main() {
       expect(model.messagesFor('contact:mc-c').length, count);
     });
 
+    test('a thread whose contact vanished stays visible as Unknown node', () {
+      final model = testModel();
+      model.removeContact('mc-c');
+      expect(
+        model.chatList.map((MapEntry<String, ChatMessageView?> e) => e.key),
+        contains('contact:mc-c'),
+      );
+      expect(model.displayTitleFor('contact:mc-c'), 'Unknown node');
+    });
+
     test('empty channels are hidden except the Public channel', () {
       final model = testModel();
       model.replaceContacts(model.contacts);
