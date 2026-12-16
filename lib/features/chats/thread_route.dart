@@ -99,7 +99,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
                   }
                 }
               : null,
-          onRetry: !isChannel && canSend
+          onRetry: canSend
               ? (ChatMessageView message) =>
                     widget.model.retryMessage(key, message.id)
               : null,

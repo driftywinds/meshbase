@@ -582,7 +582,6 @@ class AppModel extends ChangeNotifier {
     final current = list[index];
     if (!current.isOutbound ||
         current.status != MessageStatus.failed ||
-        threadKey.startsWith('channel:') ||
         threadKey.startsWith('cli:')) {
       return;
     }

@@ -40,9 +40,9 @@ void main() {
       expect(find.text('anna'), findsOneWidget);
       expect(find.text(Strings.unverifiedSender), findsOneWidget);
       expect(find.text('hello mesh'), findsOneWidget);
-      // A channel message has no per-recipient acknowledgement: no tick.
-      expect(find.byIcon(Icons.check), findsNothing);
-      expect(find.byTooltip(Strings.statusSent), findsNothing);
+      // Channel messages show their local send state, not a receipt.
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byTooltip(Strings.statusSent), findsOneWidget);
       expect(find.byTooltip(Strings.statusAcknowledged), findsNothing);
       // Channel threads carry the avatar and the participants action.
       expect(find.byIcon(Icons.group_outlined), findsOneWidget);
@@ -107,6 +107,30 @@ void main() {
 
       await tester.tap(find.text('oops'));
       expect(retried, <String>['msg-1']);
+    });
+
+    testWidgets('a failed channel message can be retried', (tester) async {
+      final retried = <String>[];
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: '# public',
+            isChannel: true,
+            onRetry: (ChatMessageView message) => retried.add(message.id),
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'chan-fail',
+                text: 'never sent',
+                isOutbound: true,
+                status: MessageStatus.failed,
+                time: DateTime(2026, 1, 1, 14, 0),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.text('never sent'));
+      expect(retried, <String>['chan-fail']);
     });
 
     testWidgets('the composer counts UTF-8 bytes and blocks oversize sends', (

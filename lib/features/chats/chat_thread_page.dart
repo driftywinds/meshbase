@@ -265,8 +265,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final detail = <String>[
       formatDayLabel(message.time),
       formatMessageTime(message.time),
-      if (!widget.isChannel && message.status != null)
-        _statusLabel(message.status!),
+      if (message.status != null) _statusLabel(message.status!),
     ].join(' · ');
     await showModalBottomSheet<void>(
       context: context,
@@ -1044,11 +1043,9 @@ class _Bubble extends StatelessWidget {
       height: 1.2,
     );
     final timeText = formatMessageTime(message.time);
-    // Channel messages have no per-recipient ACK, but queued and failed are
-    // still real states the user needs to see.
-    final showStatusIcon =
-        failed ||
-        (status != null && (!isChannel || status == MessageStatus.queued));
+    // Channel messages have no per-recipient ACK, but the local send state
+    // (queued, sent, failed) is still real and must be visible.
+    final showStatusIcon = status != null;
 
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
@@ -1058,8 +1055,7 @@ class _Bubble extends StatelessWidget {
             padding: EdgeInsets.only(right: 3),
             child: Icon(Icons.close, size: 14, color: MeshbaseColors.danger),
           )
-        else if (status != null &&
-            (!isChannel || status == MessageStatus.queued))
+        else if (status != null)
           Padding(
             padding: const EdgeInsets.only(right: 3),
             child: Tooltip(
