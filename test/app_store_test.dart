@@ -9,6 +9,8 @@ import 'package:meshbase/core/map_state.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'fixtures.dart';
+
 void main() {
   sqfliteFfiInit();
 
@@ -659,6 +661,48 @@ void main() {
     await store.saveContactsSort('name:asc');
     expect(await store.loadContactsSort(), 'name:asc');
   });
+
+  test(
+    'clear all history removes messages and read marks but keeps app data',
+    () async {
+      final model = testModel();
+      await store.replaceContacts(model.contacts);
+      await store.replaceChannels(model.channels);
+      await store.saveMutedThreads(<String>{'channel:ops'});
+      await store.saveContactsSort('name:asc');
+      await store.insertMessage(
+        'channel:public',
+        ChatMessageView(
+          id: 'in-clear',
+          text: 'clear me',
+          isOutbound: false,
+          time: DateTime.now(),
+        ),
+      );
+      await store.insertMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'out-clear',
+          text: 'clear me too',
+          isOutbound: true,
+          time: DateTime.now(),
+        ),
+      );
+      await store.markThreadRead('channel:public');
+      expect(await store.loadUnreadCounts(), isEmpty);
+
+      await store.clearAllHistory();
+
+      expect(await store.loadThreads(), isEmpty);
+      expect(await store.loadUnreadCounts(), isEmpty);
+      final raw = await db.rawQuery('SELECT COUNT(*) AS n FROM thread_state');
+      expect(raw.single['n'], 0);
+      expect(await store.loadContacts(), hasLength(model.contacts.length));
+      expect(await store.loadChannels(), hasLength(model.channels.length));
+      expect(await store.loadMutedThreads(), <String>{'channel:ops'});
+      expect(await store.loadContactsSort(), 'name:asc');
+    },
+  );
 
   test('corrupt or unsupported map state falls back to null', () async {
     Future<void> write(String value) => db.insert('meta', <String, Object?>{

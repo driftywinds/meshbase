@@ -177,6 +177,65 @@ class FailingStore extends AppStore {
 void main() {
   group('RadioController', () {
     test(
+      'clear all history cancels sent tracking and ignores a late ACK',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.sendTextMessage) {
+            transport.emit(<int>[0x06, 0, ...le32(0x55667788), ...le32(10000)]);
+          }
+        };
+
+        model.sendThreadMessage('contact:010203040506', 'pending');
+        await _settle();
+        expect(controller.pendingSendTrackingCountForTesting, 2);
+
+        await controller.clearAllHistory();
+        expect(model.messagesFor('contact:010203040506'), isEmpty);
+        expect(model.threadKeys, isEmpty);
+        expect(controller.pendingSendTrackingCountForTesting, 0);
+        expect(model.contacts, isNotEmpty);
+        expect(model.channels, isNotEmpty);
+
+        transport.emit(<int>[
+          PushCode.sendConfirmed,
+          ...le32(0x55667788),
+          ...le32(42),
+        ]);
+        await _settle();
+        expect(model.messagesFor('contact:010203040506'), isEmpty);
+        expect(controller.pendingSendTrackingCountForTesting, 0);
+        await controller.disconnect();
+      },
+    );
+
+    test(
+      'clear all history prevents an in-flight response creating tracking',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        transport.onSend = (Uint8List frame) {
+          // Hold the SENT reply until after the clear to exercise the race.
+        };
+
+        model.sendThreadMessage('contact:010203040506', 'in flight');
+        await _settle();
+        await controller.clearAllHistory();
+        expect(controller.pendingSendTrackingCountForTesting, 0);
+        transport.emit(<int>[0x06, 0, ...le32(0x99887766), ...le32(10000)]);
+        await _settle();
+        expect(model.messagesFor('contact:010203040506'), isEmpty);
+        expect(controller.pendingSendTrackingCountForTesting, 0);
+        await controller.disconnect();
+      },
+    );
+
+    test(
       'attach runs the handshake and fills the model from the radio',
       () async {
         final model = testModel();

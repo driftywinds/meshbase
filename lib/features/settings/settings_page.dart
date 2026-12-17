@@ -92,7 +92,7 @@ class _SettingsPageState extends State<SettingsPage>
         controller: _tabs,
         children: <Widget>[
           _MeshCoreTab(model: widget.model, controller: widget.controller),
-          _AppTab(controller: widget.controller),
+          _AppTab(model: widget.model, controller: widget.controller),
         ],
       ),
     );
@@ -100,8 +100,9 @@ class _SettingsPageState extends State<SettingsPage>
 }
 
 class _AppTab extends StatefulWidget {
-  const _AppTab({this.controller});
+  const _AppTab({required this.model, this.controller});
 
+  final AppModel model;
   final RadioController? controller;
 
   @override
@@ -129,87 +130,135 @@ class _AppTabState extends State<_AppTab> {
     await widget.controller?.store?.saveHidePreviews(value);
   }
 
+  Future<void> _confirmClearHistory() async {
+    final controller = widget.controller;
+    if (controller == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.clearHistoryConfirmTitle),
+        content: const Text(Strings.clearHistoryConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            key: const ValueKey<String>('clear-history-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.clearHistoryConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await controller.clearAllHistory();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text(Strings.clearHistoryDone)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MeshbaseSpace.gutter,
-            MeshbaseSpace.lg,
-            MeshbaseSpace.gutter,
-            MeshbaseSpace.sm,
-          ),
-          child: Row(
-            children: <Widget>[
-              const MeshLogo(size: 48, excludeFromSemantics: true),
-              const SizedBox(width: MeshbaseSpace.md),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return ListenableBuilder(
+      listenable: widget.model,
+      builder: (BuildContext context, Widget? _) {
+        final canClear =
+            widget.controller != null && widget.model.threadKeys.isNotEmpty;
+        return ListView(
+          padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MeshbaseSpace.gutter,
+                MeshbaseSpace.lg,
+                MeshbaseSpace.gutter,
+                MeshbaseSpace.sm,
+              ),
+              child: Row(
                 children: <Widget>[
-                  Text(
-                    Strings.appName,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    Strings.appTagline,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: MeshbaseColors.textSecondary),
+                  const MeshLogo(size: 48, excludeFromSemantics: true),
+                  const SizedBox(width: MeshbaseSpace.md),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        Strings.appName,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Text(
+                        Strings.appTagline,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SectionHeader(Strings.sectionAppearance),
-        MeshCard(
-          children: <Widget>[
-            SwitchListTile(
-              secondary: const Icon(Icons.notifications_off_outlined),
-              title: const Text(Strings.hidePreviewsLabel),
-              subtitle: const Text(Strings.hidePreviewsHint),
-              value: _hidePreviews,
-              onChanged: _setHidePreviews,
             ),
-          ],
-        ),
-        const SectionHeader(Strings.sectionAbout),
-        MeshCard(
-          children: <Widget>[
-            const ListTile(
-              leading: Icon(Icons.info_outline),
-              title: Text(Strings.versionLabel),
-              trailing: Text(
-                SettingsPage.appVersion,
-                style: TextStyle(color: MeshbaseColors.textSecondary),
+            const SectionHeader(Strings.sectionAppearance),
+            MeshCard(
+              children: <Widget>[
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_off_outlined),
+                  title: const Text(Strings.hidePreviewsLabel),
+                  subtitle: const Text(Strings.hidePreviewsHint),
+                  value: _hidePreviews,
+                  onChanged: _setHidePreviews,
+                ),
+              ],
+            ),
+            const SectionHeader(Strings.sectionChat),
+            MeshCard(
+              children: <Widget>[
+                ListTile(
+                  key: const ValueKey<String>('clear-history-setting'),
+                  enabled: canClear,
+                  leading: const Icon(Icons.delete_sweep_outlined),
+                  title: const Text(Strings.clearHistoryLabel),
+                  subtitle: const Text(Strings.clearHistoryHint),
+                  onTap: canClear ? _confirmClearHistory : null,
+                ),
+              ],
+            ),
+            const SectionHeader(Strings.sectionAbout),
+            MeshCard(
+              children: <Widget>[
+                const ListTile(
+                  leading: Icon(Icons.info_outline),
+                  title: Text(Strings.versionLabel),
+                  trailing: Text(
+                    SettingsPage.appVersion,
+                    style: TextStyle(color: MeshbaseColors.textSecondary),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text(Strings.licencesLabel),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: Strings.appName,
+                    applicationVersion: SettingsPage.appVersion,
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MeshbaseSpace.gutter + 4,
+                MeshbaseSpace.lg,
+                MeshbaseSpace.gutter + 4,
+                0,
+              ),
+              child: Text(
+                Strings.aboutBody,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: const Text(Strings.licencesLabel),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: Strings.appName,
-                applicationVersion: SettingsPage.appVersion,
-              ),
-            ),
           ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MeshbaseSpace.gutter + 4,
-            MeshbaseSpace.lg,
-            MeshbaseSpace.gutter + 4,
-            0,
-          ),
-          child: Text(
-            Strings.aboutBody,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

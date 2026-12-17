@@ -152,10 +152,16 @@ UI therefore never claims a persistent unread count it cannot prove.
 
 ## Retention
 
-There is no automatic deletion. A thread is cleared only by the user, through a
-confirmation; that deletes the messages of one `thread_key`. Deleting a contact
-or channel keeps its history until the thread is cleared: a conversation belongs
-to the user, not to the contact row that happened to address it.
+There is no automatic deletion. Per-thread clearing deletes the messages of one
+`thread_key`; the App → Chat **Clear message history** action is a global,
+explicitly confirmed deletion of all locally stored messages and `thread_state`
+read marks. It preserves contacts, channels, mutes, app preferences and other
+metadata, and cannot be undone. The controller also cancels pending send
+timeouts, clears ACK mappings and ignores replies for sends that were in flight
+when history was cleared, so an old send cannot reappear as a status update.
+Deleting a contact or channel keeps its history until the thread is cleared: a
+conversation belongs to the user, not to the contact row that happened to
+address it.
 
 ## Search
 

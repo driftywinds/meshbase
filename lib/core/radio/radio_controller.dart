@@ -72,6 +72,7 @@ class RadioController implements RadioLink {
       StreamController<RadioEvent>.broadcast();
   final Map<int, String> _ackToMessage = <int, String>{};
   final Map<String, Timer> _timeouts = <String, Timer>{};
+  int _historyGeneration = 0;
   final Set<String> _loggedIn = <String>{};
   int _inboundSeq = 0;
   String? _radioId;
@@ -979,6 +980,28 @@ class RadioController implements RadioLink {
     unawaited(ChatNotifications.cancel(threadKey));
   }
 
+  /// Clears all message history locally and invalidates timers, ACK mappings
+  /// and sends that were in flight when the clear happened. Contacts,
+  /// channels, mutes and app settings stay intact.
+  Future<void> clearAllHistory() async {
+    _historyGeneration++;
+    for (final timer in _timeouts.values) {
+      timer.cancel();
+    }
+    _timeouts.clear();
+    _ackToMessage.clear();
+    final keys = model.threadKeys.toSet();
+    model.clearAllHistory();
+    await store?.clearAllHistory();
+    for (final key in keys) {
+      unawaited(ChatNotifications.cancel(key));
+    }
+  }
+
+  /// Visible for tests: confirms no timer or ACK map survived a clear.
+  int get pendingSendTrackingCountForTesting =>
+      _timeouts.length + _ackToMessage.length;
+
   Future<void> setThreadMuted(String threadKey, bool muted) async {
     model.setMuted(threadKey, muted);
     await store?.saveMutedThreads(model.mutedThreads);
@@ -1249,12 +1272,15 @@ class RadioController implements RadioLink {
   /// accepted by the radio. Messages in `sent` state may already be on the air,
   /// so they are never replayed.
   Future<void> _resumeQueuedMessages() async {
+    final generation = _historyGeneration;
     for (final threadKey in model.threadKeys) {
+      if (generation != _historyGeneration) return;
       if (!threadKey.startsWith('contact:') &&
           !threadKey.startsWith('channel:')) {
         continue;
       }
       for (final message in model.messagesFor(threadKey)) {
+        if (generation != _historyGeneration) return;
         if (!message.isOutbound || message.status != MessageStatus.queued) {
           continue;
         }
@@ -1662,12 +1688,13 @@ class RadioController implements RadioLink {
   }) async {
     final client = _client;
     if (client == null) return;
+    final generation = _historyGeneration;
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final outgoing = model.messageById(messageId);
-    if (outgoing != null) {
-      await store?.insertMessage(threadKey, outgoing);
-      await store?.setMessageAttempt(messageId, attempt);
-    }
+    if (outgoing == null) return;
+    await store?.insertMessage(threadKey, outgoing);
+    await store?.setMessageAttempt(messageId, attempt);
+    if (!_isCurrentSend(generation, messageId)) return;
     try {
       if (threadKey.startsWith('cli:')) {
         final id = threadKey.substring('cli:'.length);
@@ -1680,6 +1707,7 @@ class RadioController implements RadioLink {
           timestamp: timestamp,
           txtType: 3,
         );
+        if (!_isCurrentSend(generation, messageId)) return;
         // The firmware sends CLI commands with no expected ACK
         // (`MyMesh.cpp:1138-1144`), so `sent` is the only delivery signal.
         model.updateMessageStatus(messageId, MessageStatus.sent);
@@ -1693,6 +1721,7 @@ class RadioController implements RadioLink {
           text: text,
           timestamp: timestamp,
         );
+        if (!_isCurrentSend(generation, messageId)) return;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.updateMessageStatus(messageId, MessageStatus.sent);
       } else {
@@ -1717,13 +1746,22 @@ class RadioController implements RadioLink {
           timestamp: timestamp,
           attempt: attempt,
         );
+        if (!_isCurrentSend(generation, messageId)) return;
         // A retry replaces this message's attempt, so an old ACK for an
         // earlier attempt must not mark the new one acknowledged.
         _ackToMessage.removeWhere((_, String id) => id == messageId);
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.setAckTag(messageId, sent.expectedAck);
+        if (!_isCurrentSend(generation, messageId)) {
+          _ackToMessage.removeWhere((_, String id) => id == messageId);
+          return;
+        }
         await store?.updateMessageStatus(messageId, MessageStatus.sent);
+        if (!_isCurrentSend(generation, messageId)) {
+          _ackToMessage.removeWhere((_, String id) => id == messageId);
+          return;
+        }
         _timeouts.remove(messageId)?.cancel();
         // The radio suggested this timeout in its SENT response; the app does
         // not invent one.
@@ -1741,10 +1779,14 @@ class RadioController implements RadioLink {
         });
       }
     } on Object {
+      if (!_isCurrentSend(generation, messageId)) return;
       model.updateMessageStatus(messageId, MessageStatus.failed);
       await store?.updateMessageStatus(messageId, MessageStatus.failed);
     }
   }
+
+  bool _isCurrentSend(int generation, String messageId) =>
+      generation == _historyGeneration && model.messageById(messageId) != null;
 }
 
 /// Asynchronous radio replies surfaced for tool UIs rather than threads.
