@@ -800,7 +800,6 @@ abstract final class Strings {
   static const heardInContacts = 'In contacts';
   static const heardNotInContacts = 'Not in contacts';
   static const heardObservedByPhone = 'Observed by this phone';
-  static const heardRadioClock = 'Radio clock';
   static const heardSenderClock = 'Sender clock';
   static const heardRecordedOnPhone = 'Recorded on this phone';
   static const heardNotRecorded = 'Not recorded';

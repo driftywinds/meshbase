@@ -166,6 +166,24 @@ void main() {
       },
     );
 
+    test('an empty NEW_ADVERT name is not a complete snapshot', () async {
+      final model = AppModel();
+      final controller = RadioController(model, store: store);
+      final transport = scriptedTransport(
+        contact: _contactFrame(name: 'Manual', lastAdvert: 0, lastmod: 0),
+      );
+      await controller.attach(transport);
+      transport.emit(_newAdvertFrame(name: '', type: 1, lastAdvert: 700));
+      await _settle();
+
+      final node = model.heardNodes.single;
+      expect(node.name, isEmpty);
+      expect(node.hasSnapshot, isFalse);
+      expect(node.canAddToContacts, isFalse);
+      expect(node.displayName, 'Unknown node');
+      await controller.disconnect();
+    });
+
     test(
       'ordinary ADVERT with a failed lookup still records the observation',
       () async {

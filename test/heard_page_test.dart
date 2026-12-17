@@ -190,7 +190,7 @@ void main() {
         await tester.pumpWidget(_app(HeardPage(model: model)));
 
         expect(find.text('North repeater'), findsOneWidget);
-        expect(find.text('Repeater · 30m ago · Radio clock'), findsOneWidget);
+        expect(find.text('Repeater · 1h ago · Sender clock'), findsOneWidget);
         expect(find.text(Strings.heardRadioRetained), findsOneWidget);
         expect(find.text(Strings.heardInContacts), findsOneWidget);
         expect(

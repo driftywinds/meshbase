@@ -285,7 +285,11 @@ class AppStore {
         latE6, lonE6, outPathLen, outPathHex, inPathHex, radioRetained,
         appObserved, saved, firstObservedAt, lastObservedAt
       )
-      SELECT ?, lower(publicKeyHex), name, type, lastAdvert / 1000, lastmod,
+      SELECT ?, lower(publicKeyHex),
+             CASE WHEN trim(advertName) <> '' THEN advertName
+                  WHEN name = substr(publicKeyHex, 1, 12) THEN ''
+                  ELSE name END,
+             type, lastAdvert / 1000, lastmod,
              latE6, lonE6, outPathLen, lower(outPathHex), NULL, 1, 0, 1, ?, ?
       FROM contacts
       WHERE length(publicKeyHex) = 64
@@ -886,7 +890,7 @@ class AppStore {
           radioId: radioId,
           publicKeyHex: key,
           observedAt: now,
-          name: contact.name,
+          name: claimedAdvertName(contact),
           type: contact.type,
           advertTimestamp: advert.millisecondsSinceEpoch ~/ 1000,
           lastmod: contact.lastmod,
@@ -922,9 +926,11 @@ class AppStore {
         where: 'radioPublicKeyHex = ?',
         whereArgs: <Object?>[radioId],
       );
-    } on Object {
-      // A missing table has nothing to clear; the UI can still open safely.
-      return 0;
+    } on DatabaseException catch (error) {
+      // Only a missing table has nothing to clear; every other failure must
+      // reach the UI so it cannot report success while rows remain on disk.
+      if (error.toString().contains('no such table: $_heardTable')) return 0;
+      rethrow;
     }
   }
 

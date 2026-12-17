@@ -181,8 +181,8 @@ different: it asks the radio to send that contact's stored advert zero-hop
 - **Heard** sits beside **Share me** in the Contacts toolbar and opens the
   radio-scoped advert-observation history specified in
   `docs/message-store.md` ("Heard devices"). Rows show the claimed name/type,
-  the last-heard age with its clock (Observed by this phone, Radio clock or
-  Sender clock), the snapshot's contact route and advertised position (or
+  the last-heard age with its clock (Observed by this phone, Sender clock or
+  Recorded on this phone), the snapshot's contact route and advertised position (or
   "Not recorded"/"Not advertised"), and chips for App-observed,
   Radio-retained, In contacts/Not in contacts.
 - Radio-retained rows come from radio contacts with a nonzero advert

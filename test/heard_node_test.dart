@@ -211,9 +211,9 @@ void main() {
       expect(node.radioRetained, isTrue);
       expect(node.appObserved, isFalse);
       expect(node.saved, isFalse); // the store/model derive saved from contacts
-      expect(node.lastHeard.source, HeardAgeSource.radioClock);
-      expect(node.lastHeard.seconds, 900);
-      expect(node.lastHeardSourceLabel, 'Radio clock');
+      expect(node.lastHeard.source, HeardAgeSource.senderClock);
+      expect(node.lastHeard.seconds, 500);
+      expect(node.lastHeardSourceLabel, 'Sender clock');
       // A later contact sync does not claim the app observed the advert.
       final synced = mergeHeardObservation(
         node,
@@ -241,7 +241,7 @@ void main() {
       expect(node.lastHeardSourceLabel, 'Sender clock');
     });
 
-    test('a newer local clock wins over an older app observation', () {
+    test('a newer lastmod does not override an advert observation clock', () {
       final observed = _row(
         advertTimestamp: 400,
         lastmod: 900,
@@ -251,21 +251,21 @@ void main() {
       );
       expect(observed.lastHeard.seconds, 1000);
       expect(observed.lastHeard.source, HeardAgeSource.appObservation);
-      // The radio's lastmod is newer than the app's observation time.
+      // A contact edit stamps lastmod, which is not an advert timestamp.
       final synced = observed.copyWith(lastmod: 1500, advertTimestamp: 1400);
-      expect(synced.lastHeard.seconds, 1500);
-      expect(synced.lastHeard.source, HeardAgeSource.radioClock);
-      expect(synced.lastHeardSourceLabel, 'Radio clock');
+      expect(synced.lastHeard.seconds, 1000);
+      expect(synced.lastHeard.source, HeardAgeSource.appObservation);
+      expect(synced.lastHeardSourceLabel, 'Observed by this phone');
     });
 
-    test('a sender timestamp in the future cannot inflate a local age', () {
+    test('radio-retained rows use the labelled sender timestamp', () {
       final node = _row(
         advertTimestamp: 999999,
         lastmod: 900,
         radioRetained: true,
       );
-      expect(node.lastHeard.seconds, 900);
-      expect(node.lastHeard.source, HeardAgeSource.radioClock);
+      expect(node.lastHeard.seconds, 999999);
+      expect(node.lastHeard.source, HeardAgeSource.senderClock);
     });
 
     test('an older snapshot never replaces a newer one', () {
@@ -360,7 +360,7 @@ void main() {
       expect(known.typeLabel, 'Repeater');
       expect(known.routeLabel, 'Direct · 2 hops');
       expect(known.locationLabel, '1.23457, -7.65432');
-      expect(known.lastHeardSourceLabel, 'Radio clock');
+      expect(known.lastHeardSourceLabel, 'Sender clock');
 
       final direct = _row(outPathLen: 0x00, radioRetained: true);
       expect(direct.routeLabel, 'Direct');
@@ -445,10 +445,15 @@ void main() {
           _row(
             key: _otherKey,
             name: 'Older',
-            lastmod: 100,
+            advertTimestamp: 100,
             radioRetained: true,
           ),
-          _row(key: _key, name: 'Newer', lastmod: 900, radioRetained: true),
+          _row(
+            key: _key,
+            name: 'Newer',
+            advertTimestamp: 900,
+            radioRetained: true,
+          ),
         ],
       );
       expect(model.heardNodes.map((HeardNode n) => n.name).toList(), <String>[

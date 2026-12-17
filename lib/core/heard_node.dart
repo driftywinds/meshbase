@@ -14,14 +14,20 @@ enum HeardAgeSource {
   /// Accepted by this app in an advert push; phone clock.
   appObservation,
 
-  /// The radio's `lastmod` when it accepted the advert; radio clock.
-  radioClock,
-
   /// The sender's advert timestamp; sender clock.
   senderClock,
 
   /// When this app first recorded the row; phone clock fallback only.
   recordTime,
+}
+
+/// The name the advert claimed, preferring the stored advert name over an
+/// edited radio contact-table name. An empty raw name stays empty so an
+/// incomplete snapshot is never made addable with a fabricated identity.
+String claimedAdvertName(ContactView contact) {
+  if (contact.advertName.trim().isNotEmpty) return contact.advertName;
+  if (contact.name == contact.id) return '';
+  return contact.name;
 }
 
 /// One immutable heard-device row: a node observed in an advert, scoped to the
@@ -160,29 +166,20 @@ class HeardNode {
 
   String? get inboundPathLabel => hasInboundPath ? inPathHex : null;
 
-  /// The most recent timestamp this row has, and the clock it came from.
+  /// The most recent advert timestamp this row has, and the clock it came from.
   ///
-  /// The app's own observation and the radio's `lastmod` are both local clocks,
-  /// so the newer one wins. The sender's advert timestamp is only used when
-  /// neither local clock is available: a peer's clock can be far off and must
-  /// not make an old advert look new.
+  /// The radio's `lastmod` is deliberately excluded: it changes on contact
+  /// edits (favourite, path, rename), not when an advert arrives. A row this
+  /// app observed uses the phone observation clock; a radio-retained row uses
+  /// the sender advert timestamp and labels that provenance.
   ({int seconds, HeardAgeSource source}) get lastHeard {
-    var best = 0;
-    var source = HeardAgeSource.recordTime;
-    void consider(int timestamp, HeardAgeSource candidate) {
-      if (timestamp > best) {
-        best = timestamp;
-        source = candidate;
-      }
-    }
-
     if (appObserved) {
-      consider(lastObservedAt, HeardAgeSource.appObservation);
+      return (seconds: lastObservedAt, source: HeardAgeSource.appObservation);
     }
-    consider(lastmod, HeardAgeSource.radioClock);
-    if (best == 0) consider(advertTimestamp, HeardAgeSource.senderClock);
-    if (best == 0) consider(firstObservedAt, HeardAgeSource.recordTime);
-    return (seconds: best, source: source);
+    if (advertTimestamp > 0) {
+      return (seconds: advertTimestamp, source: HeardAgeSource.senderClock);
+    }
+    return (seconds: firstObservedAt, source: HeardAgeSource.recordTime);
   }
 
   DateTime get lastHeardTime =>
@@ -192,7 +189,6 @@ class HeardNode {
 
   String get lastHeardSourceLabel => switch (lastHeard.source) {
     HeardAgeSource.appObservation => Strings.heardObservedByPhone,
-    HeardAgeSource.radioClock => Strings.heardRadioClock,
     HeardAgeSource.senderClock => Strings.heardSenderClock,
     HeardAgeSource.recordTime => Strings.heardRecordedOnPhone,
   };

@@ -1501,7 +1501,7 @@ class RadioController implements RadioLink {
       radioId: _heardRadioId() ?? '',
       publicKeyHex: contact.publicKeyHex,
       observedAt: observedAt,
-      name: contact.name,
+      name: claimedAdvertName(contact),
       type: contact.type,
       advertTimestamp:
           (contact.lastAdvert?.millisecondsSinceEpoch ?? 0) ~/ 1000,

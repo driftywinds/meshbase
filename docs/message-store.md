@@ -80,9 +80,9 @@ CREATE TABLE heard_nodes (
   radioPublicKeyHex TEXT NOT NULL,     -- companion radio's full public key, hex
   publicKeyHex      TEXT NOT NULL,     -- heard node's full public key, hex
   name              TEXT NOT NULL DEFAULT '', -- claimed advert name
-  type              INTEGER NOT NULL DEFAULT 0, -- 0 unknown, 1 chat, 2 repeater, 3 room, 4 sensor
+  type              INTEGER NOT NULL DEFAULT 0, -- ContactType.index: 0 chat, 1 repeater, 2 roomServer, 3 sensor, 4 unknown
   advertTimestamp   INTEGER NOT NULL DEFAULT 0, -- sender clock, unix seconds; 0 unknown
-  lastmod           INTEGER NOT NULL DEFAULT 0, -- radio clock when stored, unix seconds; 0 unknown
+  lastmod           INTEGER NOT NULL DEFAULT 0, -- radio contact-table modification clock; not a last-heard time
   latE6             INTEGER,           -- advertised position, millionths of a degree
   lonE6             INTEGER,
   outPathLen        INTEGER NOT NULL DEFAULT 255, -- outbound contact route from snapshot; 255 unknown
@@ -151,6 +151,7 @@ action falls back to the defaults `["bluetooth","signalInfo"]`. Unknown or
 duplicate entries in an otherwise valid list are dropped; LoRa scan is
 `loraScan`. `AppModel.toolbarConfig` is loaded by the controller at restore
 and handshake and saved through `RadioController.setToolbarConfig`.
+
 ### Heard devices
 
 `heard_nodes` is a local advert-observation history, scoped to the companion
@@ -189,7 +190,7 @@ Coalescing is by `(radioPublicKeyHex, publicKeyHex)` — the radio plus the full
 `lastObservedAt` advances only for an app-observed advert push (a seed or
 contact sync records the row without claiming the app saw the advert).
 `appObserved` and `radioRetained` are sticky source flags and can both be true.
-A newer snapshot replaces name, type, timestamps and route; a newer advert
+A newer snapshot replaces the claimed advert name, type, timestamps and route; a newer advert
 without a position keeps the last advertised position, as the radio does for a
 known contact; an older snapshot never replaces a newer one. `saved` follows
 the live contact table: removing or overwriting a contact clears only `saved`
@@ -200,17 +201,24 @@ is a success only when the radio acknowledges it **and** the following
 flags 0, omits `lastmod` so the radio stamps its own, and carries the snapshot's
 advert timestamp, position and route.
 
-The "last heard" age uses the newest local clock available: the phone's
-observation time (only when `appObserved`) or the radio's `lastmod`. Both are
-local clocks and are labelled ("Observed by this phone", "Radio clock"). The
-sender's advert timestamp is shown in details and used for age only when no
-local clock exists ("Sender clock"): a peer's clock can be wrong and must not
-make an old advert look new.
+The claimed name comes from the advert (`advertName`), not from a later
+user-edited contact-table name. An empty raw advert name stays empty and is
+not a complete snapshot; the UI's "Unknown node" display fallback is never
+written back as an identity.
+
+The "last heard" age uses only advert evidence. A row this app observed uses
+the phone observation time and is labelled "Observed by this phone". A
+radio-retained row uses the sender's advert timestamp and is labelled "Sender
+clock"; when no advert timestamp exists it falls back to the phone record time
+("Recorded on this phone"). The radio's `lastmod` is a contact-table
+modification clock and changes on edits such as favourite or path updates, so
+it is stored for diagnostics but never treated as a last-heard time.
 
 There is **no automatic deletion or cap**: one row per radio + full public key
 remains until the user chooses **Clear heard devices** or switches radio.
 Clear deletes all `heard_nodes` for the current radio; contacts, messages and
-settings stay. Radio-retained rows reappear on the next contact sync because
+settings stay. A store failure is reported and leaves the rows in place, not
+a success. Radio-retained rows reappear on the next contact sync because
 they come from the radio's contact table; app-observed rows stay gone until
 another advert is accepted. Switching to a radio with a different identity
 archives the whole database (including `heard_nodes`) through

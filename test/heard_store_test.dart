@@ -29,6 +29,7 @@ ContactView _contact(
   int? lonE6,
   int outPathLen = 0xFF,
   String outPathHex = '',
+  String advertName = '',
 }) {
   return ContactView(
     id: key.substring(0, 12),
@@ -41,6 +42,7 @@ ContactView _contact(
     lonE6: lonE6,
     outPathLen: outPathLen,
     outPathHex: outPathHex,
+    advertName: advertName,
   );
 }
 
@@ -281,6 +283,81 @@ void main() {
   });
 
   group('radio-retained seed from contacts', () {
+    test(
+      'contact edits neither advance last-heard nor replace claimed name',
+      () async {
+        final advert = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+        Future<List<HeardNode>> sync({
+          required String name,
+          required int lastmod,
+        }) => store.syncHeardFromContacts(
+          radioPublicKeyHex: _radioA,
+          nowSeconds: 1700000100,
+          contacts: <ContactView>[
+            _contact(
+              _keyA,
+              name: name,
+              advertName: 'Alice',
+              type: ContactType.chat,
+              lastAdvert: advert,
+              lastmod: lastmod,
+            ),
+          ],
+        );
+
+        var node = (await sync(name: 'Alice', lastmod: 1700000001)).single;
+        expect(node.name, 'Alice');
+        expect(node.lastHeard.seconds, 1700000000);
+        expect(node.lastHeard.source, HeardAgeSource.senderClock);
+        // Rename the radio contact: lastmod advances, the advert did not.
+        node = (await sync(name: 'Mom', lastmod: 1700009999)).single;
+        expect(node.name, 'Alice');
+        expect(node.advertTimestamp, 1700000000);
+        expect(node.lastHeard.seconds, 1700000000);
+        expect(node.lastHeard.source, HeardAgeSource.senderClock);
+        expect(node.lastmod, 1700009999);
+      },
+    );
+
+    test('an empty advert name is incomplete and cannot be added', () async {
+      final rows = await store.syncHeardFromContacts(
+        radioPublicKeyHex: _radioA,
+        nowSeconds: 1700000100,
+        contacts: <ContactView>[
+          _contact(
+            _keyA,
+            name: _keyA.substring(0, 12),
+            type: ContactType.chat,
+            lastAdvert: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+          ),
+        ],
+      );
+      final node = rows.single;
+      expect(node.name, isEmpty);
+      expect(node.hasSnapshot, isFalse);
+      expect(node.canAddToContacts, isFalse);
+    });
+
+    test(
+      'a database failure on clear is surfaced instead of returning zero',
+      () async {
+        final closed = AppStore(
+          await databaseFactoryFfi.openDatabase(
+            inMemoryDatabasePath,
+            options: OpenDatabaseOptions(
+              version: AppStore.schemaVersion,
+              onCreate: (Database db, int version) => AppStore.createSchema(db),
+            ),
+          ),
+        );
+        await closed.close();
+        await expectLater(
+          closed.clearHeardNodes(_radioA),
+          throwsA(isA<DatabaseException>()),
+        );
+      },
+    );
+
     test('only full keys with a nonzero advert timestamp are seeded', () async {
       final advert = DateTime.fromMillisecondsSinceEpoch(1700000000000);
       final rows = await store.syncHeardFromContacts(
@@ -325,7 +402,7 @@ void main() {
       expect(node.firstObservedAt, 1700000100);
       expect(node.lastObservedAt, 1700000100);
       // Seeded data is radio-retained evidence, never an app observation.
-      expect(node.lastHeard.source, HeardAgeSource.radioClock);
+      expect(node.lastHeard.source, HeardAgeSource.senderClock);
     });
 
     test('a contact sync does not advance an app observation time', () async {
