@@ -184,6 +184,9 @@ class _ContactsPageState extends State<ContactsPage> {
                           key: const ValueKey<String>('contacts-sort-menu'),
                           tooltip: Strings.contactSortTooltip,
                           icon: const Icon(Icons.sort),
+                          // Clip the hover/selection ink to the menu's rounded
+                          // shape; Material defaults to Clip.none.
+                          clipBehavior: Clip.antiAlias,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,

@@ -103,6 +103,14 @@ void main() {
       find.byKey(const ValueKey<String>('contacts-sort-direction')),
       findsOneWidget,
     );
+    final sortButton = tester.widget<PopupMenuButton<ContactSortField>>(
+      find.byKey(const ValueKey<String>('contacts-sort-menu')),
+    );
+    expect(
+      sortButton.clipBehavior,
+      Clip.antiAlias,
+      reason: 'hover and selection ink must stay inside the rounded menu',
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('contacts-sort-menu')));
     await tester.pumpAndSettle();
