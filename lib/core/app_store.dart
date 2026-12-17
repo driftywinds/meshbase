@@ -391,6 +391,24 @@ class AppStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<void> saveContactsSort(String value) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'contactsSort',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<String?> loadContactsSort() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['contactsSort'],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.single['value'] as String?;
+  }
+
   Future<Set<String>> loadMutedThreads() async {
     final rows = await _db.query(
       'meta',
