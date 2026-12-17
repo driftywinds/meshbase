@@ -147,6 +147,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   builder: (BuildContext context, BoxConstraints constraints) {
                     // On a phone the two labelled buttons keep only their
                     // text so Heard + Share me + sort fit beside the count.
+                    final compact = constraints.maxWidth < 300;
                     final showIcons = constraints.maxWidth >= 420;
                     return Row(
                       children: <Widget>[
@@ -165,6 +166,7 @@ class _ContactsPageState extends State<ContactsPage> {
                           label: Strings.heardAction,
                           onPressed: _openHeard,
                           showIcon: showIcons,
+                          compact: compact,
                         ),
                         _toolbarAction(
                           key: const ValueKey<String>('contacts-share-me'),
@@ -176,6 +178,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               ? null
                               : () => _openQr(1),
                           showIcon: showIcons,
+                          compact: compact,
                         ),
                         PopupMenuButton<ContactSortField>(
                           key: const ValueKey<String>('contacts-sort-menu'),
@@ -278,7 +281,17 @@ class _ContactsPageState extends State<ContactsPage> {
     required String label,
     required VoidCallback? onPressed,
     required bool showIcon,
+    bool compact = false,
   }) {
+    if (compact) {
+      return IconButton(
+        key: key,
+        tooltip: label,
+        visualDensity: VisualDensity.compact,
+        onPressed: onPressed,
+        icon: Icon(icon),
+      );
+    }
     if (!showIcon) {
       return TextButton(
         key: key,
