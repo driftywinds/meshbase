@@ -210,3 +210,25 @@ time to separate phones: `goreth` to a CPH2649 (Android 17, app 1.3.1) and
   on by the scan flow, the scan screen greying out while connected, a contact
   rename surviving the radio's `lastmod` refresh, and a newer advert updating
   the node name while the app-only local name stays unchanged.
+
+## Pending hardware check — Signal Info (#119)
+
+The Signal Info sheet is covered by widget/unit tests with a fake BLE RSSI
+provider, a scripted transport and a fixed clock. It has **not** yet been
+exercised on a physical radio in this slice. This slice adds no visible app
+entry point on its own: ticket #121 owns mounting `SignalInfoAction` in the
+main-tab toolbar (or a debug harness can mount the action directly). On a build
+that mounts it:
+
+- while connected, open the reusable Signal Info action and record the BLE
+  RSSI in dBm, its captured-at time and the four bar/word scale;
+- move away from the radio and tap Refresh: record whether the dBm and the
+  qualitative bars change; no distance or link-quality claim should appear;
+- compare the three LoRa RF rows with Settings → Statistics (same
+  `CMD_GET_STATS` type 1 values) and the battery volts with the reported
+  `batteryMv`; there must be no battery percentage;
+- disconnect: the sheet must switch to the no-radio state, hide cached
+  readings and disable Refresh;
+- record the device/Android version and whether FlutterBluePlus `readRssi`
+  succeeds through the existing Bluetooth connect grant without any new
+  permission prompt. Rewrite this section as a dated hardware result when done.
