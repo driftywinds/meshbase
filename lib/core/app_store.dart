@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'app_model.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
+import 'heard_node.dart';
 import 'map_state.dart';
 import 'message_time.dart';
 import 'toolbar_config.dart';
@@ -51,7 +52,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -79,12 +80,14 @@ class AppStore {
 
   /// Upgrades an existing database in place. v1's FTS5 table is dropped
   /// (ADR-0004); v3 adds the contact flags/path/lastmod columns and the
-  /// message text-type/sender-prefix columns; v4 adds the attempt byte.
+  /// message text-type/sender-prefix columns; v4 adds the attempt byte;
+  /// v7 adds the radio-scoped heard-device table and seeds it from contacts.
   static Future<void> migrate(
     DatabaseExecutor db,
     int oldVersion,
-    int newVersion,
-  ) async {
+    int newVersion, {
+    int? nowSeconds,
+  }) async {
     if (oldVersion < 2) {
       // v1 created an FTS5 table, which not every Android SQLite has.
       await db.execute('DROP TRIGGER IF EXISTS messages_ai');
@@ -136,6 +139,16 @@ class AppStore {
       );
       await db.execute(
         "UPDATE contacts SET advertName = name WHERE advertName = ''",
+      );
+    }
+    if (oldVersion < 7) {
+      // v7 keeps every accepted advert observation per radio + full pubkey.
+      // Contacts the radio retained (nonzero advert timestamp) are the only
+      // seed: they are radio-retained, never claimed as app-observed.
+      await _createHeardNodesTable(db);
+      await _seedHeardFromLegacyContacts(
+        db,
+        nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000,
       );
     }
   }
@@ -201,7 +214,89 @@ class AppStore {
         value TEXT NOT NULL
       )
     ''');
+    await _createHeardNodesTable(db);
   }
+
+  static const String _heardTable = 'heard_nodes';
+
+  static Future<void> _createHeardNodesTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE $_heardTable (
+        radioPublicKeyHex TEXT NOT NULL,
+        publicKeyHex TEXT NOT NULL,
+        name TEXT NOT NULL DEFAULT '',
+        type INTEGER NOT NULL DEFAULT 0,
+        advertTimestamp INTEGER NOT NULL DEFAULT 0,
+        lastmod INTEGER NOT NULL DEFAULT 0,
+        latE6 INTEGER,
+        lonE6 INTEGER,
+        outPathLen INTEGER NOT NULL DEFAULT 255,
+        outPathHex TEXT NOT NULL DEFAULT '',
+        inPathHex TEXT,
+        radioRetained INTEGER NOT NULL DEFAULT 0,
+        appObserved INTEGER NOT NULL DEFAULT 0,
+        saved INTEGER NOT NULL DEFAULT 0,
+        firstObservedAt INTEGER NOT NULL DEFAULT 0,
+        lastObservedAt INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (radioPublicKeyHex, publicKeyHex)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX heard_nodes_radio_time '
+      'ON $_heardTable (radioPublicKeyHex, lastObservedAt DESC)',
+    );
+  }
+
+  /// v7 seed from the contact table that v6 kept. Only contacts with a
+  /// nonzero advert timestamp and a full 32-byte key qualify; contacts added
+  /// by hand (no advert) are not heard devices. A missing or unreadable device
+  /// summary leaves the new table empty: without the radio's full identity
+  /// there is no truthful radio scope to seed under. The next successful
+  /// connect seeds from the live contact table instead.
+  static Future<void> _seedHeardFromLegacyContacts(
+    DatabaseExecutor db,
+    int nowSeconds,
+  ) async {
+    String? radioId;
+    try {
+      final rows = await db.query(
+        'meta',
+        columns: <String>['value'],
+        where: 'key = ?',
+        whereArgs: <Object?>['device'],
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      final decoded = jsonDecode(rows.single['value']! as String);
+      if (decoded is Map) {
+        final key = decoded['publicKeyHex'];
+        if (key is String && _isFullKeyHex(key.toLowerCase())) {
+          radioId = key.toLowerCase();
+        }
+      }
+    } on Object {
+      return;
+    }
+    if (radioId == null) return;
+    await db.rawInsert(
+      '''
+      INSERT OR IGNORE INTO $_heardTable (
+        radioPublicKeyHex, publicKeyHex, name, type, advertTimestamp, lastmod,
+        latE6, lonE6, outPathLen, outPathHex, inPathHex, radioRetained,
+        appObserved, saved, firstObservedAt, lastObservedAt
+      )
+      SELECT ?, lower(publicKeyHex), name, type, lastAdvert / 1000, lastmod,
+             latE6, lonE6, outPathLen, lower(outPathHex), NULL, 1, 0, 1, ?, ?
+      FROM contacts
+      WHERE length(publicKeyHex) = 64
+        AND lastAdvert IS NOT NULL AND lastAdvert > 0
+    ''',
+      <Object?>[radioId, nowSeconds, nowSeconds],
+    );
+  }
+
+  static bool _isFullKeyHex(String value) =>
+      RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 
   Future<void> close() => _db.close();
 
@@ -233,6 +328,9 @@ class AppStore {
       await txn.delete('contacts');
       await txn.delete('channels');
       await txn.delete('thread_state');
+      // Heard rows belong to the radio that heard them; the archive above
+      // already holds them. A different radio must never inherit them.
+      await txn.delete(_heardTable);
     });
     return archive;
   }
@@ -514,25 +612,46 @@ class AppStore {
           'advertName': c.advertName,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
+      // The heard rows stay; only their live "in contacts" state follows the
+      // radio contact table.
+      await _refreshHeardSaved(txn);
     });
   }
 
   Future<void> upsertContact(ContactView contact) async {
-    await _db.insert('contacts', <String, Object?>{
-      'id': contact.id,
-      'name': contact.name,
-      'type': contact.type.index,
-      'publicKeyHex': contact.publicKeyHex,
-      'lastAdvert': contact.lastAdvert?.millisecondsSinceEpoch,
-      'flags': contact.flags,
-      'outPathLen': contact.outPathLen,
-      'outPathHex': contact.outPathHex,
-      'lastmod': contact.lastmod,
-      'latE6': contact.latE6,
-      'lonE6': contact.lonE6,
-      'localName': contact.localName,
-      'advertName': contact.advertName,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _db.transaction((Transaction txn) async {
+      await txn.insert('contacts', <String, Object?>{
+        'id': contact.id,
+        'name': contact.name,
+        'type': contact.type.index,
+        'publicKeyHex': contact.publicKeyHex,
+        'lastAdvert': contact.lastAdvert?.millisecondsSinceEpoch,
+        'flags': contact.flags,
+        'outPathLen': contact.outPathLen,
+        'outPathHex': contact.outPathHex,
+        'lastmod': contact.lastmod,
+        'latE6': contact.latE6,
+        'lonE6': contact.lonE6,
+        'localName': contact.localName,
+        'advertName': contact.advertName,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.rawUpdate(
+        'UPDATE $_heardTable SET saved = 1 WHERE publicKeyHex = ?',
+        <Object?>[contact.publicKeyHex.toLowerCase()],
+      );
+    });
+  }
+
+  /// Recomputes `saved` for every heard row against the contact table. The
+  /// contact table mirrors the current radio's contacts only.
+  Future<void> _refreshHeardSaved(DatabaseExecutor db) async {
+    await db.rawUpdate('''
+      UPDATE $_heardTable SET saved = EXISTS (
+        SELECT 1 FROM contacts c
+        WHERE length(c.publicKeyHex) = 64
+          AND lower(c.publicKeyHex) = $_heardTable.publicKeyHex
+      )
+    ''');
   }
 
   Future<List<ContactView>> loadContacts() async {
@@ -563,6 +682,250 @@ class AppStore {
         advertName: row['advertName'] as String? ?? '',
       );
     }).toList();
+  }
+
+  // ----------------------------------------------------------- heard nodes
+
+  /// All heard-device rows for [radioPublicKeyHex], newest last-heard first.
+  /// Corrupt rows (bad key, bad value type, no observation time) are skipped
+  /// rather than failing the whole screen; an unreadable table reads as empty.
+  Future<List<HeardNode>> loadHeardNodes(String radioPublicKeyHex) async {
+    final radioId = radioPublicKeyHex.toLowerCase();
+    if (!_isFullKeyHex(radioId)) return const <HeardNode>[];
+    final List<Map<String, Object?>> rows;
+    try {
+      rows = await _db.query(
+        _heardTable,
+        where: 'radioPublicKeyHex = ?',
+        whereArgs: <Object?>[radioId],
+        orderBy: 'lastObservedAt DESC',
+      );
+    } on Object {
+      return const <HeardNode>[];
+    }
+    final nodes = <HeardNode>[];
+    for (final row in rows) {
+      final node = _heardFromRow(row);
+      if (node != null) nodes.add(node);
+    }
+    nodes.sort(compareHeardNodes);
+    return nodes;
+  }
+
+  HeardNode? _heardFromRow(Map<String, Object?> row) {
+    try {
+      final radioId = (row['radioPublicKeyHex'] as String).toLowerCase();
+      final publicKeyHex = (row['publicKeyHex'] as String).toLowerCase();
+      if (!_isFullKeyHex(radioId) || !_isFullKeyHex(publicKeyHex)) return null;
+      final firstObservedAt = row['firstObservedAt'] as int? ?? 0;
+      final lastObservedAt = row['lastObservedAt'] as int? ?? 0;
+      if (firstObservedAt <= 0 || lastObservedAt <= 0) return null;
+      final typeIndex = row['type'] as int? ?? 0;
+      final type = typeIndex >= 0 && typeIndex < ContactType.values.length
+          ? ContactType.values[typeIndex]
+          : ContactType.unknown;
+      var outPathLen = row['outPathLen'] as int? ?? 0xFF;
+      var outPathHex = (row['outPathHex'] as String? ?? '').toLowerCase();
+      if (outPathLen < 0 ||
+          outPathLen > 0xFF ||
+          !_isHexBytes(outPathHex) ||
+          outPathHex.length > 128) {
+        outPathLen = 0xFF;
+        outPathHex = '';
+      }
+      if (outPathLen == 0xFF) outPathHex = '';
+      final rawInPath = row['inPathHex'] as String?;
+      final inPath = rawInPath != null && _isHexBytes(rawInPath.toLowerCase())
+          ? rawInPath.toLowerCase()
+          : null;
+      var latE6 = row['latE6'] as int?;
+      var lonE6 = row['lonE6'] as int?;
+      if (latE6 == null ||
+          lonE6 == null ||
+          latE6.abs() > 90000000 ||
+          lonE6.abs() > 180000000 ||
+          (latE6 == 0 && lonE6 == 0)) {
+        latE6 = null;
+        lonE6 = null;
+      }
+      var advertTimestamp = row['advertTimestamp'] as int? ?? 0;
+      if (advertTimestamp < 0) advertTimestamp = 0;
+      var lastmod = row['lastmod'] as int? ?? 0;
+      if (lastmod < 0) lastmod = 0;
+      return HeardNode(
+        radioId: radioId,
+        publicKeyHex: publicKeyHex,
+        name: row['name'] as String? ?? '',
+        type: type,
+        advertTimestamp: advertTimestamp,
+        lastmod: lastmod,
+        latE6: latE6,
+        lonE6: lonE6,
+        outPathLen: outPathLen,
+        outPathHex: outPathHex,
+        inPathHex: inPath,
+        radioRetained: (row['radioRetained'] as int? ?? 0) != 0,
+        appObserved: (row['appObserved'] as int? ?? 0) != 0,
+        saved: (row['saved'] as int? ?? 0) != 0,
+        firstObservedAt: firstObservedAt,
+        lastObservedAt: lastObservedAt,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  static bool _isHexBytes(String value) =>
+      value.length.isEven && RegExp(r'^[0-9a-f]*$').hasMatch(value);
+
+  Map<String, Object?> _heardToRow(HeardNode node) => <String, Object?>{
+    'radioPublicKeyHex': node.radioId.toLowerCase(),
+    'publicKeyHex': node.publicKeyHex.toLowerCase(),
+    'name': node.name,
+    'type': node.type.index,
+    'advertTimestamp': node.advertTimestamp,
+    'lastmod': node.lastmod,
+    'latE6': node.latE6,
+    'lonE6': node.lonE6,
+    'outPathLen': node.outPathLen,
+    'outPathHex': node.outPathHex.toLowerCase(),
+    'inPathHex': node.inPathHex?.toLowerCase(),
+    'radioRetained': node.radioRetained ? 1 : 0,
+    'appObserved': node.appObserved ? 1 : 0,
+    'saved': node.saved ? 1 : 0,
+    'firstObservedAt': node.firstObservedAt,
+    'lastObservedAt': node.lastObservedAt,
+  };
+
+  /// Coalesces one observation into `heard_nodes` (radio + full pubkey) and
+  /// returns the stored row. Invalid radio/node keys are ignored (null).
+  Future<HeardNode?> recordHeardObservation(
+    HeardObservation observation,
+  ) async {
+    final radioId = observation.radioId.toLowerCase();
+    final publicKeyHex = observation.publicKeyHex.toLowerCase();
+    if (!_isFullKeyHex(radioId) || !_isFullKeyHex(publicKeyHex)) return null;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final observedAt = observation.observedAt > 0
+        ? observation.observedAt
+        : now;
+    final normalized = HeardObservation(
+      radioId: radioId,
+      publicKeyHex: publicKeyHex,
+      observedAt: observedAt,
+      name: observation.name,
+      type: observation.type,
+      advertTimestamp: observation.advertTimestamp,
+      lastmod: observation.lastmod,
+      latE6: observation.latE6,
+      lonE6: observation.lonE6,
+      outPathLen: observation.outPathLen,
+      outPathHex: observation.outPathHex.toLowerCase(),
+      hasDetails: observation.hasDetails,
+      appObserved: observation.appObserved,
+      radioRetained: observation.radioRetained,
+    );
+    return _db.transaction((Transaction txn) async {
+      final rows = await txn.query(
+        _heardTable,
+        where: 'radioPublicKeyHex = ? AND publicKeyHex = ?',
+        whereArgs: <Object?>[radioId, publicKeyHex],
+        limit: 1,
+      );
+      final existing = rows.isEmpty ? null : _heardFromRow(rows.first);
+      var merged = mergeHeardObservation(existing, normalized);
+      final saved = await txn.query(
+        'contacts',
+        columns: <String>['id'],
+        where: 'length(publicKeyHex) = 64 AND lower(publicKeyHex) = ?',
+        whereArgs: <Object?>[publicKeyHex],
+        limit: 1,
+      );
+      merged = merged.copyWith(saved: saved.isNotEmpty);
+      await txn.insert(
+        _heardTable,
+        _heardToRow(merged),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return merged;
+    });
+  }
+
+  /// Seeds/refreshes radio-retained heard rows from the radio's contact table
+  /// and recomputes `saved`. Only contacts with a full 32-byte key and a
+  /// nonzero advert timestamp contribute details; other existing heard rows
+  /// only get their `saved` state updated. Returns all rows for the radio.
+  Future<List<HeardNode>> syncHeardFromContacts({
+    required String radioPublicKeyHex,
+    required List<ContactView> contacts,
+    int? nowSeconds,
+  }) async {
+    final radioId = radioPublicKeyHex.toLowerCase();
+    if (!_isFullKeyHex(radioId)) return const <HeardNode>[];
+    final now = nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await _db.transaction((Transaction txn) async {
+      final rows = await txn.query(
+        _heardTable,
+        where: 'radioPublicKeyHex = ?',
+        whereArgs: <Object?>[radioId],
+      );
+      final byKey = <String, HeardNode>{};
+      for (final row in rows) {
+        final node = _heardFromRow(row);
+        if (node != null) byKey[node.publicKeyHex] = node;
+      }
+      final savedKeys = <String>{};
+      for (final contact in contacts) {
+        if (contact.publicKeyHex.length != 64) continue;
+        final key = contact.publicKeyHex.toLowerCase();
+        if (!_isFullKeyHex(key)) continue;
+        savedKeys.add(key);
+        final advert = contact.lastAdvert;
+        if (advert == null || advert.millisecondsSinceEpoch <= 0) continue;
+        final observation = HeardObservation(
+          radioId: radioId,
+          publicKeyHex: key,
+          observedAt: now,
+          name: contact.name,
+          type: contact.type,
+          advertTimestamp: advert.millisecondsSinceEpoch ~/ 1000,
+          lastmod: contact.lastmod,
+          latE6: contact.latE6,
+          lonE6: contact.lonE6,
+          outPathLen: contact.outPathLen,
+          outPathHex: contact.outPathHex.toLowerCase(),
+          hasDetails: true,
+          radioRetained: true,
+        );
+        byKey[key] = mergeHeardObservation(byKey[key], observation);
+      }
+      for (final entry in byKey.entries) {
+        final node = entry.value.copyWith(saved: savedKeys.contains(entry.key));
+        await txn.insert(
+          _heardTable,
+          _heardToRow(node),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    return loadHeardNodes(radioId);
+  }
+
+  /// Deletes the heard-device history for one radio. Returns rows removed.
+  /// Contacts, messages and other meta are untouched.
+  Future<int> clearHeardNodes(String radioPublicKeyHex) async {
+    final radioId = radioPublicKeyHex.toLowerCase();
+    if (!_isFullKeyHex(radioId)) return 0;
+    try {
+      return await _db.delete(
+        _heardTable,
+        where: 'radioPublicKeyHex = ?',
+        whereArgs: <Object?>[radioId],
+      );
+    } on Object {
+      // A missing table has nothing to clear; the UI can still open safely.
+      return 0;
+    }
   }
 
   // -------------------------------------------------------------- channels

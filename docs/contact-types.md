@@ -175,3 +175,34 @@ different: it asks the radio to send that contact's stored advert zero-hop
 - **Share me** opens the existing contact QR page on its **My QR** tab for the
   connected radio's identity; it is disabled when no controller/device is
   available.
+
+## Heard devices
+
+- **Heard** sits beside **Share me** in the Contacts toolbar and opens the
+  radio-scoped advert-observation history specified in
+  `docs/message-store.md` ("Heard devices"). Rows show the claimed name/type,
+  the last-heard age with its clock (Observed by this phone, Radio clock or
+  Sender clock), the snapshot's contact route and advertised position (or
+  "Not recorded"/"Not advertised"), and chips for App-observed,
+  Radio-retained, In contacts/Not in contacts.
+- Radio-retained rows come from radio contacts with a nonzero advert
+  timestamp; app-observed rows were accepted advert pushes while this app was
+  connected. The radio does not queue advert pushes, so this is not a complete
+  reception history. Advert pushes carry no RSSI/SNR and none is shown.
+- A saved row opens the normal contact page, with the usual chat, telemetry
+  and path tools. An unsaved snapshot (a `NEW_ADVERT`, or a heard row whose
+  contact was removed or overwritten) opens a read-only details page with
+  **Copy public key** and **Add to contacts** only when the snapshot has a
+  name and a known type, the radio is connected, and the radio acknowledges
+  the write and reports the contact back on `GET_CONTACTS`. No chat, telemetry
+  or path discovery is offered for an unsaved node. `NEW_ADVERT` snapshots are
+  no longer written into the contact table; they stay heard rows until the
+  user adds them.
+- The inbound advert path is not recorded: advert pushes do not carry it. The
+  snapshot's out-path is the contact's outbound route, not the heard path.
+- **Clear heard devices** deletes heard rows for this radio only; contacts,
+  messages and settings stay. Radio-retained rows reappear on the next contact
+  sync because the radio still holds those contacts; app-observed rows stay
+  gone until another advert is accepted. Switching to a different radio
+  archives and clears the heard rows with the rest of the old radio's local
+  data, so rows never leak between radios.

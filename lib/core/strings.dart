@@ -773,4 +773,66 @@ abstract final class Strings {
   static String loraScanRssi(int value) => '$value dBm';
   static String loraScanHeard(String age) => 'Heard $age';
   static String loraScanPathLength(int value) => 'Reply path length $value';
+
+  // Heard devices: local advert-observation history (docs/message-store.md).
+  static const heardAction = 'Heard';
+  static const heardTitle = 'Heard devices';
+  static const heardScopeNote =
+      'Adverts accepted while this app is connected, plus contacts the radio '
+      'retained. The radio does not queue advert pushes, so this is not a '
+      'complete reception history.';
+  static const heardEmptyTitle = 'No heard devices yet';
+  static const heardEmptyBody =
+      'Adverts accepted while this app is connected to a radio appear here, '
+      'along with radio contacts that carry an advert timestamp. The radio '
+      'does not queue advert pushes, so earlier adverts are not recovered.';
+  static const heardClearAction = 'Clear heard devices';
+  static const heardClearConfirmTitle = 'Clear heard devices?';
+  static const heardClearConfirmBody =
+      'This deletes the heard-device history stored on this phone for this '
+      'radio. Contacts, messages and settings stay. Radio-retained contacts '
+      'reappear the next time the radio’s contacts are synced. This cannot be '
+      'undone.';
+  static const heardClearConfirmAction = 'Clear heard';
+  static const heardClearDone = 'Heard devices cleared';
+  static const heardAppObserved = 'App-observed';
+  static const heardRadioRetained = 'Radio-retained';
+  static const heardInContacts = 'In contacts';
+  static const heardNotInContacts = 'Not in contacts';
+  static const heardObservedByPhone = 'Observed by this phone';
+  static const heardRadioClock = 'Radio clock';
+  static const heardSenderClock = 'Sender clock';
+  static const heardRecordedOnPhone = 'Recorded on this phone';
+  static const heardNotRecorded = 'Not recorded';
+  static const heardNotAdvertised = 'Not advertised';
+  static const heardRouteUnknown = 'Flood (unknown)';
+  static const heardRouteDirect = 'Direct';
+  static const heardUnsavedNote =
+      'This node is not in your radio’s contacts. These details come from the '
+      'advert this phone observed.';
+  static const heardDetailsSection = 'Heard record';
+  static const heardLastHeardLabel = 'Last heard';
+  static const heardAdvertTimeLabel = 'Advert time (sender clock)';
+  static const heardLastmodLabel = 'Radio last modified (radio clock)';
+  static const heardFirstRecordedLabel = 'First recorded on this phone';
+  static const heardLastObservedLabel = 'Last app observation';
+  static const heardNeverObserved = 'Never';
+  static const heardPositionLabel = 'Advertised position';
+  static const heardContactRouteLabel = 'Contact route (outbound)';
+  static const heardInboundPathLabel = 'Inbound advert path';
+  static const heardInboundPathUnknown = 'Not recorded by advert pushes';
+  static const heardCopyPubkeyAction = 'Copy public key';
+  static const heardAddToContactsAction = 'Add to contacts';
+  static const heardAddNeedsRadio =
+      'Connect a radio to add this node to its contacts.';
+  static const heardAddUnavailable =
+      'This advert did not include a name and type, so it cannot be added as '
+      'a contact.';
+  static const heardAddFailed =
+      'The radio did not confirm this contact. It was not added.';
+  static const heardAdded = 'Added to contacts';
+  static const heardUnavailableTitle = 'Heard record unavailable';
+  static const heardUnavailableBody =
+      'This heard record is no longer stored on this phone.';
+  static const heardOpenContactAction = 'Open contact';
 }

@@ -1,0 +1,216 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
+import '../../core/app_model.dart';
+import '../../core/error_text.dart';
+import '../../core/heard_node.dart';
+import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
+import 'contact_detail_page.dart';
+import 'heard_detail_page.dart';
+
+/// The local advert-observation history for the current radio: nodes whose
+/// adverts the radio accepted, including unsaved snapshots. Saved rows open
+/// their normal contact page; unsaved snapshots open a read-only snapshot page
+/// with only the actions that are truthful without a radio contact.
+class HeardPage extends StatelessWidget {
+  const HeardPage({required this.model, this.controller, super.key});
+
+  final AppModel model;
+  final RadioController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: model,
+      builder: (BuildContext context, Widget? _) {
+        final nodes = model.heardNodes;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(Strings.heardTitle),
+            actions: <Widget>[
+              if (nodes.isNotEmpty)
+                IconButton(
+                  key: const ValueKey<String>('heard-clear'),
+                  tooltip: Strings.heardClearAction,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  onPressed: () => _confirmClear(context),
+                ),
+            ],
+          ),
+          body: nodes.isEmpty
+              ? const EmptyState(
+                  icon: Icons.hearing_disabled,
+                  title: Strings.heardEmptyTitle,
+                  body: Strings.heardEmptyBody,
+                )
+              : Column(
+                  children: <Widget>[
+                    const StatusBanner(
+                      text: Strings.heardScopeNote,
+                      icon: Icons.info_outline,
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(top: 4, bottom: 24),
+                        itemCount: nodes.length,
+                        itemBuilder: (BuildContext context, int index) =>
+                            _HeardRow(
+                              node: nodes[index],
+                              onTap: () => _open(context, nodes[index]),
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  Future<void> _open(BuildContext context, HeardNode node) async {
+    final contact = model.contactByPublicKey(node.publicKeyHex);
+    if (contact != null) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => ContactDetailPage(
+            model: model,
+            contactId: contact.id,
+            controller: controller,
+          ),
+        ),
+      );
+      return;
+    }
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext context) => HeardDetailPage(
+          model: model,
+          publicKeyHex: node.publicKeyHex,
+          controller: controller,
+        ),
+      ),
+    );
+    if (added == true && context.mounted) {
+      _snack(context, Strings.heardAdded);
+    }
+  }
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.heardClearConfirmTitle),
+        content: const Text(Strings.heardClearConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.heardClearConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final radio = controller;
+    try {
+      if (radio != null) {
+        await radio.clearHeardDevices();
+      } else {
+        model.clearHeardNodes();
+      }
+      if (context.mounted) _snack(context, Strings.heardClearDone);
+    } on Object catch (error) {
+      if (context.mounted) _snack(context, describeError(error));
+    }
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _HeardRow extends StatelessWidget {
+  const _HeardRow({required this.node, required this.onTap});
+
+  final HeardNode node;
+  final VoidCallback onTap;
+
+  IconData? get _typeIcon => switch (node.type) {
+    ContactType.repeater => Icons.cell_tower,
+    ContactType.roomServer => Icons.forum_outlined,
+    ContactType.sensor => Icons.sensors,
+    ContactType.chat || ContactType.unknown => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: MeshbaseColors.textSecondary,
+    );
+    return ListTile(
+      key: ValueKey<String>('heard-row-${node.publicKeyHex}'),
+      leading: MeshAvatar(seed: node.displayName, icon: _typeIcon),
+      title: Text(
+        node.displayName,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SizedBox(height: 2),
+          Text(
+            '${node.typeLabel} · ${node.lastHeardAgeLabel} · '
+            '${node.lastHeardSourceLabel}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: secondary,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: MeshbaseSpace.sm,
+            runSpacing: MeshbaseSpace.xs,
+            children: <Widget>[
+              if (node.appObserved)
+                const MeshChip(
+                  label: Strings.heardAppObserved,
+                  icon: Icons.hearing,
+                  color: MeshbaseColors.onAccentContainer,
+                  background: MeshbaseColors.accentContainer,
+                ),
+              if (node.radioRetained)
+                const MeshChip(
+                  label: Strings.heardRadioRetained,
+                  icon: Icons.contacts_outlined,
+                ),
+              MeshChip(
+                label: node.saved
+                    ? Strings.heardInContacts
+                    : Strings.heardNotInContacts,
+                icon: node.saved ? Icons.check : Icons.person_add_alt,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Route: ${node.routeLabel} · Location: ${node.locationLabel}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: secondary,
+          ),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}

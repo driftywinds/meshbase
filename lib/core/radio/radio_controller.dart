@@ -11,6 +11,7 @@ import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
 import '../chat_text_size.dart';
+import '../heard_node.dart';
 import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
@@ -411,6 +412,7 @@ class RadioController implements RadioLink {
         previous.publicKeyHex.isNotEmpty &&
         previous.publicKeyHex != deviceView.publicKeyHex) {
       final archive = await store.archiveRadioData(previous.publicKeyHex);
+      model.replaceHeardNodes(const <HeardNode>[]);
       _emit(
         RadioHistoryArchived(
           previousRadioName: previous.nodeName.trim().isEmpty
@@ -431,12 +433,18 @@ class RadioController implements RadioLink {
         await store.insertMessage(entry.key, message);
       }
     }
+    final heardNodes = await _seedHeardForHandshake(
+      store,
+      deviceView,
+      contacts,
+    );
     model.applyRadio(
       device: deviceView,
       channels: await store.loadChannels(),
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
       unread: await store.loadUnreadCounts(),
+      heardNodes: heardNodes,
     );
     model.replaceMuted(await store.loadMutedThreads());
     model.setChatTextSize(await store.loadChatTextSize());
@@ -459,6 +467,7 @@ class RadioController implements RadioLink {
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
       unread: await store.loadUnreadCounts(),
+      heardNodes: await store.loadHeardNodes(device.publicKeyHex),
     );
     model.replaceMuted(await store.loadMutedThreads());
     model.setConnection(RadioConnection.disconnected);
@@ -783,6 +792,7 @@ class RadioController implements RadioLink {
     }
     model.replaceContacts(views);
     await store?.replaceContacts(views);
+    await _refreshHeardFromContacts(views);
     await _restoreLoginStates();
   }
 
@@ -838,6 +848,19 @@ class RadioController implements RadioLink {
     );
     model.putContact(view);
     await store?.upsertContact(view);
+    if (view.lastAdvert != null) {
+      // A radio contact with an advert timestamp is radio-retained evidence,
+      // even when this app never saw the advert push (it was heard while the
+      // app was away, or before this install).
+      await _recordHeard(
+        _heardFromContact(
+          view,
+          observedAt: _nowSeconds(),
+          appObserved: false,
+          radioRetained: true,
+        ),
+      );
+    }
     return view;
   }
 
@@ -980,6 +1003,42 @@ class RadioController implements RadioLink {
     await refreshContacts(full: true);
   }
 
+  /// Adds a heard snapshot that is not in the radio's contacts.
+  ///
+  /// The radio must acknowledge `CMD_ADD_UPDATE_CONTACT`, and the contact must
+  /// then come back from `CMD_GET_CONTACTS` with the same full public key.
+  /// Returns false when the write was acknowledged but the contact is not in
+  /// the radio's table afterwards; the heard row stays unsaved.
+  Future<bool> addHeardNodeToContacts(HeardNode node) async {
+    final radioId = _heardRadioId();
+    if (radioId == null || node.radioId.toLowerCase() != radioId) {
+      throw StateError('This heard record belongs to another radio');
+    }
+    if (!node.canAddToContacts) {
+      throw StateError('This heard record has no complete advert snapshot');
+    }
+    final client = _requireClient();
+    final path = <int>[
+      ...bytesFromHex(node.outPathHex),
+      ...List<int>.filled(64, 0),
+    ].sublist(0, 64);
+    final contact = Contact(
+      pubkey: Uint8List.fromList(bytesFromHex(node.publicKeyHex)),
+      type: _typeByte(node.type),
+      flags: 0,
+      outPathLen: node.outPathLen,
+      outPath: Uint8List.fromList(path),
+      name: node.name,
+      lastAdvertTimestamp: node.advertTimestamp,
+      latE6: node.latE6 ?? 0,
+      lonE6: node.lonE6 ?? 0,
+      lastmod: 0,
+    );
+    await client.addUpdateContact(contact, includeLastmod: false);
+    await refreshContacts(full: true);
+    return model.contactByPublicKey(node.publicKeyHex) != null;
+  }
+
   Future<void> shareContact(List<int> pubkey) =>
       _requireClient().shareContact(pubkey);
 
@@ -1081,6 +1140,16 @@ class RadioController implements RadioLink {
     for (final key in keys) {
       unawaited(ChatNotifications.cancel(key));
     }
+  }
+
+  /// Clears the heard-device history stored for this radio. Contacts,
+  /// messages and settings are untouched. Radio-retained rows are seeded
+  /// again from the radio's contact table on the next contact sync; app
+  /// observations stay gone until another advert is accepted.
+  Future<void> clearHeardDevices() async {
+    final radioId = _heardRadioId();
+    if (radioId != null) await store?.clearHeardNodes(radioId);
+    model.clearHeardNodes();
   }
 
   /// Visible for tests: confirms no timer or ACK map survived a clear.
@@ -1411,6 +1480,117 @@ class RadioController implements RadioLink {
 
   String _contactId(Contact c) => hexOf(c.pubkey).substring(0, 12);
 
+  static final RegExp _fullKeyHex = RegExp(r'^[0-9a-f]{64}$');
+
+  /// Full 32-byte identity of the radio currently in the model, when known.
+  /// Heard rows are scoped to it; without it nothing is recorded or seeded.
+  String? _heardRadioId() {
+    final raw = model.device?.publicKeyHex.toLowerCase();
+    return raw != null && _fullKeyHex.hasMatch(raw) ? raw : null;
+  }
+
+  int _nowSeconds() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  HeardObservation _heardFromContact(
+    ContactView contact, {
+    required int observedAt,
+    required bool appObserved,
+    required bool radioRetained,
+  }) {
+    return HeardObservation(
+      radioId: _heardRadioId() ?? '',
+      publicKeyHex: contact.publicKeyHex,
+      observedAt: observedAt,
+      name: contact.name,
+      type: contact.type,
+      advertTimestamp:
+          (contact.lastAdvert?.millisecondsSinceEpoch ?? 0) ~/ 1000,
+      lastmod: contact.lastmod,
+      latE6: contact.latE6,
+      lonE6: contact.lonE6,
+      outPathLen: contact.outPathLen,
+      outPathHex: contact.outPathHex,
+      hasDetails: true,
+      appObserved: appObserved,
+      radioRetained: radioRetained,
+    );
+  }
+
+  /// Coalesces one accepted advert observation into the durable store and the
+  /// live model. A store failure is logged and the row is still kept in
+  /// memory for this session, like a drained message that could not be saved.
+  Future<void> _recordHeard(HeardObservation observation) async {
+    final radioId = _heardRadioId();
+    final publicKeyHex = observation.publicKeyHex.toLowerCase();
+    if (radioId == null ||
+        observation.radioId.toLowerCase() != radioId ||
+        !_fullKeyHex.hasMatch(publicKeyHex)) {
+      return;
+    }
+    final store = this.store;
+    HeardNode? merged;
+    if (store != null) {
+      try {
+        merged = await store.recordHeardObservation(observation);
+      } on Object catch (error) {
+        developer.log(
+          'could not persist heard advert: $error',
+          name: 'meshbase',
+        );
+      }
+    }
+    merged ??= mergeHeardObservation(
+      model.heardNodeFor(publicKeyHex),
+      observation,
+    );
+    // A different radio may have connected while the write was in flight.
+    if (radioId != _heardRadioId()) return;
+    model.putHeardNode(merged);
+  }
+
+  /// Seeds/refreshes radio-retained heard rows from the radio's contacts
+  /// after the contact table was replaced. A store failure keeps the current
+  /// model rows instead of blanking them.
+  Future<void> _refreshHeardFromContacts(List<ContactView> contacts) async {
+    final store = this.store;
+    final radioId = _heardRadioId();
+    if (store == null || radioId == null) return;
+    try {
+      final rows = await store.syncHeardFromContacts(
+        radioPublicKeyHex: radioId,
+        contacts: contacts,
+        nowSeconds: _nowSeconds(),
+      );
+      if (radioId == _heardRadioId()) model.replaceHeardNodes(rows);
+    } on Object catch (error) {
+      developer.log(
+        'could not refresh heard devices: $error',
+        name: 'meshbase',
+      );
+    }
+  }
+
+  /// Handshake variant: [deviceView] is not in the model yet, so the radio
+  /// identity comes from the freshly reported device.
+  Future<List<HeardNode>> _seedHeardForHandshake(
+    AppStore store,
+    RadioDevice deviceView,
+    List<ContactView> contacts,
+  ) async {
+    final radioId = deviceView.publicKeyHex.toLowerCase();
+    if (!_fullKeyHex.hasMatch(radioId)) return const <HeardNode>[];
+    try {
+      return await store.syncHeardFromContacts(
+        radioPublicKeyHex: radioId,
+        contacts: contacts,
+        nowSeconds: _nowSeconds(),
+      );
+    } on Object catch (error) {
+      developer.log('could not seed heard devices: $error', name: 'meshbase');
+      return const <HeardNode>[];
+    }
+  }
+
   ContactView _contactView(Contact c, {String? localName, String? advertName}) {
     final hex = hexOf(c.pubkey);
     final id = _contactId(c);
@@ -1654,20 +1834,40 @@ class RadioController implements RadioLink {
         _emit(LogRxReceived(parseLogRxData(frame)));
       case PushCode.advert:
         final pubkey = parsePubkeyPush(frame);
+        final pubkeyHex = hexOf(pubkey);
+        final observedAt = _nowSeconds();
         _emit(AdvertReceived(pubkey, isNew: false));
-        await _refreshContactQuietly(client, pubkey);
+        // Persist the observation before the lookup: the radio has already
+        // accepted this advert, so a failed or missing contact read must not
+        // lose the fact that it was heard.
+        await _recordHeard(
+          HeardObservation.advertSeen(
+            radioId: _heardRadioId() ?? '',
+            publicKeyHex: pubkeyHex,
+            observedAt: observedAt,
+          ),
+        );
+        await _refreshContactQuietly(
+          client,
+          pubkey,
+          advertObservedAt: observedAt,
+        );
       case PushCode.newAdvert:
         // NEW_ADVERT carries the whole contact frame (MyMesh.cpp
-        // onDiscoveredContact), so apply it without an extra round trip.
+        // onDiscoveredContact) because the radio did NOT store the node.
+        // Keep it as an unsaved heard snapshot: it is not a radio contact, so
+        // no chat, telemetry or path tool may be offered for it until the user
+        // explicitly adds it and the radio confirms the contact.
         final contact = parseContact(frame);
-        final existing = model.contactById(_contactId(contact));
-        final view = _contactView(
-          contact,
-          localName: existing?.localName,
-          advertName: contact.name,
+        final view = _contactView(contact);
+        await _recordHeard(
+          _heardFromContact(
+            view,
+            observedAt: _nowSeconds(),
+            appObserved: true,
+            radioRetained: false,
+          ),
         );
-        model.putContact(view);
-        await store?.upsertContact(view);
         _emit(AdvertReceived(contact.pubkey, isNew: true));
       case PushCode.pathUpdated:
         final pubkey = parsePubkeyPush(frame);
@@ -1704,6 +1904,7 @@ class RadioController implements RadioLink {
       }).toList();
       model.replaceContacts(views);
       await store?.replaceContacts(views);
+      await _refreshHeardFromContacts(views);
     } on Object {
       // Keep the old contact list rather than blanking it on a hiccup.
     }
@@ -1711,10 +1912,16 @@ class RadioController implements RadioLink {
 
   /// An advert, path or contact update names one node. Read that node only
   /// instead of downloading and rewriting the whole table for every advert.
-  Future<void> _refreshContactQuietly(
+  ///
+  /// With [advertObservedAt] this is the follow-up to an ordinary ADVERT push:
+  /// a successful read enriches the already-recorded observation (radio
+  /// retained, app observed). Without it (path update, manual refresh) the
+  /// contact only marks the heard row radio-retained.
+  Future<ContactView?> _refreshContactQuietly(
     MeshcoreClient client,
-    List<int> pubkey,
-  ) async {
+    List<int> pubkey, {
+    int? advertObservedAt,
+  }) async {
     try {
       final contact = await client.getContactByKey(pubkey);
       final existing = model.contactById(_contactId(contact));
@@ -1725,9 +1932,31 @@ class RadioController implements RadioLink {
       );
       model.putContact(view);
       await store?.upsertContact(view);
+      if (advertObservedAt != null) {
+        await _recordHeard(
+          _heardFromContact(
+            view,
+            observedAt: advertObservedAt,
+            appObserved: true,
+            radioRetained: true,
+          ),
+        );
+      } else if (view.lastAdvert != null) {
+        await _recordHeard(
+          _heardFromContact(
+            view,
+            observedAt: _nowSeconds(),
+            appObserved: false,
+            radioRetained: true,
+          ),
+        );
+      }
+      return view;
     } on Object {
       // Not stored on the radio (a heard advert) or a hiccup: keep what the
-      // app already knows rather than blanking the contact list.
+      // app already knows rather than blanking the contact list. The bare
+      // observation recorded before this lookup stays in heard_nodes.
+      return null;
     }
   }
 

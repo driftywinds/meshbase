@@ -9,7 +9,7 @@ Storage is SQLite through `sqflite` (ADR-0003); search uses LIKE because Android
 OEM SQLite builds cannot be relied on to include FTS5 (ADR-0004). Tests run the
 same schema on `sqflite_common_ffi`.
 
-Implemented in `lib/core/app_store.dart`, currently **schema v6**. Drained
+Implemented in `lib/core/app_store.dart`, currently **schema v7**. Drained
 messages are written before the model is rebuilt, so a frame the radio has
 already handed over is not lost if the app closes. A database that cannot be
 opened is deleted and recreated: an unusable store is worse than an empty one.
@@ -74,6 +74,30 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Every accepted advert observation, per radio + full 32-byte node pubkey.
+CREATE TABLE heard_nodes (
+  radioPublicKeyHex TEXT NOT NULL,     -- companion radio's full public key, hex
+  publicKeyHex      TEXT NOT NULL,     -- heard node's full public key, hex
+  name              TEXT NOT NULL DEFAULT '', -- claimed advert name
+  type              INTEGER NOT NULL DEFAULT 0, -- 0 unknown, 1 chat, 2 repeater, 3 room, 4 sensor
+  advertTimestamp   INTEGER NOT NULL DEFAULT 0, -- sender clock, unix seconds; 0 unknown
+  lastmod           INTEGER NOT NULL DEFAULT 0, -- radio clock when stored, unix seconds; 0 unknown
+  latE6             INTEGER,           -- advertised position, millionths of a degree
+  lonE6             INTEGER,
+  outPathLen        INTEGER NOT NULL DEFAULT 255, -- outbound contact route from snapshot; 255 unknown
+  outPathHex        TEXT NOT NULL DEFAULT '',
+  inPathHex         TEXT,              -- inbound advert path; null: advert pushes do not carry it
+  radioRetained     INTEGER NOT NULL DEFAULT 0, -- details came from the radio's contact table
+  appObserved       INTEGER NOT NULL DEFAULT 0, -- this app accepted an advert push
+  saved             INTEGER NOT NULL DEFAULT 0, -- currently in the radio's contact table
+  firstObservedAt   INTEGER NOT NULL DEFAULT 0, -- phone clock, unix seconds
+  lastObservedAt    INTEGER NOT NULL DEFAULT 0, -- phone clock; advances only on app-observed pushes
+  PRIMARY KEY (radioPublicKeyHex, publicKeyHex)
+);
+
+CREATE INDEX heard_nodes_radio_time
+  ON heard_nodes (radioPublicKeyHex, lastObservedAt DESC);
 ```
 
 The app never stores a channel PSK, a private key or a radio PIN. Channel keys
@@ -127,6 +151,81 @@ action falls back to the defaults `["bluetooth","signalInfo"]`. Unknown or
 duplicate entries in an otherwise valid list are dropped; LoRa scan is
 `loraScan`. `AppModel.toolbarConfig` is loaded by the controller at restore
 and handshake and saved through `RadioController.setToolbarConfig`.
+### Heard devices
+
+`heard_nodes` is a local advert-observation history, scoped to the companion
+radio's full public key (`meta.device.publicKeyHex`). It is not a radio
+history: the radio keeps no history and only pushes adverts while the app is
+connected. The firmware facts (pinned `meshcore-dev/MeshCore`
+`companion-v1.19.0`):
+
+- `PUSH_CODE_NEW_ADVERT` (0x8A) carries the full 148-byte `ContactInfo`
+  snapshot, but only for a node the radio did **not** store (auto-add rejected
+  it, it exceeded the hop limit, or the table was full; `BaseChatMesh.cpp:123-202`,
+  `MyMesh.cpp:359-393`). Meshbase records this as an app-observed, unsaved
+  snapshot in `heard_nodes`; it no longer writes it into `contacts`, because
+  the radio does not know the node and cannot chat, run telemetry or discover a
+  path for it.
+- `PUSH_CODE_ADVERT` (0x80) carries only the 32-byte public key
+  (`MyMesh.cpp:359-367`). Meshbase persists that key and the phone observation
+  time *before* the `GET_CONTACT_BY_KEY` lookup, so a failed lookup still keeps
+  the observation. A successful lookup enriches the same row with the returned
+  contact (radio-retained and app-observed) and keeps the normal contact entry.
+- Existing contacts with a nonzero advert timestamp are seeded as
+  radio-retained: at the v7 migration and on every contact sync. A contact
+  added by hand with no advert timestamp is not a heard device.
+- Only advert pushes accepted while this app is connected are captured. The
+  radio does not queue advert pushes, so the screen never claims a complete
+  reception history. Advert pushes carry no RSSI or SNR; none is stored or
+  shown.
+- No advert push carries the inbound path. `inPathHex` exists only for a
+  future truthful source and is null for rows this app records. The radio's
+  16-entry advert-path cache is separate, keyed by 7-byte prefix, evicting and
+  not enumerable (`MyMesh.cpp:359-389`); `outPathLen`/`outPathHex` in a snapshot
+  are the radio contact's outbound route, not the path the advert arrived on.
+
+Coalescing is by `(radioPublicKeyHex, publicKeyHex)` — the radio plus the full
+32-byte node key, never a prefix. `firstObservedAt` keeps the first record;
+`lastObservedAt` advances only for an app-observed advert push (a seed or
+contact sync records the row without claiming the app saw the advert).
+`appObserved` and `radioRetained` are sticky source flags and can both be true.
+A newer snapshot replaces name, type, timestamps and route; a newer advert
+without a position keeps the last advertised position, as the radio does for a
+known contact; an older snapshot never replaces a newer one. `saved` follows
+the live contact table: removing or overwriting a contact clears only `saved`
+and never deletes the heard row. A complete unsaved snapshot can be added back
+through `CMD_ADD_UPDATE_CONTACT` only while the radio is connected; the write
+is a success only when the radio acknowledges it **and** the following
+`GET_CONTACTS` reports a contact with the same full key. The written frame has
+flags 0, omits `lastmod` so the radio stamps its own, and carries the snapshot's
+advert timestamp, position and route.
+
+The "last heard" age uses the newest local clock available: the phone's
+observation time (only when `appObserved`) or the radio's `lastmod`. Both are
+local clocks and are labelled ("Observed by this phone", "Radio clock"). The
+sender's advert timestamp is shown in details and used for age only when no
+local clock exists ("Sender clock"): a peer's clock can be wrong and must not
+make an old advert look new.
+
+There is **no automatic deletion or cap**: one row per radio + full public key
+remains until the user chooses **Clear heard devices** or switches radio.
+Clear deletes all `heard_nodes` for the current radio; contacts, messages and
+settings stay. Radio-retained rows reappear on the next contact sync because
+they come from the radio's contact table; app-observed rows stay gone until
+another advert is accepted. Switching to a radio with a different identity
+archives the whole database (including `heard_nodes`) through
+`archiveRadioData` and clears `heard_nodes` with messages, contacts, channels
+and read marks, so rows never leak between radios. The new radio's contacts
+seed new rows. Reads filter by the radio id, skip corrupt rows (bad keys,
+unexpected value types, missing observation times) and fall back safely on
+corrupt field values; an unreadable/missing table reads as empty.
+
+The v7 migration seeds only contacts with a full 64-hex key and a nonzero
+`lastAdvert`, converting the stored milliseconds to seconds, under the device
+summary's full radio key. A missing or corrupt device summary seeds nothing;
+the next successful connect seeds from the live contact table. Contacts that
+an older build persisted from an app-only `NEW_ADVERT` are indistinguishable
+before that sync and are seeded as radio-retained for that window.
 
 ## The dedupe key
 
@@ -225,6 +324,8 @@ older database, migrates it, and asserts the new shape and preserved data.
 | 3 | Contact flags/path/lastmod and message text type/sender prefix; `favourite` folds into `flags` |
 | 4 | Message `attempt` byte |
 | 5 | Contact `localName` (app-only display label; the node `name` stays authoritative) |
+| 6 | Contact `advertName` (last advert node name, kept separate from an edited contact name) |
+| 7 | Radio-scoped `heard_nodes` advert-observation history; seeded from contacts with a nonzero advert timestamp |
 
 A migration is never edited after it ships; a wrong one is followed by a new
 one.

@@ -16,6 +16,15 @@ import 'contact_detail_page.dart';
 import 'contact_edit_page.dart';
 import 'contact_qr_page.dart';
 import 'contact_sort.dart';
+import 'heard_page.dart';
+
+/// Compact toolbar buttons so Heard + Share me + sort fit on a phone width.
+final ButtonStyle _contactsToolbarButton = TextButton.styleFrom(
+  padding: const EdgeInsets.symmetric(horizontal: 8),
+  minimumSize: const Size(0, 40),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  visualDensity: VisualDensity.compact,
+);
 
 /// Nodes the user has heard or added: search, count, and rows carrying the
 /// node type, last-heard age and a location marker when the advert had one.
@@ -134,70 +143,95 @@ class _ContactsPageState extends State<ContactsPage> {
                   MeshbaseSpace.gutter,
                   MeshbaseSpace.xs,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        Strings.contactCount(all.length),
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: MeshbaseColors.textSecondary),
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey<String>('contacts-share-me'),
-                      onPressed:
-                          widget.controller == null ||
-                              widget.model.device == null
-                          ? null
-                          : () => _openQr(1),
-                      icon: const Icon(Icons.qr_code_2, size: 18),
-                      label: const Text(Strings.shareMeAction),
-                    ),
-                    PopupMenuButton<ContactSortField>(
-                      key: const ValueKey<String>('contacts-sort-menu'),
-                      tooltip: Strings.contactSortTooltip,
-                      icon: const Icon(Icons.sort),
-                      initialValue: _sort.field,
-                      onSelected: (ContactSortField field) => _setSort(
-                        ContactSort(
-                          field: field,
-                          ascending: field == ContactSortField.name,
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    // On a phone the two labelled buttons keep only their
+                    // text so Heard + Share me + sort fit beside the count.
+                    final showIcons = constraints.maxWidth >= 420;
+                    return Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            Strings.contactCount(all.length),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: MeshbaseColors.textSecondary),
+                          ),
                         ),
-                      ),
-                      itemBuilder: (BuildContext context) =>
-                          <PopupMenuEntry<ContactSortField>>[
-                            const PopupMenuItem<ContactSortField>(
-                              value: ContactSortField.lastHeard,
-                              child: Text(Strings.contactSortLastHeard),
-                            ),
-                            const PopupMenuItem<ContactSortField>(
-                              value: ContactSortField.name,
-                              child: Text(Strings.contactSortName),
-                            ),
-                            const PopupMenuItem<ContactSortField>(
-                              value: ContactSortField.lastModified,
-                              child: Text(Strings.contactSortLastModified),
-                            ),
-                          ],
-                    ),
-                    IconButton(
-                      key: const ValueKey<String>('contacts-sort-direction'),
-                      tooltip: _sort.ascending
-                          ? Strings.contactSortDescending
-                          : Strings.contactSortAscending,
-                      icon: Icon(
-                        _sort.ascending
-                            ? Icons.arrow_upward
-                            : Icons.arrow_downward,
-                      ),
-                      onPressed: () => _setSort(
-                        ContactSort(
-                          field: _sort.field,
-                          ascending: !_sort.ascending,
+                        _toolbarAction(
+                          key: const ValueKey<String>('contacts-heard'),
+                          icon: Icons.hearing,
+                          label: Strings.heardAction,
+                          onPressed: _openHeard,
+                          showIcon: showIcons,
                         ),
-                      ),
-                    ),
-                  ],
+                        _toolbarAction(
+                          key: const ValueKey<String>('contacts-share-me'),
+                          icon: Icons.qr_code_2,
+                          label: Strings.shareMeAction,
+                          onPressed:
+                              widget.controller == null ||
+                                  widget.model.device == null
+                              ? null
+                              : () => _openQr(1),
+                          showIcon: showIcons,
+                        ),
+                        PopupMenuButton<ContactSortField>(
+                          key: const ValueKey<String>('contacts-sort-menu'),
+                          tooltip: Strings.contactSortTooltip,
+                          icon: const Icon(Icons.sort),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          initialValue: _sort.field,
+                          onSelected: (ContactSortField field) => _setSort(
+                            ContactSort(
+                              field: field,
+                              ascending: field == ContactSortField.name,
+                            ),
+                          ),
+                          itemBuilder: (BuildContext context) =>
+                              <PopupMenuEntry<ContactSortField>>[
+                                const PopupMenuItem<ContactSortField>(
+                                  value: ContactSortField.lastHeard,
+                                  child: Text(Strings.contactSortLastHeard),
+                                ),
+                                const PopupMenuItem<ContactSortField>(
+                                  value: ContactSortField.name,
+                                  child: Text(Strings.contactSortName),
+                                ),
+                                const PopupMenuItem<ContactSortField>(
+                                  value: ContactSortField.lastModified,
+                                  child: Text(Strings.contactSortLastModified),
+                                ),
+                              ],
+                        ),
+                        IconButton(
+                          key: const ValueKey<String>(
+                            'contacts-sort-direction',
+                          ),
+                          tooltip: _sort.ascending
+                              ? Strings.contactSortDescending
+                              : Strings.contactSortAscending,
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            _sort.ascending
+                                ? Icons.arrow_upward
+                                : Icons.arrow_downward,
+                          ),
+                          onPressed: () => _setSort(
+                            ContactSort(
+                              field: _sort.field,
+                              ascending: !_sort.ascending,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
               Expanded(
@@ -235,6 +269,39 @@ class _ContactsPageState extends State<ContactsPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _toolbarAction({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+    required bool showIcon,
+  }) {
+    if (!showIcon) {
+      return TextButton(
+        key: key,
+        style: _contactsToolbarButton,
+        onPressed: onPressed,
+        child: Text(label),
+      );
+    }
+    return TextButton.icon(
+      key: key,
+      style: _contactsToolbarButton,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+  }
+
+  void _openHeard() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            HeardPage(model: widget.model, controller: widget.controller),
+      ),
     );
   }
 
