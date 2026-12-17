@@ -111,6 +111,23 @@ kind names, age 0–4380) so the map falls back to its normal defaults. Camera
 and filters are saved together after a 250 ms debounce and flushed on dispose;
 changing the JSON shape requires a version bump and a migration/fallback plan.
 
+### Main-tab toolbar
+
+The selected optional icons and their left-to-right order are stored under
+the `meta` key `toolbarConfig` as a UTF-8 JSON array of action names:
+
+```json
+["bluetooth", "signalInfo"]
+```
+
+Only selected actions are stored; the always-present advert menu is not part
+of the array. `[]` is a valid explicit choice (no optional icons). A missing
+key, malformed JSON, a non-list value, or a non-empty list with no recognised
+action falls back to the defaults `["bluetooth","signalInfo"]`. Unknown or
+duplicate entries in an otherwise valid list are dropped; LoRa scan is
+`loraScan`. `AppModel.toolbarConfig` is loaded by the controller at restore
+and handshake and saved through `RadioController.setToolbarConfig`.
+
 ## The dedupe key
 
 The radio's queue can hand the same frame over more than once (a reconnect, or

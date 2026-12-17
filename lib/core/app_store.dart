@@ -10,6 +10,7 @@ import 'chat_message.dart';
 import 'chat_text_size.dart';
 import 'map_state.dart';
 import 'message_time.dart';
+import 'toolbar_config.dart';
 
 /// SQLite store for radio state and message history, implementing the schema in
 /// `docs/message-store.md`. The radio keeps almost nothing (a 16-slot RAM
@@ -383,6 +384,33 @@ class AppStore {
     );
     if (rows.isEmpty) return ChatTextSize.defaultSize;
     return ChatTextSize.fromStorage(rows.single['value']);
+  }
+
+  /// Main-tab toolbar selection and order. Missing, malformed or unknown
+  /// stored values fall back to the defaults.
+  Future<ToolbarConfig> loadToolbarConfig() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['toolbarConfig'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return ToolbarConfig.defaults;
+    try {
+      return ToolbarConfig.fromStorage(
+        jsonDecode(rows.single['value']! as String),
+      );
+    } on Object {
+      return ToolbarConfig.defaults;
+    }
+  }
+
+  Future<void> saveToolbarConfig(ToolbarConfig config) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'toolbarConfig',
+      'value': jsonEncode(config.toJson()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Camera and contact filters for the Map tab; corrupt/unknown versions

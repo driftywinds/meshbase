@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
@@ -12,6 +13,7 @@ import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
+import '../../core/toolbar_config.dart';
 import '../connect/connect_page.dart';
 import '../tools/activity_page.dart';
 import '../tools/advanced_tools_page.dart';
@@ -81,6 +83,9 @@ class _SettingsPageState extends State<SettingsPage>
     return Scaffold(
       appBar: AppBar(
         title: const Text(Strings.tabSettings),
+        actions: <Widget>[
+          MainTabToolbar(model: widget.model, controller: widget.controller),
+        ],
         bottom: TabBar(
           controller: _tabs,
           tabs: const <Widget>[
@@ -139,6 +144,56 @@ class _AppTabState extends State<_AppTab> {
       unawaited(controller.setChatTextSize(size));
     }
   }
+
+  void _applyToolbarConfig(ToolbarConfig config) {
+    final controller = widget.controller;
+    if (controller == null) {
+      widget.model.setToolbarConfig(config);
+    } else {
+      unawaited(controller.setToolbarConfig(config));
+    }
+  }
+
+  void _setToolbarAction(ToolbarAction action, bool selected) {
+    _applyToolbarConfig(
+      widget.model.toolbarConfig.withToggled(action, selected),
+    );
+  }
+
+  /// The list shows selected icons in their toolbar order, followed by the
+  /// remaining optional icons. Only selected rows carry a drag handle.
+  List<ToolbarAction> _toolbarPool() {
+    final selected = widget.model.toolbarConfig.actions;
+    return <ToolbarAction>[
+      ...selected,
+      ...ToolbarAction.values.where((ToolbarAction a) => !selected.contains(a)),
+    ];
+  }
+
+  void _reorderToolbar(int oldIndex, int newIndex) {
+    final order = _toolbarPool();
+    final moved = order.removeAt(oldIndex);
+    order.insert(newIndex, moved);
+    _applyToolbarConfig(widget.model.toolbarConfig.withOrder(order));
+  }
+
+  IconData _toolbarIcon(ToolbarAction action) => switch (action) {
+    ToolbarAction.bluetooth => Icons.bluetooth,
+    ToolbarAction.signalInfo => Icons.signal_cellular_alt,
+    ToolbarAction.loraScan => Icons.radar,
+  };
+
+  String _toolbarLabel(ToolbarAction action) => switch (action) {
+    ToolbarAction.bluetooth => Strings.toolbarBluetoothLabel,
+    ToolbarAction.signalInfo => Strings.toolbarSignalLabel,
+    ToolbarAction.loraScan => Strings.toolbarScanLabel,
+  };
+
+  String _toolbarHintFor(ToolbarAction action) => switch (action) {
+    ToolbarAction.bluetooth => Strings.toolbarBluetoothHint,
+    ToolbarAction.signalInfo => Strings.toolbarSignalHint,
+    ToolbarAction.loraScan => Strings.toolbarScanHint,
+  };
 
   String _chatTextSizeLabel(ChatTextSize size) => switch (size) {
     ChatTextSize.small => Strings.chatTextSizeSmall,
@@ -203,19 +258,21 @@ class _AppTabState extends State<_AppTab> {
                 children: <Widget>[
                   const MeshLogo(size: 48, excludeFromSemantics: true),
                   const SizedBox(width: MeshbaseSpace.md),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        Strings.appName,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        Strings.appTagline,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: MeshbaseColors.textSecondary),
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          Strings.appName,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Text(
+                          Strings.appTagline,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: MeshbaseColors.textSecondary),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -279,6 +336,58 @@ class _AppTabState extends State<_AppTab> {
                 ),
               ],
             ),
+            const SectionHeader(Strings.sectionToolbar),
+            MeshCard(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        Strings.toolbarTitle,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.toolbarHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.toolbarDefaultsHint,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  buildDefaultDragHandles: false,
+                  onReorderItem: _reorderToolbar,
+                  children: <Widget>[
+                    for (var index = 0; index < _toolbarPool().length; index++)
+                      _ToolbarIconRow(
+                        key: ValueKey<String>(
+                          'toolbar-row-${_toolbarPool()[index].name}',
+                        ),
+                        action: _toolbarPool()[index],
+                        index: index,
+                        selected: widget.model.toolbarConfig.isEnabled(
+                          _toolbarPool()[index],
+                        ),
+                        icon: _toolbarIcon(_toolbarPool()[index]),
+                        label: _toolbarLabel(_toolbarPool()[index]),
+                        hint: _toolbarHintFor(_toolbarPool()[index]),
+                        onChanged: _setToolbarAction,
+                      ),
+                  ],
+                ),
+              ],
+            ),
             const SectionHeader(Strings.sectionAbout),
             MeshCard(
               children: <Widget>[
@@ -317,6 +426,63 @@ class _AppTabState extends State<_AppTab> {
           ],
         );
       },
+    );
+  }
+}
+
+/// One optional toolbar icon: a checkbox for selection and, when selected, a
+/// drag handle. Unselected icons stay in the pool below the selected rows and
+/// cannot be dragged.
+class _ToolbarIconRow extends StatelessWidget {
+  const _ToolbarIconRow({
+    required this.action,
+    required this.index,
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onChanged,
+    super.key,
+  });
+
+  final ToolbarAction action;
+  final int index;
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final String hint;
+  final void Function(ToolbarAction action, bool selected) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: () => onChanged(action, !selected),
+      leading: Checkbox(
+        key: ValueKey<String>('toolbar-toggle-${action.name}'),
+        value: selected,
+        onChanged: (bool? value) => onChanged(action, value ?? false),
+      ),
+      title: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+          const SizedBox(width: MeshbaseSpace.sm),
+          Expanded(child: Text(label)),
+        ],
+      ),
+      subtitle: Text(hint),
+      trailing: selected
+          ? ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.all(MeshbaseSpace.sm),
+                child: Icon(
+                  Icons.drag_handle,
+                  key: ValueKey<String>('toolbar-handle-${action.name}'),
+                  color: MeshbaseColors.textSecondary,
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

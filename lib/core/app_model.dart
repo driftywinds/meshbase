@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
 import 'strings.dart';
+import 'toolbar_config.dart';
 
 enum RadioConnection { disconnected, connecting, connected }
 
@@ -303,6 +304,17 @@ class AppModel extends ChangeNotifier {
   void setChatTextSize(ChatTextSize size) {
     if (_chatTextSize == size) return;
     _chatTextSize = size;
+    notifyListeners();
+  }
+
+  /// Main-tab toolbar selection/order. Loaded from the store by the
+  /// controller; defaults to Bluetooth + Signal Info with LoRa scan off.
+  ToolbarConfig _toolbarConfig = ToolbarConfig.defaults;
+  ToolbarConfig get toolbarConfig => _toolbarConfig;
+
+  void setToolbarConfig(ToolbarConfig config) {
+    if (_toolbarConfig == config) return;
+    _toolbarConfig = config;
     notifyListeners();
   }
 

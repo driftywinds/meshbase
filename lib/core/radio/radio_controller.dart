@@ -15,6 +15,7 @@ import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
 import '../strings.dart';
+import '../toolbar_config.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
@@ -439,6 +440,7 @@ class RadioController implements RadioLink {
     );
     model.replaceMuted(await store.loadMutedThreads());
     model.setChatTextSize(await store.loadChatTextSize());
+    model.setToolbarConfig(await store.loadToolbarConfig());
   }
 
   /// Loads the saved state into the model at app start. Returns false when
@@ -448,6 +450,7 @@ class RadioController implements RadioLink {
     if (store == null) return false;
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
     model.setChatTextSize(await store.loadChatTextSize());
+    model.setToolbarConfig(await store.loadToolbarConfig());
     final device = await store.loadDevice();
     if (device == null) return false;
     model.applyRadio(
@@ -1092,6 +1095,12 @@ class RadioController implements RadioLink {
   Future<void> setChatTextSize(ChatTextSize size) async {
     model.setChatTextSize(size);
     await store?.saveChatTextSize(size);
+  }
+
+  /// Applies and persists the main-tab toolbar selection/order.
+  Future<void> setToolbarConfig(ToolbarConfig config) async {
+    model.setToolbarConfig(config);
+    await store?.saveToolbarConfig(config);
   }
 
   Future<SavedMapState?> loadMapState() async => store?.loadMapState();
