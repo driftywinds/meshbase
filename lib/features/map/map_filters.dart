@@ -34,19 +34,34 @@ class MapFilters {
   const MapFilters({
     this.visibleKinds = kMapContactKinds,
     this.maxAgeHours = 0,
+    this.keyPrefixEnabled = false,
+    this.keyPrefix = '',
   });
 
   final Set<MapMarkerKind> visibleKinds;
   final int maxAgeHours;
+  final bool keyPrefixEnabled;
+  final String keyPrefix;
+
+  bool get keyPrefixActive =>
+      keyPrefixEnabled && _validHexPrefix(keyPrefix.trim());
+
+  bool get keyPrefixInvalid =>
+      keyPrefixEnabled &&
+      keyPrefix.trim().isNotEmpty &&
+      !_validHexPrefix(keyPrefix.trim());
 
   bool get isDefault =>
       maxAgeHours == 0 &&
+      !keyPrefixEnabled &&
+      keyPrefix.isEmpty &&
       kMapContactKinds.every(visibleKinds.contains) &&
       visibleKinds.every(kMapContactKinds.contains);
 
   int get activeCount =>
       kMapFilterKinds.where((kind) => !visibleKinds.contains(kind)).length +
-      (maxAgeHours > 0 ? 1 : 0);
+      (maxAgeHours > 0 ? 1 : 0) +
+      (keyPrefixActive ? 1 : 0);
 
   MapFilters toggleKind(MapMarkerKind kind, bool visible) {
     if (!kMapContactKinds.contains(kind)) return this;
@@ -56,12 +71,34 @@ class MapFilters {
     } else {
       next.remove(kind);
     }
-    return MapFilters(visibleKinds: next, maxAgeHours: maxAgeHours);
+    return MapFilters(
+      visibleKinds: next,
+      maxAgeHours: maxAgeHours,
+      keyPrefixEnabled: keyPrefixEnabled,
+      keyPrefix: keyPrefix,
+    );
   }
 
-  MapFilters withMaxAgeHours(int hours) =>
-      MapFilters(visibleKinds: visibleKinds, maxAgeHours: hours);
+  MapFilters withMaxAgeHours(int hours) => MapFilters(
+    visibleKinds: visibleKinds,
+    maxAgeHours: hours,
+    keyPrefixEnabled: keyPrefixEnabled,
+    keyPrefix: keyPrefix,
+  );
+
+  MapFilters withKeyPrefix({required bool enabled, required String prefix}) =>
+      MapFilters(
+        visibleKinds: visibleKinds,
+        maxAgeHours: maxAgeHours,
+        keyPrefixEnabled: enabled,
+        keyPrefix: prefix,
+      );
 }
+
+bool _validHexPrefix(String value) =>
+    value.length >= 2 &&
+    value.length <= 64 &&
+    RegExp(r'^[0-9a-fA-F]+$').hasMatch(value);
 
 /// Converts persisted kind names back to contact filter kinds. Unknown names
 /// fall back to the default filter state rather than hiding markers silently.
@@ -78,5 +115,10 @@ MapFilters mapFiltersFromSaved(SavedMapState saved) {
   if (kinds.isEmpty) return const MapFilters();
   // The unknown-type fallback is always visible and is not a filter chip.
   kinds.add(MapMarkerKind.unknown);
-  return MapFilters(visibleKinds: kinds, maxAgeHours: saved.maxAgeHours);
+  return MapFilters(
+    visibleKinds: kinds,
+    maxAgeHours: saved.maxAgeHours,
+    keyPrefixEnabled: saved.keyPrefixEnabled,
+    keyPrefix: saved.keyPrefix,
+  );
 }

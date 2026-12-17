@@ -638,6 +638,8 @@ void main() {
       zoom: 14.5,
       visibleKinds: <String>{'chat', 'unknown'},
       maxAgeHours: 168,
+      keyPrefixEnabled: true,
+      keyPrefix: 'aa11',
     );
     expect(await store.loadMapState(), isNull);
     await store.saveMapState(state);
@@ -648,6 +650,8 @@ void main() {
     expect(loaded.zoom, 14.5);
     expect(loaded.visibleKinds, <String>{'chat', 'unknown'});
     expect(loaded.maxAgeHours, 168);
+    expect(loaded.keyPrefixEnabled, isTrue);
+    expect(loaded.keyPrefix, 'aa11');
   });
 
   test('corrupt or unsupported map state falls back to null', () async {
@@ -662,7 +666,7 @@ void main() {
     expect(await store.loadMapState(), isNull);
     await write(
       jsonEncode(<String, Object?>{
-        'version': 2,
+        'version': 99,
         'center': <String, double>{'lat': 1, 'lon': 2},
         'zoom': 12,
         'filters': <String, Object?>{

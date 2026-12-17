@@ -57,6 +57,8 @@ MapMarkerKind _kindFor(ContactType type) => switch (type) {
   ContactType.unknown => MapMarkerKind.unknown,
 };
 
+MapMarkerKind mapMarkerKindForContact(ContactType type) => _kindFor(type);
+
 String formatMapCoordinates(LatLng point) =>
     '${point.latitude.toStringAsFixed(5)}, '
     '${point.longitude.toStringAsFixed(5)}';
@@ -109,9 +111,17 @@ List<MapMarker> filterMapMarkers(
   Iterable<MapMarker> markers, {
   required Set<MapMarkerKind> visibleKinds,
   int maxAgeHours = 0,
+  bool keyPrefixEnabled = false,
+  String keyPrefix = '',
   DateTime? now,
 }) {
   final current = now ?? DateTime.now();
+  final prefix = keyPrefix.trim().toLowerCase();
+  final prefixActive =
+      keyPrefixEnabled &&
+      prefix.length >= 2 &&
+      prefix.length <= 64 &&
+      RegExp(r'^[0-9a-f]+$').hasMatch(prefix);
   return <MapMarker>[
     for (final marker in markers)
       if (marker.isSelf ||
@@ -121,7 +131,14 @@ List<MapMarker> filterMapMarkers(
                     model.contactById(marker.id)?.lastAdvert,
                     current,
                     maxAgeHours,
-                  ))))
+                  )) &&
+              (!prefixActive ||
+                  (model
+                          .contactById(marker.id)
+                          ?.publicKeyHex
+                          .toLowerCase()
+                          .startsWith(prefix) ??
+                      false))))
         marker,
   ];
 }

@@ -42,11 +42,13 @@ ContactView _contact(
   required int latE6,
   required int lonE6,
   DateTime? lastAdvert,
+  String? name,
+  String? key,
 }) => ContactView(
   id: id,
-  name: id,
+  name: name ?? id,
   type: type,
-  publicKeyHex: _key,
+  publicKeyHex: key ?? _key,
   latE6: latE6,
   lonE6: lonE6,
   lastAdvert: lastAdvert,
@@ -413,5 +415,182 @@ void main() {
       tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
       2,
     );
+  });
+
+  testWidgets('search finds a node and centers/opens its marker', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    final model = AppModel(
+      contacts: <ContactView>[
+        _contact(
+          'Alice',
+          ContactType.chat,
+          latE6: 1000000,
+          lonE6: 2000000,
+          name: 'Alice',
+          key: 'aa11${'0' * 60}',
+        ),
+        _contact(
+          'Alicia',
+          ContactType.chat,
+          latE6: 0,
+          lonE6: 0,
+          name: 'Alicia',
+          key: 'bb22${'0' * 60}',
+        ),
+        _contact(
+          'Bob',
+          ContactType.repeater,
+          latE6: 3000000,
+          lonE6: 4000000,
+          name: 'Bob',
+          key: 'cc33${'0' * 60}',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('map-search-field')),
+      'alice',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('map-search-result-Alice')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('map-search-result-Alice')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapOpenChatAction), findsOneWidget);
+    expect(controller.camera.center.latitude, closeTo(1, 1e-5));
+    expect(controller.camera.center.longitude, closeTo(2, 1e-5));
+    expect(controller.camera.zoom, 14);
+
+    await tester.tap(find.byTooltip(Strings.closeAction).first);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    await tester.tap(find.byKey(const ValueKey<String>('map-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('map-search-field')),
+      'alicia',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('map-search-result-Alicia')),
+      findsOneWidget,
+    );
+    expect(find.text(Strings.mapSearchNoLocation), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('map-search-result-Alicia')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+  });
+
+  testWidgets('key-prefix filter validates, filters, counts and clears', (
+    tester,
+  ) async {
+    _phone(tester);
+    final model = AppModel(
+      contacts: <ContactView>[
+        _contact(
+          'Alice',
+          ContactType.chat,
+          latE6: 1000000,
+          lonE6: 2000000,
+          name: 'Alice',
+          key: 'aa11${'0' * 60}',
+        ),
+        _contact(
+          'Bob',
+          ContactType.repeater,
+          latE6: 3000000,
+          lonE6: 4000000,
+          name: 'Bob',
+          key: 'bb22${'0' * 60}',
+        ),
+        _contact(
+          'Carol',
+          ContactType.sensor,
+          latE6: 5000000,
+          lonE6: 6000000,
+          name: 'Carol',
+          key: 'cc33${'0' * 60}',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('map-filter-keyprefix-enabled')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
+      'zz',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapFilterKeyPrefixInvalid), findsOneWidget);
+    expect(
+      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
+      3,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
+      'aa11',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
+      1,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 shown'), findsOneWidget);
+    expect(find.text('Chat 1'), findsOneWidget);
+    expect(find.text('Repeater 1'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-filter-button')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-filters-clear')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
+          )
+          .controller!
+          .text,
+      isEmpty,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('3 shown'), findsOneWidget);
   });
 }

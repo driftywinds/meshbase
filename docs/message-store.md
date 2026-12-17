@@ -83,23 +83,28 @@ once without persisting it.
 ### Map state
 
 The Maps tab persists its camera and filters under the `meta` key `mapState`
-as UTF-8 JSON, currently version 1:
+as UTF-8 JSON, currently version 2:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "center": { "lat": 12.5, "lon": 77.25 },
   "zoom": 15.0,
   "filters": {
     "visibleKinds": ["chat", "unknown"],
-    "maxAgeHours": 24
+    "maxAgeHours": 24,
+    "keyPrefixEnabled": false,
+    "keyPrefix": ""
   }
 }
 ```
 
 `visibleKinds` contains the enabled contact filter kinds (`chat`, `repeater`,
 `roomServer`, `sensor`; `unknown` is always included as the fallback marker
-category). `maxAgeHours` is `0` for all-time or a positive cutoff.
+category). `maxAgeHours` is `0` for all-time or a positive cutoff. The key
+prefix fields are optional in version 1 (default disabled/empty) and required
+valid types in version 2 (`keyPrefix` at most 64 characters; validity is
+enforced by the filter UI, an invalid prefix does not filter markers).
 `AppStore.loadMapState()` returns null for missing, malformed, unknown-version
 or out-of-range values (latitude ±90, longitude ±180, zoom 2–19, non-empty
 kind names, age 0–4380) so the map falls back to its normal defaults. Camera

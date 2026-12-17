@@ -21,6 +21,7 @@ import '../contacts/contact_detail_page.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
 import 'map_markers.dart';
+import 'map_search.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
 /// theme and the map's reported-location state.
@@ -100,6 +101,9 @@ class _MapPageState extends State<MapPage> {
   bool _restored = false;
   bool _mapReady = false;
   bool _applyingRestore = false;
+  bool _searchOpen = false;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   late final LatLng _initialCenter;
   late final double _initialZoom;
   late final CameraFit? _initialCameraFit;
@@ -132,6 +136,8 @@ class _MapPageState extends State<MapPage> {
   void dispose() {
     _saveTimer?.cancel();
     unawaited(_flushSave());
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     if (_ownsMapController) _mapController.dispose();
     unawaited(_tileReset.close());
     super.dispose();
@@ -154,6 +160,8 @@ class _MapPageState extends State<MapPage> {
       mapMarkersFromModel(widget.model),
       visibleKinds: _filters.visibleKinds,
       maxAgeHours: _filters.maxAgeHours,
+      keyPrefixEnabled: _filters.keyPrefixEnabled,
+      keyPrefix: _filters.keyPrefix,
     );
   }
 
@@ -216,6 +224,8 @@ class _MapPageState extends State<MapPage> {
         for (final kind in _filters.visibleKinds) kind.name,
       },
       maxAgeHours: _filters.maxAgeHours,
+      keyPrefixEnabled: _filters.keyPrefixEnabled,
+      keyPrefix: _filters.keyPrefix,
     );
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 250), () {
@@ -230,6 +240,38 @@ class _MapPageState extends State<MapPage> {
     _pendingSave = null;
     if (pending == null) return;
     await widget.controller?.saveMapState(pending);
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _searchOpen = !_searchOpen;
+      if (!_searchOpen) _searchController.clear();
+    });
+    if (_searchOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusNode.requestFocus();
+      });
+    } else {
+      _searchFocusNode.unfocus();
+    }
+  }
+
+  void _closeSearch() {
+    setState(() {
+      _searchOpen = false;
+      _searchController.clear();
+    });
+    _searchFocusNode.unfocus();
+  }
+
+  void _selectSearchResult(ContactView contact, MapMarker marker) {
+    setState(() {
+      _selectedMarkerId = marker.id;
+      _searchOpen = false;
+      _searchController.clear();
+    });
+    _searchFocusNode.unfocus();
+    _centerOn(marker);
   }
 
   Future<void> _showFilterSheet(BuildContext context) {
@@ -553,7 +595,7 @@ class _MapPageState extends State<MapPage> {
     return Positioned(
       top: top,
       left: MeshbaseSpace.md,
-      right: 64,
+      right: 116,
       child: IgnorePointer(
         child: Material(
           color: MeshbaseColors.surface,
@@ -653,6 +695,166 @@ class _MapPageState extends State<MapPage> {
           count: activeCount,
           isLabelVisible: activeCount > 0,
           child: const Icon(Icons.filter_list),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchButton(BuildContext context, double top) {
+    return Positioned(
+      top: top,
+      right: 64,
+      child: IconButton.filledTonal(
+        key: const ValueKey<String>('map-search-button'),
+        tooltip: Strings.mapSearchTooltip,
+        onPressed: _toggleSearch,
+        icon: const Icon(Icons.search),
+      ),
+    );
+  }
+
+  Widget _buildSearchPanel(
+    BuildContext context,
+    List<MapMarker> visibleMarkers,
+    double top,
+  ) {
+    final theme = Theme.of(context);
+    final query = _searchController.text.trim();
+    final matches = query.isEmpty
+        ? const <MapSearchMatch>[]
+        : searchMapContacts(widget.model, query);
+    final visible = <String, MapMarker>{
+      for (final marker in visibleMarkers)
+        if (!marker.isSelf) marker.id: marker,
+    };
+    return Positioned(
+      top: top + 76,
+      left: MeshbaseSpace.md,
+      right: MeshbaseSpace.md,
+      child: Material(
+        color: MeshbaseColors.surface,
+        elevation: 8,
+        shadowColor: MeshbaseColors.ground,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey<String>('map-search-field'),
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: Strings.mapSearchHint,
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        border: InputBorder.none,
+                        suffixIcon: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                key: const ValueKey<String>('map-search-clear'),
+                                tooltip: Strings.closeAction,
+                                icon: const Icon(Icons.backspace_outlined),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {});
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey<String>('map-search-close'),
+                    tooltip: Strings.closeAction,
+                    icon: const Icon(Icons.close),
+                    onPressed: _closeSearch,
+                  ),
+                ],
+              ),
+            ),
+            if (query.isNotEmpty) ...<Widget>[
+              const Divider(height: 1, color: MeshbaseColors.outline),
+              if (matches.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.md),
+                  child: Text(
+                    Strings.mapSearchNoResults,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: <Widget>[
+                      for (final match in matches)
+                        _buildSearchResultRow(match, visible[match.contact.id]),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchResultRow(MapSearchMatch match, MapMarker? marker) {
+    final contact = match.contact;
+    final kind = mapMarkerKindForContact(contact.type);
+    final enabled = marker != null;
+    final subtitle = !match.hasReportedLocation
+        ? Strings.mapSearchNoLocation
+        : !enabled
+        ? Strings.mapSearchHiddenByFilters
+        : '${contact.typeLabel} · ${formatMapCoordinates(marker.point)}';
+    return InkWell(
+      key: ValueKey<String>('map-search-result-${contact.id}'),
+      onTap: enabled ? () => _selectSearchResult(contact, marker) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: MeshbaseSpace.md,
+          vertical: MeshbaseSpace.sm,
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              _markerIcon(kind),
+              size: 20,
+              color: enabled
+                  ? _markerColor(kind)
+                  : MeshbaseColors.textSecondary,
+            ),
+            const SizedBox(width: MeshbaseSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    contact.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: MeshbaseColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -761,6 +963,8 @@ class _MapPageState extends State<MapPage> {
             allMarkers,
             visibleKinds: _filters.visibleKinds,
             maxAgeHours: _filters.maxAgeHours,
+            keyPrefixEnabled: _filters.keyPrefixEnabled,
+            keyPrefix: _filters.keyPrefix,
           );
           MapMarker? selected;
           for (final marker in markers) {
@@ -886,6 +1090,8 @@ class _MapPageState extends State<MapPage> {
                 _buildFilteredEmpty(context),
               _buildLegend(context, markers, topOffset),
               _buildFilterButton(context, topOffset),
+              _buildSearchButton(context, topOffset),
+              if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
               if (selected == null && markers.isNotEmpty)
                 _buildControlRail(context, selfMarker),
               if (selected != null)
