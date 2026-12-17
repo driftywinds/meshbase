@@ -31,11 +31,17 @@ class MapPage extends StatefulWidget {
     this.controller,
     this.tileProvider,
     this.mapController,
+    this.initialMarkerId,
     super.key,
   });
 
   final AppModel model;
   final RadioController? controller;
+
+  /// Opens with this contact's marker card centred (for a pushed, focused map
+  /// view). When the marker exists the saved camera state is not loaded or
+  /// overwritten, so a scan result does not disturb the Map tab's last view.
+  final String? initialMarkerId;
 
   /// Test seam: inject an offline tile provider so widget tests never touch
   /// the network or the cache plugin.
@@ -112,7 +118,21 @@ class _MapPageState extends State<MapPage> {
   void initState() {
     super.initState();
     final initial = mapMarkersFromModel(widget.model);
-    if (initial.isEmpty) {
+    MapMarker? focused;
+    if (widget.initialMarkerId != null) {
+      _selectedMarkerId = widget.initialMarkerId;
+      for (final marker in initial) {
+        if (marker.id == widget.initialMarkerId) {
+          focused = marker;
+          break;
+        }
+      }
+    }
+    if (focused != null) {
+      _initialCenter = focused.point;
+      _initialZoom = 14;
+      _initialCameraFit = null;
+    } else if (initial.isEmpty) {
       _initialCenter = const LatLng(0, 0);
       _initialZoom = 2;
       _initialCameraFit = null;
@@ -129,7 +149,9 @@ class _MapPageState extends State<MapPage> {
         maxZoom: 16,
       );
     }
-    unawaited(_loadMapState());
+    // A focused view starts from the marker, not the Map tab's saved camera
+    // and filters. Leaving [_restored] false also stops it saving its camera.
+    if (focused == null) unawaited(_loadMapState());
   }
 
   @override

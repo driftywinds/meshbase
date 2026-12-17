@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:typed_data';
 
 import 'commands.dart';
+import 'discovery.dart';
 import 'frame.dart';
 import 'messages.dart';
 import 'packets.dart';
@@ -588,6 +589,27 @@ final class MeshcoreClient {
 
   Future<void> sendControlData(List<int> payload) async {
     _expectOk(await session.request(Commands.sendControlData(payload)));
+  }
+
+  /// Sends one zero-hop `DISCOVER_REQ` control payload
+  /// (`buildDiscoveryRequest`) and resolves when the radio answers OK.
+  ///
+  /// The radio's OK only means the request was transmitted; replies arrive
+  /// later as `PUSH_CODE_CONTROL_DATA` pushes and are matched by [tag].
+  Future<void> sendDiscoveryRequest({
+    required int tag,
+    int typeFilter = discoveryTypeFilter,
+    int since = 0,
+  }) async {
+    _expectOk(
+      await session.request(
+        Commands.sendDiscoveryRequest(
+          tag: tag,
+          typeFilter: typeFilter,
+          since: since,
+        ),
+      ),
+    );
   }
 
   Future<void> sendChannelData({

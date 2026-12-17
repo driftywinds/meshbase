@@ -13,6 +13,7 @@ export 'src/bytes.dart';
 export 'src/cayenne_lpp.dart';
 export 'src/client.dart';
 export 'src/commands.dart';
+export 'src/discovery.dart';
 export 'src/frame.dart';
 export 'src/messages.dart';
 export 'src/packets.dart';

@@ -138,6 +138,61 @@ The contact iterator holds the link exclusively from `CONTACTS_START` to
 - `sendRawData`, `sendRawPacket`, `sendControlData`, `sendChannelData`, `sign*`
   validate their inputs against the firmware limits before sending.
 
+## LoRa nearby scan (control-data discovery)
+
+The nearby scan is an on-demand, app-side session over the existing
+`CMD_SEND_CONTROL_DATA` command. It is not Bluetooth scanning and needs no
+location permission. The wire layouts below are from the pinned firmware and
+the upstream payload document; the 12-second window is a Meshbase product
+decision (issue #120), because the firmware has no completion push.
+
+| Frame | Layout | Source |
+| --- | --- | --- |
+| DISCOVER_REQ payload | `0x80`, `type_filter`, `tag` u32 LE, `since` u32 LE | `docs/payloads.md` "DISCOVER_REQ (sub_type)"; `examples/simple_repeater/MyMesh.cpp:921-998`; `examples/simple_sensor/SensorMesh.cpp:808-840` |
+| Command | `0x37` (`CMD_SEND_CONTROL_DATA`) + the payload above; first payload byte needs bit 7 (`0x80` has it) | `examples/companion_radio/MyMesh.cpp:55,2006-2013` |
+| Control-data push | `0x8E`, `snr*4` i8, `rssi` i8, `path_len`, payload | `examples/companion_radio/MyMesh.cpp:797-817` |
+| DISCOVER_RESP payload | `0x90 \| nodeType`, `remoteSnr*4` i8, `tag` u32 LE, pubkey 32 (or 8 prefix) | `docs/payloads.md` "DISCOVER_RESP (sub_type)"; `examples/simple_repeater/MyMesh.cpp:940-953` |
+| Node types | chat 1, repeater 2, room 3, sensor 4; `type_filter` uses `1 << type` | `src/helpers/AdvertDataHelpers.h:7-11`; `examples/simple_repeater/MyMesh.cpp:941` |
+
+- `buildDiscoveryRequest(tag: ..., typeFilter: 0x1C, since: 0)` builds the
+  10-byte payload. `Commands.sendDiscoveryRequest` and
+  `MeshcoreClient.sendDiscoveryRequest` wrap it. Bit 0 (`prefix_only`) is
+  clear, so responders send the full 32-byte key; the parser still accepts the
+  specified 8-byte prefix form and rejects every other length.
+- `PUSH_CODE_CONTROL_DATA` is only raised for a direct zero-hop control packet
+  whose first byte has bit 7 set (`src/Mesh.cpp:70-76`). Its header SNR/RSSI is
+  what **this radio** heard from the responder; byte 1 of the reply payload is
+  the **remote** SNR the responder reports for hearing the request (the split
+  the official UI uses at `src/helpers/ui/companion-new/UITask.cpp:288-303`).
+- Firmware **v1.19.0 / code 14** only implements the responder handler in the
+  repeater and sensor examples (`simple_repeater/MyMesh.cpp:921-998`,
+  `simple_sensor/SensorMesh.cpp:808-850`). The room-server example has no
+  handler; the `0x1C` mask still asks for repeater, room and sensor bits as the
+  ticket specifies. No firmware sends a completion push.
+- Both command and push are marked **v8+** (`MyMesh.cpp:57,131`), and
+  `DEVICE_INFO` reports the firmware code (`MyMesh.h:7`; `MyMesh.cpp:1048-1064`).
+  `RadioController.canStartLoraScan` / `startLoraScan` gate on connected +
+  `RadioDevice.supports(8)`, the existing capability convention.
+- `LoraScanSession` (`lib/core/radio/lora_scan.dart`) owns the reactive state.
+  One user start picks a random 32-bit tag, sends one request and opens a 12 s
+  window; it never retries. Only a `DISCOVER_RESP` with that tag is accepted;
+  the radio's own key (full or 8-byte prefix), malformed/other control payloads
+  and duplicate 8-byte identities are dropped. Cancel keeps answers already
+  received and ignores later tags; scan-again starts a fresh tag and clears the
+  previous answers. Disconnect/link loss aborts an in-flight session. The
+  controller consumes pushes in `_onPush` and exposes `loraScan`,
+  `startLoraScan`, `cancelLoraScan` and `canStartLoraScan`.
+- The screen (`openLoraScan` in `lib/features/scan/lora_scan_page.dart`) shows
+  **Answered scan** only from the live tagged replies, and **Recently heard**
+  only from saved contacts with a `lastAdvert`, excluding nodes that answered.
+  A live unknown node has no name or position; it can be opened for
+  add-contact when the full key arrived, and is never offered messaging or
+  telemetry.
+
+Golden vectors: `test/vectors/discovery_request.json` (command 0x37, payload
+`80 1C <tag LE> 00000000`) and `test/vectors/discovery_reply.json` (0x8E push
+with a repeater response), both consumed by `test/discovery_test.dart`.
+
 ## Evidence and divergences
 
 Firmware source beats the protocol document. Recorded divergences:
@@ -157,9 +212,9 @@ Firmware source beats the protocol document. Recorded divergences:
 make a test pass: if the firmware pin moves, the vector and its `source` move in
 the same commit, and `AGENTS.md` moves with them.
 
-The package currently has 96 Dart VM tests covering framing, every builder and
-parser group, the session queue/timeout/iterator lock, CayenneLPP scaling and
-the documented `#test` hashtag key.
+The package currently has 118 Dart VM tests covering framing, every builder
+and parser group, discovery control payloads, the session queue/timeout/
+iterator lock, CayenneLPP scaling and the documented `#test` hashtag key.
 
 ## Open questions
 

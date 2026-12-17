@@ -15,10 +15,23 @@ import '../settings/input_dialog.dart';
 /// Adds a contact by public key or edits an existing contact's whole frame
 /// (`CMD_ADD_UPDATE_CONTACT` — the firmware has no flag/path-only command).
 class ContactEditPage extends StatefulWidget {
-  const ContactEditPage({required this.controller, this.contact, super.key});
+  const ContactEditPage({
+    required this.controller,
+    this.contact,
+    this.initialPubkeyHex = '',
+    this.initialName = '',
+    this.initialType,
+    super.key,
+  });
 
   final RadioController controller;
   final ContactView? contact;
+
+  /// Add-form prefill (ignored when editing [contact]): a scan answer knows
+  /// the node's public key and advertised node type but never its name.
+  final String initialPubkeyHex;
+  final String initialName;
+  final ContactType? initialType;
 
   @override
   State<ContactEditPage> createState() => _ContactEditPageState();
@@ -26,13 +39,13 @@ class ContactEditPage extends StatefulWidget {
 
 class _ContactEditPageState extends State<ContactEditPage> {
   late final TextEditingController _name = TextEditingController(
-    text: widget.contact?.name ?? '',
+    text: widget.contact?.name ?? widget.initialName,
   );
   late final TextEditingController _localName = TextEditingController(
     text: widget.contact?.localName ?? '',
   );
   late final TextEditingController _pubkey = TextEditingController(
-    text: widget.contact?.publicKeyHex ?? '',
+    text: widget.contact?.publicKeyHex ?? widget.initialPubkeyHex,
   );
   late final TextEditingController _path = TextEditingController(
     text: widget.contact?.outPathHex ?? '',
@@ -40,7 +53,9 @@ class _ContactEditPageState extends State<ContactEditPage> {
   late ContactType _type =
       widget.contact?.type == null ||
           widget.contact!.type == ContactType.unknown
-      ? ContactType.chat
+      ? (widget.initialType == null || widget.initialType == ContactType.unknown
+            ? ContactType.chat
+            : widget.initialType!)
       : widget.contact!.type;
   late bool _favourite = widget.contact?.favourite ?? false;
   late bool _telemetryBase = widget.contact?.telemetryBaseAllowed ?? false;

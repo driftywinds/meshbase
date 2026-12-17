@@ -84,6 +84,39 @@ flutter test tool/render_brand_assets_test.dart
 The tool is not part of CI's `test/` run; regenerating the binaries is a
 deliberate, reviewable step.
 
+## LoRa nearby scan screen
+
+`lib/features/scan/lora_scan_page.dart` is opened through the reusable
+`openLoraScan(context, model: ..., controller: ...)` entry point. The universal
+toolbar will call it from issue #121; no app bar is changed here.
+
+- The standard app bar carries `LoRa nearby scan`. A single primary
+  `Scan nearby` / `Scan again` button starts one 12 s session; while it is in
+  flight the same spot shows a linear progress indicator, `Listening for
+  replies…` and `Cancel scan`. `Scan finished.` / `Scan cancelled.` are quiet
+  secondary lines, never a claim of delivery or completion by the radio.
+- Honest top banners: disconnected (`Connect a radio to scan nearby nodes.`),
+  connecting, device info unavailable, firmware below code 8
+  (`Nearby scan needs a radio with firmware code 8 or newer.`) and a failed
+  send (`StatusBanner` danger). A failed or empty scan still offers scan again.
+- **Answered scan** is the accent `SectionHeader` with a note explaining the
+  two SNRs. It shows only live tagged replies: type, RSSI, local SNR (this
+  radio), remote SNR (reported by the answerer) and reply path. A known
+  contact gives the name and opens its normal contact detail; a known contact
+  with a plausible reported position also gets the `map` action that opens a
+  pushed `MapPage` focused on its marker (`initialMarkerId`). An unknown node
+  with a full key has an add Contact form prefilled with key/type; a
+  prefix-only unknown node is labelled as not addable. Unknown nodes never get
+  message or telemetry actions.
+- **Recently heard** is a separate `SectionHeader` with the note that these
+  nodes did not necessarily answer. It lists saved contacts that have a
+  `lastAdvert`, newest advert first, minus the identities that answered this
+  session. Rows show type plus `Heard <age>` and open the normal contact (and
+  map marker where available). The empty state is `No saved contact has a
+  recorded advert yet.`
+- The whole screen is `ListView` + `MeshCard` + theme tokens, tested at 360 dp
+  phone width in the dark theme.
+
 ## Contact QR screen
 
 Two tabs (`Scan`, `My QR`) under the standard app bar. The scan preview sits

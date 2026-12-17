@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'discovery.dart';
 import 'frame.dart';
 import 'responses.dart';
 
@@ -619,6 +620,18 @@ abstract final class Commands {
     }
     return Frame(Command.sendControlData, payload);
   }
+
+  /// `CMD_SEND_CONTROL_DATA` (0x37 = 55) carrying a zero-hop node-discovery
+  /// request (`DISCOVER_REQ`, subtype 8). See [buildDiscoveryRequest] for the
+  /// 10-byte payload layout and its firmware citations. The tag is chosen by
+  /// the caller (random per scan session) and echoed in every matching reply.
+  static Frame sendDiscoveryRequest({
+    required int tag,
+    int typeFilter = discoveryTypeFilter,
+    int since = 0,
+  }) => sendControlData(
+    buildDiscoveryRequest(tag: tag, typeFilter: typeFilter, since: since),
+  );
 
   /// `CMD_SEND_ANON_REQ` (0x39 = 57). One to 132 user-data bytes; the radio
   /// prepends its 4-byte tag.

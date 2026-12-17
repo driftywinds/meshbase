@@ -48,9 +48,10 @@ List<int> selfInfoFrame() => <int>[
 List<int> deviceInfoFrame({
   required int maxContactsRaw,
   required int maxChannels,
+  int firmwareCode = 14,
 }) => <int>[
   0x0D,
-  14,
+  firmwareCode,
   maxContactsRaw,
   maxChannels,
   ...le32(123456),
@@ -117,6 +118,7 @@ List<int> batteryFrame() => <int>[
 FakeTransport scriptedTransport({
   List<int>? contact,
   String channelText = 'hello',
+  int firmwareCode = 14,
 }) {
   final transport = FakeTransport();
   var drained = false;
@@ -125,7 +127,13 @@ FakeTransport scriptedTransport({
       case Command.appStart:
         transport.emit(selfInfoFrame());
       case Command.deviceQuery:
-        transport.emit(deviceInfoFrame(maxContactsRaw: 50, maxChannels: 1));
+        transport.emit(
+          deviceInfoFrame(
+            maxContactsRaw: 50,
+            maxChannels: 1,
+            firmwareCode: firmwareCode,
+          ),
+        );
       case Command.setDeviceTime:
         transport.emit(<int>[0x00]);
       case Command.getContacts:
