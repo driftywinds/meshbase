@@ -300,16 +300,16 @@ void main() {
     await controller.disconnect();
   });
 
-  test('attempt 4 refuses text longer than 158 bytes', () async {
+  test('direct sends refuse text longer than 157 bytes', () async {
     final model = AppModel();
     final controller = RadioController(model);
     await controller.attach(scriptedTransport());
-    final message = model.sendMessage('contact:010203040506', 'x' * 159);
+    final message = model.sendMessage('contact:010203040506', 'x' * 158);
     await controller.send(
       threadKey: 'contact:010203040506',
       text: message.text,
       messageId: message.id,
-      attempt: 4,
+      attempt: 0,
     );
     expect(
       model.messagesFor('contact:010203040506').last.status,

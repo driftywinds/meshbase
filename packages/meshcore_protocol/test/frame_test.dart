@@ -12,6 +12,12 @@ void main() {
       expect(maxTextLength, 160);
     });
 
+    test('direct text fits one BLE notification after the V3 header', () {
+      // MAX_FRAME_SIZE (176) - ATT header (3) - V3 contact header (16).
+      expect(maxDirectTextBytes, maxFrameSize - 3 - 16);
+      expect(maxDirectTextBytes, 157);
+    });
+
     test('device query keeps the firmware opcode', () {
       expect(Command.deviceQuery, 22);
     });

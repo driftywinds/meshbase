@@ -91,6 +91,11 @@ class _ThreadRouteState extends State<ThreadRoute> {
         final channelPrefix = widget.model.device?.nodeName.trim() ?? '';
         final channelBudget =
             maxTextLength - utf8.encode('$channelPrefix: ').length;
+        final textBudget = isChannel
+            ? (channelBudget > 0 ? channelBudget : 1)
+            : isCli
+            ? maxTextLength
+            : maxDirectTextBytes;
         return ChatThreadPage(
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
@@ -133,9 +138,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
               : () => widget.controller!.loadOlderMessages(key),
           muted: widget.model.isMuted(key),
           senderLabelFor: widget.model.channelSenderLabel,
-          maxTextBytes: isChannel
-              ? (channelBudget > 0 ? channelBudget : 1)
-              : null,
+          maxTextBytes: textBudget,
         );
       },
     );

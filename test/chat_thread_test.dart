@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart'
+    show maxDirectTextBytes;
 
 Widget _app(ChatThreadPage page) =>
     MaterialApp(theme: MeshbaseTheme.dark(), home: page);
@@ -171,17 +173,28 @@ void main() {
       );
 
       final field = find.byType(TextField);
-      await tester.enterText(field, 'a' * 160);
+      await tester.enterText(field, 'a' * maxDirectTextBytes);
       await tester.pump();
 
       expect(find.text(Strings.bytesLeft(0)), findsOneWidget);
       expect(_sendButton(tester).onPressed, isNotNull);
 
+      await tester.enterText(field, 'a' * 160);
+      await tester.pump();
+      expect(
+        find.text(Strings.messageTooLongFor(maxDirectTextBytes)),
+        findsOneWidget,
+      );
+      expect(_sendButton(tester).onPressed, isNull);
+
       // A multi-byte character counts for more than one byte.
       await tester.enterText(field, '${'a' * 159}é');
       await tester.pump();
 
-      expect(find.text(Strings.messageTooLong), findsOneWidget);
+      expect(
+        find.text(Strings.messageTooLongFor(maxDirectTextBytes)),
+        findsOneWidget,
+      );
       expect(_sendButton(tester).onPressed, isNull);
     });
 
@@ -231,7 +244,7 @@ void main() {
         expect(sent, <String>['first contact']);
         expect(find.text('first contact'), findsNothing);
         // An empty composer reserves no counter row.
-        expect(find.text(Strings.bytesLeft(160)), findsNothing);
+        expect(find.text(Strings.bytesLeft(maxDirectTextBytes)), findsNothing);
       },
     );
 
