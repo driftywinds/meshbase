@@ -23,6 +23,13 @@ void main() {
     expect(aged.toggleKind(MapMarkerKind.chat, true).activeCount, 1);
     expect(aged.toggleKind(MapMarkerKind.self, false).activeCount, 2);
     expect(const MapFilters().isDefault, isTrue);
+    final prefixed = aged.withKeyPrefix(enabled: true, prefix: 'ab12');
+    expect(prefixed.keyPrefixActive, isTrue);
+    expect(prefixed.activeCount, 3);
+    final invalid = aged.withKeyPrefix(enabled: true, prefix: 'zz');
+    expect(invalid.keyPrefixInvalid, isTrue);
+    expect(invalid.activeCount, 2);
+    expect(prefixed.toggleKind(MapMarkerKind.chat, true).keyPrefix, 'ab12');
   });
 
   test('saved filter decoding rejects unknown kinds and keeps fallback', () {

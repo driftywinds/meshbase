@@ -62,6 +62,14 @@ abstract final class Strings {
   static const mapRoomServerLabel = 'Room server';
   static const mapSensorLabel = 'Sensor';
   static const mapUnknownLabel = 'Unknown';
+  static const mapSearchTooltip = 'Search nodes';
+  static const mapSearchHint = 'Search name or public-key prefix';
+  static const mapSearchNoResults = 'No matching contacts';
+  static const mapSearchNoLocation = 'No reported position';
+  static const mapSearchHiddenByFilters = 'Hidden by filters';
+  static const mapFilterKeyPrefixTitle = 'Public-key prefix';
+  static const mapFilterKeyPrefixHint = '2–64 hex characters';
+  static const mapFilterKeyPrefixInvalid = 'Enter 2–64 hex characters';
 
   static const comingSoon = 'Coming soon';
 

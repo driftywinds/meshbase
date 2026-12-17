@@ -10,15 +10,19 @@ class SavedMapState {
     required this.zoom,
     required this.visibleKinds,
     required this.maxAgeHours,
+    this.keyPrefixEnabled = false,
+    this.keyPrefix = '',
   });
 
-  static const int version = 1;
+  static const int version = 2;
 
   final double lat;
   final double lon;
   final double zoom;
   final Set<String> visibleKinds;
   final int maxAgeHours;
+  final bool keyPrefixEnabled;
+  final String keyPrefix;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'version': version,
@@ -27,12 +31,15 @@ class SavedMapState {
     'filters': <String, Object?>{
       'visibleKinds': visibleKinds.toList()..sort(),
       'maxAgeHours': maxAgeHours,
+      'keyPrefixEnabled': keyPrefixEnabled,
+      'keyPrefix': keyPrefix,
     },
   };
 
   static SavedMapState? tryParse(Object? raw) {
     if (raw is! Map) return null;
-    if (raw['version'] != version) return null;
+    final storedVersion = raw['version'];
+    if (storedVersion != 1 && storedVersion != version) return null;
     final center = raw['center'];
     final filters = raw['filters'];
     if (center is! Map || filters is! Map) return null;
@@ -41,6 +48,10 @@ class SavedMapState {
     final zoom = raw['zoom'];
     final visibleKinds = filters['visibleKinds'];
     final maxAgeHours = filters['maxAgeHours'];
+    final keyPrefixEnabled = storedVersion == 1
+        ? false
+        : filters['keyPrefixEnabled'];
+    final keyPrefix = storedVersion == 1 ? '' : filters['keyPrefix'];
     if (lat is! num ||
         lon is! num ||
         zoom is! num ||
@@ -58,7 +69,10 @@ class SavedMapState {
         visibleKinds.any((Object? kind) => kind is! String) ||
         maxAgeHours is! int ||
         maxAgeHours < 0 ||
-        maxAgeHours > 4380) {
+        maxAgeHours > 4380 ||
+        keyPrefixEnabled is! bool ||
+        keyPrefix is! String ||
+        keyPrefix.length > 64) {
       return null;
     }
     return SavedMapState(
@@ -67,6 +81,8 @@ class SavedMapState {
       zoom: zoom.toDouble(),
       visibleKinds: visibleKinds.cast<String>().toSet(),
       maxAgeHours: maxAgeHours,
+      keyPrefixEnabled: keyPrefixEnabled,
+      keyPrefix: keyPrefix,
     );
   }
 }

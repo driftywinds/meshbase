@@ -103,6 +103,19 @@ The implementation source of truth is `lib/features/map/`.
   block on SQLite; the filter sheet and camera controls feed the same save.
   Missing, corrupt or unknown-version values return null and the map keeps its
   normal defaults (initial camera fit and all contact types / all time).
+- **Search** (upper-right magnifier) opens a compact overlay field. It matches
+  contact display names/radio names/advert names by exact, prefix, word-start
+  and substring ranks, then public-key prefixes (reference ranking semantics
+  from `map_screen.dart`/`contact_search.dart` at 89c1fb8, adapted without the
+  fuzzy typo layer). Results show type and reported-position state; selecting a
+  currently visible marker closes search, centers it at zoom ≥14 and opens its
+  card. Results with no reported position or hidden by filters are shown
+  disabled with that reason.
+- **Public-key prefix filter** (filter sheet switch + field): 2–64 hex
+  characters, applied along with type and last-seen filters. An invalid or
+  empty prefix never hides markers: it shows the hex validation error, is not
+  counted as active and leaves the current map visible. Valid prefixes count
+  as one active filter and clear/reset with the other filters.
 
 ## Attribution and licenses
 

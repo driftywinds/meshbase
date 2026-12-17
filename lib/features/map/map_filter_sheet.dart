@@ -22,8 +22,20 @@ class MapFilterSheet extends StatefulWidget {
 
 class _MapFilterSheetState extends State<MapFilterSheet> {
   late MapFilters _filters = widget.initial;
+  late final TextEditingController _keyPrefix = TextEditingController(
+    text: widget.initial.keyPrefix,
+  );
+
+  @override
+  void dispose() {
+    _keyPrefix.dispose();
+    super.dispose();
+  }
 
   void _apply(MapFilters filters) {
+    if (_keyPrefix.text != filters.keyPrefix) {
+      _keyPrefix.text = filters.keyPrefix;
+    }
     setState(() => _filters = filters);
     widget.onChanged(filters);
   }
@@ -126,6 +138,37 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 Strings.mapFilterLastSeenHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: MeshbaseColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: MeshbaseSpace.lg),
+              SwitchListTile(
+                key: const ValueKey<String>('map-filter-keyprefix-enabled'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text(Strings.mapFilterKeyPrefixTitle),
+                value: _filters.keyPrefixEnabled,
+                onChanged: (bool enabled) => _apply(
+                  _filters.withKeyPrefix(
+                    enabled: enabled,
+                    prefix: _filters.keyPrefix,
+                  ),
+                ),
+              ),
+              TextField(
+                key: const ValueKey<String>('map-filter-keyprefix-field'),
+                controller: _keyPrefix,
+                enabled: _filters.keyPrefixEnabled,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: Strings.mapFilterKeyPrefixHint,
+                  errorText: _filters.keyPrefixInvalid
+                      ? Strings.mapFilterKeyPrefixInvalid
+                      : null,
+                ),
+                onChanged: (String value) => _apply(
+                  _filters.withKeyPrefix(
+                    enabled: _filters.keyPrefixEnabled,
+                    prefix: value,
+                  ),
                 ),
               ),
             ],
