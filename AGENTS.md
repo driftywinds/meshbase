@@ -128,6 +128,22 @@ and reused by a desktop or web build later.
 
 One agent may hold several roles. The lead always owns the final answer.
 
+### Subagents
+
+- **Use subagents proactively on every task where they can shorten or
+  strengthen the work** — do not wait for the user to ask. Research, codebase
+  reconnaissance, independent test/review passes and separable verification
+  are the default candidates.
+- Use **up to three subagents in parallel** per task, each with a focused,
+  self-contained brief. A subagent gets a fresh context, so include the goal,
+  constraints, files/areas to inspect and the exact output expected.
+- Research subagents are read-only by default: no edits, no commits and no
+  tracker changes unless the lead explicitly assigns that work. The lead
+  reviews their findings, checks citations and owns the integrated result.
+- Do not delegate a tiny or blocking single-step change when delegation would
+  cost more than it saves. Skip subagents only when they are not useful, not
+  merely because the task looks quick.
+
 ### Stages
 
 | Stage | Do | Done when |
