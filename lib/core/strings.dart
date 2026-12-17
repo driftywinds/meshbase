@@ -256,6 +256,8 @@ abstract final class Strings {
       'This deletes every local message, unread mark and queued send on this device. Contacts, channels and settings are kept. This cannot be undone.';
   static const clearHistoryConfirmAction = 'Clear history';
   static const clearHistoryDone = 'Message history cleared';
+  static const clearHistoryFailed =
+      'Could not clear message history. Nothing was deleted.';
   static const sectionAbout = 'About';
   static const themeLabel = 'Theme';
   static const themeDark = 'Dark';

@@ -736,8 +736,25 @@ class AppStore {
 
   /// Deletes every stored message of one thread (the user's clear action).
   Future<void> clearThread(String threadKey) async {
+    await _db.transaction((Transaction txn) async {
+      await txn.delete(
+        'messages',
+        where: 'thread_key = ?',
+        whereArgs: <Object?>[threadKey],
+      );
+      await txn.delete(
+        'thread_state',
+        where: 'thread_key = ?',
+        whereArgs: <Object?>[threadKey],
+      );
+    });
+  }
+
+  /// Removes a stale persisted read mark after a history clear raced a
+  /// mark-read write. Does not touch messages.
+  Future<void> clearThreadReadState(String threadKey) async {
     await _db.delete(
-      'messages',
+      'thread_state',
       where: 'thread_key = ?',
       whereArgs: <Object?>[threadKey],
     );

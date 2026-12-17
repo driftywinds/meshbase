@@ -704,6 +704,23 @@ void main() {
     },
   );
 
+  test('clearing one thread also removes its persisted read mark', () async {
+    await store.insertMessage(
+      'channel:public',
+      ChatMessageView(
+        id: 'in-thread-clear',
+        text: 'hello',
+        isOutbound: false,
+        time: DateTime.now(),
+      ),
+    );
+    await store.markThreadRead('channel:public');
+    await store.clearThread('channel:public');
+    expect(await store.loadThreads(), isEmpty);
+    final raw = await db.rawQuery('SELECT COUNT(*) AS n FROM thread_state');
+    expect(raw.single['n'], 0);
+  });
+
   test('corrupt or unsupported map state falls back to null', () async {
     Future<void> write(String value) => db.insert('meta', <String, Object?>{
       'key': 'mapState',

@@ -1020,15 +1020,18 @@ class RadioController implements RadioLink {
   /// and sends that were in flight when the clear happened. Contacts,
   /// channels, mutes and app settings stay intact.
   Future<void> clearAllHistory() async {
-    _historyGeneration++;
+    final generation = ++_historyGeneration;
     for (final timer in _timeouts.values) {
       timer.cancel();
     }
     _timeouts.clear();
     _ackToMessage.clear();
     final keys = model.threadKeys.toSet();
-    model.clearAllHistory();
     await store?.clearAllHistory();
+    // A newer clear owns the visible reset. A store failure throws while the
+    // model keeps its history, so the action stays retryable.
+    if (generation != _historyGeneration) return;
+    model.clearAllHistory();
     for (final key in keys) {
       unawaited(ChatNotifications.cancel(key));
     }
@@ -1059,6 +1062,7 @@ class RadioController implements RadioLink {
   /// many messages were added so the caller can hide its pager at the start.
   Future<int> loadOlderMessages(String threadKey, {int limit = 200}) async {
     final store = this.store;
+    final generation = _historyGeneration;
     final current = model.messagesFor(threadKey);
     if (store == null || current.isEmpty) return 0;
     final older = await store.loadOlderMessages(
@@ -1066,6 +1070,7 @@ class RadioController implements RadioLink {
       current.first.id,
       limit: limit,
     );
+    if (generation != _historyGeneration) return 0;
     if (older.isEmpty) return 0;
     model.prependMessages(threadKey, older);
     return older.length;
@@ -1504,6 +1509,7 @@ class RadioController implements RadioLink {
     if (client == null) return;
     switch (frame.type) {
       case PushCode.messagesWaiting:
+        final generation = _historyGeneration;
         final List<ReceivedMessage> messages;
         try {
           messages = await client.drainMessages();
@@ -1517,10 +1523,12 @@ class RadioController implements RadioLink {
         // and show each in its own try so one store error cannot drop the
         // rest of the queue.
         for (final message in messages) {
+          if (generation != _historyGeneration) break;
           try {
             final (threadKey, view) = _toThreadMessage(message);
             model.addMessage(threadKey, view, unread: true);
             final inserted = await store?.insertMessage(threadKey, view);
+            if (generation != _historyGeneration) break;
             if (inserted == false) {
               developer.log(
                 'message ${view.id} was already stored',
@@ -1529,6 +1537,10 @@ class RadioController implements RadioLink {
             }
             if (model.appActive && model.activeThread == threadKey) {
               await _markThreadRead(threadKey);
+              if (generation != _historyGeneration) {
+                await store?.clearThreadReadState(threadKey);
+                break;
+              }
             }
             _notifyInbound(threadKey, message, view);
           } on Object catch (error) {

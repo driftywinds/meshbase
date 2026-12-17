@@ -66,8 +66,51 @@ void main() {
               find.byKey(const ValueKey<String>('clear-history-setting')),
             )
             .enabled,
-        isFalse,
+        isTrue,
       );
     },
   );
+
+  testWidgets('a failed clear keeps history and reports the failure', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final model = testModel();
+    final controller = _FailingClearController(model);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: SettingsPage(model: model, controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.appTab));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('clear-history-setting')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clear-history-setting')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('clear-history-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.clearHistoryFailed), findsOneWidget);
+    expect(model.threadKeys, isNotEmpty);
+    expect(find.text(Strings.clearHistoryDone), findsNothing);
+  });
+}
+
+class _FailingClearController extends RadioController {
+  _FailingClearController(super.model);
+
+  @override
+  Future<void> clearAllHistory() async {
+    throw StateError('disk full');
+  }
 }
