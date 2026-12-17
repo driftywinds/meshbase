@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/map_state.dart';
 import 'package:meshbase/features/map/map_filters.dart';
 import 'package:meshbase/features/map/map_markers.dart';
 
@@ -22,5 +23,29 @@ void main() {
     expect(aged.toggleKind(MapMarkerKind.chat, true).activeCount, 1);
     expect(aged.toggleKind(MapMarkerKind.self, false).activeCount, 2);
     expect(const MapFilters().isDefault, isTrue);
+  });
+
+  test('saved filter decoding rejects unknown kinds and keeps fallback', () {
+    const saved = SavedMapState(
+      lat: 1,
+      lon: 2,
+      zoom: 12,
+      visibleKinds: <String>{'chat', 'unknown'},
+      maxAgeHours: 168,
+    );
+    final filters = mapFiltersFromSaved(saved);
+    expect(filters.visibleKinds, <MapMarkerKind>{
+      MapMarkerKind.chat,
+      MapMarkerKind.unknown,
+    });
+    expect(filters.maxAgeHours, 168);
+    const bogus = SavedMapState(
+      lat: 1,
+      lon: 2,
+      zoom: 12,
+      visibleKinds: <String>{'chat', 'self', 'bogus'},
+      maxAgeHours: 0,
+    );
+    expect(mapFiltersFromSaved(bogus).isDefault, isTrue);
   });
 }

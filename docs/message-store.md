@@ -80,6 +80,32 @@ The app never stores a channel PSK, a private key or a radio PIN. Channel keys
 are fetched from the radio for an edit, and private-key export shows the key
 once without persisting it.
 
+### Map state
+
+The Maps tab persists its camera and filters under the `meta` key `mapState`
+as UTF-8 JSON, currently version 1:
+
+```json
+{
+  "version": 1,
+  "center": { "lat": 12.5, "lon": 77.25 },
+  "zoom": 15.0,
+  "filters": {
+    "visibleKinds": ["chat", "unknown"],
+    "maxAgeHours": 24
+  }
+}
+```
+
+`visibleKinds` contains the enabled contact filter kinds (`chat`, `repeater`,
+`roomServer`, `sensor`; `unknown` is always included as the fallback marker
+category). `maxAgeHours` is `0` for all-time or a positive cutoff.
+`AppStore.loadMapState()` returns null for missing, malformed, unknown-version
+or out-of-range values (latitude ±90, longitude ±180, zoom 2–19, non-empty
+kind names, age 0–4380) so the map falls back to its normal defaults. Camera
+and filters are saved together after a 250 ms debounce and flushed on dispose;
+changing the JSON shape requires a version bump and a migration/fallback plan.
+
 ## The dedupe key
 
 The radio's queue can hand the same frame over more than once (a reconnect, or

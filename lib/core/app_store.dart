@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
 import 'chat_message.dart';
+import 'map_state.dart';
 import 'message_time.dart';
 
 /// SQLite store for radio state and message history, implementing the schema in
@@ -361,6 +362,33 @@ class AppStore {
     );
     if (rows.isEmpty) return false;
     return rows.single['value'] == '1';
+  }
+
+  /// Camera and contact filters for the Map tab; corrupt/unknown versions
+  /// return null so the map starts from its normal defaults.
+  Future<SavedMapState?> loadMapState() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['mapState'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    try {
+      return SavedMapState.tryParse(
+        jsonDecode(rows.single['value']! as String),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> saveMapState(SavedMapState state) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'mapState',
+      'value': jsonEncode(state.toJson()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<Set<String>> loadMutedThreads() async {

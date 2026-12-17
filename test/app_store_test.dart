@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/map_state.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -627,6 +629,73 @@ void main() {
     expect(message.senderPrefix, isNull);
     expect(message.attempt, 0);
     await upgraded.close();
+  });
+
+  test('map state round trips and missing values return null', () async {
+    const state = SavedMapState(
+      lat: 12.5,
+      lon: 77.25,
+      zoom: 14.5,
+      visibleKinds: <String>{'chat', 'unknown'},
+      maxAgeHours: 168,
+    );
+    expect(await store.loadMapState(), isNull);
+    await store.saveMapState(state);
+    final loaded = await store.loadMapState();
+    expect(loaded, isNotNull);
+    expect(loaded!.lat, 12.5);
+    expect(loaded.lon, 77.25);
+    expect(loaded.zoom, 14.5);
+    expect(loaded.visibleKinds, <String>{'chat', 'unknown'});
+    expect(loaded.maxAgeHours, 168);
+  });
+
+  test('corrupt or unsupported map state falls back to null', () async {
+    Future<void> write(String value) => db.insert('meta', <String, Object?>{
+      'key': 'mapState',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+    await write('{not json');
+    expect(await store.loadMapState(), isNull);
+    await write('[]');
+    expect(await store.loadMapState(), isNull);
+    await write(
+      jsonEncode(<String, Object?>{
+        'version': 2,
+        'center': <String, double>{'lat': 1, 'lon': 2},
+        'zoom': 12,
+        'filters': <String, Object?>{
+          'visibleKinds': <String>['chat'],
+          'maxAgeHours': 0,
+        },
+      }),
+    );
+    expect(await store.loadMapState(), isNull);
+    await write(
+      jsonEncode(<String, Object?>{
+        'version': 1,
+        'center': <String, double>{'lat': 95, 'lon': 2},
+        'zoom': 12,
+        'filters': <String, Object?>{
+          'visibleKinds': <String>['chat'],
+          'maxAgeHours': 0,
+        },
+      }),
+    );
+    expect(await store.loadMapState(), isNull);
+    await write(
+      jsonEncode(<String, Object?>{
+        'version': 1,
+        'center': <String, double>{'lat': 1, 'lon': 2},
+        'zoom': 99,
+        'filters': <String, Object?>{
+          'visibleKinds': <String>[],
+          'maxAgeHours': 0,
+        },
+      }),
+    );
+    expect(await store.loadMapState(), isNull);
   });
 }
 

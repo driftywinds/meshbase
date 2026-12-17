@@ -10,6 +10,7 @@ import '../admin_passwords.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
+import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
 import '../strings.dart';
@@ -981,6 +982,12 @@ class RadioController implements RadioLink {
   Future<void> setThreadMuted(String threadKey, bool muted) async {
     model.setMuted(threadKey, muted);
     await store?.saveMutedThreads(model.mutedThreads);
+  }
+
+  Future<SavedMapState?> loadMapState() async => store?.loadMapState();
+
+  Future<void> saveMapState(SavedMapState state) async {
+    await store?.saveMapState(state);
   }
 
   /// Loads the next older page of [threadKey] into the model. Returns how

@@ -13,6 +13,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/map_state.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
@@ -93,6 +94,12 @@ class _MapPageState extends State<MapPage> {
   bool _tileError = false;
   String? _selectedMarkerId;
   MapFilters _filters = const MapFilters();
+  Timer? _saveTimer;
+  SavedMapState? _pendingSave;
+  SavedMapState? _pendingRestoredCamera;
+  bool _restored = false;
+  bool _mapReady = false;
+  bool _applyingRestore = false;
   late final LatLng _initialCenter;
   late final double _initialZoom;
   late final CameraFit? _initialCameraFit;
@@ -118,10 +125,13 @@ class _MapPageState extends State<MapPage> {
         maxZoom: 16,
       );
     }
+    unawaited(_loadMapState());
   }
 
   @override
   void dispose() {
+    _saveTimer?.cancel();
+    unawaited(_flushSave());
     if (_ownsMapController) _mapController.dispose();
     unawaited(_tileReset.close());
     super.dispose();
@@ -152,9 +162,75 @@ class _MapPageState extends State<MapPage> {
       _filters = filters;
       _selectedMarkerId = null;
     });
+    _queueMapSave(_mapController.camera);
   }
 
   void _clearFilters() => _setFilters(const MapFilters());
+
+  Future<void> _loadMapState() async {
+    final saved = await widget.controller?.loadMapState();
+    if (!mounted) {
+      _restored = true;
+      return;
+    }
+    if (saved != null) {
+      final filters = mapFiltersFromSaved(saved);
+      setState(() {
+        _filters = filters;
+        _selectedMarkerId = null;
+      });
+      _pendingRestoredCamera = saved;
+      _applyPendingRestoredCamera();
+    }
+    _restored = true;
+  }
+
+  void _applyPendingRestoredCamera() {
+    final saved = _pendingRestoredCamera;
+    if (saved == null || !_mapReady) return;
+    _pendingRestoredCamera = null;
+    _applyingRestore = true;
+    _mapController.move(LatLng(saved.lat, saved.lon), saved.zoom);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _applyingRestore = false;
+    });
+  }
+
+  void _onMapReady() {
+    _mapReady = true;
+    _applyPendingRestoredCamera();
+  }
+
+  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!_restored || _applyingRestore) return;
+    _queueMapSave(camera);
+  }
+
+  void _queueMapSave(MapCamera camera) {
+    if (!_restored) return;
+    _pendingSave = SavedMapState(
+      lat: camera.center.latitude,
+      lon: camera.center.longitude,
+      zoom: camera.zoom,
+      visibleKinds: <String>{
+        for (final kind in _filters.visibleKinds) kind.name,
+      },
+      maxAgeHours: _filters.maxAgeHours,
+    );
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 250), () {
+      unawaited(_flushSave());
+    });
+  }
+
+  Future<void> _flushSave() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final pending = _pendingSave;
+    _pendingSave = null;
+    if (pending == null) return;
+    await widget.controller?.saveMapState(pending);
+  }
 
   Future<void> _showFilterSheet(BuildContext context) {
     return showModalBottomSheet<void>(
@@ -704,6 +780,8 @@ class _MapPageState extends State<MapPage> {
                   initialCenter: _initialCenter,
                   initialZoom: _initialZoom,
                   initialCameraFit: _initialCameraFit,
+                  onMapReady: _onMapReady,
+                  onPositionChanged: _onMapPositionChanged,
                   minZoom: _minZoom,
                   maxZoom: _maxZoom,
                   backgroundColor: MeshbaseColors.surface,
