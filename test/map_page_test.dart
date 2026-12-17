@@ -172,11 +172,41 @@ void main() {
     expect(find.bySemanticsLabel('Room, Room server'), findsOneWidget);
     expect(find.bySemanticsLabel('Sensor, Sensor'), findsOneWidget);
     expect(find.bySemanticsLabel(Strings.mapSelfLabel), findsOneWidget);
-    expect(find.byIcon(Icons.person), findsOneWidget);
-    expect(find.byIcon(Icons.router), findsOneWidget);
-    expect(find.byIcon(Icons.meeting_room), findsOneWidget);
-    expect(find.byIcon(Icons.sensors), findsOneWidget);
-    expect(find.byIcon(Icons.person_pin_circle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-marker-chat')),
+        matching: find.byIcon(Icons.person),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-marker-repeater')),
+        matching: find.byIcon(Icons.router),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-marker-room')),
+        matching: find.byIcon(Icons.meeting_room),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-marker-sensor')),
+        matching: find.byIcon(Icons.sensors),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('map-marker-self')),
+        matching: find.byIcon(Icons.person_pin_circle),
+      ),
+      findsOneWidget,
+    );
 
     Color? markerColor(String id) {
       final container = tester.widget<Container>(

@@ -17,6 +17,8 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
+import 'map_filter_sheet.dart';
+import 'map_filters.dart';
 import 'map_markers.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
@@ -55,6 +57,8 @@ class MapPage extends StatefulWidget {
 class _MapPageState extends State<MapPage> {
   static const String _tileUrl =
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const double _minZoom = 2;
+  static const double _maxZoom = 19;
 
   // Adapted from meshcore-open's dark map filter.
   static const ColorFilter _darkMapFilter = ColorFilter.matrix(<double>[
@@ -88,6 +92,7 @@ class _MapPageState extends State<MapPage> {
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   bool _tileError = false;
   String? _selectedMarkerId;
+  MapFilters _filters = const MapFilters();
   late final LatLng _initialCenter;
   late final double _initialZoom;
   late final CameraFit? _initialCameraFit;
@@ -131,6 +136,71 @@ class _MapPageState extends State<MapPage> {
     if (!mounted) return;
     setState(() => _tileError = false);
     _tileReset.add(null);
+  }
+
+  List<MapMarker> _visibleMarkers() {
+    return filterMapMarkers(
+      widget.model,
+      mapMarkersFromModel(widget.model),
+      visibleKinds: _filters.visibleKinds,
+      maxAgeHours: _filters.maxAgeHours,
+    );
+  }
+
+  void _setFilters(MapFilters filters) {
+    setState(() {
+      _filters = filters;
+      _selectedMarkerId = null;
+    });
+  }
+
+  void _clearFilters() => _setFilters(const MapFilters());
+
+  Future<void> _showFilterSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MeshbaseColors.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) =>
+          MapFilterSheet(initial: _filters, onChanged: _setFilters),
+    );
+  }
+
+  void _zoomBy(double delta) {
+    final camera = _mapController.camera;
+    final zoom = (camera.zoom + delta).clamp(_minZoom, _maxZoom).toDouble();
+    _mapController.move(camera.center, zoom);
+  }
+
+  void _fitVisibleMarkers() {
+    final markers = _visibleMarkers();
+    if (markers.isEmpty) {
+      _mapController.move(const LatLng(0, 0), _minZoom);
+      return;
+    }
+    if (markers.length == 1) {
+      _mapController.move(markers.single.point, 12);
+      return;
+    }
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: <LatLng>[for (final marker in markers) marker.point],
+        padding: const EdgeInsets.all(72),
+        maxZoom: 16,
+      ),
+    );
+  }
+
+  MapMarker? _selfMarker(Iterable<MapMarker> markers) {
+    for (final marker in markers) {
+      if (marker.isSelf) return marker;
+    }
+    return null;
+  }
+
+  void _centerOnSelf(MapMarker self) {
+    _mapController.move(self.point, math.max(_mapController.camera.zoom, 14.0));
   }
 
   Color _markerColor(MapMarkerKind kind) => switch (kind) {
@@ -392,6 +462,215 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  Widget _buildLegend(
+    BuildContext context,
+    List<MapMarker> visibleMarkers,
+    double top,
+  ) {
+    final theme = Theme.of(context);
+    final counts = <MapMarkerKind, int>{};
+    for (final marker in visibleMarkers) {
+      counts.update(marker.kind, (int count) => count + 1, ifAbsent: () => 1);
+    }
+    final selfCount = counts[MapMarkerKind.self] ?? 0;
+    final contactCount = visibleMarkers.length - selfCount;
+    return Positioned(
+      top: top,
+      left: MeshbaseSpace.md,
+      right: 64,
+      child: IgnorePointer(
+        child: Material(
+          color: MeshbaseColors.surface,
+          elevation: 4,
+          shadowColor: MeshbaseColors.ground,
+          borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MeshbaseSpace.sm,
+              vertical: MeshbaseSpace.xs,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.layers_outlined,
+                      size: 16,
+                      color: MeshbaseColors.accent,
+                    ),
+                    const SizedBox(width: MeshbaseSpace.xs),
+                    Text(
+                      Strings.mapVisibleCount(visibleMarkers.length),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(width: MeshbaseSpace.sm),
+                    Expanded(
+                      child: Text(
+                        '${Strings.contactCount(contactCount)} · '
+                        '${Strings.mapSelfCount(selfCount)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: MeshbaseColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (counts.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: MeshbaseSpace.xs),
+                  Wrap(
+                    spacing: MeshbaseSpace.md,
+                    runSpacing: 2,
+                    children: <Widget>[
+                      for (final kind in kMapLegendOrder)
+                        if ((counts[kind] ?? 0) > 0)
+                          Semantics(
+                            label:
+                                '${mapMarkerKindLabel(kind)}: ${counts[kind]}',
+                            child: ExcludeSemantics(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(
+                                    _markerIcon(kind),
+                                    size: 14,
+                                    color: kind == MapMarkerKind.self
+                                        ? MeshbaseColors.accent
+                                        : _markerColor(kind),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${mapMarkerKindLabel(kind)} '
+                                    '${counts[kind]}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterButton(BuildContext context, double top) {
+    final activeCount = _filters.activeCount;
+    return Positioned(
+      top: top,
+      right: MeshbaseSpace.md,
+      child: IconButton.filledTonal(
+        key: const ValueKey<String>('map-filter-button'),
+        tooltip: Strings.mapFiltersTooltip,
+        onPressed: () => _showFilterSheet(context),
+        icon: Badge.count(
+          count: activeCount,
+          isLabelVisible: activeCount > 0,
+          child: const Icon(Icons.filter_list),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControlRail(BuildContext context, MapMarker? selfMarker) {
+    return Positioned(
+      left: MeshbaseSpace.md,
+      bottom: 52,
+      child: Material(
+        color: MeshbaseColors.surface,
+        elevation: 4,
+        shadowColor: MeshbaseColors.ground,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            IconButton(
+              key: const ValueKey<String>('map-zoom-in'),
+              tooltip: Strings.mapZoomInTooltip,
+              icon: const Icon(Icons.add),
+              onPressed: () => _zoomBy(1),
+            ),
+            IconButton(
+              key: const ValueKey<String>('map-zoom-out'),
+              tooltip: Strings.mapZoomOutTooltip,
+              icon: const Icon(Icons.remove),
+              onPressed: () => _zoomBy(-1),
+            ),
+            IconButton(
+              key: const ValueKey<String>('map-fit-markers'),
+              tooltip: Strings.mapFitMarkersTooltip,
+              icon: const Icon(Icons.crop_free),
+              onPressed: _fitVisibleMarkers,
+            ),
+            if (selfMarker != null)
+              IconButton(
+                key: const ValueKey<String>('map-center-self'),
+                tooltip: Strings.mapCenterOnSelfTooltip,
+                icon: const Icon(
+                  Icons.my_location,
+                  color: MeshbaseColors.accent,
+                ),
+                onPressed: () => _centerOnSelf(selfMarker),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilteredEmpty(BuildContext context) {
+    final theme = Theme.of(context);
+    return Positioned(
+      left: MeshbaseSpace.xl,
+      right: MeshbaseSpace.xl,
+      bottom: 68,
+      child: Container(
+        padding: const EdgeInsets.all(MeshbaseSpace.lg),
+        decoration: BoxDecoration(
+          color: MeshbaseColors.surface,
+          borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+          border: Border.all(color: MeshbaseColors.outline),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              Strings.mapFilteredEmptyTitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: MeshbaseSpace.xs),
+            Text(
+              Strings.mapFilteredEmptyBody,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: MeshbaseColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: MeshbaseSpace.md),
+            OutlinedButton.icon(
+              key: const ValueKey<String>('map-filtered-clear'),
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+              label: const Text(Strings.mapClearFiltersAction),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -400,7 +679,13 @@ class _MapPageState extends State<MapPage> {
       body: ListenableBuilder(
         listenable: widget.model,
         builder: (BuildContext context, Widget? _) {
-          final markers = mapMarkersFromModel(widget.model);
+          final allMarkers = mapMarkersFromModel(widget.model);
+          final markers = filterMapMarkers(
+            widget.model,
+            allMarkers,
+            visibleKinds: _filters.visibleKinds,
+            maxAgeHours: _filters.maxAgeHours,
+          );
           MapMarker? selected;
           for (final marker in markers) {
             if (marker.id == _selectedMarkerId) selected = marker;
@@ -408,6 +693,8 @@ class _MapPageState extends State<MapPage> {
           final selectedContact = selected == null || selected.isSelf
               ? null
               : widget.model.contactById(selected.id);
+          final selfMarker = _selfMarker(markers);
+          final topOffset = _tileError ? 76.0 : MeshbaseSpace.md;
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -417,8 +704,8 @@ class _MapPageState extends State<MapPage> {
                   initialCenter: _initialCenter,
                   initialZoom: _initialZoom,
                   initialCameraFit: _initialCameraFit,
-                  minZoom: 2,
-                  maxZoom: 19,
+                  minZoom: _minZoom,
+                  maxZoom: _maxZoom,
                   backgroundColor: MeshbaseColors.surface,
                   backgroundGridOptions: null,
                 ),
@@ -429,7 +716,7 @@ class _MapPageState extends State<MapPage> {
                       urlTemplate: _tileUrl,
                       tileProvider: _tileProvider,
                       userAgentPackageName: 'com.dw.meshbase',
-                      maxZoom: 19,
+                      maxZoom: _maxZoom,
                       reset: _tileReset.stream,
                       errorTileCallback: _onTileError,
                     ),
@@ -483,7 +770,7 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                 ),
-              if (markers.isEmpty)
+              if (allMarkers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
                   right: MeshbaseSpace.xl,
@@ -517,6 +804,12 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                 ),
+              if (allMarkers.isNotEmpty && markers.isEmpty)
+                _buildFilteredEmpty(context),
+              _buildLegend(context, markers, topOffset),
+              _buildFilterButton(context, topOffset),
+              if (selected == null && markers.isNotEmpty)
+                _buildControlRail(context, selfMarker),
               if (selected != null)
                 Positioned(
                   left: MeshbaseSpace.md,

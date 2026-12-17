@@ -49,8 +49,7 @@ The implementation source of truth is `lib/features/map/`.
   app.
 - **Initial camera**: multiple plotted points use `CameraFit.coordinates`
   (72 px padding, max zoom 16); one point centres at zoom 12; no points fall
-  back to `(0, 0)` at zoom 2. The camera is set once when the map opens; map
-  controls come in a later slice.
+  back to `(0, 0)` at zoom 2. The camera is set once when the map opens.
 
 ## Marker card
 
@@ -67,6 +66,37 @@ The implementation source of truth is `lib/features/map/`.
   copied snackbar.
 - Self cards show the radio/node name, `You`, coordinates, Center and Copy
   only — no chat or contact details actions.
+
+## Controls, legend and filters
+
+- **Control rail** (lower-left, while markers are visible and no marker card is
+  open): zoom in, zoom out, fit visible markers, and Center on your radio when
+  a plausible self location exists. Zoom stays within the tile layer's 2–19
+  range. Fit uses the same camera rules as the initial camera over the
+  currently visible markers (fallback `(0, 0)`, zoom 2 when filters hide all
+  markers; single point zoom 12; multiple points `CameraFit.coordinates`,
+  72 px padding, max zoom 16). Center-on-self uses zoom 14 or keeps a closer
+  zoom. Adapted from MeshCore Open's map control rail (`map_screen.dart` at
+  89c1fb8).
+- **Legend** (upper-left, non-interactive): shows total shown, contact count
+  and self count, plus a per-type legend count for each visible kind (chat,
+  repeater, room server, sensor, unknown fallback, self). Counts update live
+  when markers or filters change.
+- **Filter button** (upper-right, badge shows the active filter count) opens a
+  bottom sheet with:
+  - node-type chips for chat, repeater, room server and sensor; the unknown
+    fallback stays visible;
+  - last-seen chips: All time, 1 hour, 24 hours, 7 days, 30 days, 6 months.
+    `All time` is `0`; otherwise a contact stays visible when
+    `now.difference(lastAdvert).inHours <= limit`, matching MeshCore Open's
+    `mapTimeFilterHours` check against Meshbase's nullable `lastAdvert`.
+    Contacts without a reported `lastAdvert` are hidden while a time limit is
+    active. The self marker is always kept.
+- **Clear filters** resets the in-memory state from the sheet or from the
+  filtered-empty card. When contacts exist but every contact is filtered out,
+  the map shows a distinct "No nodes match these filters" card with Clear
+  filters, not the no-reported-locations state. Filter state is not persisted
+  yet; persistence is the next slice.
 
 ## Attribution and licenses
 
