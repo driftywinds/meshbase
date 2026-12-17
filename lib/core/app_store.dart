@@ -743,6 +743,15 @@ class AppStore {
     );
   }
 
+  /// Deletes all local messages and persisted read marks in one transaction.
+  /// Contacts, channels, settings and other meta remain untouched.
+  Future<void> clearAllHistory() async {
+    await _db.transaction((Transaction txn) async {
+      await txn.delete('messages');
+      await txn.delete('thread_state');
+    });
+  }
+
   /// Substring search over message text. Android's system SQLite cannot be
   /// relied on to include FTS5 (verified on the owner's device: "no such
   /// module: fts5"), so search uses a plain LIKE instead — see ADR-0004.

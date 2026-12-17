@@ -247,6 +247,15 @@ abstract final class Strings {
   static const sectionBatteryStorage = 'Battery & storage';
   static const sectionNetwork = 'Network';
   static const sectionAppearance = 'Appearance';
+  static const sectionChat = 'Chat';
+  static const clearHistoryLabel = 'Clear message history';
+  static const clearHistoryHint =
+      'Delete all local messages and queued sends. Contacts, channels and settings stay.';
+  static const clearHistoryConfirmTitle = 'Clear all message history?';
+  static const clearHistoryConfirmBody =
+      'This deletes every local message, unread mark and queued send on this device. Contacts, channels and settings are kept. This cannot be undone.';
+  static const clearHistoryConfirmAction = 'Clear history';
+  static const clearHistoryDone = 'Message history cleared';
   static const sectionAbout = 'About';
   static const themeLabel = 'Theme';
   static const themeDark = 'Dark';

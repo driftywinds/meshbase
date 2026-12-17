@@ -443,6 +443,14 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops every local message and unread mark while keeping contacts,
+  /// channels and app preferences intact.
+  void clearAllHistory() {
+    _threads.clear();
+    _unread.clear();
+    notifyListeners();
+  }
+
   ChatChannelView? channelById(String id) {
     for (final channel in _channels) {
       if (channel.id == id) return channel;
