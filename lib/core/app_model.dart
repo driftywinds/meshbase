@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chat_message.dart';
 import 'chat_text_size.dart';
+import 'heard_node.dart';
 import 'strings.dart';
 import 'toolbar_config.dart';
 
@@ -267,19 +268,22 @@ class AppModel extends ChangeNotifier {
     Map<String, List<ChatMessageView>> threads =
         const <String, List<ChatMessageView>>{},
     Map<String, int>? unread,
+    List<HeardNode> heardNodes = const <HeardNode>[],
   }) : _channels = List<ChatChannelView>.of(channels),
        _contacts = List<ContactView>.of(contacts),
        _threads = <String, List<ChatMessageView>>{
          for (final entry in threads.entries)
            entry.key: List<ChatMessageView>.of(entry.value),
        },
-       _unread = <String, int>{...?unread};
+       _unread = <String, int>{...?unread},
+       _heard = List<HeardNode>.of(heardNodes);
 
   final List<ChatChannelView> _channels;
   final List<ContactView> _contacts;
   final Map<String, List<ChatMessageView>> _threads;
   final Map<String, int> _unread;
   final Set<String> _muted = <String>{};
+  final List<HeardNode> _heard;
 
   RadioConnection connection;
   RadioDevice? device;
@@ -330,6 +334,64 @@ class AppModel extends ChangeNotifier {
   List<ChatChannelView> get channels =>
       List<ChatChannelView>.unmodifiable(_channels);
   List<ContactView> get contacts => List<ContactView>.unmodifiable(_contacts);
+
+  /// The heard-device history for the current radio, newest last-heard first.
+  ///
+  /// `saved` is derived live from the radio contact table rather than trusted
+  /// from a stale row: removing or overwriting a contact makes its heard row
+  /// unsaved but never deletes it.
+  List<HeardNode> get heardNodes {
+    final savedKeys = <String>{
+      for (final contact in _contacts)
+        if (contact.publicKeyHex.length == 64)
+          contact.publicKeyHex.toLowerCase(),
+    };
+    final rows = <HeardNode>[
+      for (final node in _heard)
+        node.saved == savedKeys.contains(node.publicKeyHex)
+            ? node
+            : node.copyWith(saved: savedKeys.contains(node.publicKeyHex)),
+    ];
+    rows.sort(compareHeardNodes);
+    return List<HeardNode>.unmodifiable(rows);
+  }
+
+  HeardNode? heardNodeFor(String publicKeyHex) {
+    final key = publicKeyHex.toLowerCase();
+    for (final node in heardNodes) {
+      if (node.publicKeyHex == key) return node;
+    }
+    return null;
+  }
+
+  /// Inserts or replaces one heard row (matched by radio + full public key).
+  void putHeardNode(HeardNode node) {
+    final index = _heard.indexWhere(
+      (HeardNode h) =>
+          h.radioId == node.radioId && h.publicKeyHex == node.publicKeyHex,
+    );
+    if (index == -1) {
+      _heard.add(node);
+    } else {
+      _heard[index] = node;
+    }
+    notifyListeners();
+  }
+
+  void replaceHeardNodes(Iterable<HeardNode> nodes) {
+    _heard
+      ..clear()
+      ..addAll(nodes);
+    notifyListeners();
+  }
+
+  /// Drops the heard history from the visible model. The store side is
+  /// cleared by the radio controller; contacts and messages are untouched.
+  void clearHeardNodes() {
+    if (_heard.isEmpty) return;
+    _heard.clear();
+    notifyListeners();
+  }
 
   List<ChatMessageView> messagesFor(String threadKey) =>
       List<ChatMessageView>.unmodifiable(
@@ -489,6 +551,16 @@ class AppModel extends ChangeNotifier {
     return null;
   }
 
+  /// Finds a contact by its full public key, never by a 6-byte prefix: two
+  /// nodes can share the first six bytes, and the firmware rejects both.
+  ContactView? contactByPublicKey(String publicKeyHex) {
+    final key = publicKeyHex.toLowerCase();
+    for (final contact in _contacts) {
+      if (contact.publicKeyHex.toLowerCase() == key) return contact;
+    }
+    return null;
+  }
+
   ChatMessageView? messageById(String id) {
     for (final list in _threads.values) {
       for (final message in list) {
@@ -625,6 +697,7 @@ class AppModel extends ChangeNotifier {
     required List<ContactView> contacts,
     required Map<String, List<ChatMessageView>> threads,
     Map<String, int> unread = const <String, int>{},
+    List<HeardNode>? heardNodes,
   }) {
     this.device = device;
     _channels
@@ -647,6 +720,11 @@ class AppModel extends ChangeNotifier {
     _unread
       ..clear()
       ..addAll(unread);
+    if (heardNodes != null) {
+      _heard
+        ..clear()
+        ..addAll(heardNodes);
+    }
     notifyListeners();
   }
 

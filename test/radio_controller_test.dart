@@ -706,28 +706,41 @@ void main() {
       },
     );
 
-    test('a NEW_ADVERT push applies its full contact frame directly', () async {
-      final model = testModel();
-      final controller = RadioController(model);
-      final transport = scriptedTransport();
-      await controller.attach(transport);
-      final base = transport.onSend!;
-      var contactLookups = 0;
-      transport.onSend = (Uint8List frame) {
-        if (frame[0] == Command.getContactByKey) contactLookups++;
-        base(frame);
-      };
+    test(
+      'a NEW_ADVERT push records its snapshot without saving a contact',
+      () async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        final base = transport.onSend!;
+        var contactLookups = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.getContactByKey) contactLookups++;
+          base(frame);
+        };
 
-      transport.emit(<int>[
-        PushCode.newAdvert,
-        ...namedContactFrame('falroth', lastmod: 100).sublist(1),
-      ]);
-      await _settle();
+        // A NEW_ADVERT is only sent for a node the radio does not store, so
+        // its key must differ from the contact the handshake returned.
+        final frame = namedContactFrame('falroth', lastmod: 100).toList();
+        for (var i = 0; i < 32; i++) {
+          frame[1 + i] = 0x40 + i;
+        }
+        frame[0] = PushCode.newAdvert;
+        transport.emit(frame);
+        await _settle();
 
-      expect(contactLookups, 0);
-      expect(model.contactById('010203040506')!.name, 'falroth');
-      await controller.disconnect();
-    });
+        expect(contactLookups, 0);
+        // The radio did not store this node, so it is a heard snapshot, not a
+        // radio contact with chat/telemetry tools.
+        expect(model.contactById('404142434445'), isNull);
+        expect(model.heardNodes.single.name, 'falroth');
+        expect(model.heardNodes.single.appObserved, isTrue);
+        expect(model.heardNodes.single.radioRetained, isFalse);
+        expect(model.heardNodes.single.saved, isFalse);
+        await controller.disconnect();
+      },
+    );
 
     test('changing the node name broadcasts a zero-hop advert', () async {
       final model = testModel();
