@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/chat_text_size.dart';
 import 'package:meshbase/core/map_state.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -92,6 +93,31 @@ void main() {
     await store.saveHidePreviews(false);
     expect(await store.loadHidePreviews(), isFalse);
   });
+
+  test(
+    'chat text size round trips and missing or corrupt values are Default',
+    () async {
+      Future<void> write(Object? value) => db.insert('meta', <String, Object?>{
+        'key': 'chatTextSize',
+        'value': value,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      expect(await store.loadChatTextSize(), ChatTextSize.defaultSize);
+      for (final size in ChatTextSize.values) {
+        await store.saveChatTextSize(size);
+        expect(await store.loadChatTextSize(), size);
+      }
+
+      for (final corrupt in <Object?>['', 'huge', 'small ', '{"size":1}', 42]) {
+        await write(corrupt);
+        expect(
+          await store.loadChatTextSize(),
+          ChatTextSize.defaultSize,
+          reason: 'stored value $corrupt',
+        );
+      }
+    },
+  );
 
   test('muted conversations round trip', () async {
     expect(await store.loadMutedThreads(), isEmpty);

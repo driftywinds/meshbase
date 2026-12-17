@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/chat_text_size.dart';
 
 import 'fixtures.dart';
 
@@ -23,6 +24,20 @@ void main() {
       final model = testModel();
       final message = model.sendMessage('channel:public', 'hi all');
       expect(message.status, MessageStatus.queued);
+    });
+
+    test('chat text size defaults to Default and notifies only on change', () {
+      final model = testModel();
+      expect(model.chatTextSize, ChatTextSize.defaultSize);
+      var notifications = 0;
+      model.addListener(() => notifications++);
+
+      model.setChatTextSize(ChatTextSize.large);
+      expect(model.chatTextSize, ChatTextSize.large);
+      expect(notifications, 1);
+
+      model.setChatTextSize(ChatTextSize.large);
+      expect(notifications, 1);
     });
 
     test('markRead clears the unread count for that thread only', () {

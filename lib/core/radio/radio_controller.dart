@@ -10,6 +10,7 @@ import '../admin_passwords.dart';
 import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
+import '../chat_text_size.dart';
 import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
@@ -421,6 +422,7 @@ class RadioController implements RadioLink {
       unread: await store.loadUnreadCounts(),
     );
     model.replaceMuted(await store.loadMutedThreads());
+    model.setChatTextSize(await store.loadChatTextSize());
   }
 
   /// Loads the saved state into the model at app start. Returns false when
@@ -429,6 +431,7 @@ class RadioController implements RadioLink {
     final store = this.store;
     if (store == null) return false;
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
+    model.setChatTextSize(await store.loadChatTextSize());
     final device = await store.loadDevice();
     if (device == null) return false;
     model.applyRadio(
@@ -1041,6 +1044,11 @@ class RadioController implements RadioLink {
   Future<void> setThreadMuted(String threadKey, bool muted) async {
     model.setMuted(threadKey, muted);
     await store?.saveMutedThreads(model.mutedThreads);
+  }
+
+  Future<void> setChatTextSize(ChatTextSize size) async {
+    model.setChatTextSize(size);
+    await store?.saveChatTextSize(size);
   }
 
   Future<SavedMapState?> loadMapState() async => store?.loadMapState();

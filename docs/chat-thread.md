@@ -157,6 +157,29 @@ opens a separate **CLI transcript** (`cli:<contact id>` thread):
 - every command and reply is persisted like any other message;
 - the transcript is monospace, with the sent command prefixed `>`.
 
+## Chat text size
+
+Settings → App → Chat offers four presets for the message body inside chat
+bubbles: Small, Default, Large and Extra large. They scale the theme's
+`bodyMedium` font size to 85%, 100%, 115% and 130% (12.75, 15, 17.25 and
+19.5 px in the shipped dark theme); Default keeps the existing 15 px body. The
+same style feeds the bubble's `Text` and its wrapping `TextPainter`, so line
+breaks, bubble width and the inline-or-below placement of delivery state and
+time follow the chosen size. The whole bubble remains the hit target.
+
+Only message body text changes: direct, channel and CLI bubbles, including the
+body line inside a contact-card bubble. Sender names and the unverified marker,
+timestamps, delivery icons, day separators, the composer, app bars, chat-list
+and search previews keep their theme sizes. The system text scaler still
+applies on top. Remote CLI terminal transcripts use terminal entries rather
+than chat bubbles and keep their monospace size.
+
+The choice persists in the SQLite `meta` table under `chatTextSize` (`small`,
+`default`, `large` or `extraLarge`). Missing or unrecognised values load as
+Default. The controller restores the value at launch or attach and saves each
+change through `AppModel.chatTextSize`; an open `ThreadRoute` listens to the
+model and updates without reopening.
+
 ## Design notes
 
 - The channel warning line exists because the protocol cannot authenticate a
@@ -172,11 +195,13 @@ opens a separate **CLI transcript** (`cli:<contact id>` thread):
 `lib/features/chats/chat_thread_page.dart` implements the thread and
 `thread_route.dart` owns the overflow actions; `cli_transcript_page.dart` is the
 remote console. Widget tests live in `test/chat_thread_test.dart`,
-`test/thread_menu_test.dart` and `test/cli_transcript_test.dart`: channel
+`test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
+`test/chat_text_size_test.dart`: channel
 warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
 byte counter and oversize block, the per-conversation placeholder, empty state
 by name, disconnected bar, overflow menus, sender grouping, day separators,
-long-press actions, participants, signed sender prefix and CLI routing.
+long-press actions, participants, signed sender prefix, CLI routing and chat
+text size rendering, measurement, hit targets and live updates.
 Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`) live in
 `lib/app/widgets/mesh_widgets.dart`; day and list time formats in
 `lib/core/chat_message.dart` (`test/time_format_test.dart`).

@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
 import 'chat_message.dart';
+import 'chat_text_size.dart';
 import 'map_state.dart';
 import 'message_time.dart';
 
@@ -362,6 +363,26 @@ class AppStore {
     );
     if (rows.isEmpty) return false;
     return rows.single['value'] == '1';
+  }
+
+  Future<void> saveChatTextSize(ChatTextSize size) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'chatTextSize',
+      'value': size.storageKey,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Missing or unrecognised stored values fall back to Default.
+  Future<ChatTextSize> loadChatTextSize() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['chatTextSize'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return ChatTextSize.defaultSize;
+    return ChatTextSize.fromStorage(rows.single['value']);
   }
 
   /// Camera and contact filters for the Map tab; corrupt/unknown versions

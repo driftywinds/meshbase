@@ -4,6 +4,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/chat_text_size.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
@@ -96,6 +97,10 @@ void main() {
     testWidgets('the App tab shows notification and about rows', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final model = testModel();
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
@@ -108,6 +113,84 @@ void main() {
       expect(find.text(Strings.versionLabel), findsOneWidget);
       expect(find.text(SettingsPage.appVersion), findsOneWidget);
       expect(find.text(Strings.licencesLabel), findsOneWidget);
+    });
+
+    testWidgets('the App tab persists each chat text size preset', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(480, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SettingsPage(model: model, controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.appTab));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.sectionChat), findsOneWidget);
+      expect(find.text(Strings.chatTextSizeLabel), findsOneWidget);
+      expect(find.text(Strings.chatTextSizeHint), findsOneWidget);
+      for (final label in <String>[
+        Strings.chatTextSizeSmall,
+        Strings.chatTextSizeDefault,
+        Strings.chatTextSizeLarge,
+        Strings.chatTextSizeExtraLarge,
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      ChoiceChip chip(ChatTextSize size) => tester.widget<ChoiceChip>(
+        find.byKey(ValueKey<String>('chat-text-size-${size.storageKey}')),
+      );
+      void expectSelected(ChatTextSize selected) {
+        for (final size in ChatTextSize.values) {
+          expect(
+            chip(size).selected,
+            size == selected,
+            reason: '${size.storageKey} with ${selected.storageKey} selected',
+          );
+        }
+      }
+
+      expectSelected(ChatTextSize.defaultSize);
+      for (final size in <ChatTextSize>[
+        ChatTextSize.extraLarge,
+        ChatTextSize.large,
+        ChatTextSize.defaultSize,
+        ChatTextSize.small,
+      ]) {
+        await tester.tap(
+          find.byKey(ValueKey<String>('chat-text-size-${size.storageKey}')),
+        );
+        await tester.pump();
+        expectSelected(size);
+        expect(model.chatTextSize, size);
+        await tester.runAsync(() async {
+          for (
+            var attempt = 0;
+            attempt < 50 && await store.loadChatTextSize() != size;
+            attempt++
+          ) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        expect(await store.loadChatTextSize(), size);
+      }
+      await store.close();
     });
 
     testWidgets('a disconnected radio is stated plainly', (tester) async {
