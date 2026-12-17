@@ -1,3 +1,4 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
@@ -12,10 +13,16 @@ import '../theme/meshbase_theme.dart';
 /// The four fixed destinations, in reference order: Chats, Contacts, Map,
 /// Settings. Pushed sub-routes hide the bar; the shell does not.
 class HomeShell extends StatefulWidget {
-  const HomeShell({required this.model, this.controller, super.key});
+  const HomeShell({
+    required this.model,
+    this.controller,
+    this.mapTileProvider,
+    super.key,
+  });
 
   final AppModel model;
   final RadioController? controller;
+  final TileProvider? mapTileProvider;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -26,20 +33,42 @@ class _HomeShellState extends State<HomeShell> {
   late final List<Widget> _pages = <Widget>[
     ChatsPage(model: widget.model, controller: widget.controller),
     ContactsPage(model: widget.model, controller: widget.controller),
-    const MapPage(),
+    const SizedBox.shrink(),
     SettingsPage(model: widget.model, controller: widget.controller),
   ];
+  Widget? _mapPage;
+
+  void _select(int index) {
+    setState(() {
+      _selected = index;
+      if (index == 2) {
+        _mapPage ??= MapPage(
+          model: widget.model,
+          controller: widget.controller,
+          tileProvider: widget.mapTileProvider,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(index: _selected, children: _pages),
+        child: IndexedStack(
+          index: _selected,
+          children: <Widget>[
+            _pages[0],
+            _pages[1],
+            _mapPage ?? const SizedBox.shrink(),
+            _pages[3],
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selected,
-        onDestinationSelected: (int index) => setState(() => _selected = index),
+        onDestinationSelected: _select,
         destinations: <NavigationDestination>[
           NavigationDestination(
             icon: _ChatsIcon(model: widget.model, icon: Icons.forum_outlined),

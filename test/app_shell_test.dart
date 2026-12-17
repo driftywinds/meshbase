@@ -1,3 +1,4 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/app.dart';
@@ -5,6 +6,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/strings.dart';
 
 import 'fixtures.dart';
+import 'map_helpers.dart';
 
 void main() {
   group('application shell', () {
@@ -31,14 +33,18 @@ void main() {
       expect(find.text(Strings.meshCoreTab), findsOneWidget);
     });
 
-    testWidgets('the map is an honest placeholder in v1.0', (tester) async {
-      await tester.pumpWidget(const MeshbaseApp());
+    testWidgets('the map tab lazily loads the OSM base map', (tester) async {
+      final tiles = FakeMapTileProvider();
+      await tester.pumpWidget(MeshbaseApp(mapTileProvider: tiles));
+      expect(tiles.requests, 0);
 
       await tester.tap(find.text(Strings.tabMap));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.mapPlaceholderTitle), findsOneWidget);
-      expect(find.text(Strings.mapPlaceholderBody), findsOneWidget);
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.text(Strings.mapAttribution), findsOneWidget);
+      expect(tiles.requests, greaterThan(0));
+      expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
     });
 
     testWidgets('the interface is dark only, per ADR-0002', (tester) async {

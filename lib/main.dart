@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'core/app_store.dart';
+import 'core/third_party_licenses.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerThirdPartyLicenses();
   AppStore? store;
   try {
     // A store that never opens must not keep the app from starting.
