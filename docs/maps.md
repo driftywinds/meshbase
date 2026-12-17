@@ -29,6 +29,29 @@ The implementation source of truth is `lib/features/map/`.
   `MapPage.tileProvider` (and `MeshbaseApp.mapTileProvider`); no test touches
   the network or the cache plugin.
 
+## Markers
+
+- **Data source**: `ContactView.latE6`/`lonE6` for contacts and
+  `RadioDevice.latE6`/`lonE6` for the radio itself. No phone GPS, no guessed
+  positions, no online network layer.
+- **Plausibility**: matches MeshCore Open's `isPlausibleLocation` check — both
+  coordinates must be present, latitude within ±90, longitude within ±180,
+  and not both within `1e-6` of zero. Invalid/missing points are not plotted.
+  `mapMarkersFromModel` in `lib/features/map/map_markers.dart` owns this.
+- **Styling**: contacts use the adapted MeshCore Open type palette
+  (`MeshbaseMapColors`: chat, repeater, room server, sensor; unknown falls back
+  to `surfaceRaised`) and type icons; the self marker is a `surface` disc with
+  `accent` `person_pin_circle` icon and is drawn last so it sits on top.
+  Markers expose separate semantics labels; visible node labels at zoom 14+
+  are deferred to the map design prototype.
+- **Live updates**: `MapPage` listens to `AppModel`; adding a contact or
+  changing the radio's reported location updates markers without reloading the
+  app.
+- **Initial camera**: multiple plotted points use `CameraFit.coordinates`
+  (72 px padding, max zoom 16); one point centres at zoom 12; no points fall
+  back to `(0, 0)` at zoom 2. The camera is set once when the map opens; tap
+  cards and map controls come in later slices.
+
 ## Attribution and licenses
 
 The tile URL and dark filter are adapted from

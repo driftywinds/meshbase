@@ -31,6 +31,7 @@ abstract final class Strings {
   static const mapEmptyTitle = 'No node locations yet';
   static const mapEmptyBody =
       'Advert locations appear here when your radio or contacts report them.';
+  static const mapSelfLabel = 'You';
 
   static const comingSoon = 'Coming soon';
 

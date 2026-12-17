@@ -12,6 +12,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import 'map_markers.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
 /// theme and the map's reported-location state.
@@ -74,6 +75,32 @@ class _MapPageState extends State<MapPage> {
       widget.tileProvider ?? MapPage.defaultTileProvider();
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   bool _tileError = false;
+  late final LatLng _initialCenter;
+  late final double _initialZoom;
+  late final CameraFit? _initialCameraFit;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = mapMarkersFromModel(widget.model);
+    if (initial.isEmpty) {
+      _initialCenter = const LatLng(0, 0);
+      _initialZoom = 2;
+      _initialCameraFit = null;
+    } else if (initial.length == 1) {
+      _initialCenter = initial.single.point;
+      _initialZoom = 12;
+      _initialCameraFit = null;
+    } else {
+      _initialCenter = initial.first.point;
+      _initialZoom = 2;
+      _initialCameraFit = CameraFit.coordinates(
+        coordinates: <LatLng>[for (final marker in initial) marker.point],
+        padding: const EdgeInsets.all(72),
+        maxZoom: 16,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -92,27 +119,61 @@ class _MapPageState extends State<MapPage> {
     _tileReset.add(null);
   }
 
-  static bool _plausibleE6(int? latE6, int? lonE6) {
-    if (latE6 == null || lonE6 == null) return false;
-    final lat = latE6 / 1e6;
-    final lon = lonE6 / 1e6;
-    const epsilon = 1e-6;
-    return (lat.abs() > epsilon || lon.abs() > epsilon) &&
-        lat >= -90 &&
-        lat <= 90 &&
-        lon >= -180 &&
-        lon <= 180;
-  }
+  Color _markerColor(MapMarkerKind kind) => switch (kind) {
+    MapMarkerKind.self => MeshbaseColors.surface,
+    MapMarkerKind.chat => MeshbaseMapColors.chat,
+    MapMarkerKind.repeater => MeshbaseMapColors.repeater,
+    MapMarkerKind.roomServer => MeshbaseMapColors.roomServer,
+    MapMarkerKind.sensor => MeshbaseMapColors.sensor,
+    MapMarkerKind.unknown => MeshbaseColors.surfaceRaised,
+  };
 
-  bool _hasReportedLocation(AppModel model) {
-    final device = model.device;
-    if (device != null && _plausibleE6(device.latE6, device.lonE6)) {
-      return true;
-    }
-    for (final contact in model.contacts) {
-      if (_plausibleE6(contact.latE6, contact.lonE6)) return true;
-    }
-    return false;
+  IconData _markerIcon(MapMarkerKind kind) => switch (kind) {
+    MapMarkerKind.self => Icons.person_pin_circle,
+    MapMarkerKind.chat => Icons.person,
+    MapMarkerKind.repeater => Icons.router,
+    MapMarkerKind.roomServer => Icons.meeting_room,
+    MapMarkerKind.sensor => Icons.sensors,
+    MapMarkerKind.unknown => Icons.device_unknown,
+  };
+
+  Marker _buildMarker(MapMarker marker) {
+    return Marker(
+      point: marker.point,
+      width: 40,
+      height: 40,
+      child: Semantics(
+        container: true,
+        label: marker.semanticsLabel,
+        child: ExcludeSemantics(
+          child: Container(
+            key: ValueKey<String>('map-marker-${marker.id}'),
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _markerColor(marker.kind),
+              border: Border.all(color: MeshbaseColors.textPrimary, width: 2.5),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: MeshbaseColors.ground.withValues(alpha: 0.7),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Icon(
+              _markerIcon(marker.kind),
+              color: marker.isSelf
+                  ? MeshbaseColors.accent
+                  : MeshbaseColors.textPrimary,
+              size: 19,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -123,14 +184,15 @@ class _MapPageState extends State<MapPage> {
       body: ListenableBuilder(
         listenable: widget.model,
         builder: (BuildContext context, Widget? _) {
-          final hasLocations = _hasReportedLocation(widget.model);
+          final markers = mapMarkersFromModel(widget.model);
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
               FlutterMap(
-                options: const MapOptions(
-                  initialCenter: LatLng(0, 0),
-                  initialZoom: 2,
+                options: MapOptions(
+                  initialCenter: _initialCenter,
+                  initialZoom: _initialZoom,
+                  initialCameraFit: _initialCameraFit,
                   minZoom: 2,
                   maxZoom: 19,
                   backgroundColor: MeshbaseColors.surface,
@@ -147,6 +209,11 @@ class _MapPageState extends State<MapPage> {
                       reset: _tileReset.stream,
                       errorTileCallback: _onTileError,
                     ),
+                  ),
+                  MarkerLayer(
+                    markers: <Marker>[
+                      for (final marker in markers) _buildMarker(marker),
+                    ],
                   ),
                   SimpleAttributionLayer(
                     alignment: Alignment.bottomRight,
@@ -192,7 +259,7 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                 ),
-              if (!hasLocations)
+              if (markers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
                   right: MeshbaseSpace.xl,
