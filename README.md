@@ -42,7 +42,9 @@ Dark only, Material 3, one hand-tuned design language (ADR-0002,
 - **Lifecycle** — first-run onboarding, remembered radio, foreground keepalive
   service, reconnect with exponential backoff, queued-send resume, and one local
   notification per conversation with a deep link back to the thread.
-- **Map** — an honest placeholder in v1.0.
+- **Map** — an OpenStreetMap base map in Meshbase's dark theme with visible
+  attribution; marker, filter and card slices are tracked on the
+  [Maps map](https://github.com/driftywinds/meshbase/issues/93).
 
 ## Architecture
 
@@ -102,7 +104,8 @@ compiled into the app. Signing material only exists in GitHub Actions secrets.
 - **Cloud accounts and internet bridging** (internet messaging, global channel,
   spam blocking, wardriving, observers, a community map): they need a vendor
   backend that this app deliberately does not use.
-- **The Map tab** beyond a placeholder: deferred past v1.0.
+- **Phone GPS and keyed map tile providers**: the map uses radio/advert
+  coordinates and OpenStreetMap tiles only (ADR-0002 dark theme applies).
 - **Server-side history**: the radio keeps none; Meshbase does not invent one.
 - **Sender verification for group messages**: the host protocol carries no
   signature for them, so names stay labelled as claimed.

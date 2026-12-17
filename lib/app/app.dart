@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_model.dart';
@@ -16,13 +17,16 @@ import 'theme/meshbase_theme.dart';
 
 /// The application shell. One dark theme only: see ADR-0002.
 class MeshbaseApp extends StatefulWidget {
-  const MeshbaseApp({this.model, this.store, super.key});
+  const MeshbaseApp({this.model, this.store, this.mapTileProvider, super.key});
 
   /// Injected by tests; the app creates an empty model when omitted.
   final AppModel? model;
 
   /// The on-device SQLite store; null in tests, so no plugin is needed.
   final AppStore? store;
+
+  /// Test seam for the Maps tab; production uses the network tile provider.
+  final TileProvider? mapTileProvider;
 
   @override
   State<MeshbaseApp> createState() => _MeshbaseAppState();
@@ -227,7 +231,11 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
                     onSkip: () => setState(() => _skippedOnboarding = true),
                   );
                 }
-                return HomeShell(model: _model, controller: _controller);
+                return HomeShell(
+                  model: _model,
+                  controller: _controller,
+                  mapTileProvider: widget.mapTileProvider,
+                );
               },
             ),
     );

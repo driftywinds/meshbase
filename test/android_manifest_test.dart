@@ -39,4 +39,25 @@ void main() {
       expect(transfer, contains('<exclude domain="$domain" path="." />'));
     }
   });
+
+  test('map tile network access does not add a location permission', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(manifest, contains('android.permission.INTERNET'));
+    expect(
+      manifest,
+      isNot(contains('android.permission.ACCESS_COARSE_LOCATION')),
+    );
+    expect(
+      RegExp('android.permission.ACCESS_FINE_LOCATION').allMatches(manifest),
+      hasLength(1),
+    );
+    expect(
+      manifest,
+      contains(
+        'android:name="android.permission.ACCESS_FINE_LOCATION"\n'
+        '        android:maxSdkVersion="30"',
+      ),
+    );
+  });
 }

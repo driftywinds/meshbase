@@ -23,10 +23,14 @@ abstract final class Strings {
       'Pair a MeshCore radio to configure its frequency, identity and network '
       'settings over Bluetooth.';
 
-  static const mapPlaceholderTitle = 'The map is coming';
-  static const mapPlaceholderBody =
-      'Meshbase v1.0 ships Chats, Contacts and Settings. The map arrives in a '
-      'later release.';
+  static const mapAttribution = '© OpenStreetMap contributors';
+  static const mapCopyrightUrl = 'https://www.openstreetmap.org/copyright';
+  static const mapTileError =
+      'Map tiles could not load. Check your connection.';
+  static const mapRetryAction = 'Retry';
+  static const mapEmptyTitle = 'No node locations yet';
+  static const mapEmptyBody =
+      'Advert locations appear here when your radio or contacts report them.';
 
   static const comingSoon = 'Coming soon';
 
