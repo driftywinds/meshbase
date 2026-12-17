@@ -14,6 +14,7 @@ import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
 import '../strings.dart';
+import 'link_rssi.dart';
 import 'link_service.dart';
 
 String hexOf(List<int> bytes) =>
@@ -67,6 +68,7 @@ class RadioController implements RadioLink {
 
   MeshcoreSession? _session;
   MeshcoreClient? _client;
+  MeshcoreTransport? _transport;
   StreamSubscription<Frame>? _pushSubscription;
   final StreamController<RadioEvent> _events =
       StreamController<RadioEvent>.broadcast();
@@ -183,6 +185,7 @@ class RadioController implements RadioLink {
     final previous = _session;
     _session = null;
     _client = null;
+    _transport = null;
     model.radioLink = null;
     if (previous != null) {
       unawaited(LinkService.stop());
@@ -228,6 +231,7 @@ class RadioController implements RadioLink {
       }
       _session = session;
       _client = client;
+      _transport = transport;
       model.radioLink = this;
       _reconnectAttempt = 0;
       await _restoreLoginStates();
@@ -273,6 +277,7 @@ class RadioController implements RadioLink {
     final session = _session;
     _session = null;
     _client = null;
+    _transport = null;
     model.radioLink = null;
     await session?.close();
     if (notifyModel) {
@@ -599,6 +604,37 @@ class RadioController implements RadioLink {
 
   Future<RadioStats> getStats(int statsType) =>
       _requireClient().getStats(statsType);
+
+  /// Reads the connected BLE device's RSSI, when the attached transport can.
+  ///
+  /// This is the phone↔radio Bluetooth link measurement only. It never throws
+  /// for a missing link or an unsupported/erroring transport: the caller gets
+  /// an explicit unavailable [LinkRssiReading] instead of a guessed value.
+  Future<LinkRssiReading> readLinkRssi() async {
+    final session = _session;
+    final transport = _transport;
+    if (session == null || transport == null) {
+      return const LinkRssiReading.unavailable(LinkRssiStatus.disconnected);
+    }
+    if (transport is! LinkRssiSource) {
+      return const LinkRssiReading.unavailable(LinkRssiStatus.unsupported);
+    }
+    final source = transport as LinkRssiSource;
+    try {
+      final reading = await source.readLinkRssi();
+      // A disconnect or a new session while the stack was answering makes
+      // the value stale. Do not hand it to the UI as the current link.
+      if (_session != session || _transport != transport) {
+        return const LinkRssiReading.unavailable(LinkRssiStatus.disconnected);
+      }
+      return reading;
+    } on Object {
+      if (_session != session || _transport != transport) {
+        return const LinkRssiReading.unavailable(LinkRssiStatus.disconnected);
+      }
+      return const LinkRssiReading.unavailable(LinkRssiStatus.error);
+    }
+  }
 
   Future<int> getDeviceTime() => _requireClient().getDeviceTime();
 
@@ -1154,6 +1190,7 @@ class RadioController implements RadioLink {
     }
     _session = null;
     _client = null;
+    _transport = null;
     model.radioLink = null;
     model.setConnection(RadioConnection.disconnected);
     await _failUnconfirmedSends();

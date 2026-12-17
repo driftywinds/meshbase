@@ -5,6 +5,8 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'link_rssi.dart';
+
 /// The BLE service and characteristics a MeshCore companion radio exposes.
 ///
 /// Source: `docs/companion_protocol.md` "BLE Connection" in
@@ -141,12 +143,45 @@ class BleRadioScanner implements RadioScanner {
       BleMeshcoreTransport.connect(radio.device);
 }
 
+/// Reads the connected device's RSSI through an already-granted Bluetooth
+/// connection and maps every outcome to an explicit [LinkRssiReading].
+///
+/// [readRssi] is FlutterBluePlus `BluetoothDevice.readRssi` in production.
+/// That API needs no permission beyond the Bluetooth connect grant the app
+/// already asks for. A disconnected link is not asked at all; a stack error
+/// or timeout is [LinkRssiStatus.error], and a platform without the API is
+/// [LinkRssiStatus.unsupported]. No value is substituted on failure.
+Future<LinkRssiReading> readConnectedBleRssi({
+  required bool isConnected,
+  required Future<int> Function() readRssi,
+}) async {
+  if (!isConnected) {
+    return const LinkRssiReading.unavailable(LinkRssiStatus.disconnected);
+  }
+  try {
+    return LinkRssiReading.available(await readRssi());
+  } on FlutterBluePlusException catch (error) {
+    if (error.code == FbpErrorCode.deviceIsDisconnected.index) {
+      return const LinkRssiReading.unavailable(LinkRssiStatus.disconnected);
+    }
+    return const LinkRssiReading.unavailable(LinkRssiStatus.error);
+  } on MissingPluginException {
+    return const LinkRssiReading.unavailable(LinkRssiStatus.unsupported);
+  } on UnimplementedError {
+    return const LinkRssiReading.unavailable(LinkRssiStatus.unsupported);
+  } on UnsupportedError {
+    return const LinkRssiReading.unavailable(LinkRssiStatus.unsupported);
+  } on Object {
+    return const LinkRssiReading.unavailable(LinkRssiStatus.error);
+  }
+}
+
 /// [MeshcoreTransport] over the BLE GATT link.
 ///
 /// Connect sequence: GATT connect with MTU 512, discover the MeshCore
 /// service, find RX/TX, subscribe to TX notifications, then write to RX with
 /// response (the protocol document recommends write-with-response).
-final class BleMeshcoreTransport implements MeshcoreTransport {
+final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
   BleMeshcoreTransport._(this._device, this._rx);
 
   final BluetoothDevice _device;
@@ -247,4 +282,13 @@ final class BleMeshcoreTransport implements MeshcoreTransport {
 
   @override
   String get description => 'BLE ${_device.remoteId}';
+
+  /// FlutterBluePlus reads the RSSI of the connected peripheral. The result
+  /// is a phone↔radio Bluetooth measurement only; there is no LoRa RF claim
+  /// in it. This never asks for another permission.
+  @override
+  Future<LinkRssiReading> readLinkRssi() => readConnectedBleRssi(
+    isConnected: !_closed && _device.isConnected,
+    readRssi: () => _device.readRssi(timeout: 5),
+  );
 }

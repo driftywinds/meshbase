@@ -120,6 +120,22 @@ admin tools and `Log out`. The switch is off by default for a first login and
 on when a saved password was prefilled. The password is never shown in clear,
 logged or put in the database.
 
+## Signal info sheet
+
+`SignalInfoAction` is the reusable top-bar action for the Signal info bottom
+sheet ([signal-info.md](signal-info.md)); the main-tab toolbar is not changed
+by this surface. The sheet has a compact title row with Refresh and Close,
+scrolls within a height-capped safe area, and uses the same accent
+`SectionHeader` and `MeshCard`/`ValueRow` facts as Statistics for its three
+groups: phone ↔ radio BLE link RSSI, radio latest LoRa RF stats and radio
+battery. The BLE group pairs the exact dBm with four short bars (active in
+`MeshbaseColors.accent`, inactive in `outlineStrong`) and a word; bar heights
+are a UI scale, not a link-quality measurement. Each card ends in quiet
+`bodySmall` captions for scope and freshness. An unavailable or failed group
+is an inline info/error notice in the card, never a placeholder reading or
+empty bars. The no-radio state is the shared `EmptyState`. No raw colours,
+light theme or percentage battery display are used.
+
 ## Tests that pin the UI
 
 Several widget tests find text exactly once (`Strings.connectRadio` on the
