@@ -10,7 +10,9 @@ import '../theme/meshbase_theme.dart';
 
 enum RadioAdvertAction { zeroHop, flood, clipboard }
 
-/// Top-bar advert actions shared by the Chats and Contacts tabs.
+/// Top-bar advert actions shared by the four main tabs through the main-tab
+/// toolbar. The menu is always present and is never part of the
+/// configurable icon pool.
 class RadioAdvertMenu extends StatelessWidget {
   const RadioAdvertMenu({required this.model, this.controller, super.key});
 

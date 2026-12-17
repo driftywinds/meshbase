@@ -248,6 +248,19 @@ abstract final class Strings {
   static const sectionNetwork = 'Network';
   static const sectionAppearance = 'Appearance';
   static const sectionChat = 'Chat';
+  static const sectionToolbar = 'Main tab toolbar';
+  static const toolbarTitle = 'Toolbar icons';
+  static const toolbarHint =
+      'Optional icons shown beside the advert menu on Chats, Contacts, Map and '
+      'Settings. The three-dot advert menu always stays and is not reorderable.';
+  static const toolbarDefaultsHint =
+      'Defaults: Bluetooth and Signal info on, LoRa scan off.';
+  static const toolbarBluetoothLabel = 'Bluetooth';
+  static const toolbarBluetoothHint = 'Connect or disconnect the radio';
+  static const toolbarSignalLabel = 'Signal info';
+  static const toolbarSignalHint = 'BLE link, radio RF stats and battery';
+  static const toolbarScanLabel = 'LoRa scan';
+  static const toolbarScanHint = 'Scan nearby repeaters and sensors';
   static const clearHistoryLabel = 'Clear message history';
   static const clearHistoryHint =
       'Delete all local messages and queued sends. Contacts, channels and settings stay.';

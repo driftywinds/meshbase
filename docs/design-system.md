@@ -59,6 +59,30 @@ then the list timestamp. `formatListTimestamp` is the chat-list time.
   accuracy, delivery or identity the protocol does not carry. `Heard 12m ago`
   is derived from the advert timestamp the radio reported, nothing more.
 
+## Main-tab toolbar
+
+`MainTabToolbar` (`lib/app/widgets/main_tab_toolbar.dart`) is the shared
+top-right action row on the four main tabs only — Chats, Contacts, Map and
+Settings. Pushed screens, onboarding, dialogs and bottom sheets never carry
+it.
+
+- The advert three-dot menu (`RadioAdvertMenu`) is always the last action and
+  cannot be disabled or reordered.
+- The optional icon pool is exactly Bluetooth (the existing connected /
+  disconnected flow with its disconnect confirmation and Connect page), Signal
+  Info (`SignalInfoAction` → `showSignalInfo`) and LoRa scan (`openLoraScan`).
+  Defaults are Bluetooth then Signal Info, with LoRa scan off.
+- Selected icons appear in the saved order. Chats keeps its search action as a
+  separate leading app-bar action, but no longer owns a Bluetooth button:
+  turning the universal Bluetooth icon off removes it from every main tab.
+- Settings → App → Main tab toolbar shows a checkbox per optional icon and a
+  `ReorderableListView` of the same three rows. Only selected rows carry a
+  drag handle; unchecked rows stay in the pool below them. The three-dot menu
+  is not listed. The four main tabs rebuild reactively from
+  `AppModel.toolbarConfig`.
+- The group uses the normal `SectionHeader`, `MeshCard`, `ListTile`,
+  `Checkbox` and theme tokens, and fits a 360 dp phone width.
+
 ## Logo and app icon
 
 `assets/meshbase-logo.svg` is the plain black, transparent mark. The app never
@@ -87,8 +111,8 @@ deliberate, reviewable step.
 ## LoRa nearby scan screen
 
 `lib/features/scan/lora_scan_page.dart` is opened through the reusable
-`openLoraScan(context, model: ..., controller: ...)` entry point. The universal
-toolbar will call it from issue #121; no app bar is changed here.
+`openLoraScan(context, model: ..., controller: ...)` entry point; the optional
+LoRa scan icon in the universal main-tab toolbar calls it.
 
 - The standard app bar carries `LoRa nearby scan`. A single primary
   `Scan nearby` / `Scan again` button starts one 12 s session; while it is in
@@ -156,8 +180,9 @@ logged or put in the database.
 ## Signal info sheet
 
 `SignalInfoAction` is the reusable top-bar action for the Signal info bottom
-sheet ([signal-info.md](signal-info.md)); the main-tab toolbar is not changed
-by this surface. The sheet has a compact title row with Refresh and Close,
+sheet ([signal-info.md](signal-info.md)); the optional Signal info icon in the
+universal main-tab toolbar uses it. The sheet has a compact title row with
+Refresh and Close,
 scrolls within a height-capped safe area, and uses the same accent
 `SectionHeader` and `MeshCard`/`ValueRow` facts as Statistics for its three
 groups: phone ↔ radio BLE link RSSI, radio latest LoRa RF stats and radio
@@ -174,5 +199,5 @@ light theme or percentage battery display are used.
 Several widget tests find text exactly once (`Strings.connectRadio` on the
 connect screen, `Strings.pairingHint`, `'2'` for an unread count, a contact's
 name on the list). When restyling, keep a string on screen once, and do not
-reuse `Icons.bluetooth_disabled` anywhere on the Chats screen except the radio
-button.
+reuse `Icons.bluetooth_disabled` anywhere on the Chats screen except the
+universal Bluetooth action.

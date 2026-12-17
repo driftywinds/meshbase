@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -975,7 +976,12 @@ class _MapPageState extends State<MapPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.tabMap)),
+      appBar: AppBar(
+        title: const Text(Strings.tabMap),
+        actions: <Widget>[
+          MainTabToolbar(model: widget.model, controller: widget.controller),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: widget.model,
         builder: (BuildContext context, Widget? _) {

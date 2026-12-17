@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
-import '../../app/widgets/radio_advert_menu.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
@@ -56,8 +56,7 @@ class ChatsPage extends StatelessWidget {
                     ),
                   ),
                 ),
-              _RadioButton(model: model, controller: controller),
-              RadioAdvertMenu(model: model, controller: controller),
+              MainTabToolbar(model: model, controller: controller),
             ],
           ),
           floatingActionButton: FloatingActionButton(
@@ -209,72 +208,6 @@ class ChatsPage extends StatelessWidget {
           threadKey: threadKey,
           controller: controller,
         ),
-      ),
-    );
-  }
-}
-
-/// The radio state button in the Chats app bar. White and disabled-looking
-/// when there is no radio; green when a real radio is connected. Tapping it
-/// asks to disconnect when connected, or opens the scan screen otherwise.
-class _RadioButton extends StatelessWidget {
-  const _RadioButton({required this.model, required this.controller});
-
-  final AppModel model;
-  final RadioController? controller;
-
-  bool get _radioConnected => model.connection == RadioConnection.connected;
-
-  @override
-  Widget build(BuildContext context) {
-    final connected = _radioConnected;
-    final canTap = connected || controller != null;
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: IconButton(
-        tooltip: connected
-            ? Strings.connectedTooltip
-            : Strings.notConnectedTooltip,
-        onPressed: canTap ? () => _onPressed(context) : null,
-        icon: Icon(
-          connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
-          size: 20,
-          color: connected ? MeshbaseColors.accent : MeshbaseColors.textPrimary,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onPressed(BuildContext context) async {
-    if (_radioConnected) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.disconnectConfirmTitle),
-          content: const Text(Strings.disconnectConfirmBody),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.disconnectAction),
-            ),
-          ],
-        ),
-      );
-      if (confirmed == true) {
-        await controller?.disconnect();
-      }
-      return;
-    }
-    final scannerController = controller;
-    if (scannerController == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            ConnectPage(controller: scannerController),
       ),
     );
   }

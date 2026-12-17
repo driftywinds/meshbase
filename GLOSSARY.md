@@ -166,6 +166,12 @@ BLE link RSSI, the companion radio's latest radio-wide LoRa RF stats and its
 battery voltage. It is not one combined signal score.
 _Avoid_: signal meter, link quality score, contact signal
 
+**Main-tab toolbar**:
+The shared top-right actions on Chats, Contacts, Map and Settings only: an
+always-present advert three-dot menu plus an optional, ordered subset of
+Bluetooth, Signal Info and LoRa scan icons configured in Settings → App.
+_Avoid_: app-wide toolbar, tab menu, overflow menu
+
 **BLE link RSSI**:
 The received signal strength of the Bluetooth connection between the phone and
 the companion radio, read from the connected peripheral. It is not a LoRa RF
