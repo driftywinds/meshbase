@@ -28,6 +28,43 @@ void main() {
   sqfliteFfiInit();
 
   group('chat text size presets', () {
+    testWidgets('contact-card instructions stay UI chrome at every preset', (
+      tester,
+    ) async {
+      final base = MeshbaseTheme.dark().textTheme.bodyMedium!.fontSize;
+      final uri =
+          'meshcore://contact/add?name=Alice&public_key=${'ab' * 32}&type=1';
+      for (final preset in ChatTextSize.values) {
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              chatTextSize: preset,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'card',
+                  text: uri,
+                  isOutbound: false,
+                  time: _todayAt(12, 0),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+        final instruction = tester.widget<Text>(
+          find.text(Strings.contactCardReceivedBody),
+        );
+        expect(
+          instruction.style!.fontSize,
+          closeTo(base!, 0.001),
+          reason: 'card instructions must not follow ${preset.storageKey}',
+        );
+        expect(find.text('Alice'), findsOneWidget);
+      }
+    });
+
     for (final preset in ChatTextSize.values) {
       testWidgets(
         '${preset.storageKey} scales only the message body in direct, '

@@ -1162,7 +1162,8 @@ class _Bubble extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             out ? Strings.contactCardOwnBody : Strings.contactCardReceivedBody,
-            style: textStyle,
+            // Card instructions are UI chrome, not message body text.
+            style: theme.textTheme.bodyMedium!.copyWith(color: textColor),
           ),
           const SizedBox(height: 4),
           Align(alignment: Alignment.centerRight, child: meta),
