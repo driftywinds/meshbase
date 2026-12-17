@@ -264,6 +264,13 @@ abstract final class Strings {
   static const hidePreviewsLabel = 'Hide message previews';
   static const hidePreviewsHint =
       'Notifications only say "New message"; sender and text stay in the app.';
+  static const chatTextSizeLabel = 'Text size';
+  static const chatTextSizeHint =
+      'Only message text inside chat bubbles changes.';
+  static const chatTextSizeSmall = 'Small';
+  static const chatTextSizeDefault = 'Default';
+  static const chatTextSizeLarge = 'Large';
+  static const chatTextSizeExtraLarge = 'Extra large';
   static const versionLabel = 'Version';
   static const licencesLabel = 'Licences';
   static const firmwareLabel = 'Firmware';

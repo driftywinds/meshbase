@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/chat_text_size.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
@@ -1080,6 +1081,8 @@ void main() {
         final model = testModel();
         final controller = RadioController(model, store: store);
         await controller.attach(scriptedTransport());
+        await controller.setChatTextSize(ChatTextSize.large);
+        expect((await store.loadChatTextSize()), ChatTextSize.large);
 
         expect((await store.loadDevice())!.name, 'Heltec V3');
         expect((await store.loadContacts()).single.name, 'drifty');
@@ -1098,10 +1101,46 @@ void main() {
         expect(restartedModel.contacts.single.name, 'drifty');
         expect(restartedModel.messagesFor('channel:0').single.text, 'hello');
         expect(restartedModel.unreadFor('channel:0'), 1);
+        expect(restartedModel.chatTextSize, ChatTextSize.large);
 
         await store.close();
       },
     );
+
+    test('chat text size persists through the controller, loads on attach and '
+        'falls back to Default when its stored value is corrupt', () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final controller = RadioController(AppModel(), store: store);
+      expect(controller.model.chatTextSize, ChatTextSize.defaultSize);
+
+      await controller.setChatTextSize(ChatTextSize.extraLarge);
+      expect(controller.model.chatTextSize, ChatTextSize.extraLarge);
+      expect(await store.loadChatTextSize(), ChatTextSize.extraLarge);
+
+      final attachedModel = AppModel();
+      final attached = RadioController(attachedModel, store: store);
+      await attached.attach(scriptedTransport());
+      expect(attachedModel.chatTextSize, ChatTextSize.extraLarge);
+      await attached.disconnect();
+
+      await db.insert('meta', <String, Object?>{
+        'key': 'chatTextSize',
+        'value': 'garbled',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      final fallbackModel = AppModel();
+      final fallback = RadioController(fallbackModel, store: store);
+      expect(await fallback.restore(), isTrue);
+      expect(fallbackModel.chatTextSize, ChatTextSize.defaultSize);
+      await store.close();
+    });
 
     test('an outbound send and its push confirmation are persisted', () async {
       sqfliteFfiInit();

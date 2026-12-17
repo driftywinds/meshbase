@@ -6,6 +6,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_text_size.dart';
 import '../../core/error_text.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
@@ -130,6 +131,22 @@ class _AppTabState extends State<_AppTab> {
     await widget.controller?.store?.saveHidePreviews(value);
   }
 
+  void _setChatTextSize(ChatTextSize size) {
+    final controller = widget.controller;
+    if (controller == null) {
+      widget.model.setChatTextSize(size);
+    } else {
+      unawaited(controller.setChatTextSize(size));
+    }
+  }
+
+  String _chatTextSizeLabel(ChatTextSize size) => switch (size) {
+    ChatTextSize.small => Strings.chatTextSizeSmall,
+    ChatTextSize.defaultSize => Strings.chatTextSizeDefault,
+    ChatTextSize.large => Strings.chatTextSizeLarge,
+    ChatTextSize.extraLarge => Strings.chatTextSizeExtraLarge,
+  };
+
   Future<void> _confirmClearHistory() async {
     final controller = widget.controller;
     if (controller == null) return;
@@ -218,6 +235,40 @@ class _AppTabState extends State<_AppTab> {
             const SectionHeader(Strings.sectionChat),
             MeshCard(
               children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        Strings.chatTextSizeLabel,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.chatTextSizeHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      Wrap(
+                        spacing: MeshbaseSpace.sm,
+                        runSpacing: MeshbaseSpace.xs,
+                        children: <Widget>[
+                          for (final size in ChatTextSize.values)
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                'chat-text-size-${size.storageKey}',
+                              ),
+                              label: Text(_chatTextSizeLabel(size)),
+                              selected: widget.model.chatTextSize == size,
+                              onSelected: (_) => _setChatTextSize(size),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: MeshbaseColors.outline),
                 ListTile(
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,
