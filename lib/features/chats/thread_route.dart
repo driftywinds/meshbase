@@ -139,6 +139,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
           muted: widget.model.isMuted(key),
           senderLabelFor: widget.model.channelSenderLabel,
           maxTextBytes: textBudget,
+          chatTextSize: widget.model.chatTextSize,
         );
       },
     );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'chat_message.dart';
+import 'chat_text_size.dart';
 import 'strings.dart';
 
 enum RadioConnection { disconnected, connecting, connected }
@@ -293,6 +294,17 @@ class AppModel extends ChangeNotifier {
   /// Whether the app is resumed in the foreground. Notifications and unread
   /// accounting for the open thread only pause while this is true.
   bool appActive = true;
+
+  /// App-only chat bubble text size. Loaded from the store by the controller;
+  /// defaults to the theme's current message body size.
+  ChatTextSize _chatTextSize = ChatTextSize.defaultSize;
+  ChatTextSize get chatTextSize => _chatTextSize;
+
+  void setChatTextSize(ChatTextSize size) {
+    if (_chatTextSize == size) return;
+    _chatTextSize = size;
+    notifyListeners();
+  }
 
   void setAppActive(bool active) {
     if (appActive == active) return;

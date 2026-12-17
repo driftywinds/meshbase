@@ -9,6 +9,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/chat_message.dart';
+import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
 import '../../core/strings.dart';
 
@@ -38,6 +39,7 @@ class ChatThreadPage extends StatefulWidget {
     this.maxTextBytes,
     this.muted = false,
     this.senderLabelFor,
+    this.chatTextSize = ChatTextSize.defaultSize,
     super.key,
   });
 
@@ -65,6 +67,10 @@ class ChatThreadPage extends StatefulWidget {
   /// `: ` separator the firmware prepends on air.
   final int? maxTextBytes;
   final bool muted;
+
+  /// App-only size preset for message body text inside bubbles. Timestamps,
+  /// sender headers, the composer and app bars ignore it.
+  final ChatTextSize chatTextSize;
 
   /// Maps a channel sender's claimed node name to a display label. The
   /// controller passes the model's local-alias lookup; standalone widgets
@@ -518,6 +524,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               senderLabel: message.senderName == null
                   ? null
                   : _senderLabel(message.senderName!),
+              chatTextSize: widget.chatTextSize,
               card: message.txtType == 0
                   ? parseContactQr(message.text.trim()).data
                   : null,
@@ -869,6 +876,7 @@ class _MessageRow extends StatelessWidget {
     required this.isChannel,
     required this.firstInGroup,
     required this.lastInGroup,
+    required this.chatTextSize,
     required this.onLongPress,
     this.senderLabel,
     this.card,
@@ -880,6 +888,7 @@ class _MessageRow extends StatelessWidget {
   final bool isChannel;
   final bool firstInGroup;
   final bool lastInGroup;
+  final ChatTextSize chatTextSize;
   final VoidCallback onLongPress;
   final String? senderLabel;
   final ContactQrData? card;
@@ -966,6 +975,7 @@ class _MessageRow extends StatelessWidget {
                   isChannel: isChannel,
                   firstInGroup: firstInGroup,
                   lastInGroup: lastInGroup,
+                  chatTextSize: chatTextSize,
                   card: card,
                   onContactTap: out || card == null || onContactTap == null
                       ? null
@@ -1021,6 +1031,7 @@ class _Bubble extends StatelessWidget {
     required this.isChannel,
     required this.firstInGroup,
     required this.lastInGroup,
+    required this.chatTextSize,
     this.card,
     this.onContactTap,
   });
@@ -1029,6 +1040,7 @@ class _Bubble extends StatelessWidget {
   final bool isChannel;
   final bool firstInGroup;
   final bool lastInGroup;
+  final ChatTextSize chatTextSize;
   final ContactQrData? card;
   final VoidCallback? onContactTap;
 
@@ -1075,7 +1087,11 @@ class _Bubble extends StatelessWidget {
             bottomLeft: far,
           );
 
-    final textStyle = theme.textTheme.bodyMedium!.copyWith(color: textColor);
+    final textStyle = chatBubbleTextStyle(
+      theme,
+      chatTextSize,
+      color: textColor,
+    );
     final metaStyle = theme.textTheme.bodySmall!.copyWith(
       color: metaColor,
       fontSize: 11.5,
