@@ -1,0 +1,5 @@
+{
+  "name": "node discovery request with type mask 0x1C and tag 0x12345678",
+  "source": "meshcore-dev/MeshCore v1.19.0, examples/simple_repeater/MyMesh.cpp:921-998 and examples/simple_sensor/SensorMesh.cpp:808-840 (DISCOVER_REQ layout: flags 0x80, type_filter, tag u32 LE, since u32 LE; docs/payloads.md 'DISCOVER_REQ (sub_type)'); companion command 0x37 at examples/companion_radio/MyMesh.cpp:2006-2013",
+  "frame_hex": "37 80 1C 78 56 34 12 00 00 00 00"
+}

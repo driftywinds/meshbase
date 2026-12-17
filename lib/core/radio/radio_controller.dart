@@ -17,6 +17,7 @@ import '../notifications.dart';
 import '../strings.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
+import 'lora_scan.dart';
 
 String hexOf(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -37,9 +38,20 @@ class RadioController implements RadioLink {
     this.reconnectDelay,
     this.reconnectTimeout = const Duration(seconds: 25),
     this.passwords = const SecureAdminPasswordStore(),
+    Random? loraScanRandom,
+    Duration loraScanDuration = loraScanSessionDuration,
   }) {
     model.onThreadRead = _markThreadRead;
+    loraScan = LoraScanSession(
+      request: (int tag) => _requireClient().sendDiscoveryRequest(tag: tag),
+      random: loraScanRandom,
+      duration: loraScanDuration,
+    );
   }
+
+  /// Reactive state for the on-demand LoRa nearby scan. The UI listens to it
+  /// and starts/cancels sessions through the methods below.
+  late final LoraScanSession loraScan;
 
   Future<void> _markThreadRead(String threadKey) async {
     await store?.markThreadRead(threadKey);
@@ -172,6 +184,9 @@ class RadioController implements RadioLink {
     _manualDisconnect = false;
     _linkGeneration++;
     final generation = _linkGeneration;
+    // A fresh link is a fresh scan context; do not carry a previous radio's
+    // live answers or an in-flight window across the handshake.
+    loraScan.reset();
     // A second attach must never leave the old session subscribed to the
     // radio: two sessions would both consume the same notification stream and
     // every reply would arrive twice.
@@ -273,6 +288,7 @@ class RadioController implements RadioLink {
     _timeouts.clear();
     _ackToMessage.clear();
     _loggedIn.clear();
+    loraScan.abort(Strings.loraScanInterrupted);
     await _failUnconfirmedSends(persist: notifyModel);
     unawaited(LinkService.stop());
     final session = _session;
@@ -683,6 +699,30 @@ class RadioController implements RadioLink {
 
   Future<void> sendControlData(List<int> payload) =>
       _requireClient().sendControlData(payload);
+
+  /// Whether a nearby scan can start now. `CMD_SEND_CONTROL_DATA` and
+  /// `PUSH_CODE_CONTROL_DATA` are firmware code 8+ features
+  /// (`examples/companion_radio/MyMesh.cpp:57,131`; the version is reported by
+  /// `DEVICE_INFO` from `FIRMWARE_VER_CODE`, `MyMesh.h:7`,
+  /// `MyMesh.cpp:1048-1064`). [RadioDevice.supports] keeps unknown versions
+  /// usable, matching the existing capability gates.
+  bool get canStartLoraScan =>
+      isConnected &&
+      (model.device?.supports(8) ?? false) &&
+      !loraScan.isScanning;
+
+  /// Sends one discovery request and opens a 12 s receiving window. Returns
+  /// false without sending when disconnected, unsupported or already scanning;
+  /// there is no automatic retry.
+  Future<bool> startLoraScan() async {
+    if (!isConnected) return false;
+    final device = model.device;
+    if (device == null || !device.supports(8)) return false;
+    return loraScan.start();
+  }
+
+  /// Ends an in-flight nearby scan, keeping answers already received.
+  void cancelLoraScan() => loraScan.cancel();
 
   Future<void> reboot() => _requireClient().reboot();
 
@@ -1187,6 +1227,7 @@ class RadioController implements RadioLink {
     _timeouts.clear();
     _ackToMessage.clear();
     _loggedIn.clear();
+    loraScan.abort(Strings.loraScanInterrupted);
     final canReconnect =
         !_manualDisconnect &&
         reconnect != null &&
@@ -1593,7 +1634,13 @@ class RadioController implements RadioLink {
       case PushCode.rawData:
         _emit(RawDataReceived(parseRawDataPush(frame)));
       case PushCode.controlData:
-        _emit(ControlDataReceived(parseControlDataPush(frame)));
+        final push = parseControlDataPush(frame);
+        final selfHex = model.device?.publicKeyHex ?? '';
+        loraScan.handleControlData(
+          push,
+          selfPublicKey: selfHex.isEmpty ? null : bytesFromHex(selfHex),
+        );
+        _emit(ControlDataReceived(push));
       case PushCode.logRxData:
         _emit(LogRxReceived(parseLogRxData(frame)));
       case PushCode.advert:

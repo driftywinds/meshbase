@@ -102,6 +102,25 @@ Measurements a **sensor** node reports, such as battery, voltage or
 temperature.
 _Avoid_: metrics, stats
 
+**LoRa nearby scan**:
+An on-demand, zero-hop control-data discovery request that listens for 12
+seconds. Its reply reports the responder's node type and remote SNR; the
+companion radio's push adds local SNR/RSSI. It is not Bluetooth scanning and
+needs no location permission.
+_Avoid_: BLE scan, device discovery, location scan
+
+**Answered scan**:
+The nodes that sent a `DISCOVER_RESP` matching this scan session's random tag.
+At the pinned firmware only **repeater** and **sensor** nodes implement the
+responder; a reply proves only that the node answered this request.
+_Avoid_: found nodes, nearby devices
+
+**Recently heard**:
+Saved **contacts** with a last **advert** timestamp, newest first, excluding
+nodes that answered the current scan. These nodes were heard through adverts
+and did not necessarily answer the live request.
+_Avoid_: recent scan results, live answers
+
 **Attempt**:
 The retry counter carried in a **direct message**'s attempt byte. Attempts
 above 3 append an extra byte to the plaintext and reduce the text limit to 158

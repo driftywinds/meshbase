@@ -710,4 +710,54 @@ abstract final class Strings {
   static const signalBatteryFreshness =
       'Not a live reading: refreshed when the radio connects or its settings '
       'change.';
+  // LoRa nearby scan (issue #120). The 12 s window is a product decision; the
+  // firmware has no completion push, so only replies inside it are answers.
+  static const loraScanTitle = 'LoRa nearby scan';
+  static const loraScanIntro =
+      'Sends one zero-hop discovery request and listens for replies for 12 '
+      'seconds. Only nodes that answer appear in Answered scan.';
+  static const loraScanStart = 'Scan nearby';
+  static const loraScanAgain = 'Scan again';
+  static const loraScanCancel = 'Cancel scan';
+  static const loraScanDisconnected = 'Connect a radio to scan nearby nodes.';
+  static const loraScanConnecting = 'Connecting to the radio…';
+  static const loraScanDeviceUnknown =
+      'The radio has not reported its device information yet.';
+  static const loraScanUnsupported =
+      'Nearby scan needs a radio with firmware code 8 or newer.';
+  static const loraScanScanning = 'Listening for replies…';
+  static const loraScanFinished = 'Scan finished.';
+  static const loraScanCancelled = 'Scan cancelled.';
+  static const loraScanInterrupted = 'Scan stopped: the radio disconnected.';
+  static const loraScanFailed = 'The scan could not start. Try again.';
+  static const loraScanAnsweredTitle = 'Answered scan';
+  static const loraScanAnsweredNote =
+      'Repeaters, room servers and sensors that answered this request. Local '
+      'SNR is measured by this radio; remote SNR is the answerer\'s reported '
+      'SNR for the request.';
+  static const loraScanAnsweredIdle =
+      'Start a scan to see which nearby nodes answer.';
+  static const loraScanAnsweredWaiting = 'Waiting for answers…';
+  static const loraScanAnsweredCancelled =
+      'No answers were received before the scan was cancelled.';
+  static const loraScanAnsweredFailed =
+      'No answers were received for this scan.';
+  static const loraScanAnsweredEmpty =
+      'No repeaters or sensors answered this scan.';
+  static const loraScanRecentlyHeardTitle = 'Recently heard';
+  static const loraScanRecentlyHeardNote =
+      'Saved contacts and their last advert. These nodes did not necessarily '
+      'answer this scan.';
+  static const loraScanRecentlyHeardEmpty =
+      'No saved contact has a recorded advert yet.';
+  static const loraScanUnknownNode = 'Unknown node';
+  static const loraScanAddContactTooltip = 'Add contact';
+  static const loraScanShowOnMapTooltip = 'Show on map';
+  static const loraScanPrefixOnly =
+      'Prefix-only reply: not enough of the key to add this node as a contact.';
+  static const loraScanDirectPath = 'Reply path: direct (0 hops)';
+  static String loraScanSnr(double value) => '${value.toStringAsFixed(2)} dB';
+  static String loraScanRssi(int value) => '$value dBm';
+  static String loraScanHeard(String age) => 'Heard $age';
+  static String loraScanPathLength(int value) => 'Reply path length $value';
 }

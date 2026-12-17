@@ -1,0 +1,5 @@
+{
+  "name": "control data push carrying a repeater DISCOVER_RESP for tag 0x12345678",
+  "source": "meshcore-dev/MeshCore v1.19.0, examples/companion_radio/MyMesh.cpp:797-817 (PUSH_CODE_CONTROL_DATA: snr*4 i8, rssi i8, path_len, payload) and examples/simple_repeater/MyMesh.cpp:940-953 (DISCOVER_RESP: 0x90|nodeType, snr*4 i8, tag u32 LE, pubkey 32); docs/payloads.md 'DISCOVER_RESP (sub_type)'",
+  "frame_hex": "8E 0B C4 00 92 06 78 56 34 12 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20"
+}
