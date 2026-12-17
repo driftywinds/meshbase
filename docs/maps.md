@@ -49,8 +49,24 @@ The implementation source of truth is `lib/features/map/`.
   app.
 - **Initial camera**: multiple plotted points use `CameraFit.coordinates`
   (72 px padding, max zoom 16); one point centres at zoom 12; no points fall
-  back to `(0, 0)` at zoom 2. The camera is set once when the map opens; tap
-  cards and map controls come in later slices.
+  back to `(0, 0)` at zoom 2. The camera is set once when the map opens; map
+  controls come in a later slice.
+
+## Marker card
+
+- Tapping a marker opens a floating bottom card raised above the always-visible
+  OpenStreetMap attribution. The close button dismisses it; the selected
+  marker stays in place until another marker is tapped.
+- Contact cards show the display name, type, reported position (5 decimals),
+  last heard age when available, and path label. **Open chat** follows existing
+  thread routing: chat and room servers open `contact:<id>`, while repeaters
+  and sensors open the `cli:<id>` transcript; **Details** opens
+  `ContactDetailPage`.
+- **Center** moves the map to the marker at zoom 14 or closer (keeping a closer
+  zoom). **Copy** copies the displayed `lat, lon` pair and shows the standard
+  copied snackbar.
+- Self cards show the radio/node name, `You`, coordinates, Center and Copy
+  only — no chat or contact details actions.
 
 ## Attribution and licenses
 

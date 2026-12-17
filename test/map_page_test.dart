@@ -1,10 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/contacts/contact_detail_page.dart';
 import 'package:meshbase/features/map/map_page.dart';
 
 import 'fixtures.dart';
@@ -43,6 +47,8 @@ ContactView _contact(
   ContactType type, {
   int? latE6,
   int? lonE6,
+  DateTime? lastAdvert,
+  int outPathLen = 0,
 }) => ContactView(
   id: id,
   name: name,
@@ -50,6 +56,8 @@ ContactView _contact(
   publicKeyHex: _key,
   latE6: latE6,
   lonE6: lonE6,
+  lastAdvert: lastAdvert,
+  outPathLen: outPathLen,
 );
 
 void main() {
@@ -343,5 +351,200 @@ void main() {
 
     expect(tiles.requests, greaterThan(before));
     expect(find.text(Strings.mapTileError), findsNothing);
+  });
+
+  testWidgets('tapping a contact marker opens its info card and closes it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final lastAdvert = DateTime.now().subtract(
+      const Duration(hours: 2, minutes: 5),
+    );
+    final model = AppModel(
+      contacts: <ContactView>[
+        _contact(
+          'chat',
+          'Chat node',
+          ContactType.chat,
+          latE6: 1000000,
+          lonE6: 2000000,
+          lastAdvert: lastAdvert,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('map-marker-chat')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chat node'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
+    expect(find.text(Strings.positionLabel), findsOneWidget);
+    expect(find.text('1.00000, 2.00000'), findsOneWidget);
+    expect(find.text(Strings.lastHeardLabel), findsOneWidget);
+    expect(find.text(formatAge(lastAdvert)), findsOneWidget);
+    expect(find.text(Strings.connectionLabel), findsOneWidget);
+    expect(find.text('Path: Direct'), findsOneWidget);
+    expect(find.text(Strings.mapOpenChatAction), findsOneWidget);
+    expect(find.text(Strings.contactDetailsSection), findsOneWidget);
+    expect(find.text(Strings.mapCenterAction), findsOneWidget);
+    expect(find.text(Strings.copyAction), findsOneWidget);
+    expect(find.byType(SimpleAttributionLayer), findsOneWidget);
+    expect(find.text(Strings.mapAttribution), findsOneWidget);
+
+    await tester.tap(find.byTooltip(Strings.closeAction));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    expect(find.text(Strings.contactDetailsSection), findsNothing);
+  });
+
+  testWidgets('contact card Open chat and Details use existing routes', (
+    tester,
+  ) async {
+    final chat = _contact(
+      'chat',
+      'Chat node',
+      ContactType.chat,
+      latE6: 1000000,
+      lonE6: 2000000,
+    );
+    final model = AppModel(contacts: <ContactView>[chat]);
+    await tester.pumpWidget(
+      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-marker-chat')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(Strings.mapOpenChatAction));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatThreadPage), findsOneWidget);
+    expect(find.text('Chat node'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.contactDetailsSection));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactDetailPage), findsOneWidget);
+    expect(find.text('Chat node'), findsWidgets);
+  });
+
+  testWidgets('repeater and sensor cards open their CLI transcript thread', (
+    tester,
+  ) async {
+    for (final type in <ContactType>[
+      ContactType.repeater,
+      ContactType.sensor,
+    ]) {
+      final model = AppModel(
+        contacts: <ContactView>[
+          _contact('node', 'Node', type, latE6: 1000000, lonE6: 2000000),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          MapPage(
+            key: ValueKey<ContactType>(type),
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('map-marker-node')));
+      await tester.pumpAndSettle();
+      expect(find.text('Node · CLI'), findsNothing);
+      await tester.tap(find.text(Strings.mapOpenChatAction));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatThreadPage), findsOneWidget);
+      expect(find.text('Node · CLI'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('room server card opens its contact thread', (tester) async {
+    final model = AppModel(
+      contacts: <ContactView>[
+        _contact(
+          'room',
+          'Room',
+          ContactType.roomServer,
+          latE6: 1000000,
+          lonE6: 2000000,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-marker-room')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.mapOpenChatAction));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatThreadPage), findsOneWidget);
+    expect(find.text('Room'), findsOneWidget);
+    expect(find.text('Room · CLI'), findsNothing);
+  });
+
+  testWidgets('self card shows only radio info, Center and Copy', (
+    tester,
+  ) async {
+    final copied = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map<Object?, Object?>)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final mapController = MapController();
+    addTearDown(mapController.dispose);
+    final model = AppModel(device: _selfDevice());
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: mapController,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-marker-self')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('drifty'), findsOneWidget);
+    expect(find.text(Strings.mapSelfLabel), findsOneWidget);
+    expect(find.text('12.00000, 77.00000'), findsOneWidget);
+    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    expect(find.text(Strings.contactDetailsSection), findsNothing);
+    expect(find.text(Strings.mapCenterAction), findsOneWidget);
+    expect(find.text(Strings.copyAction), findsOneWidget);
+
+    await tester.tap(find.text(Strings.copyAction));
+    await tester.pump();
+    expect(copied, <String>['12.00000, 77.00000']);
+    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+
+    await tester.tap(find.text(Strings.mapCenterAction));
+    await tester.pump();
+    expect(mapController.camera.center.latitude, closeTo(12, 1e-5));
+    expect(mapController.camera.center.longitude, closeTo(77, 1e-5));
+    expect(mapController.camera.zoom, 14);
   });
 }
