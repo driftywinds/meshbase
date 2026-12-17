@@ -42,7 +42,8 @@ void main() {
 
   test('map tile network access does not add a location permission', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
-        .readAsStringSync();
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
     expect(manifest, contains('android.permission.INTERNET'));
     expect(
       manifest,

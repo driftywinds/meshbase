@@ -68,6 +68,16 @@ abstract final class MeshbaseColors {
   static const onOwnBubbleMuted = Color(0xB8FFFFFF);
 }
 
+/// Marker colours adapted from zjs81/meshcore-open at
+/// 89c1fb85791b48a80095213ea971cc8ff0299944 (MIT; see
+/// `third_party/meshcore-open/LICENSE`).
+abstract final class MeshbaseMapColors {
+  static const chat = Color(0xFF0EA5E9);
+  static const repeater = Color(0xFF2563EB);
+  static const roomServer = Color(0xFF7C3AED);
+  static const sensor = Color(0xFF0F766E);
+}
+
 /// A background and foreground pair for an avatar or a claimed name.
 @immutable
 class MeshbaseTone {
