@@ -1,3 +1,4 @@
+import '../../core/map_state.dart';
 import 'map_markers.dart';
 
 /// Contact types with individual map filter toggles, in display order.
@@ -60,4 +61,22 @@ class MapFilters {
 
   MapFilters withMaxAgeHours(int hours) =>
       MapFilters(visibleKinds: visibleKinds, maxAgeHours: hours);
+}
+
+/// Converts persisted kind names back to contact filter kinds. Unknown names
+/// fall back to the default filter state rather than hiding markers silently.
+MapFilters mapFiltersFromSaved(SavedMapState saved) {
+  final byName = <String, MapMarkerKind>{
+    for (final kind in kMapContactKinds) kind.name: kind,
+  };
+  final kinds = <MapMarkerKind>{};
+  for (final name in saved.visibleKinds) {
+    final kind = byName[name];
+    if (kind == null) return const MapFilters();
+    kinds.add(kind);
+  }
+  if (kinds.isEmpty) return const MapFilters();
+  // The unknown-type fallback is always visible and is not a filter chip.
+  kinds.add(MapMarkerKind.unknown);
+  return MapFilters(visibleKinds: kinds, maxAgeHours: saved.maxAgeHours);
 }

@@ -95,8 +95,14 @@ The implementation source of truth is `lib/features/map/`.
 - **Clear filters** resets the in-memory state from the sheet or from the
   filtered-empty card. When contacts exist but every contact is filtered out,
   the map shows a distinct "No nodes match these filters" card with Clear
-  filters, not the no-reported-locations state. Filter state is not persisted
-  yet; persistence is the next slice.
+  filters, not the no-reported-locations state.
+- **Persistence** lives in the existing SQLite `meta` table under `mapState`
+  as versioned JSON (see `docs/message-store.md`). Camera center/zoom and the
+  filter selection restore when the map is reopened after an app relaunch.
+  Saves are debounced (250 ms) and flushed on dispose so map gestures do not
+  block on SQLite; the filter sheet and camera controls feed the same save.
+  Missing, corrupt or unknown-version values return null and the map keeps its
+  normal defaults (initial camera fit and all contact types / all time).
 
 ## Attribution and licenses
 
