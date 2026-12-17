@@ -141,6 +141,18 @@ telemetry, trace, status, binary, path discovery, raw/control/log-RX frames,
 adverts and contact changes.
 _Avoid_: system log, debug log
 
+**Signal Info**:
+The reusable diagnostic sheet that keeps three readings apart: phone↔radio
+BLE link RSSI, the companion radio's latest radio-wide LoRa RF stats and its
+battery voltage. It is not one combined signal score.
+_Avoid_: signal meter, link quality score, contact signal
+
+**BLE link RSSI**:
+The received signal strength of the Bluetooth connection between the phone and
+the companion radio, read from the connected peripheral. It is not a LoRa RF
+measurement, not per contact and not a hop SNR.
+_Avoid_: LoRa RSSI, per-contact signal
+
 **Reconnect**:
 Automatic recovery of a dropped **companion radio** link with exponential
 backoff. An explicit disconnect stops it.

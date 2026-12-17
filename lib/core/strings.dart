@@ -647,4 +647,58 @@ abstract final class Strings {
   static const contactDeletedNotice =
       'A contact was overwritten to make room for a new advert.';
   static String statsSeconds(int seconds) => '${seconds}s';
+
+  // Signal info: phone↔radio BLE RSSI, radio LoRa RF stats and battery volts.
+  static const signalInfoTitle = 'Signal info';
+  static const signalReading = 'Reading BLE link and radio stats…';
+  static const signalNoRadioTitle = 'No radio connected';
+  static const signalNoRadioBody =
+      'Connect a MeshCore radio over Bluetooth to read the phone ↔ radio BLE '
+      'link RSSI and the radio’s latest LoRa RF stats. Battery voltage is '
+      'shown only while a radio is connected.';
+  static const signalBleSection = 'Phone ↔ radio BLE link RSSI';
+  static const signalBleRssiRow = 'BLE link RSSI';
+  static const signalBleRssiUnavailable = 'BLE link RSSI unavailable';
+  static const signalRssiUnsupported =
+      'This connection type does not report Bluetooth link RSSI.';
+  static const signalRssiDisconnected =
+      'No live BLE reading: the radio is disconnected.';
+  static const signalRssiReadError =
+      'The Bluetooth link RSSI could not be read. Refresh to try again.';
+  static const signalBleScope =
+      'Phone ↔ radio Bluetooth link only. This is not the radio’s LoRa RF '
+      'signal.';
+  static const signalBleBarsNote =
+      'Bars are a qualitative UI scale for this dBm reading, not a calibrated '
+      'link-quality score.';
+  static String signalBleCapturedAt(String time) =>
+      'BLE link read at $time; not continuous. Refresh to read again.';
+  static String signalBleQuality(int bars) => switch (bars) {
+    4 => 'Strong',
+    3 => 'Good',
+    2 => 'Fair',
+    _ => 'Weak',
+  };
+  static String signalBleBarsSemantics(int bars, String quality) =>
+      'Signal bars: $bars of 4, $quality';
+  static const signalRfSection = 'Radio latest LoRa RF stats';
+  static const signalRfUnavailable = 'Radio RF stats unavailable';
+  static const signalRfReadError =
+      'The radio did not return its RF stats. Refresh to try again.';
+  static const signalRfScope =
+      'Latest LoRa packet reported by the radio. Radio-wide only; not per '
+      'contact or per hop.';
+  static String signalRfCapturedAt(String time) =>
+      'Stats read at $time; not continuous. Refresh to read again.';
+  static const signalBatterySection = 'Radio battery';
+  static const signalBatteryRow = 'Battery voltage';
+  static const signalBatteryUnavailableTitle = 'Battery voltage unavailable';
+  static const signalBatteryUnavailable =
+      'The radio has not reported a battery voltage yet.';
+  static const signalBatteryScope =
+      'Latest battery voltage reported by the radio, shown in volts. The '
+      'radio reports no percentage.';
+  static const signalBatteryFreshness =
+      'Not a live reading: refreshed when the radio connects or its settings '
+      'change.';
 }

@@ -37,6 +37,12 @@ Dark only, Material 3, one hand-tuned design language (ADR-0002,
   config, allowed repeat frequencies, tuning, custom variables, BLE PIN,
   private-key export/import, reboot, factory reset, statistics, device clock and
   the radio activity log.
+- **Signal info** — a reusable action opens a diagnostic sheet separating
+  phone↔radio BLE link RSSI (exact dBm plus qualitative bars), the radio's
+  latest radio-wide LoRa RF stats (`CMD_GET_STATS` type 1), and battery volts
+  from the latest `batteryMv`, with honest loading, fresh-capture, error,
+  unsupported and disconnected states. It is not placed in a main-tab toolbar
+  yet; the universal toolbar owns that action slot.
 - **Advanced tools** — signing, raw data, raw packet injection, control data and
   self telemetry, every input validated before a frame is built.
 - **Lifecycle** — first-run onboarding, remembered radio, foreground keepalive
@@ -98,6 +104,7 @@ compiled into the app. Signing material only exists in GitHub Actions secrets.
   [notifications](docs/adr/0005-native-notifications.md),
   [link ownership](docs/adr/0006-link-ownership-and-reconnect.md)
 - [BLE verification playbook](docs/ble-verification.md)
+- [Signal info](docs/signal-info.md)
 
 ## Out of scope
 
