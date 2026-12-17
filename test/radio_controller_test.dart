@@ -175,8 +175,105 @@ class FailingStore extends AppStore {
   }
 }
 
+class FailingClearStore extends AppStore {
+  FailingClearStore(super.db);
+
+  @override
+  Future<void> clearAllHistory() async {
+    throw StateError('disk full');
+  }
+}
+
+class ClearingStore extends AppStore {
+  ClearingStore(super.db);
+
+  RadioController? controller;
+  bool _cleared = false;
+
+  @override
+  Future<bool> insertMessage(
+    String threadKey,
+    ChatMessageView message, {
+    int? ackTag,
+  }) async {
+    final inserted = await super.insertMessage(
+      threadKey,
+      message,
+      ackTag: ackTag,
+    );
+    if (!_cleared && message.text == 'first') {
+      _cleared = true;
+      await controller!.clearAllHistory();
+    }
+    return inserted;
+  }
+}
+
 void main() {
   group('RadioController', () {
+    test('a failed store clear leaves model history and rethrows', () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = FailingClearStore(db);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      await expectLater(
+        controller.clearAllHistory(),
+        throwsA(isA<StateError>()),
+      );
+      expect(model.threadKeys, isNotEmpty);
+      await store.close();
+    });
+
+    test(
+      'a clear during a multi-message drain drops the remaining old messages',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = ClearingStore(db);
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        store.controller = controller;
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        model.activeThread = null;
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) return;
+          step++;
+          if (step == 1) {
+            transport.emit(channelMessageFrame('first'));
+          } else if (step == 2) {
+            transport.emit(channelMessageFrame('second'));
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
+
+        expect(model.threadKeys, isEmpty);
+        expect(await store.loadThreads(), isEmpty);
+        expect(model.contacts, isNotEmpty);
+        expect(model.channels, isNotEmpty);
+        await controller.disconnect();
+        await store.close();
+      },
+    );
+
     test(
       'clear all history cancels sent tracking and ignores a late ACK',
       () async {

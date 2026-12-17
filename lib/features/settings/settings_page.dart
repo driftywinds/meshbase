@@ -169,10 +169,18 @@ class _AppTabState extends State<_AppTab> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await controller.clearAllHistory();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.clearHistoryDone)));
+    try {
+      await controller.clearAllHistory();
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(Strings.clearHistoryDone)));
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(Strings.clearHistoryFailed)));
+    }
   }
 
   @override
@@ -180,8 +188,7 @@ class _AppTabState extends State<_AppTab> {
     return ListenableBuilder(
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
-        final canClear =
-            widget.controller != null && widget.model.threadKeys.isNotEmpty;
+        final canClear = widget.controller != null;
         return ListView(
           padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
           children: <Widget>[
