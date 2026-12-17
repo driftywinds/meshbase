@@ -1,0 +1,63 @@
+import 'map_markers.dart';
+
+/// Contact types with individual map filter toggles, in display order.
+const List<MapMarkerKind> kMapFilterKinds = <MapMarkerKind>[
+  MapMarkerKind.chat,
+  MapMarkerKind.repeater,
+  MapMarkerKind.roomServer,
+  MapMarkerKind.sensor,
+];
+
+/// All contact kinds shown when no type filter is active (including the
+/// fallback for an unrecognised advert type).
+const Set<MapMarkerKind> kMapContactKinds = <MapMarkerKind>{
+  ...kMapFilterKinds,
+  MapMarkerKind.unknown,
+};
+
+/// Legend order: contact types first, then the self marker.
+const List<MapMarkerKind> kMapLegendOrder = <MapMarkerKind>[
+  MapMarkerKind.chat,
+  MapMarkerKind.repeater,
+  MapMarkerKind.roomServer,
+  MapMarkerKind.sensor,
+  MapMarkerKind.unknown,
+  MapMarkerKind.self,
+];
+
+/// Last-seen cutoffs in hours; `0` is the reference all-time value.
+const List<int> kMapTimeFilterHours = <int>[0, 1, 24, 168, 720, 4380];
+
+/// In-memory map filter state for the core local map.
+class MapFilters {
+  const MapFilters({
+    this.visibleKinds = kMapContactKinds,
+    this.maxAgeHours = 0,
+  });
+
+  final Set<MapMarkerKind> visibleKinds;
+  final int maxAgeHours;
+
+  bool get isDefault =>
+      maxAgeHours == 0 &&
+      kMapContactKinds.every(visibleKinds.contains) &&
+      visibleKinds.every(kMapContactKinds.contains);
+
+  int get activeCount =>
+      kMapFilterKinds.where((kind) => !visibleKinds.contains(kind)).length +
+      (maxAgeHours > 0 ? 1 : 0);
+
+  MapFilters toggleKind(MapMarkerKind kind, bool visible) {
+    if (!kMapContactKinds.contains(kind)) return this;
+    final next = Set<MapMarkerKind>.of(visibleKinds);
+    if (visible) {
+      next.add(kind);
+    } else {
+      next.remove(kind);
+    }
+    return MapFilters(visibleKinds: next, maxAgeHours: maxAgeHours);
+  }
+
+  MapFilters withMaxAgeHours(int hours) =>
+      MapFilters(visibleKinds: visibleKinds, maxAgeHours: hours);
+}

@@ -1,0 +1,137 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/meshbase_theme.dart';
+import '../../core/strings.dart';
+import 'map_filters.dart';
+import 'map_markers.dart';
+
+/// Bottom sheet for the core local map's contact type and last-seen filters.
+class MapFilterSheet extends StatefulWidget {
+  const MapFilterSheet({
+    required this.initial,
+    required this.onChanged,
+    super.key,
+  });
+
+  final MapFilters initial;
+  final ValueChanged<MapFilters> onChanged;
+
+  @override
+  State<MapFilterSheet> createState() => _MapFilterSheetState();
+}
+
+class _MapFilterSheetState extends State<MapFilterSheet> {
+  late MapFilters _filters = widget.initial;
+
+  void _apply(MapFilters filters) {
+    setState(() => _filters = filters);
+    widget.onChanged(filters);
+  }
+
+  String _ageLabel(int hours) => switch (hours) {
+    0 => Strings.mapFilterAllTime,
+    1 => Strings.mapFilterOneHour,
+    24 => Strings.mapFilterOneDay,
+    168 => Strings.mapFilterSevenDays,
+    720 => Strings.mapFilterThirtyDays,
+    4380 => Strings.mapFilterSixMonths,
+    _ => '$hours h',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            MeshbaseSpace.lg,
+            0,
+            MeshbaseSpace.lg,
+            MeshbaseSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      Strings.mapFiltersTooltip,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey<String>('map-filters-clear'),
+                    onPressed: _filters.isDefault
+                        ? null
+                        : () => _apply(const MapFilters()),
+                    child: const Text(Strings.mapClearFiltersAction),
+                  ),
+                  IconButton(
+                    key: const ValueKey<String>('map-filters-close'),
+                    tooltip: Strings.closeAction,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+              Text(
+                Strings.mapFilterTypesHeading,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: MeshbaseSpace.xs),
+              Wrap(
+                spacing: MeshbaseSpace.sm,
+                runSpacing: MeshbaseSpace.xs,
+                children: <Widget>[
+                  for (final kind in kMapFilterKinds)
+                    FilterChip(
+                      key: ValueKey<String>('map-filter-type-${kind.name}'),
+                      label: Text(mapMarkerKindLabel(kind)),
+                      selected: _filters.visibleKinds.contains(kind),
+                      onSelected: (selected) =>
+                          _apply(_filters.toggleKind(kind, selected)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.lg),
+              Text(
+                Strings.mapFilterLastSeenHeading,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: MeshbaseSpace.xs),
+              Wrap(
+                spacing: MeshbaseSpace.sm,
+                runSpacing: MeshbaseSpace.xs,
+                children: <Widget>[
+                  for (final hours in kMapTimeFilterHours)
+                    ChoiceChip(
+                      key: ValueKey<String>('map-filter-age-$hours'),
+                      label: Text(_ageLabel(hours)),
+                      selected: _filters.maxAgeHours == hours,
+                      onSelected: (_) =>
+                          _apply(_filters.withMaxAgeHours(hours)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+              Text(
+                Strings.mapFilterLastSeenHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: MeshbaseColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,15 @@ import '../../core/strings.dart';
 
 enum MapMarkerKind { self, chat, repeater, roomServer, sensor, unknown }
 
+String mapMarkerKindLabel(MapMarkerKind kind) => switch (kind) {
+  MapMarkerKind.self => Strings.mapSelfLabel,
+  MapMarkerKind.chat => Strings.mapChatLabel,
+  MapMarkerKind.repeater => Strings.mapRepeaterLabel,
+  MapMarkerKind.roomServer => Strings.mapRoomServerLabel,
+  MapMarkerKind.sensor => Strings.mapSensorLabel,
+  MapMarkerKind.unknown => Strings.mapUnknownLabel,
+};
+
 /// One plotted marker derived from reported coordinates in [AppModel].
 class MapMarker {
   const MapMarker({
@@ -84,4 +93,40 @@ List<MapMarker> mapMarkersFromModel(AppModel model) {
     );
   }
   return markers;
+}
+
+/// Applies the local map's contact filters to already plotted markers.
+///
+/// The self marker is always kept. Contacts are retained when their type is
+/// enabled; a non-zero [maxAgeHours] keeps only contacts whose `lastAdvert`
+/// age is at most that many whole hours (`0` means all-time). Contacts with
+/// no reported `lastAdvert` are hidden while a time limit is active. This
+/// follows MeshCore Open's `mapTimeFilterHours` check
+/// (`lib/screens/map_screen.dart` at 89c1fb8) against Meshbase's nullable
+/// `lastAdvert`.
+List<MapMarker> filterMapMarkers(
+  AppModel model,
+  Iterable<MapMarker> markers, {
+  required Set<MapMarkerKind> visibleKinds,
+  int maxAgeHours = 0,
+  DateTime? now,
+}) {
+  final current = now ?? DateTime.now();
+  return <MapMarker>[
+    for (final marker in markers)
+      if (marker.isSelf ||
+          (visibleKinds.contains(marker.kind) &&
+              (maxAgeHours <= 0 ||
+                  _isWithinAge(
+                    model.contactById(marker.id)?.lastAdvert,
+                    current,
+                    maxAgeHours,
+                  ))))
+        marker,
+  ];
+}
+
+bool _isWithinAge(DateTime? lastAdvert, DateTime now, int maxAgeHours) {
+  if (lastAdvert == null) return false;
+  return now.difference(lastAdvert).inHours <= maxAgeHours;
 }

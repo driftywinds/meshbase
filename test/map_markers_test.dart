@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/map/map_filters.dart';
 import 'package:meshbase/features/map/map_markers.dart';
 
 const String _key =
@@ -104,4 +105,86 @@ void main() {
       expect(markers[2].point.longitude, 77);
     },
   );
+
+  test('filters contacts by type and last-seen while always keeping self', () {
+    final now = DateTime(2026, 12, 17, 12);
+    final model = AppModel(
+      device: _device(latE6: 12000000, lonE6: 77000000),
+      contacts: <ContactView>[
+        ContactView(
+          id: 'chat',
+          name: 'Chat',
+          type: ContactType.chat,
+          publicKeyHex: _key,
+          latE6: 1000000,
+          lonE6: 1000000,
+          lastAdvert: now.subtract(const Duration(minutes: 30)),
+        ),
+        ContactView(
+          id: 'repeater',
+          name: 'Repeater',
+          type: ContactType.repeater,
+          publicKeyHex: _key,
+          latE6: 2000000,
+          lonE6: 2000000,
+          lastAdvert: now.subtract(const Duration(hours: 48)),
+        ),
+        const ContactView(
+          id: 'sensor',
+          name: 'Sensor',
+          type: ContactType.sensor,
+          publicKeyHex: _key,
+          latE6: 3000000,
+          lonE6: 3000000,
+        ),
+        ContactView(
+          id: 'room',
+          name: 'Room',
+          type: ContactType.roomServer,
+          publicKeyHex: _key,
+          latE6: 4000000,
+          lonE6: 4000000,
+          lastAdvert: now.subtract(const Duration(hours: 1)),
+        ),
+      ],
+    );
+    final all = mapMarkersFromModel(model);
+    List<String> ids(List<MapMarker> markers) =>
+        markers.map((MapMarker marker) => marker.id).toList();
+
+    expect(
+      ids(
+        filterMapMarkers(model, all, visibleKinds: kMapContactKinds, now: now),
+      ),
+      <String>['chat', 'repeater', 'sensor', 'room', 'self'],
+    );
+    expect(
+      ids(
+        filterMapMarkers(
+          model,
+          all,
+          visibleKinds: kMapContactKinds,
+          maxAgeHours: 24,
+          now: now,
+        ),
+      ),
+      <String>['chat', 'room', 'self'],
+    );
+    expect(
+      ids(
+        filterMapMarkers(
+          model,
+          all,
+          visibleKinds: <MapMarkerKind>{
+            MapMarkerKind.repeater,
+            MapMarkerKind.roomServer,
+            MapMarkerKind.sensor,
+            MapMarkerKind.unknown,
+          },
+          now: now,
+        ),
+      ),
+      <String>['repeater', 'sensor', 'room', 'self'],
+    );
+  });
 }

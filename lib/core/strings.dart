@@ -34,6 +34,34 @@ abstract final class Strings {
   static const mapSelfLabel = 'You';
   static const mapOpenChatAction = 'Open chat';
   static const mapCenterAction = 'Center';
+  static String mapVisibleCount(int count) =>
+      count == 1 ? '1 shown' : '$count shown';
+  static String mapSelfCount(int count) =>
+      count == 1 ? '1 self' : '$count self';
+  static const mapFiltersTooltip = 'Filter nodes';
+  static const mapFilterTypesHeading = 'Node types';
+  static const mapFilterLastSeenHeading = 'Last seen';
+  static const mapFilterAllTime = 'All time';
+  static const mapFilterOneHour = '1 hour';
+  static const mapFilterOneDay = '24 hours';
+  static const mapFilterSevenDays = '7 days';
+  static const mapFilterThirtyDays = '30 days';
+  static const mapFilterSixMonths = '6 months';
+  static const mapFilterLastSeenHint =
+      'Contacts without a last-heard time are hidden while a limit is active.';
+  static const mapClearFiltersAction = 'Clear filters';
+  static const mapFilteredEmptyTitle = 'No nodes match these filters';
+  static const mapFilteredEmptyBody =
+      'Adjust or clear the filters to see reported locations.';
+  static const mapZoomInTooltip = 'Zoom in';
+  static const mapZoomOutTooltip = 'Zoom out';
+  static const mapFitMarkersTooltip = 'Fit plotted nodes';
+  static const mapCenterOnSelfTooltip = 'Center on your radio';
+  static const mapChatLabel = 'Chat';
+  static const mapRepeaterLabel = 'Repeater';
+  static const mapRoomServerLabel = 'Room server';
+  static const mapSensorLabel = 'Sensor';
+  static const mapUnknownLabel = 'Unknown';
 
   static const comingSoon = 'Coming soon';
 
