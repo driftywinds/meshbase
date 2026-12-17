@@ -990,6 +990,12 @@ class RadioController implements RadioLink {
     await store?.saveMapState(state);
   }
 
+  Future<String?> loadContactsSort() async => store?.loadContactsSort();
+
+  Future<void> saveContactsSort(String value) async {
+    await store?.saveContactsSort(value);
+  }
+
   /// Loads the next older page of [threadKey] into the model. Returns how
   /// many messages were added so the caller can hide its pager at the start.
   Future<int> loadOlderMessages(String threadKey, {int limit = 200}) async {

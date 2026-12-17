@@ -654,6 +654,12 @@ void main() {
     expect(loaded.keyPrefix, 'aa11');
   });
 
+  test('contacts sort preference round trips and defaults to null', () async {
+    expect(await store.loadContactsSort(), isNull);
+    await store.saveContactsSort('name:asc');
+    expect(await store.loadContactsSort(), 'name:asc');
+  });
+
   test('corrupt or unsupported map state falls back to null', () async {
     Future<void> write(String value) => db.insert('meta', <String, Object?>{
       'key': 'mapState',

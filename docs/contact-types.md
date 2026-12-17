@@ -159,3 +159,19 @@ different: it asks the radio to send that contact's stored advert zero-hop
   above.
 - The companion protocol's push layouts and transaction rules are recorded in
   `docs/protocol.md` and the capability catalogue.
+
+## Contacts list sorting and Share me
+
+- The Contacts toolbar sorts by **Last heard** (`ContactView.lastAdvert`,
+  sender advert timestamp), **A–Z** (display name, case-insensitive), or
+  **Last modified** (`ContactView.lastmod`, the radio's contact-table
+  modification clock). Unknown/missing timestamps (null or zero) always sort
+  last in both directions; ties fall back to display name then id. Default:
+  Last heard, descending. Selecting A–Z starts ascending; the direction button
+  toggles ascending/descending. The encoded choice persists in `meta` under
+  `contactsSort` (`<field>:asc|desc`); missing/corrupt values fall back to the
+  default. `lastmod` is a radio clock and not a truthfully known first-added
+  time, so the UI says Last modified and never invents an added timestamp.
+- **Share me** opens the existing contact QR page on its **My QR** tab for the
+  connected radio's identity; it is disabled when no controller/device is
+  available.

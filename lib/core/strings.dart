@@ -70,6 +70,13 @@ abstract final class Strings {
   static const mapFilterKeyPrefixTitle = 'Public-key prefix';
   static const mapFilterKeyPrefixHint = '2–64 hex characters';
   static const mapFilterKeyPrefixInvalid = 'Enter 2–64 hex characters';
+  static const shareMeAction = 'Share me';
+  static const contactSortTooltip = 'Sort contacts';
+  static const contactSortLastHeard = 'Last heard';
+  static const contactSortName = 'A–Z';
+  static const contactSortLastModified = 'Last modified';
+  static const contactSortAscending = 'Ascending';
+  static const contactSortDescending = 'Descending';
 
   static const comingSoon = 'Coming soon';
 
