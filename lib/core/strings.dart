@@ -32,6 +32,8 @@ abstract final class Strings {
   static const mapEmptyBody =
       'Advert locations appear here when your radio or contacts report them.';
   static const mapSelfLabel = 'You';
+  static const mapOpenChatAction = 'Open chat';
+  static const mapCenterAction = 'Center';
 
   static const comingSoon = 'Coming soon';
 

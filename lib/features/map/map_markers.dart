@@ -48,6 +48,10 @@ MapMarkerKind _kindFor(ContactType type) => switch (type) {
   ContactType.unknown => MapMarkerKind.unknown,
 };
 
+String formatMapCoordinates(LatLng point) =>
+    '${point.latitude.toStringAsFixed(5)}, '
+    '${point.longitude.toStringAsFixed(5)}';
+
 /// Plots contacts with a plausible advertised position, then the radio's own
 /// plausible advertised position last so it draws on top.
 List<MapMarker> mapMarkersFromModel(AppModel model) {
