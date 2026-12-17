@@ -18,6 +18,22 @@ const int maxFrameSize = 176;
 /// counts the `<sender name>: ` prefix; the firmware limit is the 160 below.
 const int maxTextLength = 160;
 
+/// Largest plain direct-message text that survives companion BLE delivery.
+///
+/// The radio's air limit is [maxTextLength], but the receiver's V3 contact
+/// message push is a host frame with a 16-byte header before the text:
+/// 4-byte V3 prefix + 6-byte sender pubkey prefix + path length + text type +
+/// 4-byte timestamp (`examples/companion_radio/MyMesh.cpp:427-454` at
+/// `companion-v1.19.0`). The ESP32 companion caps its BLE MTU at
+/// `MAX_FRAME_SIZE` (176) in `src/helpers/esp32/SerialBLEInterface.cpp:29`;
+/// one ATT notification carries at most MTU − 3 = 173 payload bytes, so
+/// 173 − 16 = 157 text bytes. A longer direct message is accepted by the
+/// sender's radio and sent over the air, but the recipient's BLE notification
+/// is truncated by the stack (observed as exactly the last 3 bytes missing for
+/// a 160-byte message). This is why the composer must not use [maxTextLength]
+/// as its direct-message budget.
+const int maxDirectTextBytes = 157;
+
 /// Command opcodes the host can send.
 ///
 /// Source: `examples/companion_radio/MyMesh.cpp` (`CMD_APP_START` onwards).

@@ -66,7 +66,8 @@ guaranteed to be NUL-terminated on the wire.
 | Limit | Value | Source |
 | --- | --- | --- |
 | Host frame including type byte | 176 bytes | `src/helpers/BaseSerialInterface.h:5` |
-| Direct text | 160 bytes; 158 when the attempt byte is > 3 | `src/helpers/BaseChatMesh.h:8`, `src/helpers/BaseChatMesh.cpp:463-482` |
+| Direct text air limit | 160 bytes; 158 when the attempt byte is > 3 | `src/helpers/BaseChatMesh.h:8`, `src/helpers/BaseChatMesh.cpp:463-482` |
+| Plain direct text deliverable over companion BLE | 157 bytes (176 frame − 3 ATT header − 16 V3 contact header) | `MyMesh.cpp:427-454`, `SerialBLEInterface.cpp:29` |
 | Channel text | 160 bytes including the firmware's `"<name>: "` prefix | `src/helpers/BaseChatMesh.cpp:530-548` |
 | Channel-data payload | 165 bytes on air | `MyMesh.cpp:1219-1227` |
 | Signing buffer | 8192 bytes | `MyMesh.cpp:142` |

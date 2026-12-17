@@ -461,7 +461,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             _Composer(
               hint: Strings.messagePlaceholder(widget.title),
               onSend: _send,
-              maxBytes: widget.maxTextBytes ?? maxTextLength,
+              maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
             ),
         ],
       ),
@@ -742,11 +742,7 @@ class _ComposerState extends State<_Composer> {
                           padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
                           child: Text(
                             _tooLong
-                                ? (widget.maxBytes == maxTextLength
-                                      ? Strings.messageTooLong
-                                      : Strings.messageTooLongFor(
-                                          widget.maxBytes,
-                                        ))
+                                ? Strings.messageTooLongFor(widget.maxBytes)
                                 : Strings.bytesLeft(remaining),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: counterColor,

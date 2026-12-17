@@ -1687,9 +1687,10 @@ class RadioController implements RadioLink {
         final contact = model.contactById(id);
         if (contact == null) throw StateError('Unknown contact $id');
         final prefix = bytesFromHex(contact.publicKeyHex.substring(0, 12));
-        // For attempt > 3 the firmware appends NUL + attempt after the text,
-        // so only 158 text bytes fit (`BaseChatMesh.cpp:463-482`).
-        final maxBytes = attempt > 3 ? 158 : 160;
+        // The air limit is 160 bytes, but the recipient's V3 companion push
+        // frame only survives BLE delivery up to 157 text bytes. Staying under
+        // that budget also covers the 158-byte retry trailer limit.
+        const maxBytes = maxDirectTextBytes;
         if (utf8.encode(text).length > maxBytes) {
           throw ArgumentError.value(
             text,

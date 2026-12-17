@@ -55,6 +55,19 @@ Retry keeps the message, increments the firmware attempt byte and sends again.
 Attempts above 3 may carry at most 158 text bytes. The states are tied to what
 the radio reports; the label for the last is `Acknowledged`, never "delivered".
 
+The direct-message composer budget is **157 UTF-8 bytes**
+(`maxDirectTextBytes`), not the firmware's 160-byte air limit. A received V3
+plain direct message is pushed to the phone as a 16-byte header plus the text;
+the ESP32 companion caps its BLE MTU at the 176-byte frame limit, leaving 173
+bytes per ATT notification after the 3-byte ATT header. `173 - 16 = 157`.
+Sending a full 160-byte direct message is accepted by the radio and reaches
+the recipient radio, but its phone notification is truncated by the last
+**3 bytes** (for example, a trailing `ygn` disappears, or a cut emoji leaves a
+replacement glyph). The official client's 150-byte composer counter stays
+below this ceiling. Channel messages keep their separate budget: 160 bytes
+minus the radio's `"<node name>: "` prefix, because the firmware itself inserts
+that prefix and the channel receive frame header is smaller (12 bytes).
+
 A message composed while the radio is away is stored as `queued` and sent by
 the controller after the next successful connect; a `sent` message is never
 replayed.
@@ -149,8 +162,8 @@ opens a separate **CLI transcript** (`cli:<contact id>` thread):
 - The channel warning line exists because the protocol cannot authenticate a
   sender.
 - A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
-  zero: the firmware limit is 160 bytes and an emoji is four of them. An
-  over-limit message is not silently split.
+  zero: the direct delivery budget is 157 bytes and an emoji is four of them.
+  An over-limit message is not silently split.
 - Colour comes from theme tokens (`MeshbaseColors.ownBubble` etc.), never raw
   literals.
 
