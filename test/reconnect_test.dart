@@ -181,6 +181,10 @@ void main() {
       model.messagesFor('contact:010203040506').single.status,
       MessageStatus.sent,
     );
+    expect(
+      model.messagesFor('contact:010203040506').single.ackTripTimeMs,
+      isNull,
+    );
     await controller.disconnect();
     await store.close();
   });
@@ -220,6 +224,14 @@ void main() {
     expect(
       model.messagesFor('contact:010203040506').single.status,
       MessageStatus.sent,
+    );
+    expect(
+      model.messagesFor('contact:010203040506').single.status,
+      isNot(MessageStatus.acknowledged),
+    );
+    expect(
+      model.messagesFor('contact:010203040506').single.ackTripTimeMs,
+      isNull,
     );
     await controller.disconnect();
     await store.close();
@@ -265,6 +277,8 @@ void main() {
           .messagesFor('channel:0')
           .firstWhere((ChatMessageView m) => m.text == 'offline channel hello');
       expect(sentMessage.status, MessageStatus.sent);
+      expect(sentMessage.ackTripTimeMs, isNull);
+      expect(sentMessage.status, isNot(MessageStatus.acknowledged));
       await controller.disconnect();
       await store.close();
     },

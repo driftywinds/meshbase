@@ -258,7 +258,7 @@ because the protocol carries no id. The app does not invent one.
 
 | Value | Meaning |
 | --- | --- |
-| `queued` | persisted, not accepted by the radio yet (offline compose or a retry in flight) |
+| `queued` | persisted, not accepted by the radio yet (offline compose or a retry in flight); the thread marks it `Waiting to send` |
 | `sent` | the radio accepted the frame and returned its expected ACK |
 | `acknowledged` | `PUSH_CODE_SEND_CONFIRMED` matched the stored `ack_tag` |
 | `failed` | the send failed, or the radio's suggested timeout passed without a confirmation |

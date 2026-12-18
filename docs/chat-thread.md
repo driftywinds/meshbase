@@ -48,7 +48,7 @@ behind it is confirmed (AGENTS.md, "Evidence, not assumption").
 
 | State | Inside the bubble | Meaning |
 | --- | --- | --- |
-| `queued` | Compact: clock. Descriptive: amber hourglass and `Queued`. | persisted, not yet accepted by the radio; it is waiting, not sent |
+| `queued` | Compact: clock. Descriptive: amber hourglass and `Queued`. In both modes `Waiting to send` appears under the bubble. | persisted, not yet accepted by the radio; it is waiting, not sent |
 | `sent` | Compact: single check. Descriptive: single check and `Sent`. | the radio accepted the frame; for a direct send an ACK may still follow |
 | `acknowledged` | Compact: double check. Descriptive: double check and `Acknowledged`. | the radio matched an ACK for this direct send; this is not a read receipt and is never "delivered" |
 | `failed` | Compact: red cross, and `Not sent. Tap to retry.` under the bubble. Descriptive: red error icon and `Not sent`, with the same retry line. | no confirmation by the radio's timeout or a local failure: tap the bubble to retry |
@@ -66,7 +66,9 @@ Compact. The controller loads it at restore and attach and saves changes
 through `AppModel.deliveryStatusDisplay`, and `ThreadRoute` passes it to an
 open `ChatThreadPage`, so the display updates without reopening the thread.
 
-- **Compact** keeps the existing icon-only bubbles unchanged.
+- **Compact** keeps the existing icon-only state marks and 14 px icons; the
+  queued state is the one addition: an always-visible `Waiting to send` line
+  under its bubble (see below).
 - **Descriptive** adds an explicit text label for every shown state — `Queued`,
   `Sent`, `Acknowledged` or `Not sent` — next to a larger, distinct 18 px state
   icon (Compact keeps the existing 14 px icons). Queued is amber with an
@@ -94,6 +96,17 @@ that prefix and the channel receive frame header is smaller (12 bytes).
 A message composed while the radio is away is stored as `queued` and sent by
 the controller after the next successful connect; a `sent` message is never
 replayed.
+
+Queued outbound messages are marked as waiting, never as sent or acknowledged:
+in both Compact and Descriptive an always-visible warning-coloured `Waiting to
+send` line sits under the bubble, with the screen-reader label `Queued —
+waiting to send` (Compact) or the Descriptive state semantics. While the radio
+is disconnected the thread banner also counts them (`N messages are waiting to
+send.`). The line and banner disappear when the radio accepts the frame and the
+state becomes `sent`. Receiving the radio's `SENT` response is the only thing
+that does this; it is not a recipient ACK. Only a matching direct
+`SEND_CONFIRMED` can move a direct message to `acknowledged`, and channel/CLI
+messages never become acknowledged.
 
 Channel bubbles never show a per-recipient tick: the host protocol's channel
 message carries a channel index and no sender identity, so a tick would claim
@@ -258,7 +271,7 @@ remote console. Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
 `test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
 the preference and icons, `test/message_details_test.dart` for the long-press
-info card): channel
+info card, `test/queued_waiting_test.dart` for the waiting state): channel
 warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
 byte counter and oversize block, the per-conversation placeholder, empty state
 by name, disconnected bar, overflow menus, sender grouping, day separators,

@@ -1099,6 +1099,21 @@ class _MessageRow extends StatelessWidget {
             (constraints.maxWidth - reserved) * 0.84,
             560.0,
           );
+          final queued = out && message.status == MessageStatus.queued;
+          final waitingText = Text(
+            Strings.queuedWaitingLabel,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: MeshbaseColors.warning,
+            ),
+          );
+          final waiting =
+              deliveryStatusDisplay == DeliveryStatusDisplay.descriptive
+              ? ExcludeSemantics(child: waitingText)
+              : Semantics(
+                  container: true,
+                  label: Strings.statusQueuedSemantics,
+                  child: ExcludeSemantics(child: waitingText),
+                );
           final column = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: out
@@ -1136,6 +1151,11 @@ class _MessageRow extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+              if (queued)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3, right: 4),
+                  child: waiting,
                 ),
             ],
           );

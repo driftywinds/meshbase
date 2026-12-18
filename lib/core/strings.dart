@@ -186,6 +186,7 @@ abstract final class Strings {
 
   // Delivery states, direct messages only.
   static const statusQueued = 'Queued';
+  static const queuedWaitingLabel = 'Waiting to send';
   static const statusSent = 'Sent';
   static const statusAcknowledged = 'Acknowledged';
   static const statusFailed = 'Not sent';
