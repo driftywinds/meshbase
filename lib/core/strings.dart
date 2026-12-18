@@ -734,6 +734,17 @@ abstract final class Strings {
   static const bwRangeHint = '7.000 to 500.000 kHz';
   static const sfRangeHint = 'SF 5 to 12';
   static const crRangeHint = 'CR 5 to 8';
+  static const radioParamsWarningTitle = 'Change radio parameters?';
+  static const radioParamsWarningBody =
+      'Changing frequency, bandwidth, spreading factor or coding rate can cut '
+      'this radio off from the local mesh and the current network. Bluetooth '
+      'stays connected. The firmware applies the new parameters immediately, '
+      'without a reboot or flash. The accepted ranges are firmware bounds '
+      'only, not regulatory or regional approval.';
+  static const radioParamsWarningAction = 'Apply parameters';
+  static const radioParamsUnconfirmed =
+      'The radio did not confirm the new parameters. They may already be '
+      'applied. Check the radio settings before trying again.';
   static const locationRangeHint = 'Latitude ±90, longitude ±180 degrees';
   static const txPowerRangeError = 'TX power is outside the radio range';
   static const advancedToolsTitle = 'Advanced tools';

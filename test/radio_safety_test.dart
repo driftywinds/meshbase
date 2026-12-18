@@ -1,0 +1,242 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/error_text.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/settings/radio_settings_page.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+
+import 'fixtures.dart';
+import 'menu_helpers.dart';
+
+Widget _app(Widget home) =>
+    MaterialApp(theme: MeshbaseTheme.dark(), home: home);
+
+void _bigScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 5600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _drainSnackbars(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openAndSave(
+  WidgetTester tester,
+  String label,
+  String value,
+) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), value);
+  await tester.tap(find.text(Strings.saveAction));
+  await tester.pumpAndSettle();
+}
+
+/// A controller whose radio write fails with a chosen error. The page should
+/// surface that honestly and must not call it a second time on its own.
+class _FailingRadioController extends RadioController {
+  _FailingRadioController(super.model, this.failure);
+
+  final Object failure;
+  int paramWrites = 0;
+
+  @override
+  Future<void> setRadioParams({
+    required int freqKhz,
+    required int bandwidthHz,
+    required int spreadingFactor,
+    required int codingRate,
+    required bool repeat,
+  }) async {
+    paramWrites++;
+    throw failure;
+  }
+}
+
+void main() {
+  testWidgets(
+    'each network-changing parameter warns first; Cancel sends nothing and Confirm sends once',
+    (tester) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      final device = controller.model.device!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      int paramFrames() => transport.sent
+          .where((Uint8List frame) => frame[0] == Command.setRadioParams)
+          .length;
+
+      final cases = <(String, String, int, int, int, int)>[
+        (
+          Strings.frequencyLabel,
+          '869.525',
+          869525,
+          device.bwHz,
+          device.sf,
+          device.cr,
+        ),
+        (
+          Strings.bandwidthLabel,
+          '125.0',
+          device.freqKhz,
+          125000,
+          device.sf,
+          device.cr,
+        ),
+        (
+          Strings.spreadingFactorLabel,
+          '8',
+          device.freqKhz,
+          device.bwHz,
+          8,
+          device.cr,
+        ),
+        (
+          Strings.codingRateLabel,
+          '6',
+          device.freqKhz,
+          device.bwHz,
+          device.sf,
+          6,
+        ),
+      ];
+      for (final (label, input, freq, bw, sf, cr) in cases) {
+        final before = paramFrames();
+
+        // Cancel: warning is shown and no frame is sent.
+        await _openAndSave(tester, label, input);
+        expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+        expect(find.text(Strings.radioParamsWarningBody), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-params-cancel')),
+        );
+        await tester.pumpAndSettle();
+        expect(paramFrames(), before, reason: '$label cancel');
+
+        // Confirm: the warning is shown again and exactly one frame is sent.
+        await _openAndSave(tester, label, input);
+        expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-params-confirm')),
+        );
+        await tester.pumpAndSettle();
+        expect(paramFrames(), before + 1, reason: '$label confirm');
+        expect(
+          transport.sent
+              .where((Uint8List f) => f[0] == Command.setRadioParams)
+              .last,
+          Commands.setRadioParams(
+            freqKhz: freq,
+            bandwidthHz: bw,
+            spreadingFactor: sf,
+            codingRate: cr,
+            repeat: device.repeat,
+          ).encode(),
+          reason: '$label frame',
+        );
+        expect(find.text(Strings.changeApplied), findsOneWidget);
+        await _drainSnackbars(tester);
+      }
+    },
+  );
+
+  testWidgets(
+    'a timeout is reported as unconfirmed, sent once and never retried',
+    (tester) async {
+      _bigScreen(tester);
+      final model = testModel();
+      final controller = _FailingRadioController(
+        model,
+        const MeshcoreTimeoutException(
+          Command.setRadioParams,
+          Duration(seconds: 5),
+        ),
+      );
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      await _openAndSave(tester, Strings.bandwidthLabel, '125.0');
+      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('radio-params-confirm')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.paramWrites, 1);
+      expect(find.text(Strings.radioParamsUnconfirmed), findsOneWidget);
+      expect(find.text(Strings.changeApplied), findsNothing);
+
+      // The page stays idle after the failure: no automatic retry, no second
+      // warning or write, and the old value is still on screen to read.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(controller.paramWrites, 1);
+    },
+  );
+
+  testWidgets('a non-timeout error is also unconfirmed and never retried', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final model = testModel();
+    final controller = _FailingRadioController(
+      model,
+      StateError('radio rejected the write'),
+    );
+    await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+    await tester.pumpAndSettle();
+
+    await _openAndSave(tester, Strings.frequencyLabel, '869.525');
+    await tester.tap(
+      find.byKey(const ValueKey<String>('radio-params-confirm')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.paramWrites, 1);
+    expect(find.text(Strings.radioParamsUnconfirmed), findsOneWidget);
+    expect(find.text(Strings.changeApplied), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(controller.paramWrites, 1);
+  });
+
+  test('parameter error wording never claims a rollback or blind retry', () {
+    expect(
+      describeRadioParamsError(
+        const MeshcoreTimeoutException(
+          Command.setRadioParams,
+          Duration(seconds: 5),
+        ),
+      ),
+      Strings.radioParamsUnconfirmed,
+    );
+    expect(
+      describeRadioParamsError(StateError('anything else')),
+      Strings.radioParamsUnconfirmed,
+    );
+    expect(
+      describeRadioParamsError(StateError('No radio connected')),
+      'Connect a radio first.',
+    );
+    expect(
+      describeRadioParamsError(
+        const MeshcoreProtocolException(
+          'unsupported',
+          errorCode: ErrorCode.unsupportedCommand,
+        ),
+      ),
+      "This radio's firmware does not support this.",
+    );
+    expect(Strings.radioParamsUnconfirmed, contains('may already be applied'));
+    expect(Strings.radioParamsUnconfirmed, isNot(contains('rolled back')));
+    expect(Strings.radioParamsUnconfirmed, isNot(contains('Try again')));
+  });
+}

@@ -137,6 +137,10 @@ void main() {
       await tester.enterText(find.byType(TextField), '868.000');
       await tester.tap(find.text(Strings.saveAction));
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('radio-params-confirm')),
+      );
+      await tester.pumpAndSettle();
 
       final setFrames = transport.sent
           .where((Uint8List f) => f[0] == Command.setRadioParams)
@@ -168,6 +172,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '8');
       await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('radio-params-confirm')),
+      );
       await tester.pumpAndSettle();
 
       final sent = transport.sent

@@ -12,6 +12,36 @@ import '../../core/strings.dart';
 import '../contacts/node_tools.dart' show showFloodScopeDialog;
 import 'input_dialog.dart';
 
+/// A radio-parameter write changes the radio's own RF settings immediately
+/// and has no rollback. Ask first, naming the network risk, the still-working
+/// Bluetooth link and the fact that the firmware bounds are not a regional
+/// approval. Cancel never reaches `CMD_SET_RADIO_PARAMS`.
+///
+/// Shared by Settings → Radio and the onboarding preset step so both paths
+/// use the same warning before the first radio-parameter frame.
+Future<bool> confirmRadioParamsChange(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: const Text(Strings.radioParamsWarningTitle),
+      content: const Text(Strings.radioParamsWarningBody),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('radio-params-cancel'),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text(Strings.cancelAction),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('radio-params-confirm'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text(Strings.radioParamsWarningAction),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 /// Edits the settings living on the radio: radio parameters, advert, network
 /// and tuning. Every value is read back from the radio after a write.
 class RadioSettingsPage extends StatefulWidget {
@@ -87,14 +117,18 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _run(Future<void> Function() action, {String? done}) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? done,
+    String Function(Object error)? errorText,
+  }) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await action();
       _snack(done ?? Strings.changeApplied);
     } on Object catch (error) {
-      _snack(describeError(error));
+      _snack(errorText?.call(error) ?? describeError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -148,6 +182,15 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         return;
       }
     }
+    final changesRadio =
+        nextFreq != device.freqKhz ||
+        nextBw != device.bwHz ||
+        nextSf != device.sf ||
+        nextCr != device.cr;
+    if (changesRadio) {
+      final confirmed = await confirmRadioParamsChange(context);
+      if (!confirmed || !mounted) return;
+    }
     await _run(
       () => _controller.setRadioParams(
         freqKhz: nextFreq,
@@ -156,6 +199,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         codingRate: nextCr,
         repeat: nextRepeat,
       ),
+      errorText: describeRadioParamsError,
     );
   }
 

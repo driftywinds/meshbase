@@ -30,6 +30,11 @@ Future<void> _save(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _confirmParams(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey<String>('radio-params-confirm')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('every radio setting row opens, validates and writes', (
     tester,
@@ -44,6 +49,7 @@ void main() {
     await tester.tap(find.text(Strings.bandwidthLabel));
     await tester.pumpAndSettle();
     await _save(tester, '125.0');
+    await _confirmParams(tester);
     expect(
       transport.sent
           .where((Uint8List f) => f[0] == Command.setRadioParams)
@@ -62,6 +68,7 @@ void main() {
     await tester.tap(find.text(Strings.codingRateLabel));
     await tester.pumpAndSettle();
     await _save(tester, '6');
+    await _confirmParams(tester);
     final current = controller.model.device!;
     expect(
       transport.sent
