@@ -45,14 +45,151 @@ The implementation source of truth is `lib/features/map/`.
   marker is a `surface` disc with an `accent` `person_pin_circle` icon and is
   drawn last so it sits on top. Light-mode marker fills are pastel so the
   dark `textPrimary` icon stays legible.
-  Markers expose separate semantics labels; visible node labels at zoom 14+
-  are deferred to the map design prototype.
+  Markers expose separate semantics labels; node labels are drawn by the
+  separate non-interactive layer described below.
 - **Live updates**: `MapPage` listens to `AppModel`; adding a contact or
   changing the radio's reported location updates markers without reloading the
   app.
 - **Initial camera**: multiple plotted points use `CameraFit.coordinates`
   (72 px padding, max zoom 16); one point centres at zoom 12; no points fall
   back to `(0, 0)` at zoom 2. The camera is set once when the map opens.
+
+## Clustering, overlap handling and labels
+
+The zoom thresholds, half-step zoom bucket, 64px grid, cluster fit and label
+geometry are adapted from MeshCore Open's `lib/screens/map_screen.dart` at
+`89c1fb8` (MIT; see `third_party/meshcore-open/LICENSE`). The spatial overlap
+stack and chooser are a **Meshbase addition**: the pinned reference has no
+spatial spread/peek behaviour and never hides coincident contacts.
+
+- **Zoom state**: `MapPage` tracks the reference bucket
+  `(zoom * 2).roundToDouble() / 2` plus a raw-zoom label flag. Both initialize
+  from the initial camera zoom, resync when the map is ready, and update from
+  controller moves and gestures through `onPositionChanged`; a bucket or
+  label-visibility change calls `setState`, while camera persistence is
+  unchanged. This matches the reference's half-step rebuild
+  (`map_screen.dart:995-1007`).
+- **Clusters below bucket 12.5** (`_clusterOffZoom = 12.5`,
+  `map_screen.dart:91-99`): visible non-self contacts, excluding the currently
+  selected visible contact, are grouped in a latitude/longitude grid with
+  `cellDegrees = 360 / (256 * 2^bucketZoom) * 64`. The key is
+  `floor(latitude / cellDegrees):floor(longitude / cellDegrees)`. This is the
+  reference's documented non-Mercator approximation, so cells are not square in
+  screen pixels away from the equator. A cell with one contact renders its
+  normal individual marker (Meshbase keeps the regular 36px marker rather than
+  the reference's 15px dot, preserving tap targets); a cell with two or more
+  renders a numbered cluster at the **arithmetic mean** of member latitudes and
+  longitudes. Cell and member order follow first insertion. The self marker
+  never joins this contact-only cluster; self occlusion is resolved separately
+  below. At bucket zoom `>= 12.5` contacts expand individually (before the
+  Meshbase proximity-stack rule below).
+- **Selected contact and self rules**: below bucket 12.5, a selected visible
+  contact is excluded from the reference contact grid and appended individually
+  last so it stays on top. At bucket `>= 12.5` the selected marker is **not**
+  excluded from proximity grouping: a selected member stays in its stack while
+  its card is open, the stack is marked selected (accent border and selected
+  semantics), stays tappable and still lists every member in the chooser. A
+  selected high-zoom singleton is appended individually last. A selected id
+  hidden by filters is not appended. Self normally renders as the ordinary
+  `map-marker-self` marker: at high zoom it joins proximity grouping like any
+  other marker, and at low zoom it stays individual after unselected contacts
+  when it overlaps nothing. At low zoom, if self's hitbox overlaps a rendered
+  contact cluster or singleton in screen space (center distance below self's
+  20px half-hitbox plus the item's 20px single / 23px cluster half-hitbox),
+  Meshbase merges self and **all** overlapped rendered items into a stack keyed
+  `map-stack-self`, drawn with the self `person_pin_circle` icon and listing
+  every merged member. Any selected rendered singleton caught in that merge is
+  included too, so nothing is painted over or becomes unreachable.
+- **Overlap stacks at bucket `>= 12.5` (Meshbase addition)**: grouping uses
+  true Web Mercator screen-space proximity at the bucket zoom, not a degree
+  grid. Projection uses the standard `256 * 2^zoom` world:
+  `x = (lon + 180) / 360 * worldSize`,
+  `y = (1 - ln(tan(pi/4 + latRad/2)) / pi) / 2 * worldSize`, with latitude
+  clamped to Web Mercator's ±85.05112878° limit. Visible markers are scanned in
+  input order; the first unassigned marker is the group anchor and later
+  unassigned markers whose Euclidean Web Mercator center distance is **strictly
+  less than 40px** join that anchor's group. There is no chaining, so grouping
+  is deterministic; the 40px threshold matches the 40px individual-marker
+  hitbox side, and the longitude delta wraps across the antimeridian. A group
+  of one stays an individual marker; two or more become a `MapOverlapStack`
+  keyed by the anchor marker id (`map-stack-<anchorId>`) at the arithmetic
+  mean of its members' coordinates, in input order. Centroids unwrap every
+  member longitude relative to the first member along the shortest delta,
+  average, and normalize to [-180, 180), so a group straddling the antimeridian
+  stays near ±180 instead of averaging to 0 in the Gulf of Guinea. The same
+  date-line-aware centroid applies to low-zoom self-merged stacks (and is
+  unchanged for ordinary non-wrapping clusters/stacks). This fixes old degree-cell
+  boundary misses, handles high-latitude Mercator stretching, and keeps
+  non-overlapping markers in the same old grid cell individual. A stack uses
+  the `layers_outlined` icon, or `person_pin_circle` when it contains self;
+  warning-container fill, warning border, count badge, and accent border when
+  selected. Stacks dissolve as increasing zoom buckets separate members
+  (distance grows). Tapping a stack opens a bottom sheet titled with the count
+  that lists **every** live member with type icon, name and type; self is
+  listed as `You` with the radio name. Choosing a member closes the sheet and
+  opens that marker's normal card. Closing the card clears selection and the
+  normal stack returns. The open sheet is live: it rebuilds from the current
+  filtered markers and reconciles against the original member ids, so removed
+  or filtered-out members disappear, moved members update in place and the
+  count changes. While a stack
+  still holds two or more original members its whole member list (including
+  newly joined members) is kept; once it dissolves without such a stack, the
+  chooser lists **every** surviving original member — even when they are now
+  several separate individual markers — in original order. An emptied group
+  shows `No nodes here now`, and a stale id cannot be selected. Markers are
+  never moved to invented offsets.
+  This is Meshbase's truthful reachability answer for exact same-coordinate
+  contacts, which otherwise have no separate tap target: the chooser lists all
+  of them. The pinned reference does **not** solve spatial overlap: it has no
+  spatial clustering at high zoom, no spread/peek and no chooser; it only
+  highlights hop-key prefix collisions below.
+- **Cluster tap**: fits the members' minimum/maximum latitude/longitude bounds
+  with `CameraFit.bounds(bounds: LatLngBounds(minLat, minLon, maxLat, maxLon),
+  padding: EdgeInsets.all(72), maxZoom: 16)` — the reference `_zoomToCluster`
+  semantics (`map_screen.dart:1744-1835`). After the fit, decluttering
+  recomputes; zooming past the cluster-off bucket expands the cluster into
+  individual markers or Meshbase stacks. The fit control still fits all visible
+  underlying markers with the existing `CameraFit.coordinates` rules.
+- **Overlap-prefix highlight (reference adaptation)**: computed on the
+  already-filtered visible underlying markers (clusters/stacks do not change
+  the input), including a selected marker. The hop-hash byte width is the
+  radio's `pathHashMode + 1`, clamped to 1–3 (default 1 when no device is
+  known). Only repeaters and room servers with at least `byteWidth * 2` hex
+  characters participate; they collide when their lowercase public-key first
+  `byteWidth * 2` characters match. Colliding individual markers keep their
+  type fill but get the theme's warning border, and their labels are prefixed
+  `<hexprefix>:<name>` (when a name exists) using the same lowercase prefix.
+  Meshbase uses the full `byteWidth * 2` prefix in labels for all widths; the
+  reference's label hard-slices the first two hex characters even for wider hop
+  hashes — an intentional documented difference. Collisions are never lost
+  when markers are grouped: a cluster containing any colliding member gets a
+  warning border and a danger warning badge
+  (`map-collision-cluster-<cellkey>`), and a stack containing any colliding
+  member gets a danger warning badge (`map-collision-stack-<anchorId>`).
+  Chat, sensor and unknown markers never participate. This mirrors only the
+  reference's prefix-collision highlight (`map_screen.dart:1570-1618`); it is
+  not spatial grouping. Filters and live model updates (including radio
+  `pathHashMode` changes) recompute it.
+- **Labels**: a separate `MarkerLayer` after the marker layer holds
+  `IgnorePointer` + `ExcludeSemantics` markers keyed `map-label-<id>` /
+  `map-label-self`: 140x26, `Alignment.topCenter`, translated up 20px, one line
+  with ellipsis, and only theme palette tokens (normal `surface` /
+  `textPrimary` / `outline`; overlap `warningContainer` / `warning`). Normal
+  contact labels and the self label `You` appear only at **raw** camera zoom
+  `>= 14` (`_labelZoomThreshold`), independent of the half-step bucket. A
+  visible selected contact's label is unconditional when that contact is drawn
+  individually, even below 14 (reference). Clusters and stacks emit no labels;
+  at high zoom a selected contact stays inside its stack (reachable through the
+  chooser and card) rather than emitting an individual label. Existing marker
+  semantics and tap targets stay on the marker layer; labels add no semantics
+  and do not intercept taps.
+- **Counts and controls**: legend counts, per-type legend counts, fit, search
+  visibility and filter empty states use the filtered underlying markers,
+  never cluster/stack widgets. Type, last-seen and public-key-prefix filters
+  apply before decluttering and highlight detection; live `AppModel`
+  add/move/remove updates recompute all three. No network, guessed positions or
+  tile cache changes were added. All widget tests inject
+  `FakeMapTileProvider`.
 
 ## Marker card
 
@@ -128,6 +265,11 @@ The tile URL and dark filter are adapted from
 in `third_party/meshcore-open/LICENSE`, registered under Settings → Licences
 through `LicenseRegistry`, with provenance in
 `third_party/meshcore-open/README.md`.
+
+Zoom bucketing, clustering thresholds, the grid approximation, overlap-prefix
+highlighting and label geometry are adapted in
+`lib/features/map/map_declutter.dart` with the same upstream notice. The
+spatial overlap stack and chooser are Meshbase's own addition.
 
 OpenStreetMap data is © OpenStreetMap contributors, available under the Open
 Database License; the public tile server has its own usage policy. Meshbase

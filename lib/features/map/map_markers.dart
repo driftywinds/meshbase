@@ -22,6 +22,7 @@ class MapMarker {
     required this.label,
     required this.kindLabel,
     required this.point,
+    this.publicKeyHex = '',
   });
 
   final String id;
@@ -29,6 +30,11 @@ class MapMarker {
   final String label;
   final String kindLabel;
   final LatLng point;
+
+  /// The contact's public key in hex, when the marker is a contact. The
+  /// radio's self marker carries the device key. Map overlap detection uses
+  /// it to find colliding hop-hash prefixes.
+  final String publicKeyHex;
 
   bool get isSelf => kind == MapMarkerKind.self;
 
@@ -76,6 +82,7 @@ List<MapMarker> mapMarkersFromModel(AppModel model) {
         label: contact.displayName,
         kindLabel: contact.typeLabel,
         point: LatLng(contact.latE6! / 1e6, contact.lonE6! / 1e6),
+        publicKeyHex: contact.publicKeyHex,
       ),
     );
   }
@@ -91,6 +98,7 @@ List<MapMarker> mapMarkersFromModel(AppModel model) {
         label: name,
         kindLabel: Strings.mapSelfLabel,
         point: LatLng(device.latE6 / 1e6, device.lonE6 / 1e6),
+        publicKeyHex: device.publicKeyHex,
       ),
     );
   }

@@ -67,6 +67,14 @@ abstract final class Strings {
   static const mapSearchNoResults = 'No matching contacts';
   static const mapSearchNoLocation = 'No reported position';
   static const mapSearchHiddenByFilters = 'Hidden by filters';
+  static String mapClusterSemantics(int count) =>
+      '$count nodes in this area. Tap to zoom in.';
+  static String mapStackSemantics(int count) =>
+      '$count overlapping nodes. Tap to choose a node.';
+  static String mapStackChooserTitle(int count) =>
+      count == 1 ? '1 overlapping node' : '$count overlapping nodes';
+  static const mapStackChooserHint = 'Choose a node to open its card.';
+  static const mapStackChooserEmpty = 'No nodes here now';
   static const mapFilterKeyPrefixTitle = 'Public-key prefix';
   static const mapFilterKeyPrefixHint = '2–64 hex characters';
   static const mapFilterKeyPrefixInvalid = 'Enter 2–64 hex characters';
