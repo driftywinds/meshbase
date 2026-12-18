@@ -195,6 +195,77 @@ abstract final class Strings {
       'Acknowledged — radio matched an ACK';
   static const statusFailedSemantics = 'Not sent — no confirmation';
 
+  // Message info card (long press).
+  static const notReported = 'Not reported';
+  static const messageInfoTimeLabel = 'Time';
+  static const messageInfoStatusLabel = 'Status';
+  static const messageInfoAttemptLabel = 'Attempt';
+  static const messageInfoFromLabel = 'From';
+  static const messageInfoToLabel = 'To';
+  static const messageInfoClaimedSenderLabel = 'Claimed sender';
+  static const messageInfoSenderLabel = 'Sender';
+  static const messageInfoYou = 'You (this radio)';
+  static const messageInfoSenderPrefixLabel = 'Sender prefix';
+  static const messageInfoClaimedSenderProvenance =
+      'Claimed name in the channel text; not verified.';
+  static const messageInfoClaimedSenderUnavailable =
+      'No claimed name was present in the channel text.';
+  static const messageInfoChannelOutboundProvenance =
+      'Sent from this radio through the channel; channel messages have no '
+      'recipient ACK.';
+  static const messageInfoDirectProvenance =
+      'Direct thread for this radio contact; no signature is displayed here.';
+  static const messageInfoSenderPrefixProvenance =
+      'Four-byte prefix carried by the signed plaintext; the host frame '
+      'exposes no signature.';
+  static const messageInfoSnrLabel = 'Received SNR';
+  static const messageInfoSnrProvenance =
+      'Measured by this radio on the received V3 or channel-data frame.';
+  static const messageInfoSnrUnavailable =
+      'Only received V3 contact/channel messages and channel-data frames carry '
+      'SNR; sent and legacy frames do not.';
+  static const messageInfoPathLabel = 'Incoming path metadata';
+  static const messageInfoPathProvenance =
+      'Encoded receive path_len from the flooded packet; metadata only, not '
+      'the path bytes.';
+  static const messageInfoPathDirect = 'Direct route (0xFF)';
+  static const messageInfoPathDirectProvenance =
+      'Receive path_len 0xFF: the radio reported a direct route; no flooded '
+      'path metadata is present.';
+  static const messageInfoPathUnavailable =
+      'This legacy or non-V3 frame did not report incoming path metadata.';
+  static const messageInfoAckTripLabel = 'ACK trip time';
+  static const messageInfoAckTripProvenance =
+      'Reported by the radio in SEND_CONFIRMED for the matched direct ACK.';
+  static const messageInfoAckTripUnavailable =
+      'Only a direct acknowledged message with a matched radio ACK reports a '
+      'trip time. Channels and CLI have no recipient ACK.';
+  static const messageInfoStatusQueuedProvenance =
+      'Waiting to send; the radio has not accepted it yet.';
+  static const messageInfoStatusSentProvenance =
+      'Accepted by the radio; no direct ACK has matched yet.';
+  static const messageInfoStatusAcknowledgedProvenance =
+      'The radio matched an ACK for this direct send; not a read receipt.';
+  static const messageInfoStatusFailedProvenance =
+      'No confirmation by the radio timeout or a local send failure.';
+  static const messageInfoChannelStatusProvenance =
+      'Local radio send state only; channel messages have no recipient ACK.';
+  static const messageInfoCliStatusProvenance =
+      'Local radio send state only; CLI commands have no recipient ACK.';
+  static const messageInfoChannelNoAck =
+      'Channel messages have no recipient ACK.';
+  static const messageInfoCliNoAck = 'CLI commands have no recipient ACK.';
+  static String messageInfoSnrValue(double value) =>
+      '${value.toStringAsFixed(2)} dB';
+  static String messageInfoPathValue(int hops, int hashSize, int encoded) {
+    final hopText = hops == 1 ? '1 hop' : '$hops hops';
+    final hashText = '$hashSize-byte ${hashSize == 1 ? 'hash' : 'hashes'}';
+    final hex = encoded.toRadixString(16).padLeft(2, '0').toUpperCase();
+    return '$hopText · $hashText · pathLength 0x$hex';
+  }
+
+  static String messageInfoAckTripValue(int milliseconds) => '$milliseconds ms';
+
   // Chat list
   static const channelsSection = 'Channels';
   static const directMessagesSection = 'Direct messages';

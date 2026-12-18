@@ -53,7 +53,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -82,7 +82,8 @@ class AppStore {
   /// Upgrades an existing database in place. v1's FTS5 table is dropped
   /// (ADR-0004); v3 adds the contact flags/path/lastmod columns and the
   /// message text-type/sender-prefix columns; v4 adds the attempt byte;
-  /// v7 adds the radio-scoped heard-device table and seeds it from contacts.
+  /// v7 adds the radio-scoped heard-device table and seeds it from contacts;
+  /// v8 adds nullable truthful RF and delivery metadata per message.
   static Future<void> migrate(
     DatabaseExecutor db,
     int oldVersion,
@@ -152,6 +153,14 @@ class AppStore {
         nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000,
       );
     }
+    if (oldVersion < 8) {
+      // v8 keeps the radio-reported metadata nullable. Existing rows stay
+      // null, which the UI shows as "Not reported" rather than inventing a
+      // zero SNR, hop count or RTT.
+      await db.execute('ALTER TABLE messages ADD COLUMN snr REAL');
+      await db.execute('ALTER TABLE messages ADD COLUMN path_length INTEGER');
+      await db.execute('ALTER TABLE messages ADD COLUMN ack_trip_ms INTEGER');
+    }
   }
 
   /// Creates the current schema. Shared with tests that open an in-memory
@@ -196,6 +205,9 @@ class AppStore {
         txt_type INTEGER NOT NULL DEFAULT 0,
         sender_prefix TEXT,
         attempt INTEGER NOT NULL DEFAULT 0,
+        snr REAL,
+        path_length INTEGER,
+        ack_trip_ms INTEGER,
         dedupe_key TEXT NOT NULL UNIQUE
       )
     ''');
@@ -1025,6 +1037,9 @@ class AppStore {
       'txt_type': message.txtType,
       'sender_prefix': message.senderPrefix,
       'attempt': message.attempt,
+      'snr': message.snr,
+      'path_length': message.pathLength,
+      'ack_trip_ms': message.ackTripTimeMs,
       'dedupe_key': dedupe,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
     return id != 0;
@@ -1060,6 +1075,22 @@ class AppStore {
     );
   }
 
+  /// Marks [clientId] acknowledged with the radio-reported ACK trip time.
+  Future<void> acknowledgeMessage(
+    String clientId, {
+    required int tripTimeMs,
+  }) async {
+    await _db.update(
+      'messages',
+      <String, Object?>{
+        'status': statusToInt(MessageStatus.acknowledged),
+        'ack_trip_ms': tripTimeMs,
+      },
+      where: 'client_id = ?',
+      whereArgs: <Object?>[clientId],
+    );
+  }
+
   /// Marks the message carrying [ackTag] acknowledged. Returns true if one
   /// matched.
   Future<bool> acknowledgeByAck(int ackTag) async {
@@ -1082,6 +1113,9 @@ class AppStore {
     txtType: row['txt_type'] as int? ?? 0,
     senderPrefix: row['sender_prefix'] as String?,
     attempt: row['attempt'] as int? ?? 0,
+    snr: (row['snr'] as num?)?.toDouble(),
+    pathLength: row['path_length'] as int?,
+    ackTripTimeMs: row['ack_trip_ms'] as int?,
   );
 
   /// Loads at most [perThreadLimit] newest messages for each thread. Older

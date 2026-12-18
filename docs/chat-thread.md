@@ -27,8 +27,10 @@ bottom-anchored above the composer.
   (`MeshbaseTone.of(name)`) for its avatar and header. This tells names apart
   at a glance; it says nothing about identity, and the unverified-names banner
   stays on screen.
-- **Long press** — a bubble opens a sheet with the message, its time and (direct
-  messages) delivery state, `Copy` and, for a failed send, `Retry sending`.
+- **Long press** — a bubble opens a compact info card with the message preview,
+  time, delivery state, attempt, sender context, reported RF metadata,
+  `Copy` and, for a failed send, `Retry sending`. The card is not a full
+  screen; a few long details scroll inside it while the actions stay fixed.
 - **Jump to latest** — a round button appears once the reader has scrolled well
   above the newest message.
 - **Empty state** — a large outlined speech bubble, `No messages in <title>` and
@@ -113,6 +115,43 @@ the channel — so the bubble keeps `unverified`.
 Signed direct messages (`TXT_TYPE_SIGNED_PLAIN`) show the 4-byte claimed sender
 prefix above the bubble. That field is what the host frame carries; no signature
 is exposed to the host, so the label says `Sender prefix`, not "verified".
+
+## Message details card
+
+Long-pressing a bubble, in either display mode, opens the same compact info
+card. It shows only what the app actually has; any absent field reads **Not
+reported** instead of a zero or a plausible default.
+
+- **Time and status** — the stored time (`Today · HH:MM` style) and status
+  label, plus the provenance of that status: queued means waiting for the
+  radio, sent means the radio accepted the frame, acknowledged means the radio
+  matched an ACK for a direct send, and failed means no confirmation by the
+  radio's timeout or a local failure. Channel and CLI status is only the local
+  send state and never a recipient ACK; "Delivered" and "Read" are never used.
+- **Attempt** — the firmware attempt byte, incremented by retry.
+- **Sender context** — a channel message shows its claimed sender name exactly
+  as received and labels it "not verified" (an unclaimed name is Not reported).
+  An outbound channel message shows "You (this radio)". A direct thread shows
+  `From <title>` or `To <title>`; a signed direct message also shows its
+  four-byte claimed sender prefix and notes that no signature is exposed.
+- **Received SNR** — shown only when the received frame carried it (V3
+  contact/channel or channel-data), formatted in dB and labelled as measured by
+  this radio on the received frame. Legacy, sent and unknown values show Not
+  reported; nothing is derived from BLE RSSI or a contact summary.
+- **Incoming path metadata** — shown only for a valid encoded receive
+  `path_len` byte. The low six bits are the hop count and the top two bits
+  plus one are the hash size (`src/Packet.cpp:13-17`, `src/MeshCore.h:22` at
+  `companion-v1.19.0`). The value shows hops, hash size and the encoded byte;
+  this is metadata about the flooded packet, not the contact's outbound route
+  and not the path bytes (which the host frame does not carry). 0xFF from the
+  firmware means the packet arrived direct, so the card says Not reported.
+- **ACK trip time** — radio-reported milliseconds from `SEND_CONFIRMED` only
+  for a direct message whose ACK matched. It is never shown for queued, sent
+  or failed messages, never for a channel or CLI message, and never inferred
+  from the local clock. An older acknowledged row without the field says Not
+  reported.
+- **Copy and retry** — `Copy` copies the message text; a failed message also
+  offers `Retry sending`. Tapping a failed bubble still retries directly.
 
 ## Menus and sub-screens
 
@@ -218,7 +257,8 @@ model and updates without reopening.
 remote console. Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
 `test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
-the preference): channel
+the preference and icons, `test/message_details_test.dart` for the long-press
+info card): channel
 warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
 byte counter and oversize block, the per-conversation placeholder, empty state
 by name, disconnected bar, overflow menus, sender grouping, day separators,

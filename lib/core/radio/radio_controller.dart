@@ -1674,6 +1674,8 @@ class RadioController implements RadioLink {
             senderPrefix: m.senderPrefix == null
                 ? null
                 : hexOf(m.senderPrefix!),
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
       case ChannelMessage m:
@@ -1697,6 +1699,8 @@ class RadioController implements RadioLink {
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
             txtType: m.textType,
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
       case ChannelDataMessage m:
@@ -1719,6 +1723,8 @@ class RadioController implements RadioLink {
             text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
             isOutbound: false,
             time: DateTime.now(),
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
     }
@@ -1802,10 +1808,12 @@ class RadioController implements RadioLink {
         if (messageId != null) {
           _ackToMessage.remove(confirmed.ack);
           _timeouts.remove(messageId)?.cancel();
-          model.updateMessageStatus(messageId, MessageStatus.acknowledged);
-          await store?.updateMessageStatus(
+          // Only a direct send is entered into `_ackToMessage`, so this trip
+          // time is stored only for a direct ACK matched by the radio.
+          model.acknowledgeMessage(messageId, tripTimeMs: confirmed.tripTimeMs);
+          await store?.acknowledgeMessage(
             messageId,
-            MessageStatus.acknowledged,
+            tripTimeMs: confirmed.tripTimeMs,
           );
         }
       case PushCode.telemetryResponse:
@@ -1983,6 +1991,8 @@ class RadioController implements RadioLink {
             senderPrefix: m.senderPrefix == null
                 ? null
                 : hexOf(m.senderPrefix!),
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
       case ChannelMessage m:
@@ -2004,6 +2014,8 @@ class RadioController implements RadioLink {
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
             txtType: m.textType,
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
       case ChannelDataMessage m:
@@ -2024,6 +2036,8 @@ class RadioController implements RadioLink {
             text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
             isOutbound: false,
             time: DateTime.now(),
+            snr: m.snr,
+            pathLength: decodeIncomingPathLength(m.pathLength),
           ),
         );
     }

@@ -396,6 +396,7 @@ void main() {
         expect(message.text, 'hi there');
         expect(message.isOutbound, isTrue);
         expect(message.status, MessageStatus.sent);
+        expect(message.ackTripTimeMs, isNull);
         // The frame carries the six-byte public key prefix, plain text type 0.
         final sentFrame = transport.sent.last;
         expect(sentFrame[0], Command.sendTextMessage);
@@ -411,6 +412,7 @@ void main() {
 
         message = model.messagesFor('contact:010203040506').last;
         expect(message.status, MessageStatus.acknowledged);
+        expect(message.ackTripTimeMs, 123);
         await controller.disconnect();
       },
     );
@@ -435,6 +437,16 @@ void main() {
       expect(sentFrame[1], 0);
       expect(sentFrame[2], 0);
       expect(model.messagesFor('channel:0').last.text, 'hi all');
+      expect(model.messagesFor('channel:0').last.status, MessageStatus.sent);
+      transport.emit(<int>[
+        PushCode.sendConfirmed,
+        ...le32(0x11223344),
+        ...le32(321),
+      ]);
+      await _settle();
+      final channelMessage = model.messagesFor('channel:0').last;
+      expect(channelMessage.status, MessageStatus.sent);
+      expect(channelMessage.ackTripTimeMs, isNull);
       await controller.disconnect();
     });
 
@@ -1190,6 +1202,10 @@ void main() {
         (await store.loadThreads())['contact:010203040506']!.last.status,
         MessageStatus.sent,
       );
+      expect(
+        (await store.loadThreads())['contact:010203040506']!.last.ackTripTimeMs,
+        isNull,
+      );
 
       transport.emit(<int>[
         PushCode.sendConfirmed,
@@ -1200,6 +1216,12 @@ void main() {
       expect(
         (await store.loadThreads())['contact:010203040506']!.last.status,
         MessageStatus.acknowledged,
+      );
+      final acked = model.messagesFor('contact:010203040506').last;
+      expect(acked.ackTripTimeMs, 50);
+      expect(
+        (await store.loadThreads())['contact:010203040506']!.last.ackTripTimeMs,
+        50,
       );
 
       await controller.disconnect();
@@ -1237,6 +1259,7 @@ void main() {
           model.messagesFor('contact:010203040506').last.status,
           MessageStatus.acknowledged,
         );
+        expect(model.messagesFor('contact:010203040506').last.ackTripTimeMs, 0);
         await controller.disconnect();
       },
     );

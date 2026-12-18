@@ -26,6 +26,7 @@ class ChatThreadPage extends StatefulWidget {
   const ChatThreadPage({
     required this.title,
     required this.isChannel,
+    this.isCli = false,
     this.subtitle,
     this.messages = const <ChatMessageView>[],
     this.connected = true,
@@ -47,6 +48,10 @@ class ChatThreadPage extends StatefulWidget {
 
   final String title;
   final bool isChannel;
+
+  /// True for a CLI transcript thread (`cli:<contact id>`), which has no
+  /// recipient ACK. Only a direct chat message can be acknowledged.
+  final bool isCli;
   final String? subtitle;
   final List<ChatMessageView> messages;
 
@@ -299,56 +304,182 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Future<void> _showMessageActions(ChatMessageView message) async {
     unawaited(_tryHaptic());
     final failed = message.status == MessageStatus.failed;
-    final detail = <String>[
-      formatDayLabel(message.time),
-      formatMessageTime(message.time),
-      if (message.status != null) _statusLabel(message.status!),
-    ].join(' · ');
+    final direct = !widget.isChannel && !widget.isCli;
+    final status = message.status;
+    final statusValue = status == null
+        ? Strings.notReported
+        : _statusLabel(status);
+    final String? statusProvenance;
+    if (widget.isChannel) {
+      statusProvenance = status == null
+          ? Strings.messageInfoChannelNoAck
+          : Strings.messageInfoChannelStatusProvenance;
+    } else if (widget.isCli) {
+      statusProvenance = status == null
+          ? Strings.messageInfoCliNoAck
+          : Strings.messageInfoCliStatusProvenance;
+    } else {
+      statusProvenance = status == null
+          ? null
+          : switch (status) {
+              MessageStatus.queued => Strings.messageInfoStatusQueuedProvenance,
+              MessageStatus.sent => Strings.messageInfoStatusSentProvenance,
+              MessageStatus.acknowledged =>
+                Strings.messageInfoStatusAcknowledgedProvenance,
+              MessageStatus.failed => Strings.messageInfoStatusFailedProvenance,
+            };
+    }
+    final timeValue =
+        '${formatDayLabel(message.time)} · ${formatMessageTime(message.time)}';
+    final hops = message.pathHopCount;
+    final hashSize = message.pathHashSize;
+    final isDirectRoute = message.pathLength == 0xFF;
+    final pathValue = isDirectRoute
+        ? Strings.messageInfoPathDirect
+        : hops != null && hashSize != null && message.pathLength != null
+        ? Strings.messageInfoPathValue(hops, hashSize, message.pathLength!)
+        : null;
+    final showAckTrip =
+        direct &&
+        status == MessageStatus.acknowledged &&
+        message.ackTripTimeMs != null;
+    final claimedSender = message.senderName;
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (BuildContext sheetContext) {
         final theme = Theme.of(sheetContext);
+        final details = <Widget>[
+          _MessageInfoRow(
+            label: Strings.messageInfoTimeLabel,
+            value: timeValue,
+          ),
+          _MessageInfoRow(
+            label: Strings.messageInfoStatusLabel,
+            value: statusValue,
+            provenance: statusProvenance,
+          ),
+          if (!widget.isChannel && message.isOutbound && message.txtType == 0)
+            _MessageInfoRow(
+              label: Strings.messageInfoAttemptLabel,
+              value: '${message.attempt}',
+            ),
+          if (widget.isChannel)
+            if (message.isOutbound)
+              const _MessageInfoRow(
+                label: Strings.messageInfoSenderLabel,
+                value: Strings.messageInfoYou,
+                provenance: Strings.messageInfoChannelOutboundProvenance,
+              )
+            else
+              _MessageInfoRow(
+                label: Strings.messageInfoClaimedSenderLabel,
+                value: claimedSender ?? Strings.notReported,
+                provenance: claimedSender == null
+                    ? Strings.messageInfoClaimedSenderUnavailable
+                    : Strings.messageInfoClaimedSenderProvenance,
+              )
+          else ...<Widget>[
+            _MessageInfoRow(
+              label: message.isOutbound
+                  ? Strings.messageInfoToLabel
+                  : Strings.messageInfoFromLabel,
+              value: widget.title,
+              provenance: direct ? Strings.messageInfoDirectProvenance : null,
+            ),
+            if (message.senderPrefix != null)
+              _MessageInfoRow(
+                label: Strings.messageInfoSenderPrefixLabel,
+                value: message.senderPrefix!,
+                provenance: Strings.messageInfoSenderPrefixProvenance,
+              ),
+          ],
+          _MessageInfoRow(
+            label: Strings.messageInfoSnrLabel,
+            value: message.snr == null
+                ? Strings.notReported
+                : Strings.messageInfoSnrValue(message.snr!),
+            provenance: message.snr == null
+                ? Strings.messageInfoSnrUnavailable
+                : Strings.messageInfoSnrProvenance,
+          ),
+          _MessageInfoRow(
+            label: Strings.messageInfoPathLabel,
+            value: pathValue ?? Strings.notReported,
+            provenance: isDirectRoute
+                ? Strings.messageInfoPathDirectProvenance
+                : pathValue != null
+                ? Strings.messageInfoPathProvenance
+                : Strings.messageInfoPathUnavailable,
+          ),
+          _MessageInfoRow(
+            label: Strings.messageInfoAckTripLabel,
+            value: showAckTrip
+                ? Strings.messageInfoAckTripValue(message.ackTripTimeMs!)
+                : Strings.notReported,
+            provenance: showAckTrip
+                ? Strings.messageInfoAckTripProvenance
+                : Strings.messageInfoAckTripUnavailable,
+          ),
+        ];
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      message.text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
+            ),
+            // Preview and details scroll together; action tiles stay pinned
+            // so large text and short windows cannot clip Copy/Retry.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          message.text,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: details,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(detail, style: theme.textTheme.bodySmall),
-                  ],
+                  ),
                 ),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.copy_outlined),
-                title: const Text(Strings.copyAction),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  unawaited(_copy(message.text));
-                },
-              ),
-              if (failed && widget.onRetry != null)
+                const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.refresh),
-                  title: const Text(Strings.retrySendAction),
+                  leading: const Icon(Icons.copy_outlined),
+                  title: const Text(Strings.copyAction),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    widget.onRetry!(message);
+                    unawaited(_copy(message.text));
                   },
                 ),
-              const SizedBox(height: 8),
-            ],
+                if (failed && widget.onRetry != null)
+                  ListTile(
+                    leading: const Icon(Icons.refresh),
+                    title: const Text(Strings.retrySendAction),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      widget.onRetry!(message);
+                    },
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
       },
@@ -1030,6 +1161,59 @@ class _MessageRow extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// One label/value row in the compact long-press message info card. Provenance
+/// text explains where a radio-reported field came from, or why it is absent.
+class _MessageInfoRow extends StatelessWidget {
+  const _MessageInfoRow({
+    required this.label,
+    required this.value,
+    this.provenance,
+  });
+
+  final String label;
+  final String value;
+  final String? provenance;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MeshbaseSpace.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 132,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: MeshbaseColors.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(value, style: theme.textTheme.bodyMedium),
+                if (provenance != null) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    provenance!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: MeshbaseColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

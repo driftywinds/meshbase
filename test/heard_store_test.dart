@@ -101,8 +101,8 @@ void main() {
   });
 
   group('heard_nodes store', () {
-    test('the schema is v7 and has a radio-scoped heard_nodes table', () async {
-      expect(AppStore.schemaVersion, 7);
+    test('the schema is v8 and has a radio-scoped heard_nodes table', () async {
+      expect(AppStore.schemaVersion, 8);
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'heard_nodes'",
       );
@@ -667,6 +667,12 @@ void main() {
           onCreate: (Database db, int version) async {
             await AppStore.createSchema(db);
             await db.execute('DROP TABLE heard_nodes');
+            // `createSchema` builds the current message table. Remove the v8
+            // metadata columns so this fixture is a real v6 schema and the
+            // migration has real columns to add.
+            await db.execute('ALTER TABLE messages DROP COLUMN snr');
+            await db.execute('ALTER TABLE messages DROP COLUMN path_length');
+            await db.execute('ALTER TABLE messages DROP COLUMN ack_trip_ms');
             if (deviceValue != null) {
               await db.insert('meta', <String, Object?>{
                 'key': 'device',
