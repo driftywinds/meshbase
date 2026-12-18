@@ -109,7 +109,9 @@ class HeardPage extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.heardClearConfirmAction),
           ),
@@ -154,7 +156,7 @@ class _HeardRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final secondary = theme.textTheme.bodySmall?.copyWith(
-      color: MeshbaseColors.textSecondary,
+      color: context.palette.textSecondary,
     );
     return ListTile(
       key: ValueKey<String>('heard-row-${node.publicKeyHex}'),
@@ -182,11 +184,11 @@ class _HeardRow extends StatelessWidget {
             runSpacing: MeshbaseSpace.xs,
             children: <Widget>[
               if (node.appObserved)
-                const MeshChip(
+                MeshChip(
                   label: Strings.heardAppObserved,
                   icon: Icons.hearing,
-                  color: MeshbaseColors.onAccentContainer,
-                  background: MeshbaseColors.accentContainer,
+                  color: context.palette.onAccentContainer,
+                  background: context.palette.accentContainer,
                 ),
               if (node.radioRetained)
                 const MeshChip(

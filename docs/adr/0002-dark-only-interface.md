@@ -1,5 +1,10 @@
 # Dark-only interface for v1
 
+**Status: Superseded for theme modes by
+[ADR-0007](0007-theme-modes-and-accent-colours.md).** The token-first
+consequence remains in force, but the app now offers Dark (default), Light and
+System plus curated accents. This ADR is kept for the historical reasoning.
+
 Meshbase ships one hand-tuned dark theme, with no light theme and no
 `ThemeMode` switch.
 

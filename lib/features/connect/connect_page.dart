@@ -223,13 +223,13 @@ class _ConnectPageState extends State<ConnectPage> {
                             width: 80,
                             height: 80,
                             padding: const EdgeInsets.all(16),
-                            decoration: const BoxDecoration(
-                              color: MeshbaseColors.accentContainer,
+                            decoration: BoxDecoration(
+                              color: context.palette.accentContainer,
                               shape: BoxShape.circle,
                             ),
-                            child: const MeshLogo(
+                            child: MeshLogo(
                               size: 48,
-                              color: MeshbaseColors.onAccentContainer,
+                              color: context.palette.onAccentContainer,
                               excludeFromSemantics: true,
                             ),
                           ),
@@ -243,7 +243,7 @@ class _ConnectPageState extends State<ConnectPage> {
                             Strings.connectRadioBody,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: MeshbaseColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -313,7 +313,7 @@ class _ConnectPageState extends State<ConnectPage> {
                         child: Text(
                           Strings.radiosNearby,
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: MeshbaseColors.accent,
+                            color: context.palette.accent,
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -351,21 +351,21 @@ class _ConnectPageState extends State<ConnectPage> {
                       ),
                     ],
                     if (showEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: MeshbaseSpace.xl),
+                      Padding(
+                        padding: const EdgeInsets.only(top: MeshbaseSpace.xl),
                         child: Column(
                           children: <Widget>[
                             Icon(
                               Icons.search_off,
                               size: 32,
-                              color: MeshbaseColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
-                            SizedBox(height: MeshbaseSpace.sm),
+                            const SizedBox(height: MeshbaseSpace.sm),
                             Text(
                               Strings.noRadiosFound,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: MeshbaseColors.textSecondary,
+                                color: context.palette.textSecondary,
                               ),
                             ),
                           ],

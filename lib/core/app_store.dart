@@ -12,6 +12,7 @@ import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
 import 'message_time.dart';
+import 'theme_preference.dart';
 import 'toolbar_config.dart';
 
 /// SQLite store for radio state and message history, implementing the schema in
@@ -479,6 +480,48 @@ class AppStore {
     );
     if (rows.isEmpty) return false;
     return rows.single['value'] == '1';
+  }
+
+  /// The app theme mode (ADR-0007). Missing or unrecognised values fall back
+  /// to [AppThemeMode.dark], the default appearance.
+  Future<void> saveThemeMode(AppThemeMode mode) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'themeMode',
+      'value': mode.storageKey,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<AppThemeMode> loadThemeMode() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['themeMode'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return AppThemeMode.dark;
+    return AppThemeMode.fromStorage(rows.single['value'] as String?);
+  }
+
+  /// The curated accent choice (ADR-0007). Unknown values fall back to the
+  /// original green accent.
+  Future<void> saveAccent(MeshbaseAccent accent) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'themeAccent',
+      'value': accent.storageKey,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<MeshbaseAccent> loadAccent() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['themeAccent'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return MeshbaseAccent.green;
+    return MeshbaseAccent.fromStorage(rows.single['value'] as String?);
   }
 
   Future<void> saveChatTextSize(ChatTextSize size) async {

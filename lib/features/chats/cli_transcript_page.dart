@@ -113,9 +113,9 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
         final remaining = maxTextLength - _byteCount;
         final nearLimit = _tooLong || remaining <= _counterThreshold;
         return Scaffold(
-          backgroundColor: MeshbaseColors.terminal,
+          backgroundColor: context.palette.terminal,
           appBar: AppBar(
-            backgroundColor: MeshbaseColors.terminal,
+            backgroundColor: context.palette.terminal,
             title: Text(
               contact == null
                   ? Strings.cliConsoleTitle
@@ -172,8 +172,8 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                             : Strings.bytesLeft(remaining))
                       : null,
                   footnoteColor: _tooLong
-                      ? MeshbaseColors.danger
-                      : MeshbaseColors.textSecondary,
+                      ? context.palette.danger
+                      : context.palette.textSecondary,
                 ),
             ],
           ),

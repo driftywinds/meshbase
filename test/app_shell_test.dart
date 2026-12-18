@@ -47,16 +47,18 @@ void main() {
       expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
     });
 
-    testWidgets('the interface is dark only, per ADR-0002', (tester) async {
+    testWidgets('the interface defaults to the original dark theme', (
+      tester,
+    ) async {
       await tester.pumpWidget(const MeshbaseApp());
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
-      expect(app.theme?.brightness, Brightness.dark);
+      expect(app.darkTheme?.brightness, Brightness.dark);
       expect(
         Theme.of(tester.element(find.byType(Scaffold).first))
             .scaffoldBackgroundColor,
-        MeshbaseColors.ground,
+        MeshbasePalette.dark.ground,
       );
     });
 

@@ -123,8 +123,8 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                           hit.message.text,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: MeshbaseColors.textSecondary,
+                          style: TextStyle(
+                            color: context.palette.textSecondary,
                           ),
                         ),
                         trailing: Text(

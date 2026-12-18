@@ -279,7 +279,7 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
                       Strings.signalReading,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: MeshbaseColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -441,8 +441,8 @@ class _BleStrength extends StatelessWidget {
                     height: 7 + index * 4,
                     decoration: BoxDecoration(
                       color: index < bars
-                          ? MeshbaseColors.accent
-                          : MeshbaseColors.outlineStrong,
+                          ? context.palette.accent
+                          : context.palette.outlineStrong,
                       borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
                     ),
                   ),
@@ -451,7 +451,7 @@ class _BleStrength extends StatelessWidget {
               Text(
                 quality,
                 style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: MeshbaseColors.textSecondary),
+                    ?.copyWith(color: context.palette.textSecondary),
               ),
             ],
           ),
@@ -469,7 +469,7 @@ class _CardNotes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: MeshbaseColors.textSecondary);
+        ?.copyWith(color: context.palette.textSecondary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         MeshbaseSpace.lg,
@@ -506,8 +506,8 @@ class _UnavailableNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final iconColor = isError
-        ? MeshbaseColors.danger
-        : MeshbaseColors.textSecondary;
+        ? context.palette.danger
+        : context.palette.textSecondary;
     return Padding(
       padding: const EdgeInsets.all(MeshbaseSpace.lg),
       child: Row(
@@ -532,7 +532,7 @@ class _UnavailableNotice extends StatelessWidget {
                 Text(
                   detail,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: MeshbaseColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ],

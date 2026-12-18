@@ -7,6 +7,7 @@ import 'chat_text_size.dart';
 import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'strings.dart';
+import 'theme_preference.dart';
 import 'toolbar_config.dart';
 
 enum RadioConnection { disconnected, connecting, connected }
@@ -320,6 +321,27 @@ class AppModel extends ChangeNotifier {
   void setDeliveryStatusDisplay(DeliveryStatusDisplay display) {
     if (_deliveryStatusDisplay == display) return;
     _deliveryStatusDisplay = display;
+    notifyListeners();
+  }
+
+  /// App-wide theme mode (ADR-0007). Loaded from the store by the controller;
+  /// Dark is the default and matches the original appearance.
+  AppThemeMode _themeMode = AppThemeMode.dark;
+  AppThemeMode get themeMode => _themeMode;
+
+  void setThemeMode(AppThemeMode mode) {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+  }
+
+  /// Curated accent/highlight choice (ADR-0007). Green is the default.
+  MeshbaseAccent _accent = MeshbaseAccent.green;
+  MeshbaseAccent get accent => _accent;
+
+  void setAccent(MeshbaseAccent accent) {
+    if (_accent == accent) return;
+    _accent = accent;
     notifyListeners();
   }
 

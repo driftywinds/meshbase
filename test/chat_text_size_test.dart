@@ -152,7 +152,7 @@ void main() {
               closeTo(expectedSize, 0.001),
               reason: '${variant.name} incoming body at ${preset.storageKey}',
             );
-            expect(incoming.style!.color, MeshbaseColors.textPrimary);
+            expect(incoming.style!.color, MeshbasePalette.dark.textPrimary);
             expect(incoming.style!.height, base.height);
             final outgoing = tester.widget<Text>(find.text(variant.outgoing));
             expect(
@@ -160,7 +160,7 @@ void main() {
               closeTo(expectedSize, 0.001),
               reason: '${variant.name} outgoing body at ${preset.storageKey}',
             );
-            expect(outgoing.style!.color, MeshbaseColors.onOwnBubble);
+            expect(outgoing.style!.color, MeshbasePalette.dark.onOwnBubble);
             expect(outgoing.style!.height, base.height);
           }
         },
@@ -274,7 +274,7 @@ void main() {
           final timeRect = tester.getRect(timeFinder);
           final meta = tester.widget<Text>(timeFinder);
           expect(meta.style!.fontSize, 11.5);
-          expect(meta.style!.color, MeshbaseColors.textSecondary);
+          expect(meta.style!.color, MeshbasePalette.dark.textSecondary);
           expect(bodyParagraph.didExceedMaxLines, isFalse);
           expect(
             bodyRect.height,
@@ -378,13 +378,13 @@ void main() {
           );
           final incomingTime = tester.widget<Text>(find.text('12:00')).style!;
           expect(incomingTime.fontSize, 11.5);
-          expect(incomingTime.color, MeshbaseColors.textSecondary);
+          expect(incomingTime.color, MeshbasePalette.dark.textSecondary);
           final outgoingTime = tester.widget<Text>(find.text('12:01')).style!;
           expect(outgoingTime.fontSize, 11.5);
-          expect(outgoingTime.color, MeshbaseColors.onOwnBubbleMuted);
+          expect(outgoingTime.color, MeshbasePalette.dark.onOwnBubbleMuted);
           final statusIcon = tester.widget<Icon>(find.byIcon(Icons.done_all));
           expect(statusIcon.size, 14);
-          expect(statusIcon.color, MeshbaseColors.onOwnBubble);
+          expect(statusIcon.color, MeshbasePalette.dark.onOwnBubble);
         }
       },
     );

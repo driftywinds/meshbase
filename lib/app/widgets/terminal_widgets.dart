@@ -4,14 +4,15 @@ import '../../core/strings.dart';
 import '../theme/meshbase_theme.dart';
 
 /// Monospace text for the terminal screens.
-TextStyle terminalStyle({
-  Color color = MeshbaseColors.textPrimary,
+TextStyle terminalStyle(
+  BuildContext context, {
+  Color? color,
   double size = 13.5,
 }) => TextStyle(
   fontFamily: 'monospace',
   fontSize: size,
   height: 1.45,
-  color: color,
+  color: color ?? context.palette.textPrimary,
 );
 
 /// A scrolling terminal log that stays pinned to the newest line.
@@ -129,22 +130,28 @@ class TerminalEntry extends StatelessWidget {
               if (!isReply)
                 TextSpan(
                   text: '> ',
-                  style: terminalStyle(color: MeshbaseColors.accent)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  style: terminalStyle(
+                    context,
+                    color: context.palette.accent,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
               TextSpan(text: command),
             ],
           ),
           style: terminalStyle(
+            context,
             color: isReply
-                ? MeshbaseColors.textPrimary
-                : MeshbaseColors.onAccentContainer,
+                ? context.palette.textPrimary
+                : context.palette.onAccentContainer,
           ),
         ),
         if (pending)
-          Text('…', style: terminalStyle(color: MeshbaseColors.textSecondary))
+          Text(
+            '…',
+            style: terminalStyle(context, color: context.palette.textSecondary),
+          )
         else if (reply != null)
-          Text(reply!, style: terminalStyle()),
+          Text(reply!, style: terminalStyle(context)),
       ],
     );
     return Padding(
@@ -159,7 +166,8 @@ class TerminalEntry extends StatelessWidget {
                   child: Text(
                     time!,
                     style: terminalStyle(
-                      color: MeshbaseColors.textSecondary,
+                      context,
+                      color: context.palette.textSecondary,
                       size: 11.5,
                     ),
                   ),
@@ -188,12 +196,12 @@ class TerminalEmpty extends StatelessWidget {
             children: <InlineSpan>[
               TextSpan(
                 text: '> ',
-                style: terminalStyle(color: MeshbaseColors.accent),
+                style: terminalStyle(context, color: context.palette.accent),
               ),
               TextSpan(text: text),
             ],
           ),
-          style: terminalStyle(color: MeshbaseColors.textSecondary),
+          style: terminalStyle(context, color: context.palette.textSecondary),
         ),
       ),
     );
@@ -211,7 +219,7 @@ class TerminalInput extends StatelessWidget {
     required this.onSubmit,
     this.enabled = true,
     this.footnote,
-    this.footnoteColor = MeshbaseColors.textSecondary,
+    this.footnoteColor,
     super.key,
   });
 
@@ -221,13 +229,13 @@ class TerminalInput extends StatelessWidget {
   final bool enabled;
   final VoidCallback onSubmit;
   final String? footnote;
-  final Color footnoteColor;
+  final Color? footnoteColor;
 
   @override
   Widget build(BuildContext context) {
     const none = InputBorder.none;
     return ColoredBox(
-      color: MeshbaseColors.surface,
+      color: context.palette.surface,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -245,7 +253,8 @@ class TerminalInput extends StatelessWidget {
                   Text(
                     '>',
                     style: terminalStyle(
-                      color: MeshbaseColors.accent,
+                      context,
+                      color: context.palette.accent,
                       size: 16,
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -257,12 +266,13 @@ class TerminalInput extends StatelessWidget {
                       autocorrect: false,
                       enableSuggestions: false,
                       textInputAction: TextInputAction.send,
-                      style: terminalStyle(size: 14.5),
-                      cursorColor: MeshbaseColors.accent,
+                      style: terminalStyle(context, size: 14.5),
+                      cursorColor: context.palette.accent,
                       decoration: InputDecoration(
                         hintText: hint,
                         hintStyle: terminalStyle(
-                          color: MeshbaseColors.textSecondary,
+                          context,
+                          color: context.palette.textSecondary,
                           size: 14.5,
                         ),
                         isDense: true,
@@ -280,8 +290,8 @@ class TerminalInput extends StatelessWidget {
                   ),
                   TextButton(
                     style: TextButton.styleFrom(
-                      foregroundColor: MeshbaseColors.accent,
-                      disabledForegroundColor: MeshbaseColors.textSecondary,
+                      foregroundColor: context.palette.accent,
+                      disabledForegroundColor: context.palette.textSecondary,
                       minimumSize: const Size(56, 40),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -306,7 +316,10 @@ class TerminalInput extends StatelessWidget {
                           child: Text(
                             footnote!,
                             style: terminalStyle(
-                              color: footnoteColor,
+                              context,
+                              color:
+                                  footnoteColor ??
+                                  context.palette.textSecondary,
                               size: 11.5,
                             ),
                           ),

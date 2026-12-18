@@ -10,12 +10,14 @@ import '../core/notifications.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
+import '../core/theme_preference.dart';
 import '../features/chats/thread_route.dart';
 import '../features/connect/connect_page.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
 
-/// The application shell. One dark theme only: see ADR-0002.
+/// The application shell. Theme mode and accent are app preferences
+/// (ADR-0007, superseding ADR-0002's dark-only decision).
 class MeshbaseApp extends StatefulWidget {
   const MeshbaseApp({this.model, this.store, this.mapTileProvider, super.key});
 
@@ -206,38 +208,47 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: Strings.appName,
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      debugShowCheckedModeBanner: false,
-      theme: MeshbaseTheme.dark(),
-      darkTheme: MeshbaseTheme.dark(),
-      themeMode: ThemeMode.dark,
-      home: _booting
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : ListenableBuilder(
-              listenable: _model,
-              builder: (BuildContext context, Widget? _) {
-                final firstRun =
-                    widget.store != null &&
-                    !_skippedOnboarding &&
-                    _model.device == null &&
-                    _model.contacts.isEmpty;
-                if (firstRun) {
-                  return ConnectPage(
-                    controller: _controller,
-                    onboarding: true,
-                    onSkip: () => setState(() => _skippedOnboarding = true),
-                  );
-                }
-                return HomeShell(
-                  model: _model,
-                  controller: _controller,
-                  mapTileProvider: widget.mapTileProvider,
-                );
-              },
-            ),
+    return ListenableBuilder(
+      listenable: _model,
+      builder: (BuildContext context, Widget? _) {
+        return MaterialApp(
+          title: Strings.appName,
+          navigatorKey: _navigatorKey,
+          scaffoldMessengerKey: _messengerKey,
+          debugShowCheckedModeBanner: false,
+          theme: MeshbaseTheme.light(accent: _model.accent),
+          darkTheme: MeshbaseTheme.dark(accent: _model.accent),
+          themeMode: switch (_model.themeMode) {
+            AppThemeMode.dark => ThemeMode.dark,
+            AppThemeMode.light => ThemeMode.light,
+            AppThemeMode.system => ThemeMode.system,
+          },
+          home: _booting
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : ListenableBuilder(
+                  listenable: _model,
+                  builder: (BuildContext context, Widget? _) {
+                    final firstRun =
+                        widget.store != null &&
+                        !_skippedOnboarding &&
+                        _model.device == null &&
+                        _model.contacts.isEmpty;
+                    if (firstRun) {
+                      return ConnectPage(
+                        controller: _controller,
+                        onboarding: true,
+                        onSkip: () => setState(() => _skippedOnboarding = true),
+                      );
+                    }
+                    return HomeShell(
+                      model: _model,
+                      controller: _controller,
+                      mapTileProvider: widget.mapTileProvider,
+                    );
+                  },
+                ),
+        );
+      },
     );
   }
 }

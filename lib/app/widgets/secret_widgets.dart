@@ -58,10 +58,10 @@ class _SensitiveHexState extends State<SensitiveHex> {
       children: <Widget>[
         SelectableText(
           _revealed ? groupHex(widget.hex) : masked,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'monospace',
             fontSize: 13,
-            color: MeshbaseColors.textPrimary,
+            color: context.palette.textPrimary,
           ),
         ),
         const SizedBox(height: 4),

@@ -314,7 +314,7 @@ Future<void> showFloodScopeDialog(
         children: <Widget>[
           Text(
             '${Strings.defaultScopeLabel}: ${defaultScope.name ?? '—'}',
-            style: const TextStyle(color: MeshbaseColors.textSecondary),
+            style: TextStyle(color: context.palette.textSecondary),
           ),
           const SizedBox(height: 8),
           ListTile(

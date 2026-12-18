@@ -108,28 +108,28 @@ class _ContactsPageState extends State<ContactsPage> {
                 child: TextField(
                   onChanged: (String value) => setState(() => _query = value),
                   textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: Strings.contactsSearchHint,
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search),
                     isDense: true,
-                    border: OutlineInputBorder(
+                    border: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(
                         Radius.circular(MeshbaseRadius.pill),
                       ),
                       borderSide: BorderSide.none,
                     ),
-                    enabledBorder: OutlineInputBorder(
+                    enabledBorder: const OutlineInputBorder(
                       borderRadius: BorderRadius.all(
                         Radius.circular(MeshbaseRadius.pill),
                       ),
                       borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(
+                      borderRadius: const BorderRadius.all(
                         Radius.circular(MeshbaseRadius.pill),
                       ),
                       borderSide: BorderSide(
-                        color: MeshbaseColors.accent,
+                        color: context.palette.accent,
                         width: 1.5,
                       ),
                     ),
@@ -157,7 +157,9 @@ class _ContactsPageState extends State<ContactsPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: MeshbaseColors.textSecondary),
+                                ?.copyWith(
+                                  color: context.palette.textSecondary,
+                                ),
                           ),
                         ),
                         _toolbarAction(
@@ -526,7 +528,7 @@ class _ContactRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: MeshbaseColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -536,7 +538,7 @@ class _ContactRow extends StatelessWidget {
                   child: Text(
                     formatAge(heard),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ),
@@ -558,17 +560,13 @@ class _ContactRow extends StatelessWidget {
                       contact.type == ContactType.sensor)
                     MeshChip(label: contact.typeLabel),
                   if (hasPlace)
-                    const Icon(
+                    Icon(
                       Icons.place_outlined,
                       size: 16,
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   if (contact.favourite)
-                    const Icon(
-                      Icons.star,
-                      size: 16,
-                      color: MeshbaseColors.accent,
-                    ),
+                    Icon(Icons.star, size: 16, color: context.palette.accent),
                 ],
               ),
             ),
@@ -640,7 +638,7 @@ class _RowMenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+        Icon(icon, size: 20, color: context.palette.textSecondary),
         const SizedBox(width: MeshbaseSpace.md),
         Expanded(child: Text(label)),
       ],

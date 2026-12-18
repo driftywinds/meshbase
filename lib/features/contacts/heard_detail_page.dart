@@ -56,7 +56,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
             widget.controller != null;
         final contact = widget.model.contactByPublicKey(node.publicKeyHex);
         final secondary = theme.textTheme.bodySmall?.copyWith(
-          color: MeshbaseColors.textSecondary,
+          color: context.palette.textSecondary,
         );
         return Scaffold(
           appBar: AppBar(title: Text(node.displayName)),
@@ -91,11 +91,11 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                       children: <Widget>[
                         MeshChip(label: node.typeLabel),
                         if (node.appObserved)
-                          const MeshChip(
+                          MeshChip(
                             label: Strings.heardAppObserved,
                             icon: Icons.hearing,
-                            color: MeshbaseColors.onAccentContainer,
-                            background: MeshbaseColors.accentContainer,
+                            color: context.palette.onAccentContainer,
+                            background: context.palette.accentContainer,
                           ),
                         if (node.radioRetained)
                           const MeshChip(
@@ -355,7 +355,7 @@ class _InfoRow extends StatelessWidget {
           SelectableText(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: MeshbaseColors.textPrimary,
+              color: context.palette.textPrimary,
               fontFamily: monospace ? 'monospace' : null,
               fontSize: monospace ? 13 : null,
             ),

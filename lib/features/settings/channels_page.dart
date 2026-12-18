@@ -106,7 +106,9 @@ class _ChannelsPageState extends State<ChannelsPage> {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.removeChannelAction),
           ),
@@ -216,9 +218,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
                       subtitle: Text(
                         '${Strings.channelSendDataKey} ${channel.hashLabel} · '
                         '${Strings.channelSlot(int.parse(channel.id))}',
-                        style: const TextStyle(
-                          color: MeshbaseColors.textSecondary,
-                        ),
+                        style: TextStyle(color: context.palette.textSecondary),
                       ),
                       onTap: _busy ? null : () => _edit(channel: channel),
                       trailing: Row(

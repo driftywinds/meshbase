@@ -32,7 +32,7 @@ class MeshLogo extends StatelessWidget {
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(
-        color ?? MeshbaseColors.accent,
+        color ?? context.palette.accent,
         BlendMode.srcIn,
       ),
     );
@@ -65,7 +65,7 @@ class MeshAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = MeshbaseTone.of(seed);
+    final tone = context.palette.toneFor(seed);
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -114,16 +114,16 @@ class StatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color background, Color foreground) = switch (tone) {
       BannerTone.neutral => (
-        MeshbaseColors.surface,
-        MeshbaseColors.textSecondary,
+        context.palette.surface,
+        context.palette.textSecondary,
       ),
       BannerTone.warning => (
-        MeshbaseColors.warningContainer,
-        MeshbaseColors.warning,
+        context.palette.warningContainer,
+        context.palette.warning,
       ),
       BannerTone.danger => (
-        MeshbaseColors.dangerContainer,
-        MeshbaseColors.onDangerContainer,
+        context.palette.dangerContainer,
+        context.palette.onDangerContainer,
       ),
     };
     return Container(
@@ -185,14 +185,14 @@ class EmptyState extends StatelessWidget {
               Container(
                 width: 72,
                 height: 72,
-                decoration: const BoxDecoration(
-                  color: MeshbaseColors.surfaceRaised,
+                decoration: BoxDecoration(
+                  color: context.palette.surfaceRaised,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   size: 32,
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               const SizedBox(height: MeshbaseSpace.lg),
@@ -206,7 +206,7 @@ class EmptyState extends StatelessWidget {
                 Text(
                   body!,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: MeshbaseColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -241,7 +241,7 @@ class SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: MeshbaseColors.accent, letterSpacing: 0.6),
+            ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
       ),
     );
   }
@@ -252,35 +252,37 @@ class MeshChip extends StatelessWidget {
   const MeshChip({
     required this.label,
     this.icon,
-    this.color = MeshbaseColors.textSecondary,
-    this.background = MeshbaseColors.surfaceRaised,
+    this.color,
+    this.background,
     super.key,
   });
 
   final String label;
   final IconData? icon;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
+    final foreground = color ?? context.palette.textSecondary;
+    final fill = background ?? context.palette.surfaceRaised;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: background,
+        color: fill,
         borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: color, letterSpacing: 0.2),
+                ?.copyWith(color: foreground, letterSpacing: 0.2),
           ),
         ],
       ),
@@ -326,11 +328,11 @@ class MeshCard extends StatelessWidget {
     return Padding(
       padding: margin,
       child: Material(
-        color: MeshbaseColors.surface,
+        color: context.palette.surface,
         // A hairline keeps the card edge visible on the near-black ground.
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-          side: const BorderSide(color: MeshbaseColors.outline),
+          side: BorderSide(color: context.palette.outline),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: rows),
@@ -371,7 +373,7 @@ class ValueRow extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           maxLines: 2,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: MeshbaseColors.textSecondary,
+            color: context.palette.textSecondary,
             fontFamily: monospace ? 'monospace' : null,
             fontSize: monospace ? 13 : null,
           ),

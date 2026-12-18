@@ -88,7 +88,7 @@ class _BluetoothAction extends StatelessWidget {
       icon: Icon(
         connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
         size: 20,
-        color: connected ? MeshbaseColors.accent : MeshbaseColors.textPrimary,
+        color: connected ? context.palette.accent : context.palette.textPrimary,
       ),
     );
   }

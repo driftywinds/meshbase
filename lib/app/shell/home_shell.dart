@@ -115,8 +115,8 @@ class _ChatsIcon extends StatelessWidget {
         return Badge(
           isLabelVisible: unread > 0,
           label: Text(unread > 99 ? '99+' : '$unread'),
-          backgroundColor: MeshbaseColors.accent,
-          textColor: MeshbaseColors.ground,
+          backgroundColor: context.palette.accent,
+          textColor: context.palette.onAccent,
           child: Icon(icon),
         );
       },

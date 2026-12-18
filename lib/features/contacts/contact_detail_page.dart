@@ -116,11 +116,11 @@ class ContactDetailPage extends StatelessWidget {
                       children: <Widget>[
                         MeshChip(label: contact.typeLabel),
                         if (contact.favourite)
-                          const MeshChip(
+                          MeshChip(
                             label: Strings.favouriteLabel,
                             icon: Icons.star,
-                            color: MeshbaseColors.onAccentContainer,
-                            background: MeshbaseColors.accentContainer,
+                            color: context.palette.onAccentContainer,
+                            background: context.palette.accentContainer,
                           ),
                       ],
                     ),
@@ -151,10 +151,10 @@ class ContactDetailPage extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 16,
-                        color: MeshbaseColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -163,7 +163,7 @@ class ContactDetailPage extends StatelessWidget {
                               ? Strings.roomPostNeedsLogin
                               : Strings.repeaterManagedNote,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: MeshbaseColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ),
@@ -287,7 +287,7 @@ class ContactDetailPage extends StatelessWidget {
                 ),
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: MeshbaseColors.danger,
+                    foregroundColor: context.palette.danger,
                   ),
                   onPressed: () => _confirmRemove(context, contact),
                   icon: const Icon(Icons.delete_outline),
@@ -520,7 +520,9 @@ class ContactDetailPage extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.removeAction),
           ),
@@ -902,7 +904,7 @@ class _InfoRow extends StatelessWidget {
                 SelectableText(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: MeshbaseColors.textPrimary,
+                    color: context.palette.textPrimary,
                     fontFamily: monospace ? 'monospace' : null,
                     fontSize: monospace ? 13 : null,
                   ),

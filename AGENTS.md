@@ -25,9 +25,9 @@ Single-context. See `docs/agents/domain.md`.
 These are decisions already made. Do not "fix" them without an ADR that
 supersedes them.
 
-- **Dark only.** v1.0 ships a single hand-tuned dark theme (ADR-0002). Do not
-  add a light theme, a `ThemeMode` switch or an auto-following system mode, and
-  never write a raw colour where a theme token exists.
+- **Theme modes.** Dark is the default; Light and System plus curated accent
+  colours are supported (ADR-0007 supersedes ADR-0002 for theme modes). Never
+  write a raw colour where a theme token exists; read `context.palette`.
 - **Clean-room protocol.** Never depend on, vendor or copy `meshcore_dart`
   (`wel97459/meshcore.dart`) — it is **GPL-3.0** and would relicense this app.
   The firmware and every official client library are **MIT**. Implement from

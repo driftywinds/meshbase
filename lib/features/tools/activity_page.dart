@@ -106,7 +106,7 @@ class _ActivityRow extends StatelessWidget {
             child: Text(
               stamp,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontFamily: 'monospace',
               ),
             ),

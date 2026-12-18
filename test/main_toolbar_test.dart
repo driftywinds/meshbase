@@ -664,8 +664,16 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
       await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(_toggleKey(ToolbarAction.loraScan)),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(_toggleKey(ToolbarAction.loraScan)));
       await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(_toggleKey(ToolbarAction.signalInfo)),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(_toggleKey(ToolbarAction.signalInfo)));
       await tester.pump();
 

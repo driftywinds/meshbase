@@ -235,7 +235,7 @@ void main() {
     });
 
     test('the theme exposes the own-bubble blue', () {
-      expect(MeshbaseColors.ownBubble, isNotNull);
+      expect(MeshbasePalette.dark.ownBubble, isNotNull);
     });
 
     test('an older firmware version does not advertise newer features', () {

@@ -84,13 +84,16 @@ void main() {
         await tester.pumpWidget(_app(_thread(DeliveryStatusDisplay.compact)));
         await tester.pump();
         expect(icon(Icons.schedule).size, 14);
-        expect(icon(Icons.schedule).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(
+          icon(Icons.schedule).color,
+          MeshbasePalette.dark.onOwnBubbleMuted,
+        );
         expect(icon(Icons.check).size, 14);
-        expect(icon(Icons.check).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(icon(Icons.check).color, MeshbasePalette.dark.onOwnBubbleMuted);
         expect(icon(Icons.done_all).size, 14);
-        expect(icon(Icons.done_all).color, MeshbaseColors.onOwnBubble);
+        expect(icon(Icons.done_all).color, MeshbasePalette.dark.onOwnBubble);
         expect(icon(Icons.close).size, 14);
-        expect(icon(Icons.close).color, MeshbaseColors.danger);
+        expect(icon(Icons.close).color, MeshbasePalette.dark.danger);
         expect(find.byIcon(Icons.hourglass_top), findsNothing);
         expect(find.byIcon(Icons.error_outline), findsNothing);
         expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
@@ -117,13 +120,13 @@ void main() {
         );
         await tester.pump();
         expect(icon(Icons.hourglass_top).size, 18);
-        expect(icon(Icons.hourglass_top).color, MeshbaseColors.warning);
+        expect(icon(Icons.hourglass_top).color, MeshbasePalette.dark.warning);
         expect(icon(Icons.check).size, 18);
-        expect(icon(Icons.check).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(icon(Icons.check).color, MeshbasePalette.dark.onOwnBubbleMuted);
         expect(icon(Icons.done_all).size, 18);
-        expect(icon(Icons.done_all).color, MeshbaseColors.onOwnBubble);
+        expect(icon(Icons.done_all).color, MeshbasePalette.dark.onOwnBubble);
         expect(icon(Icons.error_outline).size, 18);
-        expect(icon(Icons.error_outline).color, MeshbaseColors.danger);
+        expect(icon(Icons.error_outline).color, MeshbasePalette.dark.danger);
         expect(find.byIcon(Icons.close), findsNothing);
         for (final label in <String>[
           Strings.statusQueued,

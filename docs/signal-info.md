@@ -26,8 +26,9 @@ settings, routes or existing toolbar were changed for this surface.
   widget tests mount.
 - `clock` is an optional test seam; production uses `DateTime.now`.
 
-The sheet is dark-only and uses theme tokens (`MeshbaseColors`, spacing and
-radius tokens, `SectionHeader`, `MeshCard`, `ValueRow`, `EmptyState`). Its
+The sheet follows the active light/dark palette and uses theme tokens
+(`context.palette`, spacing and radius tokens, `SectionHeader`, `MeshCard`,
+`ValueRow`, `EmptyState`). Its
 content scrolls inside a height-capped safe area so the three groups fit phone
 widths.
 

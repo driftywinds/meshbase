@@ -371,14 +371,14 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 value,
                 textAlign: TextAlign.end,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: MeshbaseColors.textSecondary),
+                style: TextStyle(color: context.palette.textSecondary),
               ),
             ),
           const SizedBox(width: MeshbaseSpace.xs),
-          const Icon(
+          Icon(
             Icons.chevron_right,
             size: 20,
-            color: MeshbaseColors.textSecondary,
+            color: context.palette.textSecondary,
           ),
         ],
       ),
