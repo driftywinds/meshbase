@@ -163,6 +163,11 @@ class _ThreadRouteState extends State<ThreadRoute> {
           maxTextBytes: textBudget,
           chatTextSize: widget.model.chatTextSize,
           deliveryStatusDisplay: widget.model.deliveryStatusDisplay,
+          mentionContacts: <String>[
+            for (final contact in widget.model.contacts)
+              contact.claimedNodeName,
+          ],
+          localNodeName: channelPrefix,
         );
       },
     );

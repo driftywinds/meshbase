@@ -64,10 +64,55 @@ bottom-anchored above the composer.
   the placeholder `Message <title>...` and a separate round send button in the
   accent colour. Disabled until there is text. The byte counter fades in as soon
   as there is text and turns warning-coloured at 40 bytes left. The composer
-  owns its text controller, so typing never rebuilds the message list.
+  owns its text controller, so typing never rebuilds the message list. Channel
+  composers also offer `@` mention autocomplete (see below).
 
 A location-pin glyph in the composer is deferred until the protocol action
 behind it is confirmed (AGENTS.md, "Evidence, not assumption").
+
+## Mentions — a local text convention
+
+MeshCore has no mention field, recipient parsing or mention notification in the
+firmware protocol (research #139): a group message is shared-key plaintext
+`<sender_name>: <body>` whose claimed name is unverified. Meshbase therefore
+implements only MeshCore Open's **client-side text convention**. Nothing about
+a mention leaves the app as a mention, and no protocol claim changes.
+
+### Composer autocomplete (channels only)
+
+Typing `@` at the start of the composer or directly after whitespace opens a
+suggestion panel for the channel composer. The token under the caret ends at
+the caret. Typing a space, line break, `[` or `]`, selecting text, or typing
+`@` mid-word dismisses the panel. Suggestions come from the channel's loaded
+history (inbound claimed sender names, newest first) followed by local
+contacts (their claimed on-air names, not app-only display aliases), matched
+case-insensitively and fuzzily: prefix matches first, then substrings, then
+ordered subsequences. Names are trimmed and deduplicated case-insensitively
+(the recent sender wins); names containing `]` or a line break and the local
+node's own name are dropped. A line break here means LF, CR, VT, FF, NEL or the
+Unicode line/paragraph separators U+2028/U+2029, so a name can never become a
+multiline token. At most 8 are shown; recent senders fill the list before
+contacts. Matching is literal — spaces and regex characters in the query are
+not pattern syntax.
+
+Choosing one replaces only the active `@query` with the literal `@[Name] `
+token and puts the caret after the trailing space, keeping any text that
+followed the caret. Candidate names containing `]` or a line break were already
+dropped, so the name is inserted literally with no escaping; the insertion
+helper refuses such a name too. The insertion is refused whole when it would
+exceed the composer's UTF-8 byte budget; the trailing space counts toward that
+budget. Channel messages use the same dynamic budget as any other channel
+text: 160 bytes minus the radio's `"<node name>: "` prefix.
+
+**Leading-token ambiguity:** MeshCore Open can interpret a message that begins
+with `@[Name]` as reply metadata. Meshbase does not parse or send reply
+metadata, and keeps the reference token exactly as inserted (including at the
+start), so a leading token may be read as a reply by MeshCore Open. Put a word
+before the mention when that matters.
+
+Received messages are not highlighted as mentions: channel text is
+unauthenticated, so an app-side highlight would overstate it. The convention is
+local only — Meshbase never shows a mention as verified.
 
 ## Delivery state — direct messages only
 
@@ -319,7 +364,10 @@ model and updates without reopening.
 
 `lib/features/chats/chat_thread_page.dart` implements the thread and
 `thread_route.dart` owns the overflow actions; `cli_transcript_page.dart` is the
-remote console. Widget tests live in `test/chat_thread_test.dart`,
+remote console. The local mention grammar, ranking and insertion live in
+`lib/core/mention_autocomplete.dart` (`test/mention_autocomplete_test.dart` for
+trigger/dismissal/ranking/dedupe/self-exclusion/byte budget and
+`test/mention_composer_test.dart` for the composer widget). Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
 `test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
 the preference and icons, `test/message_details_test.dart` for the long-press

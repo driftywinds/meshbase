@@ -154,6 +154,14 @@ The sender name inside a **group message**. It is supplied by the sender and
 not authenticated, so the app labels it as claimed.
 _Avoid_: verified sender, identity
 
+**Mention**:
+MeshCore Open's client-only text convention for addressing someone in a
+**group message**: `@[Name]` anywhere, or plain `@Name` at a word boundary.
+MeshCore firmware has no mention field, and the claimed sender and body are
+not authenticated, so a mention is an approximate local text match, not
+identity proof.
+_Avoid_: tagged user, verified mention
+
 **Radio activity**:
 The app's capped, in-memory log of asynchronous pushes from the radio:
 telemetry, trace, status, binary, path discovery, raw/control/log-RX frames,
