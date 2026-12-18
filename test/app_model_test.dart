@@ -70,6 +70,103 @@ void main() {
       expect(model.channels.length, 2);
     });
 
+    test('contact route labels distinguish flood, direct and hop counts', () {
+      final contact = testModel().contactById('mc-c')!;
+      expect(contact.copyWith(outPathLen: 0xFF).routeLabel, 'Flood');
+      expect(contact.copyWith(outPathLen: 0x00).routeLabel, 'Direct');
+      expect(contact.copyWith(outPathLen: 0x01).routeLabel, 'Direct · 1 hop');
+      expect(contact.copyWith(outPathLen: 0x02).routeLabel, 'Direct · 2 hops');
+      // The fuller label used by details and chat headers stays unchanged.
+      expect(
+        contact.copyWith(outPathLen: 0x02).pathLabel,
+        'Path: Direct · 2 hops',
+      );
+    });
+
+    test('latest received SNR uses only direct messages and keeps zero', () {
+      final model = testModel();
+      // Anne's only received message predates stored SNR; no thread means none.
+      expect(model.latestReceivedSnrFor('contact:anne'), isNull);
+      expect(model.latestReceivedSnrFor('contact:cabin'), isNull);
+      expect(model.latestReceivedSnrFor('contact:missing'), isNull);
+
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'rx-snr',
+          text: 'with signal',
+          isOutbound: false,
+          time: DateTime(2026, 12, 18, 10),
+          snr: -1.25,
+        ),
+      );
+      expect(model.latestReceivedSnrFor('contact:mc-c'), -1.25);
+
+      // A later outbound send never replaces the received SNR.
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'tx-later',
+          text: 'reply',
+          isOutbound: true,
+          time: DateTime(2026, 12, 18, 10, 1),
+          snr: 9.0,
+        ),
+      );
+      expect(model.latestReceivedSnrFor('contact:mc-c'), -1.25);
+
+      // Zero is a real reported value, not a missing one.
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'rx-zero',
+          text: 'zero',
+          isOutbound: false,
+          time: DateTime(2026, 12, 18, 10, 2),
+          snr: 0,
+        ),
+      );
+      expect(model.latestReceivedSnrFor('contact:mc-c'), 0);
+
+      // A newer legacy received row has no SNR: hide rather than reuse the
+      // older value under a "last msg SNR" label.
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'rx-legacy',
+          text: 'legacy frame',
+          isOutbound: false,
+          time: DateTime(2026, 12, 18, 10, 3),
+        ),
+      );
+      expect(model.latestReceivedSnrFor('contact:mc-c'), isNull);
+
+      // Channel and CLI SNR never becomes a per-contact value.
+      model.addMessage(
+        'channel:public',
+        ChatMessageView(
+          id: 'channel-snr',
+          text: 'channel frame',
+          isOutbound: false,
+          senderName: 'anne',
+          time: DateTime(2026, 12, 18, 10, 4),
+          snr: 12.5,
+        ),
+      );
+      model.addMessage(
+        'cli:mc-c',
+        ChatMessageView(
+          id: 'cli-snr',
+          text: 'cli reply',
+          isOutbound: false,
+          time: DateTime(2026, 12, 18, 10, 5),
+          snr: 15.5,
+        ),
+      );
+      expect(model.latestReceivedSnrFor('channel:public'), isNull);
+      expect(model.latestReceivedSnrFor('cli:mc-c'), isNull);
+    });
+
     test('acknowledgeMessage stores the radio-reported trip time', () {
       final model = testModel();
       final message = model.sendMessage('contact:mc-c', 'ack me');

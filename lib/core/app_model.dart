@@ -218,6 +218,14 @@ class ContactView {
     return 'Path: Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
   }
 
+  /// Compact route label for the contacts list: sends flood when the encoded
+  /// path is unknown, otherwise the low six bits are the hop count.
+  String get routeLabel {
+    if (pathUnknown) return 'Flood';
+    if (hopCount == 0) return 'Direct';
+    return 'Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
+  }
+
   ContactView copyWith({
     String? name,
     String? advertName,
@@ -446,6 +454,26 @@ class AppModel extends ChangeNotifier {
       List<ChatMessageView>.unmodifiable(
         _threads[threadKey] ?? const <ChatMessageView>[],
       );
+
+  /// The SNR reported by the radio on the newest received message in
+  /// [threadKey], or null when unavailable.
+  ///
+  /// Only direct `contact:<id>` threads qualify: channel and CLI rows never
+  /// supply a per-contact SNR. Outbound sends are skipped. When the newest
+  /// received message has no stored SNR (legacy frame or not reported), this
+  /// returns null instead of substituting an older message's value.
+  double? latestReceivedSnrFor(String threadKey) {
+    if (!threadKey.startsWith('contact:')) return null;
+    final list = _threads[threadKey];
+    if (list == null) return null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      final message = list[i];
+      if (message.isOutbound) continue;
+      final snr = message.snr;
+      return snr != null && snr.isFinite ? snr : null;
+    }
+    return null;
+  }
 
   /// Channels and contacts are ordered in the chat list, each with its latest
   /// message.

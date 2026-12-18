@@ -44,6 +44,8 @@ on-system in either brightness.
 
 `formatAge` (`lib/core/chat_message.dart`) gives `just now`, `12m ago`, `3h ago`,
 then the list timestamp. `formatListTimestamp` is the chat-list time.
+`formatShortAge` drops only the `ago` suffix for the contacts row's compact
+heard age.
 
 ## Screen conventions
 
@@ -57,6 +59,12 @@ then the list timestamp. `formatListTimestamp` is the chat-list time.
 - **Chat and contact rows** give the name the full title line, wrapping to two
   lines when needed. Timestamps, ages, type chips and status icons sit in the
   subtitle; only the unread badge or overflow action stays in the trailing slot.
+- **Contact rows** keep route, short heard age and, only when reported,
+  `last msg SNR +X dB` in compact wrapping fragments; an unavailable SNR is
+  omitted, never shown as a placeholder, and the SNR is never ellipsized at
+  phone widths or large text scales. Swiping acts without dismissing the row
+  (toward the end: Message for chat contacts; toward the start: Favourite),
+  and the overflow keeps the remaining actions.
 - **A one-line condition** (offline, login needed) is a `StatusBanner`, never a
   bare `Text` in a coloured box.
 - **Console text** (CLI, transcripts, keys, paths) is monospace on `surface`.

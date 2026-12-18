@@ -207,3 +207,12 @@ String formatAge(DateTime time, {DateTime? now}) {
   }
   return formatListTimestamp(time, now: current);
 }
+
+/// The compact list-row age uses the same thresholds as [formatAge] but drops
+/// the trailing `ago` (`12m`, `3h`); `just now`, `Yesterday` and dates stay.
+String formatShortAge(DateTime time, {DateTime? now}) {
+  final age = formatAge(time, now: now);
+  return age.endsWith(' ago')
+      ? age.substring(0, age.length - ' ago'.length)
+      : age;
+}
