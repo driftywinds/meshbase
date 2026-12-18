@@ -263,12 +263,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             Strings.clearAllMessages,
           ]
         : <String>[
+            mute,
             Strings.requestTelemetry,
             Strings.setPath,
             Strings.resetOutgoingPath,
             Strings.pathHashSize,
             Strings.fixFloodMode,
-            mute,
           ];
   }
 

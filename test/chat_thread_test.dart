@@ -726,6 +726,66 @@ void main() {
       expect(find.text(Strings.fixFloodMode), findsOneWidget);
       expect(find.text(Strings.channelInfo), findsNothing);
     });
+
+    testWidgets(
+      'the direct overflow menu puts mute/unmute first and keeps every '
+      'existing action',
+      (tester) async {
+        final selected = <String>[];
+        final labels = <String>[
+          Strings.muteConversation,
+          Strings.requestTelemetry,
+          Strings.setPath,
+          Strings.resetOutgoingPath,
+          Strings.pathHashSize,
+          Strings.fixFloodMode,
+        ];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              onMenuSelected: selected.add,
+            ),
+          ),
+        );
+        await tester.tap(find.byTooltip(Strings.moreTooltip));
+        await tester.pumpAndSettle();
+        for (final label in labels) {
+          expect(find.text(label), findsOneWidget);
+        }
+        for (var i = 0; i < labels.length - 1; i++) {
+          expect(
+            tester.getTopLeft(find.text(labels[i])).dy,
+            lessThan(tester.getTopLeft(find.text(labels[i + 1])).dy),
+            reason: '${labels[i]} must come before ${labels[i + 1]}',
+          );
+        }
+        await tester.tap(find.text(Strings.muteConversation));
+        await tester.pumpAndSettle();
+        expect(selected, <String>[Strings.muteConversation]);
+
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              muted: true,
+              onMenuSelected: selected.add,
+            ),
+          ),
+        );
+        await tester.tap(find.byTooltip(Strings.moreTooltip));
+        await tester.pumpAndSettle();
+        final unmute = find.text(Strings.unmuteConversation);
+        expect(unmute, findsOneWidget);
+        expect(
+          tester.getTopLeft(unmute).dy,
+          lessThan(tester.getTopLeft(find.text(Strings.requestTelemetry)).dy),
+        );
+        expect(find.text(Strings.muteConversation), findsNothing);
+      },
+    );
   });
 }
 
