@@ -97,8 +97,14 @@ void main() {
         expect(find.byTooltip(Strings.statusSent), findsOneWidget);
         expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
         expect(find.byTooltip(Strings.statusFailed), findsNothing);
+        // A queued message also has the always-visible waiting line whose
+        // semantics announce that it is waiting; the other states stay
+        // icon-only in Compact.
+        expect(
+          find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          findsOneWidget,
+        );
         for (final label in <String>[
-          Strings.statusQueuedSemantics,
           Strings.statusSentSemantics,
           Strings.statusAcknowledgedSemantics,
           Strings.statusFailedSemantics,
