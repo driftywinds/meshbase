@@ -154,14 +154,14 @@ One agent may hold several roles. The lead always owns the final answer.
 | **Build** | Branch. Implement, add tests, run the formatter. Keep unrelated cleanups out. | Diff is scoped and tests cover the change. |
 | **Prove** | Run the cheapest checks locally, then the real gate: the PR's `analyze-and-test` job. | Green CI, or a documented exception. |
 | **Review** | Compare diff to plan. Check error paths, permissions, offline behaviour, docs. | Approved, or a concrete change list. |
-| **Land** | Squash-merge, delete the branch, sync `main`. | `main` contains the change and the tree is clean. |
+| **Land** | Squash-merge by default; when the issue/PR explicitly requires preserving multiple commits, rebase-merge after green CI. Delete the branch, sync the target branch. | Target contains the change and the tree is clean. |
 | **Record** | Update docs, glossary, ADRs and the issue when behaviour or vocabulary changed. | The record explains what shipped and how it was proved. |
 
 ### Lanes
 
 | Lane | Path |
 | --- | --- |
-| **Code** | Branch → PR → CI → review → squash-merge. |
+| **Code** | Branch → PR → CI → review → squash-merge by default, or rebase-merge when commit history is explicitly required. |
 | **Docs** | Branch → PR → merge. Nothing runs, but links and tables are checked. |
 | **Research** | Primary sources, then a note under `_research/` (git-ignored) or `docs/`. No code. |
 | **Release** | Tag on `main`, dispatch the workflow, verify assets and notes. |
@@ -170,8 +170,12 @@ One agent may hold several roles. The lead always owns the final answer.
 
 - **One logical change per commit.** Conventional Commits: `feat:`, `fix:`,
   `test:`, `docs:`, `refactor:`, `perf:`, `chore:`, `ci:`.
-- **Big feature → branch + PR**, squash-merged. Small fix → PR as well; nothing
-  goes straight to `main`.
+- **Big feature → branch + PR**. Small fix → PR as well; nothing goes straight to
+  `main`.
+- Squash-merge PRs by default. When the issue or PR explicitly requires
+  preserving multiple logical commits (for example one commit per requested
+  point), **rebase-merge** after green CI instead of squashing; never discard
+  commits the task explicitly asked to keep. Rebase-merge keeps history linear.
 - Never force-push `main`. Never rewrite shared history.
 - A PR body says what changed, why, how it was proved (commands and CI run),
   what it deliberately does not do, and shows screenshots for UI work.
