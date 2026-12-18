@@ -192,8 +192,10 @@ reported** instead of a zero or a plausible default.
 
 - **Channel overflow** — Channel info · Path hash size · Region scope · Share my
   LoRa contact · Signed messages · Clear all messages.
-- **Direct overflow** — Request telemetry · Set path · Reset outgoing path · Path
-  hash size · Flood scope.
+- **Direct overflow** — Mute conversation (or Unmute conversation when muted)
+  first, then Request telemetry · Set path · Reset outgoing path · Path hash
+  size · Flood scope. Muting is a thread preference and never claims anything
+  about sender identity.
 - **Channel info** — name, slot, on-air hash, the 16-byte PSK read back from the
   radio, the current path hash mode, the full `Names in channels are claimed,
   not verified.` warning, and sender-name notes: the red shield-with-cross is a
