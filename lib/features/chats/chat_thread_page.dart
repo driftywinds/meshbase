@@ -103,6 +103,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   bool _showJump = false;
   bool _loadingOlder = false;
   bool _noMoreOlder = false;
+  String? _revealedTimestampId;
 
   @override
   void initState() {
@@ -145,6 +146,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         curve: Curves.easeOutCubic,
       ),
     );
+  }
+
+  /// Show the timestamp of one tapped bubble and hide any other. A failed
+  /// bubble's tap stays a retry; long press opens the details card instead.
+  void _revealTimestamp(ChatMessageView message) {
+    if (_revealedTimestampId == message.id) return;
+    setState(() => _revealedTimestampId = message.id);
   }
 
   void _send(String text) {
@@ -672,6 +680,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               onRetry: widget.onRetry == null
                   ? null
                   : () => widget.onRetry!(message),
+              showTime: _revealedTimestampId == message.id,
+              onRevealTimestamp: () => _revealTimestamp(message),
               onLongPress: () => unawaited(_showMessageActions(message)),
             ),
           ],
@@ -1041,6 +1051,8 @@ class _MessageRow extends StatelessWidget {
     required this.chatTextSize,
     required this.deliveryStatusDisplay,
     required this.onLongPress,
+    required this.showTime,
+    required this.onRevealTimestamp,
     this.senderLabel,
     this.card,
     this.onContactTap,
@@ -1054,6 +1066,8 @@ class _MessageRow extends StatelessWidget {
   final ChatTextSize chatTextSize;
   final DeliveryStatusDisplay deliveryStatusDisplay;
   final VoidCallback onLongPress;
+  final bool showTime;
+  final VoidCallback onRevealTimestamp;
   final String? senderLabel;
   final ContactQrData? card;
   final ValueChanged<ContactQrData>? onContactTap;
@@ -1143,7 +1157,7 @@ class _MessageRow extends StatelessWidget {
               ?header,
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: failed ? onRetry : null,
+                onTap: failed ? onRetry : onRevealTimestamp,
                 onLongPress: onLongPress,
                 child: _Bubble(
                   message: message,
@@ -1152,10 +1166,16 @@ class _MessageRow extends StatelessWidget {
                   lastInGroup: lastInGroup,
                   chatTextSize: chatTextSize,
                   deliveryStatusDisplay: deliveryStatusDisplay,
+                  showTime: showTime,
                   card: card,
                   onContactTap: out || card == null || onContactTap == null
                       ? null
-                      : () => onContactTap!(card!),
+                      : () {
+                          // The inner card gesture would otherwise consume
+                          // the tap before the bubble's reveal handler.
+                          if (!failed) onRevealTimestamp();
+                          onContactTap!(card!);
+                        },
                 ),
               ),
               if (failed)
@@ -1267,6 +1287,7 @@ class _Bubble extends StatelessWidget {
     required this.lastInGroup,
     required this.chatTextSize,
     required this.deliveryStatusDisplay,
+    required this.showTime,
     this.card,
     this.onContactTap,
   });
@@ -1277,6 +1298,7 @@ class _Bubble extends StatelessWidget {
   final bool lastInGroup;
   final ChatTextSize chatTextSize;
   final DeliveryStatusDisplay deliveryStatusDisplay;
+  final bool showTime;
   final ContactQrData? card;
   final VoidCallback? onContactTap;
 
@@ -1394,13 +1416,15 @@ class _Bubble extends StatelessWidget {
                   ),
           );
 
-    final meta = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        ?statusMark,
-        Text(timeText, style: metaStyle),
-      ],
-    );
+    final Widget? meta = statusMark == null && !showTime
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ?statusMark,
+              if (showTime) Text(timeText, style: metaStyle),
+            ],
+          );
     final statusExtra = _statusMetaWidth(
       context,
       status: status,
@@ -1445,8 +1469,10 @@ class _Bubble extends StatelessWidget {
             // Card instructions are UI chrome, not message body text.
             style: theme.textTheme.bodyMedium!.copyWith(color: textColor),
           ),
-          const SizedBox(height: 4),
-          Align(alignment: Alignment.centerRight, child: meta),
+          if (meta != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Align(alignment: Alignment.centerRight, child: meta),
+          ],
         ],
       );
       final cardContent = Padding(
@@ -1488,6 +1514,7 @@ class _Bubble extends StatelessWidget {
           metaStyle: metaStyle,
           // Width of the status glyph and its gap, when there is one.
           metaExtra: statusExtra,
+          showTime: showTime,
           meta: meta,
         ),
       ),
@@ -1505,6 +1532,7 @@ class _BubbleContent extends StatelessWidget {
     required this.timeText,
     required this.metaStyle,
     required this.metaExtra,
+    required this.showTime,
     required this.meta,
   });
 
@@ -1513,7 +1541,8 @@ class _BubbleContent extends StatelessWidget {
   final String timeText;
   final TextStyle metaStyle;
   final double metaExtra;
-  final Widget meta;
+  final bool showTime;
+  final Widget? meta;
 
   static const double _gap = 8;
 
@@ -1521,6 +1550,14 @@ class _BubbleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
+        final label = Text(
+          text,
+          style: textStyle,
+          textWidthBasis: TextWidthBasis.longestLine,
+        );
+        final meta = this.meta;
+        if (meta == null) return label;
+
         final maxWidth = constraints.maxWidth;
         final base = DefaultTextStyle.of(context).style;
         final direction = Directionality.of(context);
@@ -1533,25 +1570,23 @@ class _BubbleContent extends StatelessWidget {
         )..layout(maxWidth: maxWidth);
         final lines = body.computeLineMetrics();
         body.dispose();
-        final timePainter = TextPainter(
-          text: TextSpan(text: timeText, style: base.merge(metaStyle)),
-          textDirection: direction,
-          textScaler: scaler,
-        )..layout();
-        final metaWidth = timePainter.width + metaExtra + 2;
-        timePainter.dispose();
+        var timeWidth = 0.0;
+        if (showTime) {
+          final timePainter = TextPainter(
+            text: TextSpan(text: timeText, style: base.merge(metaStyle)),
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout();
+          timeWidth = timePainter.width;
+          timePainter.dispose();
+        }
+        final metaWidth = timeWidth + metaExtra + 2;
 
         var longest = 0.0;
         for (final line in lines) {
           longest = math.max(longest, line.width);
         }
         final lastWidth = lines.isEmpty ? 0.0 : lines.last.width;
-
-        final label = Text(
-          text,
-          style: textStyle,
-          textWidthBasis: TextWidthBasis.longestLine,
-        );
 
         if (lines.length <= 1 && longest + _gap + metaWidth <= maxWidth) {
           return Row(

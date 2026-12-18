@@ -16,16 +16,20 @@ bottom-anchored above the composer.
   token.
 - **Day separators** — a quiet pill (`Today`, `Yesterday`, `Mon 12 Oct`) above the
   first message of each calendar day; a bare `HH:MM` where the conversation
-  paused for five minutes or more within a day.
+  paused for five minutes or more within a day. These separators always stay
+  visible; hiding per-bubble timestamps does not hide them.
 - **Grouping** — consecutive messages from the same sender, on the same day and
   less than five minutes apart, form one group: tighter spacing, one sender
   header, joined inner corners, and the bubble "tail" only on the last bubble.
   Channel senders are compared by their *claimed* name.
 - **Bubble** — own messages right-aligned in blue (`#0C449E`), 20 px corners; a
   failed send turns the bubble to the danger container with the red cross.
-  Incoming bubbles mirror it on the left. The metadata (delivery state and
-  `HH:MM`) lives **inside** the bubble: on the last line of the text when it
-  fits, below it otherwise.
+  Incoming bubbles mirror it on the left. The delivery state stays visible
+  inside the bubble: on the last line of the text when it fits, below it
+  otherwise. The per-bubble `HH:MM` is hidden by default; tapping a non-failed
+  bubble reveals its timestamp and hides the previously revealed one. Tapping
+  a failed bubble still retries instead. Status icons and Descriptive labels
+  never hide with the timestamp.
 - **Channel avatars and names** — each claimed name gets a stable tone
   (`context.palette.toneFor(name)`) for its avatar and header. This tells
   names apart at a glance; it says nothing about identity. A red
@@ -36,6 +40,7 @@ bottom-anchored above the composer.
   time, delivery state, attempt, sender context, reported RF metadata,
   `Copy` and, for a failed send, `Retry sending`. The card is not a full
   screen; a few long details scroll inside it while the actions stay fixed.
+  Long press works before or after a timestamp is revealed.
 - **Jump to latest** — a round button appears once the reader has scrolled well
   above the newest message.
 - **Empty state** — a large outlined speech bubble, `No messages in <title>` and
@@ -179,7 +184,9 @@ reported** instead of a zero or a plausible default.
   from the local clock. An older acknowledged row without the field says Not
   reported.
 - **Copy and retry** — `Copy` copies the message text; a failed message also
-  offers `Retry sending`. Tapping a failed bubble still retries directly.
+  offers `Retry sending`. Tapping a failed bubble still retries directly;
+  tapping any other bubble reveals that bubble's time. A received contact card
+  keeps its add-contact action on tap and also reveals the bubble's time.
 
 ## Menus and sub-screens
 
@@ -205,9 +212,9 @@ reported** instead of a zero or a plausible default.
   Settings → Radio settings.
 - **Share my LoRa contact** — confirms, then posts the documented
   `meshcore://contact/add?…` link as a plain channel message (no advert). A
-  valid contact link renders as a contact card; tapping a received card offers
-  to add that radio after a confirmation because channel messages are
-  unauthenticated.
+  valid contact link renders as a contact card; tapping a received card reveals
+  its bubble timestamp and offers to add that radio after a confirmation
+  because channel messages are unauthenticated.
 - **Signed messages** — explains that the companion protocol can receive but
   not send `TXT_TYPE_SIGNED_PLAIN`, so there is no switch to fake one.
 - **Request telemetry / Set path / Reset outgoing path** — run against the
@@ -257,7 +264,8 @@ bubbles: Small, Default, Large and Extra large. They scale the theme's
 19.5 px in the shipped dark theme); Default keeps the existing 15 px body. The
 same style feeds the bubble's `Text` and its wrapping `TextPainter`, so line
 breaks, bubble width and the inline-or-below placement of delivery state and
-time follow the chosen size. The whole bubble remains the hit target.
+(when revealed) time follow the chosen size. The whole bubble remains the hit
+target.
 
 Only message body text changes: direct, channel and CLI bubbles, including the
 body line inside a contact-card bubble. Sender names and the claimed-sender
@@ -297,6 +305,7 @@ info card, `test/queued_waiting_test.dart` for the waiting state): channel
 warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
 byte counter and oversize block, the per-conversation placeholder, empty state
 by name, disconnected bar, overflow menus, sender grouping, day separators,
+timestamp hide/reveal (including failed-tap retry and status marks),
 long-press actions, participants, signed sender prefix, CLI routing and chat
 text size rendering, measurement, hit targets and live updates.
 Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`) live in

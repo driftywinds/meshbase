@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
@@ -200,6 +201,7 @@ void main() {
 
       await tester.tap(find.text('oops'));
       expect(retried, <String>['msg-1']);
+      expect(find.text('14:00'), findsNothing);
     });
 
     testWidgets('a failed channel message can be retried', (tester) async {
@@ -224,7 +226,210 @@ void main() {
       );
       await tester.tap(find.text('never sent'));
       expect(retried, <String>['chan-fail']);
+      expect(find.text('14:00'), findsNothing);
     });
+
+    testWidgets(
+      'per-bubble timestamps start hidden and a tap reveals only the tapped '
+      "bubble's time while status marks stay visible",
+      (tester) async {
+        final retried = <String>[];
+        final time = _today(12);
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              onRetry: (ChatMessageView message) => retried.add(message.id),
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'first',
+                  text: 'first message',
+                  isOutbound: false,
+                  time: time,
+                ),
+                ChatMessageView(
+                  id: 'second',
+                  text: 'second message',
+                  isOutbound: true,
+                  status: MessageStatus.sent,
+                  time: time.add(const Duration(minutes: 1)),
+                ),
+                ChatMessageView(
+                  id: 'third',
+                  text: 'third message',
+                  isOutbound: true,
+                  status: MessageStatus.acknowledged,
+                  time: time.add(const Duration(minutes: 2)),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('12:00'), findsNothing);
+        expect(find.text('12:01'), findsNothing);
+        expect(find.text('12:02'), findsNothing);
+        expect(find.text('Today'), findsOneWidget);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.byIcon(Icons.done_all), findsOneWidget);
+        expect(find.byTooltip(Strings.statusSent), findsOneWidget);
+        expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+
+        await tester.tap(find.text('first message'));
+        await tester.pump();
+        expect(find.text('12:00'), findsOneWidget);
+        expect(find.text('12:01'), findsNothing);
+        expect(find.text('12:02'), findsNothing);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.byIcon(Icons.done_all), findsOneWidget);
+        expect(retried, isEmpty);
+
+        await tester.tap(find.text('second message'));
+        await tester.pump();
+        expect(find.text('12:00'), findsNothing);
+        expect(find.text('12:01'), findsOneWidget);
+        expect(find.text('12:02'), findsNothing);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.byIcon(Icons.done_all), findsOneWidget);
+        expect(retried, isEmpty);
+
+        await tester.longPress(find.text('third message'));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.copyAction), findsOneWidget);
+        expect(find.text(Strings.messageInfoTimeLabel), findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'hiding timestamps keeps every descriptive delivery state icon and '
+      'label visible',
+      (tester) async {
+        final retried = <String>[];
+        final time = _today(12);
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              deliveryStatusDisplay: DeliveryStatusDisplay.descriptive,
+              onRetry: (ChatMessageView message) => retried.add(message.id),
+              messages: <ChatMessageView>[
+                for (final (index, status) in MessageStatus.values.indexed)
+                  ChatMessageView(
+                    id: status.name,
+                    text: 'message ${status.name}',
+                    isOutbound: true,
+                    status: status,
+                    time: time.add(Duration(minutes: index)),
+                  ),
+              ],
+            ),
+          ),
+        );
+
+        for (final label in <String>[
+          Strings.statusQueued,
+          Strings.statusSent,
+          Strings.statusAcknowledged,
+          Strings.statusFailed,
+        ]) {
+          expect(find.text(label), findsOneWidget);
+        }
+        expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.byIcon(Icons.done_all), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+        for (final hidden in <String>['12:00', '12:01', '12:02', '12:03']) {
+          expect(find.text(hidden), findsNothing);
+        }
+
+        await tester.tap(find.text('message sent'));
+        await tester.pump();
+        expect(find.text('12:01'), findsOneWidget);
+        expect(find.text('12:00'), findsNothing);
+        expect(find.text(Strings.statusSent), findsOneWidget);
+
+        await tester.tap(find.text('message failed'));
+        await tester.pump();
+        expect(retried, <String>['failed']);
+        expect(find.text('12:03'), findsNothing);
+        expect(find.text(Strings.statusFailed), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping a received contact card reveals its timestamp and still offers '
+      'to add the contact',
+      (tester) async {
+        var addContactTaps = 0;
+        final uri =
+            'meshcore://contact/add?name=Alice&public_key=${'ab' * 32}&type=1';
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: '# public',
+              isChannel: true,
+              onContactCardTap: (_) => addContactTaps++,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'card-tap',
+                  text: uri,
+                  isOutbound: false,
+                  senderName: 'Alice',
+                  time: _today(12),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('12:00'), findsNothing);
+        await tester.tap(find.text(Strings.contactCardReceivedBody));
+        await tester.pump();
+
+        expect(find.text('12:00'), findsOneWidget);
+        expect(addContactTaps, 1);
+        expect(find.byIcon(Icons.gpp_bad_outlined), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a five-minute gap still shows its own time divider while bubble '
+      'timestamps stay hidden',
+      (tester) async {
+        final time = _today(11);
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'gap-1',
+                  text: 'before the pause',
+                  isOutbound: false,
+                  time: time,
+                ),
+                ChatMessageView(
+                  id: 'gap-2',
+                  text: 'after the pause',
+                  isOutbound: false,
+                  time: time.add(const Duration(minutes: 10)),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('11:00'), findsNothing);
+        expect(find.text('11:10'), findsOneWidget);
+        expect(find.text('Today'), findsOneWidget);
+      },
+    );
 
     testWidgets('the composer counts UTF-8 bytes and blocks oversize sends', (
       tester,
