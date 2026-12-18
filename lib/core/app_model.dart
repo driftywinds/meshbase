@@ -779,6 +779,25 @@ class AppModel extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// Marks [messageId] acknowledged with the radio-reported ACK trip time.
+  /// Only a matched direct-message ACK calls this; channel and CLI sends have
+  /// no recipient acknowledgement.
+  void acknowledgeMessage(String messageId, {required int tripTimeMs}) {
+    var changed = false;
+    for (final list in _threads.values) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id == messageId) {
+          list[i] = list[i].copyWith(
+            status: MessageStatus.acknowledged,
+            ackTripTimeMs: tripTimeMs,
+          );
+          changed = true;
+        }
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   /// Appends the message and hands it to the connected radio, if any.
   void sendThreadMessage(String threadKey, String text) {
     final message = sendMessage(threadKey, text);

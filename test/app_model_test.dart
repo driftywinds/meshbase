@@ -70,6 +70,28 @@ void main() {
       expect(model.channels.length, 2);
     });
 
+    test('acknowledgeMessage stores the radio-reported trip time', () {
+      final model = testModel();
+      final message = model.sendMessage('contact:mc-c', 'ack me');
+      model.updateMessageStatus(message.id, MessageStatus.sent);
+      var notifications = 0;
+      model.addListener(() => notifications++);
+
+      model.acknowledgeMessage(message.id, tripTimeMs: 321);
+
+      final updated = model.messageById(message.id)!;
+      expect(updated.status, MessageStatus.acknowledged);
+      expect(updated.ackTripTimeMs, 321);
+      expect(updated.snr, isNull);
+      expect(updated.pathLength, isNull);
+      expect(notifications, 1);
+
+      final zero = model.sendMessage('contact:mc-c', 'zero trip');
+      model.updateMessageStatus(zero.id, MessageStatus.sent);
+      model.acknowledgeMessage(zero.id, tripTimeMs: 0);
+      expect(model.messageById(zero.id)!.ackTripTimeMs, 0);
+    });
+
     test('removing a contact leaves its messages alone', () {
       final model = testModel();
       final count = model.messagesFor('contact:mc-c').length;

@@ -17,6 +17,9 @@ class ChatMessageView {
     this.txtType = 0,
     this.senderPrefix,
     this.attempt = 0,
+    this.snr,
+    this.pathLength,
+    this.ackTripTimeMs,
   });
 
   final String id;
@@ -44,18 +47,84 @@ class ChatMessageView {
   /// an extra byte and lower the text limit to 158 bytes).
   final int attempt;
 
-  ChatMessageView copyWith({MessageStatus? status, int? attempt}) =>
-      ChatMessageView(
-        id: id,
-        text: text,
-        isOutbound: isOutbound,
-        time: time,
-        status: status ?? this.status,
-        senderName: senderName,
-        txtType: txtType,
-        senderPrefix: senderPrefix,
-        attempt: attempt ?? this.attempt,
-      );
+  /// Received signal-to-noise ratio in dB reported by the radio for a V3
+  /// contact/channel message or a channel-data frame. Null when the frame
+  /// does not carry SNR (sent messages and legacy frames).
+  final double? snr;
+
+  /// Encoded incoming path-length metadata from the received frame, or null
+  /// when the radio reported none. The firmware sends `pkt->path_len` only
+  /// for flooded packets and 0xFF for a direct route (`MyMesh.cpp:440,559,604`
+  /// at `companion-v1.19.0`); 0xFF is preserved as the explicit direct-route
+  /// sentinel and must not be confused with a missing legacy value.
+  /// The byte is encoded, not a raw hop count: low six bits are the hop
+  /// count and the top two bits plus one are the hash size
+  /// (`src/Packet.cpp:13-17`).
+  final int? pathLength;
+
+  /// Radio-reported trip time in milliseconds from
+  /// `PUSH_CODE_SEND_CONFIRMED` when its ACK matched this direct send
+  /// (`MyMesh.cpp:404-425`). Null until acknowledged or when not reported.
+  final int? ackTripTimeMs;
+
+  /// The decoded hop count when [pathLength] is a valid receive encoding.
+  int? get pathHopCount {
+    final encoded = pathLength;
+    if (encoded == null || !isValidIncomingPathLength(encoded)) return null;
+    return encoded & 0x3F;
+  }
+
+  /// The hash size in bytes when [pathLength] is a valid receive encoding.
+  int? get pathHashSize {
+    final encoded = pathLength;
+    if (encoded == null || !isValidIncomingPathLength(encoded)) return null;
+    return (encoded >> 6) + 1;
+  }
+
+  bool get hasPathMetadata => pathHopCount != null && pathHashSize != null;
+
+  ChatMessageView copyWith({
+    MessageStatus? status,
+    int? attempt,
+    double? snr,
+    int? pathLength,
+    int? ackTripTimeMs,
+  }) => ChatMessageView(
+    id: id,
+    text: text,
+    isOutbound: isOutbound,
+    time: time,
+    status: status ?? this.status,
+    senderName: senderName,
+    txtType: txtType,
+    senderPrefix: senderPrefix,
+    attempt: attempt ?? this.attempt,
+    snr: snr ?? this.snr,
+    pathLength: pathLength ?? this.pathLength,
+    ackTripTimeMs: ackTripTimeMs ?? this.ackTripTimeMs,
+  );
+}
+
+/// Whether [encoded] is a valid receive path-length byte under the firmware's
+/// `Packet::isValidPathLen` rule: low six bits are the hop/hash count, the top
+/// two bits plus one are the hash size, hash size 4 is reserved and the total
+/// path bytes may not exceed `MAX_PATH_SIZE` 64 (`src/Packet.cpp:13-17`,
+/// `src/MeshCore.h:22` at `companion-v1.19.0`).
+bool isValidIncomingPathLength(int encoded) {
+  if (encoded < 0 || encoded > 0xFF) return false;
+  final hashCount = encoded & 0x3F;
+  final hashSize = (encoded >> 6) + 1;
+  if (hashSize == 4) return false;
+  return hashCount * hashSize <= 64;
+}
+
+/// Normalizes a received path-length byte. Invalid encodings become null;
+/// valid encodings and the explicit 0xFF direct-route sentinel are kept as
+/// the metadata the radio reported.
+int? decodeIncomingPathLength(int encoded) {
+  if (encoded == 0xFF) return encoded;
+  if (!isValidIncomingPathLength(encoded)) return null;
+  return encoded;
 }
 
 String formatMessageTime(DateTime time) {

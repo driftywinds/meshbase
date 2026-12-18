@@ -435,6 +435,68 @@ void main() {
     expect((await store.loadThreads())['contact:a1']!.single.attempt, 3);
   });
 
+  test(
+    'message RF and delivery metadata round trips; null means not reported',
+    () async {
+      await store.insertMessage(
+        'contact:a1',
+        ChatMessageView(
+          id: 'meta-1',
+          text: 'reported',
+          isOutbound: false,
+          time: _fixedTime,
+          snr: -1.25,
+          pathLength: 0x41,
+        ),
+      );
+      await store.insertMessage(
+        'contact:a1',
+        ChatMessageView(
+          id: 'meta-2',
+          text: 'old row',
+          isOutbound: false,
+          time: _fixedTime,
+        ),
+      );
+      await store.insertMessage(
+        'contact:a1',
+        ChatMessageView(
+          id: 'meta-3',
+          text: 'acked',
+          isOutbound: true,
+          status: MessageStatus.queued,
+          time: _fixedTime,
+        ),
+      );
+      await store.acknowledgeMessage('meta-3', tripTimeMs: 321);
+
+      final messages = (await store.loadThreads())['contact:a1']!;
+      final reported = messages.firstWhere((m) => m.id == 'meta-1');
+      expect(reported.snr, -1.25);
+      expect(reported.pathLength, 0x41);
+      expect(reported.pathHopCount, 1);
+      expect(reported.pathHashSize, 2);
+      expect(reported.ackTripTimeMs, isNull);
+
+      final old = messages.firstWhere((m) => m.id == 'meta-2');
+      expect(old.snr, isNull);
+      expect(old.pathLength, isNull);
+      expect(old.ackTripTimeMs, isNull);
+
+      final acked = messages.firstWhere((m) => m.id == 'meta-3');
+      expect(acked.status, MessageStatus.acknowledged);
+      expect(acked.ackTripTimeMs, 321);
+      expect(acked.snr, isNull);
+      expect(acked.pathLength, isNull);
+
+      await store.acknowledgeMessage('meta-3', tripTimeMs: 0);
+      final zeroTrip = (await store.loadThreads())['contact:a1']!.firstWhere(
+        (m) => m.id == 'meta-3',
+      );
+      expect(zeroTrip.ackTripTimeMs, 0);
+    },
+  );
+
   test('an unreadable database is preserved beside the fresh one', () async {
     final dir = Directory.systemTemp.createTempSync('meshbase_open_');
     final originalFactory = databaseFactoryOrNull;
@@ -689,6 +751,70 @@ void main() {
     expect(message.txtType, 0);
     expect(message.senderPrefix, isNull);
     expect(message.attempt, 0);
+    expect(message.snr, isNull);
+    expect(message.pathLength, isNull);
+    expect(message.ackTripTimeMs, isNull);
+    await upgraded.close();
+  });
+
+  test('a v7 database upgrades to v8 with nullable metadata and keeps old rows null', () async {
+    final dir = Directory.systemTemp.createTempSync('meshbase_v7_migration_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final legacy = await databaseFactoryFfi.openDatabase(
+      '${dir.path}/legacy.db',
+      options: OpenDatabaseOptions(
+        version: 7,
+        onCreate: (Database db, int version) async {
+          await db.execute('''
+              CREATE TABLE messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_id TEXT NOT NULL UNIQUE,
+                thread_key TEXT NOT NULL,
+                direction INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                sent_at INTEGER NOT NULL,
+                received_at INTEGER NOT NULL,
+                status INTEGER NOT NULL,
+                ack_tag INTEGER,
+                sender_name TEXT,
+                txt_type INTEGER NOT NULL DEFAULT 0,
+                sender_prefix TEXT,
+                attempt INTEGER NOT NULL DEFAULT 0,
+                dedupe_key TEXT NOT NULL UNIQUE
+              )
+            ''');
+        },
+      ),
+    );
+    await legacy.insert('messages', <String, Object?>{
+      'client_id': 'old-meta',
+      'thread_key': 'contact:a1',
+      'direction': 0,
+      'text': 'kept without metadata',
+      'sent_at': 1700000000,
+      'received_at': 1700000000,
+      'status': 4,
+      'ack_tag': null,
+      'sender_name': null,
+      'txt_type': 0,
+      'sender_prefix': null,
+      'attempt': 0,
+      'dedupe_key': 'old-meta-key',
+    });
+
+    await AppStore.migrate(legacy, 7, AppStore.schemaVersion);
+
+    final columns = await legacy.rawQuery('PRAGMA table_info(messages)');
+    expect(
+      columns.map((Map<String, Object?> row) => row['name']),
+      containsAll(<String>['snr', 'path_length', 'ack_trip_ms']),
+    );
+    final upgraded = AppStore(legacy);
+    final message = (await upgraded.loadThreads())['contact:a1']!.single;
+    expect(message.text, 'kept without metadata');
+    expect(message.snr, isNull);
+    expect(message.pathLength, isNull);
+    expect(message.ackTripTimeMs, isNull);
     await upgraded.close();
   });
 

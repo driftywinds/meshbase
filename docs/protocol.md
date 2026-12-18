@@ -138,6 +138,39 @@ The contact iterator holds the link exclusively from `CONTACTS_START` to
 - `sendRawData`, `sendRawPacket`, `sendControlData`, `sendChannelData`, `sign*`
   validate their inputs against the firmware limits before sending.
 
+## Received message metadata
+
+The receive frames already expose every RF field the app persists; no guessing
+or derived estimate is needed. The pinned firmware source is
+`meshcore-dev/MeshCore` at `companion-v1.19.0`.
+
+| Frame | Field | Wire layout and source | App handling |
+| --- | --- | --- | --- |
+| `PACKET_CONTACT_MSG_RECV_V3` (0x10) | SNR | byte 1, signed int8 ×4; two reserved bytes; `MyMesh.cpp:427-434` | `ContactMessage.snr` = byte / 4.0, dB; null for legacy 0x07 |
+| `PACKET_CONTACT_MSG_RECV_V3` (0x10) | path length | byte 10; legacy 0x07 byte 7; `MyMesh.cpp:440` | `ContactMessage.pathLength` as received; 0xFF means direct on receive |
+| `PACKET_CHANNEL_MSG_RECV_V3` (0x11) | SNR | byte 1, signed int8 ×4; two reserved bytes; `MyMesh.cpp:545-552` | `ChannelMessage.snr`; null for legacy 0x08 |
+| `PACKET_CHANNEL_MSG_RECV_V3` (0x11) | path length | byte 5; legacy 0x08 byte 2; `MyMesh.cpp:559` | `ChannelMessage.pathLength` |
+| `PACKET_CHANNEL_DATA_RECV` (0x1B) | SNR, path length | byte 1 signed int8 ×4; path length byte 5; `MyMesh.cpp:588-604` | `ChannelDataMessage.snr` and `.pathLength` |
+| `PUSH_CODE_SEND_CONFIRMED` (0x82) | matched ACK and trip time | 9 bytes: code, ack u32 LE, trip-time u32 LE ms; `MyMesh.cpp:404-425` | `SendConfirmed.ack`, `.tripTimeMs`; only a direct send can match |
+
+Path length on receive is an encoded byte, not a raw byte count: the low six
+bits are the hop/hash count and the top two bits plus one are the hash size;
+hash size 4 is reserved and the total may not exceed 64 bytes
+(`src/Packet.cpp:13-17`, `src/MeshCore.h:22`). The host frame carries only this
+metadata, never the path bytes. On receive 0xFF means the packet arrived via a
+direct route; otherwise the packet was flooded and the byte is the encoded
+`pkt->path_len` (`docs/companion_protocol.md`, "Path Length semantics differ
+between send and receive"). The controller stores a valid non-0xFF encoded
+byte and leaves null otherwise; the info card renders null as Not reported.
+
+SNR is measured by this radio on the received frame only: V3 contact/channel
+frames and channel-data frames carry it, legacy frames and sent messages do
+not. The ACK trip time is measured by the radio from its own send timestamp
+to the matched ACK (`trip_time = _ms->getMillis() - msg_sent`,
+`MyMesh.cpp:415`) and is reported only in `SEND_CONFIRMED`. The package's
+`messages_test.dart` and `responses_test.dart` cover these parser fields; the
+app persists them through schema v8 (`docs/message-store.md`).
+
 ## LoRa nearby scan (control-data discovery)
 
 The nearby scan is an on-demand, app-side session over the existing

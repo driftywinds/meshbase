@@ -9,7 +9,7 @@ Storage is SQLite through `sqflite` (ADR-0003); search uses LIKE because Android
 OEM SQLite builds cannot be relied on to include FTS5 (ADR-0004). Tests run the
 same schema on `sqflite_common_ffi`.
 
-Implemented in `lib/core/app_store.dart`, currently **schema v7**. Drained
+Implemented in `lib/core/app_store.dart`, currently **schema v8**. Drained
 messages are written before the model is rebuilt, so a frame the radio has
 already handed over is not lost if the app closes. A database that cannot be
 opened is deleted and recreated: an unusable store is worse than an empty one.
@@ -56,6 +56,9 @@ CREATE TABLE messages (
   txt_type      INTEGER NOT NULL DEFAULT 0, -- 0 plain, 1 CLI data, 2 signed, 3 CLI command
   sender_prefix TEXT,                  -- 8 hex characters for type 2
   attempt       INTEGER NOT NULL DEFAULT 0, -- firmware attempt byte
+  snr           REAL,                  -- dB: received V3 contact/channel or channel-data only
+  path_length   INTEGER,               -- encoded receive path_len; null when not reported
+  ack_trip_ms   INTEGER,               -- SEND_CONFIRMED radio trip time, matched direct ACK only
   dedupe_key    TEXT NOT NULL UNIQUE
 );
 
@@ -267,6 +270,40 @@ byte and the text limit becomes 158 bytes (`BaseChatMesh.cpp:463-482`), which th
 controller enforces. Timeouts always come from the radio's `SENT` response, never
 from an invented constant.
 
+## Message metadata (schema v8)
+
+Schema v8 adds three nullable per-message fields. A null value means **Not
+reported**, never zero and never an estimate. Rows written before v8 migrate
+with all three null; the migration only adds columns and never fills a default.
+All values are stored with the message and survive restart and pagination.
+
+- **`snr`** — received signal-to-noise ratio in dB, stored only when the radio
+  reported one. V3 contact/channel receive frames and channel-data frames carry
+  a signed SNR byte scaled by four; legacy contact/channel frames and all
+  outbound messages do not (`MyMesh.cpp:432,550,598` at
+  `companion-v1.19.0`; `docs/companion_protocol.md` "Contact Message Format",
+  "Channel Message Format", "PACKET_CHANNEL_DATA_RECV"). The parser exposes it
+  as `ReceivedMessage.snr`, the view stores `snr`, and the info card labels it
+  "Received SNR" with the measurement provenance.
+- **`path_length`** — the encoded `pkt->path_len` byte received for a flooded
+  packet; the firmware writes 0xFF for a direct route and sends no path bytes
+  to the host (`MyMesh.cpp:440,559,604`; `docs/companion_protocol.md` says
+  `path_len = 0xFF` on receive means direct and the field is metadata only).
+  The lower six bits are the hop count and the top two bits plus one are the
+  hash size; hash size 4 is reserved and the total path bytes may not exceed
+  64 (`src/Packet.cpp:13-17`, `src/MeshCore.h:22`). The controller stores only
+  valid, non-0xFF encoded bytes; 0xFF and invalid values are stored as null.
+  The UI shows hops/hash size only when the byte exists and never invents a
+  hop count. This is ingress metadata, not the contact's outbound route.
+- **`ack_trip_ms`** — the radio-reported ACK trip time in milliseconds from a
+  `PUSH_CODE_SEND_CONFIRMED` push whose ACK matched the message's stored
+  `ack_tag` (`MyMesh.cpp:404-425`; the 9-byte firmware frame includes the
+  trip-time u32 and is documented in `docs/protocol.md`). Only a direct send is
+  placed in the controller's ACK map, so channel and CLI messages never carry
+  an ACK trip time. A missing ACK, timed-out send, queued/sent/failed state and
+  all migrated rows leave it null; `0 ms` is a real reported value and is kept.
+  A late ACK that upgrades failed to acknowledged stores the reported time too.
+
 ## Unread
 
 Unread is **per session and in memory**: an inbound message increments a counter
@@ -334,6 +371,7 @@ older database, migrates it, and asserts the new shape and preserved data.
 | 5 | Contact `localName` (app-only display label; the node `name` stays authoritative) |
 | 6 | Contact `advertName` (last advert node name, kept separate from an edited contact name) |
 | 7 | Radio-scoped `heard_nodes` advert-observation history; seeded from contacts with a nonzero advert timestamp |
+| 8 | Nullable per-message `snr`, `path_length` and `ack_trip_ms`; old rows remain null (Not reported) |
 
 A migration is never edited after it ships; a wrong one is followed by a new
 one.
