@@ -336,7 +336,6 @@ class _ContactsPageState extends State<ContactsPage> {
   }
 
   void _openChat(ContactView contact) {
-    widget.model.markRead(contact.key);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => ThreadRoute(

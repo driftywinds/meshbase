@@ -132,5 +132,6 @@ AppModel testModel() {
     contacts: contacts,
     threads: threads,
     unread: const <String, int>{'channel:ops': 2},
+    unreadBoundaries: const <String, String>{'channel:ops': 'o1'},
   );
 }

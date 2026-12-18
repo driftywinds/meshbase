@@ -38,12 +38,29 @@ class ThreadRoute extends StatefulWidget {
 }
 
 class _ThreadRouteState extends State<ThreadRoute> {
+  int _unreadAtOpen = 0;
+  String? _unreadFirstMessageId;
+
   @override
   void initState() {
     super.initState();
+    // Capture the unread count and the row-id-based boundary before markRead
+    // clears both the in-memory state and the persisted read mark. The
+    // boundary is a message client id, not a timestamp-order anchor, so a
+    // slow peer clock cannot move the divider onto a read bubble.
+    _unreadAtOpen = widget.model.unreadFor(widget.threadKey);
+    _unreadFirstMessageId = widget.model.unreadFirstMessageIdFor(
+      widget.threadKey,
+    );
     widget.model.activeThread = widget.threadKey;
-    widget.model.markRead(widget.threadKey);
     unawaited(ChatNotifications.cancel(widget.threadKey));
+    // Clearing the unread badge notifies the list behind this route; defer it
+    // to after the frame that mounts this route, so no builder is marked dirty
+    // during a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.model.markRead(widget.threadKey);
+    });
   }
 
   @override
@@ -104,6 +121,8 @@ class _ThreadRouteState extends State<ThreadRoute> {
               ? Strings.channelWarningShort
               : contact?.pathLabel,
           messages: widget.model.messagesFor(key),
+          unreadAtOpen: _unreadAtOpen,
+          unreadFirstMessageId: _unreadFirstMessageId,
           connected: widget.model.connection == RadioConnection.connected,
           queuedCount: widget.model.queuedCount,
           composerNotice: cliUnsupported
@@ -602,16 +621,15 @@ class _ThreadRouteState extends State<ThreadRoute> {
 
 /// A label above its monospace, selectable value, for the info dialogs.
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.last = false});
+  const _InfoRow({required this.label, required this.value});
 
   final String label;
   final String value;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : MeshbaseSpace.md),
+      padding: const EdgeInsets.only(bottom: MeshbaseSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

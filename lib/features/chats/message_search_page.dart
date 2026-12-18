@@ -57,7 +57,6 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   }
 
   void _open(String threadKey) {
-    widget.model.markRead(threadKey);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => ThreadRoute(

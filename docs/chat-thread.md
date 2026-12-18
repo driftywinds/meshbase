@@ -41,8 +41,23 @@ bottom-anchored above the composer.
   `Copy` and, for a failed send, `Retry sending`. The card is not a full
   screen; a few long details scroll inside it while the actions stay fixed.
   Long press works before or after a timestamp is revealed.
-- **Jump to latest** — a round button appears once the reader has scrolled well
-  above the newest message.
+- **Jump to latest** — a round button appears once the reader is scrolled more
+  than 480 logical pixels above the newest message, and returns to the newest
+  message when tapped.
+- **Unread marker** — opening a thread with unread inbound messages shows an
+  accent divider and pill (`N unread messages`) directly above the first unread
+  inbound bubble. Nothing is shown when the thread had no unread messages.
+  The count and the boundary message's client id are captured from the model
+  before the thread is marked read. The boundary is the earliest unread inbound
+  row by the store's row-id read mark, never timestamp order, so a slow peer
+  clock cannot move the divider onto an already-read bubble. Messages arriving
+  while the thread is open are not unread and have their own ids, so they never
+  move the divider. If the boundary is older than the loaded page, the divider
+  waits at the top edge as `Unread messages above` and moves to the real first
+  unread message when an older page brings it in. Persisted counts and
+  boundaries from `thread_state` are used on restore, so the marker survives a
+  restart; once the thread is read the mark is cleared and a later restart
+  shows no marker.
 - **Empty state** — a large outlined speech bubble, `No messages in <title>` and
   a one-line hint.
 - **Composer** — a pill field (raised surface, radius 24, up to five lines) with
@@ -243,7 +258,9 @@ An inbound message notifies unless its thread is muted. A thread that is on
 screen suppresses its notification and unread count only while the app is
 resumed in the foreground. Backgrounding the app sends notifications for every
 incoming conversation, including the thread that was open; returning to that
-thread marks it read and removes its notification.
+thread marks it read and removes its notification. The unread divider comes
+from the captured opening snapshot, so it stays in place while new messages
+arrive at the bottom of an open thread.
 
 ## Remote CLI transcript
 
@@ -289,6 +306,9 @@ model and updates without reopening.
   channel sender and a long app-bar line truncates on a phone. A direct bubble
   never shows a verification badge because the protocol exposes no signature or
   verified proof to show.
+- The unread divider is derived from the persisted read mark and its earliest
+  unread inbound row id, not from timestamp display order; it never guesses a
+  read position or keeps a stale count when none was persisted.
 - A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
   zero: the direct delivery budget is 157 bytes and an emoji is four of them.
   An over-limit message is not silently split.
@@ -303,13 +323,17 @@ remote console. Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
 `test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
 the preference and icons, `test/message_details_test.dart` for the long-press
-info card, `test/queued_waiting_test.dart` for the waiting state): channel
-warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
-byte counter and oversize block, the per-conversation placeholder, empty state
-by name, disconnected bar, overflow menus, sender grouping, day separators,
-timestamp hide/reveal (including failed-tap retry and status marks),
-long-press actions, participants, signed sender prefix, CLI routing and chat
-text size rendering, measurement, hit targets and live updates.
+info card, `test/queued_waiting_test.dart` for the waiting state and
+`test/unread_marker_test.dart` for the unread snapshot, out-of-order sender
+clock, loaded-page edge, restart and jump-to-latest, and
+`test/chat_light_theme_test.dart` for light palette coverage): channel
+warning/sender names/no ticks, direct lane
++ delivery states, failed-tap retry, byte counter and oversize block, the
+per-conversation placeholder, empty state by name, disconnected bar, overflow
+menus, sender grouping, day separators, timestamp hide/reveal (including
+failed-tap retry and status marks), long-press actions, participants, signed
+sender prefix, CLI routing and chat text size rendering, measurement, hit
+targets and live updates.
 Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`) live in
 `lib/app/widgets/mesh_widgets.dart`; day and list time formats in
 `lib/core/chat_message.dart` (`test/time_format_test.dart`).

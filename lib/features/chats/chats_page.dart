@@ -200,7 +200,6 @@ class ChatsPage extends StatelessWidget {
   }
 
   void _openThread(BuildContext context, String threadKey) {
-    model.markRead(threadKey);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => ThreadRoute(
@@ -371,7 +370,6 @@ class _ThreadRow extends StatelessWidget {
             )
           : null,
       onTap: () {
-        model.markRead(key);
         Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (BuildContext context) => ThreadRoute(

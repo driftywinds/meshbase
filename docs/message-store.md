@@ -65,8 +65,8 @@ CREATE TABLE messages (
 CREATE INDEX messages_thread_time ON messages (thread_key, sent_at, id);
 CREATE INDEX messages_ack ON messages (ack_tag);
 
--- Reserved for a future persisted read position. Unread is currently in
--- memory only (see below).
+-- Persisted read position per thread: the newest message row id the reader
+-- has seen. Inbound rows with id > last_read_id are unread (see below).
 CREATE TABLE thread_state (
   thread_key   TEXT PRIMARY KEY,
   last_read_id INTEGER NOT NULL DEFAULT 0
@@ -334,10 +334,31 @@ All values are stored with the message and survive restart and pagination.
 
 ## Unread
 
-Unread is **per session and in memory**: an inbound message increments a counter
-unless its thread is on screen, and opening the thread clears it. It is not
-restored after a relaunch yet; `thread_state` is reserved for that change. The
-UI therefore never claims a persistent unread count it cannot prove.
+Unread is **per thread and persisted** in `thread_state.last_read_id`: the
+newest message row id at the last read mark. `loadUnreadState` returns, per
+thread, both the count of inbound rows (`direction = 0`) above that mark and
+the `client_id` of the earliest such row by row id; `loadUnreadCounts` is the
+counts-only view. The boundary is chosen by row id, never by sender timestamp
+or display order, so a slow peer clock cannot move the divider onto a read
+bubble. The controller loads counts and boundaries at restore and after the
+connect handshake, so a restart shows only messages that were never marked
+read.
+
+Opening a thread (`ThreadRoute`) captures `unreadFor(threadKey)` and
+`unreadFirstMessageIdFor(threadKey)` **before** marking the thread read.
+`ChatThreadPage` places the unread divider above the bubble whose client id is
+that boundary, or at the top edge of the loaded page (`Unread messages above`)
+when the boundary is not among the messages currently loaded. An older page
+that brings the boundary in moves the divider to the real first unread message.
+A new message arriving while the thread is open is not counted unread and has
+its own client id, so it never moves the divider or changes its count.
+
+`markThreadRead` writes `MAX(messages.id)` for the thread; clearing a thread or
+all history deletes the read mark with the messages. After a read mark is
+persisted, a later launch has no unread count for that thread and therefore no
+divider. There is no separate unread table or invented read position: absent
+marks mean `last_read_id = 0`, and the UI shows only what the stored rows
+support.
 
 ## Retention
 
@@ -367,7 +388,8 @@ A substring `LIKE` over `text`, escaping `%`, `_` and the escape character
 On launch:
 
 1. **Restore** the device summary, channels, contacts and threads from SQLite so
-   the app is usable before Bluetooth is up. Unread starts empty.
+   the app is usable before Bluetooth is up. Persisted unread counts from
+   `thread_state` are loaded with them.
 2. **Connect** in the background to the remembered radio; the app does not block
    the first frame on Bluetooth.
 
@@ -411,5 +433,3 @@ one.
 2. **Timestamp provenance** — a contact message's timestamp is the sender's
    clock and a receiving radio can also update `lastmod`; ordering across
    senders is therefore approximate.
-3. **Persisted unread** — needs a read position written on every thread open;
-   not part of v1.0.
