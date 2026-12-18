@@ -11,6 +11,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
+import '../../core/delivery_status_display.dart';
 import '../../core/strings.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
@@ -40,6 +41,7 @@ class ChatThreadPage extends StatefulWidget {
     this.muted = false,
     this.senderLabelFor,
     this.chatTextSize = ChatTextSize.defaultSize,
+    this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
     super.key,
   });
 
@@ -71,6 +73,10 @@ class ChatThreadPage extends StatefulWidget {
   /// App-only size preset for message body text inside bubbles. Timestamps,
   /// sender headers, the composer and app bars ignore it.
   final ChatTextSize chatTextSize;
+
+  /// Compact keeps the existing icon-only delivery state. Descriptive adds
+  /// explicit state labels beside the state icon.
+  final DeliveryStatusDisplay deliveryStatusDisplay;
 
   /// Maps a channel sender's claimed node name to a display label. The
   /// controller passes the model's local-alias lookup; standalone widgets
@@ -525,6 +531,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ? null
                   : _senderLabel(message.senderName!),
               chatTextSize: widget.chatTextSize,
+              deliveryStatusDisplay: widget.deliveryStatusDisplay,
               card: message.txtType == 0
                   ? parseContactQr(message.text.trim()).data
                   : null,
@@ -877,6 +884,7 @@ class _MessageRow extends StatelessWidget {
     required this.firstInGroup,
     required this.lastInGroup,
     required this.chatTextSize,
+    required this.deliveryStatusDisplay,
     required this.onLongPress,
     this.senderLabel,
     this.card,
@@ -889,6 +897,7 @@ class _MessageRow extends StatelessWidget {
   final bool firstInGroup;
   final bool lastInGroup;
   final ChatTextSize chatTextSize;
+  final DeliveryStatusDisplay deliveryStatusDisplay;
   final VoidCallback onLongPress;
   final String? senderLabel;
   final ContactQrData? card;
@@ -976,6 +985,7 @@ class _MessageRow extends StatelessWidget {
                   firstInGroup: firstInGroup,
                   lastInGroup: lastInGroup,
                   chatTextSize: chatTextSize,
+                  deliveryStatusDisplay: deliveryStatusDisplay,
                   card: card,
                   onContactTap: out || card == null || onContactTap == null
                       ? null
@@ -1032,6 +1042,7 @@ class _Bubble extends StatelessWidget {
     required this.firstInGroup,
     required this.lastInGroup,
     required this.chatTextSize,
+    required this.deliveryStatusDisplay,
     this.card,
     this.onContactTap,
   });
@@ -1041,6 +1052,7 @@ class _Bubble extends StatelessWidget {
   final bool firstInGroup;
   final bool lastInGroup;
   final ChatTextSize chatTextSize;
+  final DeliveryStatusDisplay deliveryStatusDisplay;
   final ContactQrData? card;
   final VoidCallback? onContactTap;
 
@@ -1100,32 +1112,60 @@ class _Bubble extends StatelessWidget {
     final timeText = formatMessageTime(message.time);
     // Channel messages have no per-recipient ACK, but the local send state
     // (queued, sent, failed) is still real and must be visible.
-    final showStatusIcon = status != null;
+    final descriptive =
+        deliveryStatusDisplay == DeliveryStatusDisplay.descriptive;
+    final Widget? statusMark = status == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: descriptive
+                ? Tooltip(
+                    message: _statusLabel(status),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          _statusIcon(status),
+                          size: 14,
+                          color: status == MessageStatus.acknowledged
+                              ? MeshbaseColors.onOwnBubble
+                              : metaColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(_statusLabel(status), style: metaStyle),
+                      ],
+                    ),
+                  )
+                : failed
+                ? const Icon(
+                    Icons.close,
+                    size: 14,
+                    color: MeshbaseColors.danger,
+                  )
+                : Tooltip(
+                    message: _statusLabel(status),
+                    child: Icon(
+                      _statusIcon(status),
+                      size: 14,
+                      color: status == MessageStatus.acknowledged
+                          ? MeshbaseColors.onOwnBubble
+                          : metaColor,
+                    ),
+                  ),
+          );
 
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (failed)
-          const Padding(
-            padding: EdgeInsets.only(right: 3),
-            child: Icon(Icons.close, size: 14, color: MeshbaseColors.danger),
-          )
-        else if (status != null)
-          Padding(
-            padding: const EdgeInsets.only(right: 3),
-            child: Tooltip(
-              message: _statusLabel(status),
-              child: Icon(
-                _statusIcon(status),
-                size: 14,
-                color: status == MessageStatus.acknowledged
-                    ? MeshbaseColors.onOwnBubble
-                    : metaColor,
-              ),
-            ),
-          ),
+        ?statusMark,
         Text(timeText, style: metaStyle),
       ],
+    );
+    final statusExtra = _statusMetaWidth(
+      context,
+      status: status,
+      descriptive: descriptive,
+      metaStyle: metaStyle,
     );
 
     final contactCard = card;
@@ -1207,7 +1247,7 @@ class _Bubble extends StatelessWidget {
           timeText: timeText,
           metaStyle: metaStyle,
           // Width of the status glyph and its gap, when there is one.
-          metaExtra: showStatusIcon ? 17 : 0,
+          metaExtra: statusExtra,
           meta: meta,
         ),
       ),
@@ -1319,6 +1359,31 @@ String _statusLabel(MessageStatus status) {
     MessageStatus.acknowledged => Strings.statusAcknowledged,
     MessageStatus.failed => Strings.statusFailed,
   };
+}
+
+/// Width the delivery-state prefix adds to the metadata row. Compact keeps the
+/// original fixed 17 px (icon plus right gap); Descriptive adds the measured
+/// state label so [_BubbleContent] can still place the row inline.
+double _statusMetaWidth(
+  BuildContext context, {
+  required MessageStatus? status,
+  required bool descriptive,
+  required TextStyle metaStyle,
+}) {
+  if (status == null) return 0;
+  if (!descriptive) return 17;
+  final painter = TextPainter(
+    text: TextSpan(
+      text: _statusLabel(status),
+      style: DefaultTextStyle.of(context).style.merge(metaStyle),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final labelWidth = painter.width;
+  painter.dispose();
+  // Padding right 3 + icon 14 + gap 3 + label width.
+  return 20 + labelWidth;
 }
 
 IconData _statusIcon(MessageStatus status) {

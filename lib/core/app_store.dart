@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'app_model.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
+import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
 import 'message_time.dart';
@@ -486,6 +487,26 @@ class AppStore {
     );
     if (rows.isEmpty) return ChatTextSize.defaultSize;
     return ChatTextSize.fromStorage(rows.single['value']);
+  }
+
+  Future<void> saveDeliveryStatusDisplay(DeliveryStatusDisplay display) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'deliveryStatusDisplay',
+      'value': display.storageKey,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Missing or unrecognised stored values fall back to Compact.
+  Future<DeliveryStatusDisplay> loadDeliveryStatusDisplay() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['deliveryStatusDisplay'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return DeliveryStatusDisplay.compact;
+    return DeliveryStatusDisplay.fromStorage(rows.single['value']);
   }
 
   /// Main-tab toolbar selection and order. Missing, malformed or unknown

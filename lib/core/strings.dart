@@ -284,6 +284,12 @@ abstract final class Strings {
   static const chatTextSizeDefault = 'Default';
   static const chatTextSizeLarge = 'Large';
   static const chatTextSizeExtraLarge = 'Extra large';
+  static const deliveryStatusDisplayLabel = 'Delivery status display';
+  static const deliveryStatusDisplayHint =
+      'Compact keeps the current icons. Descriptive shows an explicit label '
+      'for every delivery state.';
+  static const deliveryStatusDisplayCompact = 'Compact';
+  static const deliveryStatusDisplayDescriptive = 'Descriptive';
   static const versionLabel = 'Version';
   static const licencesLabel = 'Licences';
   static const firmwareLabel = 'Firmware';

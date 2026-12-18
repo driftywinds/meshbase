@@ -6,6 +6,7 @@ import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/chat_text_size.dart';
+import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/map_state.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -118,6 +119,38 @@ void main() {
       }
     },
   );
+
+  test('delivery status display round trips and missing or corrupt values are Compact', () async {
+    Future<void> write(Object? value) => db.insert('meta', <String, Object?>{
+      'key': 'deliveryStatusDisplay',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+    expect(
+      await store.loadDeliveryStatusDisplay(),
+      DeliveryStatusDisplay.compact,
+    );
+    for (final display in DeliveryStatusDisplay.values) {
+      await store.saveDeliveryStatusDisplay(display);
+      expect(await store.loadDeliveryStatusDisplay(), display);
+    }
+
+    for (final corrupt in <Object?>[
+      '',
+      'huge',
+      'compact ',
+      'Descriptive',
+      '{"display":1}',
+      42,
+    ]) {
+      await write(corrupt);
+      expect(
+        await store.loadDeliveryStatusDisplay(),
+        DeliveryStatusDisplay.compact,
+        reason: 'stored value $corrupt',
+      );
+    }
+  });
 
   test('muted conversations round trip', () async {
     expect(await store.loadMutedThreads(), isEmpty);
