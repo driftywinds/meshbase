@@ -84,6 +84,8 @@ abstract final class Strings {
   static String threadEmpty(String title) => 'No messages in $title';
   static String messagePlaceholder(String title) => 'Message $title...';
   static const channelWarning = 'Names in channels are claimed, not verified.';
+  static const channelWarningShort = 'Unverified names';
+  static const channelInfoWarningTitle = 'Channel warning';
   static const channelClaimedSenderTooltip =
       'Claimed sender name — not verified';
   static const channelClaimedSenderSemantics =

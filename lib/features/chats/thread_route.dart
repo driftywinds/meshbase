@@ -100,7 +100,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
           isCli: isCli,
-          subtitle: isChannel ? Strings.channelWarning : contact?.pathLabel,
+          subtitle: isChannel
+              ? Strings.channelWarningShort
+              : contact?.pathLabel,
           messages: widget.model.messagesFor(key),
           connected: widget.model.connection == RadioConnection.connected,
           queuedCount: widget.model.queuedCount,
@@ -334,6 +336,12 @@ class _ThreadRouteState extends State<ThreadRoute> {
                 _InfoRow(
                   label: Strings.pathHashModeLabel,
                   value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
+                ),
+                _InfoNote(
+                  icon: Icons.warning_amber_outlined,
+                  iconColor: context.palette.warning,
+                  title: Strings.channelInfoWarningTitle,
+                  body: Strings.channelWarning,
                 ),
                 _InfoNote(
                   icon: Icons.gpp_bad_outlined,

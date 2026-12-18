@@ -306,7 +306,7 @@ void main() {
               home: ChatThreadPage(
                 title: '# public',
                 isChannel: true,
-                subtitle: Strings.channelWarning,
+                subtitle: Strings.channelWarningShort,
                 chatTextSize: preset,
                 messages: <ChatMessageView>[
                   ChatMessageView(
@@ -337,7 +337,7 @@ void main() {
           );
           expect(
             tester
-                .widget<Text>(find.text(Strings.channelWarning))
+                .widget<Text>(find.text(Strings.channelWarningShort))
                 .style!
                 .fontSize,
             theme.textTheme.bodySmall!.fontSize,

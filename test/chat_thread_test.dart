@@ -21,7 +21,7 @@ void main() {
           ChatThreadPage(
             title: '# public',
             isChannel: true,
-            subtitle: Strings.channelWarning,
+            subtitle: Strings.channelWarningShort,
             messages: <ChatMessageView>[
               ChatMessageView(
                 id: 'in-1',
@@ -42,7 +42,7 @@ void main() {
         ),
       );
 
-      expect(find.text(Strings.channelWarning), findsOneWidget);
+      expect(find.text(Strings.channelWarningShort), findsOneWidget);
       expect(find.text('anna'), findsOneWidget);
       expect(find.text('unverified'), findsNothing);
       final shield = find.byIcon(Icons.gpp_bad_outlined);
