@@ -29,6 +29,8 @@ class ChatThreadPage extends StatefulWidget {
     this.isCli = false,
     this.subtitle,
     this.messages = const <ChatMessageView>[],
+    this.unreadAtOpen = 0,
+    this.unreadFirstMessageId,
     this.connected = true,
     this.queuedCount = 0,
     this.onSend,
@@ -54,6 +56,16 @@ class ChatThreadPage extends StatefulWidget {
   final bool isCli;
   final String? subtitle;
   final List<ChatMessageView> messages;
+
+  /// Inbound messages that were unread when the thread opened. Captured before
+  /// ThreadRoute marks the thread read; zero shows no unread divider.
+  final int unreadAtOpen;
+
+  /// Client id of the earliest unread inbound message by the store's row-id
+  /// read mark. The boundary is not derived from sender timestamps, so a slow
+  /// peer clock cannot move the divider onto an already-read bubble. Messages
+  /// arriving while the thread stays open are not unread and never move it.
+  final String? unreadFirstMessageId;
 
   /// False shows the non-blocking "messages will queue" bar and keeps the
   /// composer enabled.
@@ -619,9 +631,25 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     );
   }
 
+  /// The persisted unread boundary is a message client id chosen by the
+  /// store's row-id read mark, never by timestamp display order. If that
+  /// message is not in the loaded page, the marker waits at the top edge and
+  /// moves to the real message once an older page brings it in.
+  ({String? firstUnreadId, bool abovePage}) _unreadMarker() {
+    final firstId = widget.unreadFirstMessageId;
+    if (widget.unreadAtOpen <= 0 || firstId == null) {
+      return (firstUnreadId: null, abovePage: false);
+    }
+    final loaded = _messages.any(
+      (ChatMessageView message) => message.id == firstId,
+    );
+    return (firstUnreadId: loaded ? firstId : null, abovePage: !loaded);
+  }
+
   Widget _buildList() {
     final count = _messages.length;
     final now = DateTime.now();
+    final unread = _unreadMarker();
     final showOlder = widget.onLoadOlder != null && !_noMoreOlder && count > 0;
     return ListView.builder(
       controller: _scroll,
@@ -657,10 +685,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (unread.abovePage && i == 0)
+              const _UnreadDivider(label: Strings.unreadAbovePage),
             if (older == null || !isSameDay(older.time, message.time))
               _DaySeparator(label: formatDayLabel(message.time, now: now))
             else if (message.time.difference(older.time) >= _groupGap)
               _TimeDivider(time: message.time),
+            if (message.id == unread.firstUnreadId)
+              _UnreadDivider(
+                label: Strings.unreadMessages(widget.unreadAtOpen),
+              ),
             _MessageRow(
               message: message,
               isChannel: widget.isChannel,
@@ -1010,6 +1044,58 @@ class _TimeDivider extends StatelessWidget {
         child: Text(
           formatMessageTime(time),
           style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+    );
+  }
+}
+
+/// The unread boundary: an accent divider with a labelled pill above the first
+/// unread inbound message (or at the top of the loaded page when it starts
+/// above the page). The label is also the screen-reader announcement.
+class _UnreadDivider extends StatelessWidget {
+  const _UnreadDivider({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    return Semantics(
+      container: true,
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: MeshbaseSpace.sm,
+          horizontal: MeshbaseSpace.lg,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Divider(color: palette.accent, thickness: 1, height: 1),
+            ),
+            const SizedBox(width: MeshbaseSpace.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: palette.accentContainer,
+                borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+              ),
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: palette.onAccentContainer,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: MeshbaseSpace.sm),
+            Expanded(
+              child: Divider(color: palette.accent, thickness: 1, height: 1),
+            ),
+          ],
         ),
       ),
     );

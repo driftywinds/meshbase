@@ -453,12 +453,14 @@ class RadioController implements RadioLink {
       deviceView,
       contacts,
     );
+    final unread = await store.loadUnreadState();
     model.applyRadio(
       device: deviceView,
       channels: await store.loadChannels(),
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
-      unread: await store.loadUnreadCounts(),
+      unread: unread.counts,
+      unreadBoundaries: unread.boundaries,
       heardNodes: heardNodes,
     );
     model.replaceMuted(await store.loadMutedThreads());
@@ -499,12 +501,14 @@ class RadioController implements RadioLink {
       await store.saveOnboarding(decided);
     }
     if (device == null) return false;
+    final unread = await store.loadUnreadState();
     model.applyRadio(
       device: device,
       channels: await store.loadChannels(),
       contacts: await store.loadContacts(),
       threads: await store.loadThreads(),
-      unread: await store.loadUnreadCounts(),
+      unread: unread.counts,
+      unreadBoundaries: unread.boundaries,
       heardNodes: await store.loadHeardNodes(device.publicKeyHex),
     );
     model.replaceMuted(await store.loadMutedThreads());

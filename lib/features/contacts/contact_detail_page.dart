@@ -476,7 +476,6 @@ class ContactDetailPage extends StatelessWidget {
   }
 
   void _openThread(BuildContext context, ContactView contact) {
-    model.markRead(contact.key);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => ThreadRoute(

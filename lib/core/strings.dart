@@ -131,6 +131,9 @@ abstract final class Strings {
   static const clipboardSuccessTitle = 'Success';
   static const clipboardSuccessBody = 'Copied to Clipboard';
   static const jumpToLatestTooltip = 'Jump to latest';
+  static String unreadMessages(int count) =>
+      count == 1 ? '1 unread message' : '$count unread messages';
+  static const unreadAbovePage = 'Unread messages above';
   static const retrySendAction = 'Retry sending';
   static const threadEmptyHint = 'Send the first message below.';
   static const loadOlderMessages = 'Load older messages';

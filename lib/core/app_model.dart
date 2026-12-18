@@ -271,6 +271,7 @@ class AppModel extends ChangeNotifier {
     Map<String, List<ChatMessageView>> threads =
         const <String, List<ChatMessageView>>{},
     Map<String, int>? unread,
+    Map<String, String>? unreadBoundaries,
     List<HeardNode> heardNodes = const <HeardNode>[],
   }) : _channels = List<ChatChannelView>.of(channels),
        _contacts = List<ContactView>.of(contacts),
@@ -279,12 +280,14 @@ class AppModel extends ChangeNotifier {
            entry.key: List<ChatMessageView>.of(entry.value),
        },
        _unread = <String, int>{...?unread},
+       _unreadBoundaries = <String, String>{...?unreadBoundaries},
        _heard = List<HeardNode>.of(heardNodes);
 
   final List<ChatChannelView> _channels;
   final List<ContactView> _contacts;
   final Map<String, List<ChatMessageView>> _threads;
   final Map<String, int> _unread;
+  final Map<String, String> _unreadBoundaries;
   final Set<String> _muted = <String>{};
   final List<HeardNode> _heard;
 
@@ -512,6 +515,11 @@ class AppModel extends ChangeNotifier {
 
   int unreadFor(String threadKey) => _unread[threadKey] ?? 0;
 
+  /// Client id of the earliest unread inbound message for [threadKey], chosen
+  /// by the store's row-id read mark rather than by timestamp display order.
+  String? unreadFirstMessageIdFor(String threadKey) =>
+      _unreadBoundaries[threadKey];
+
   bool isMuted(String threadKey) => _muted.contains(threadKey);
 
   Set<String> get mutedThreads => Set<String>.unmodifiable(_muted);
@@ -542,7 +550,9 @@ class AppModel extends ChangeNotifier {
   }
 
   void markRead(String threadKey) {
-    if (_unread.remove(threadKey) != null) notifyListeners();
+    final count = _unread.remove(threadKey);
+    final boundary = _unreadBoundaries.remove(threadKey);
+    if (count != null || boundary != null) notifyListeners();
     final persist = onThreadRead;
     if (persist != null) unawaited(persist(threadKey));
   }
@@ -572,6 +582,7 @@ class AppModel extends ChangeNotifier {
   void clearThread(String threadKey) {
     _threads.remove(threadKey);
     _unread.remove(threadKey);
+    _unreadBoundaries.remove(threadKey);
     notifyListeners();
   }
 
@@ -580,6 +591,7 @@ class AppModel extends ChangeNotifier {
   void clearAllHistory() {
     _threads.clear();
     _unread.clear();
+    _unreadBoundaries.clear();
     notifyListeners();
   }
 
@@ -707,6 +719,7 @@ class AppModel extends ChangeNotifier {
         // appear under the new name.
         _threads.remove(channel.key);
         _unread.remove(channel.key);
+        _unreadBoundaries.remove(channel.key);
       }
       _channels[index] = channel;
     }
@@ -718,6 +731,7 @@ class AppModel extends ChangeNotifier {
     _channels.removeWhere((ChatChannelView c) => c.id == id);
     _threads.remove('channel:$id');
     _unread.remove('channel:$id');
+    _unreadBoundaries.remove('channel:$id');
     if (_channels.length != before) notifyListeners();
   }
 
@@ -743,6 +757,7 @@ class AppModel extends ChangeNotifier {
     required List<ContactView> contacts,
     required Map<String, List<ChatMessageView>> threads,
     Map<String, int> unread = const <String, int>{},
+    Map<String, String> unreadBoundaries = const <String, String>{},
     List<HeardNode>? heardNodes,
   }) {
     this.device = device;
@@ -766,6 +781,9 @@ class AppModel extends ChangeNotifier {
     _unread
       ..clear()
       ..addAll(unread);
+    _unreadBoundaries
+      ..clear()
+      ..addAll(unreadBoundaries);
     if (heardNodes != null) {
       _heard
         ..clear()
@@ -788,6 +806,7 @@ class AppModel extends ChangeNotifier {
     (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
     if (unread && !(appActive && activeThread == threadKey)) {
       _unread[threadKey] = (_unread[threadKey] ?? 0) + 1;
+      _unreadBoundaries.putIfAbsent(threadKey, () => message.id);
     }
     notifyListeners();
   }

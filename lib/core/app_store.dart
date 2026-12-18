@@ -1259,20 +1259,42 @@ class AppStore {
     );
   }
 
-  /// Inbound messages newer than the thread's persisted read mark, per thread.
-  Future<Map<String, int>> loadUnreadCounts() async {
+  /// Per-thread unread counts and the earliest unread inbound message (by row
+  /// id) above the persisted read mark. The boundary is selected by row id,
+  /// never by the sender's timestamp, so a slow peer clock cannot move it.
+  Future<({Map<String, int> counts, Map<String, String> boundaries})>
+  loadUnreadState() async {
     final rows = await _db.rawQuery('''
-      SELECT m.thread_key AS thread_key, COUNT(*) AS unread
-      FROM messages m
-      LEFT JOIN thread_state s ON s.thread_key = m.thread_key
-      WHERE m.direction = 0 AND m.id > COALESCE(s.last_read_id, 0)
-      GROUP BY m.thread_key
+      WITH unread AS (
+        SELECT m.id AS id, m.thread_key AS thread_key,
+               m.client_id AS client_id
+        FROM messages m
+        LEFT JOIN thread_state s ON s.thread_key = m.thread_key
+        WHERE m.direction = 0 AND m.id > COALESCE(s.last_read_id, 0)
+      ),
+      bounds AS (
+        SELECT thread_key, MIN(id) AS first_id, COUNT(*) AS unread
+        FROM unread
+        GROUP BY thread_key
+      )
+      SELECT b.thread_key AS thread_key, b.unread AS unread,
+             u.client_id AS client_id
+      FROM bounds b
+      JOIN unread u ON u.id = b.first_id
     ''');
-    return <String, int>{
-      for (final row in rows)
-        row['thread_key']! as String: row['unread']! as int,
-    };
+    final counts = <String, int>{};
+    final boundaries = <String, String>{};
+    for (final row in rows) {
+      final key = row['thread_key']! as String;
+      counts[key] = row['unread']! as int;
+      boundaries[key] = row['client_id']! as String;
+    }
+    return (counts: counts, boundaries: boundaries);
   }
+
+  /// Inbound messages newer than the thread's persisted read mark, per thread.
+  Future<Map<String, int>> loadUnreadCounts() async =>
+      (await loadUnreadState()).counts;
 
   /// Deletes every stored message of one thread (the user's clear action).
   Future<void> clearThread(String threadKey) async {

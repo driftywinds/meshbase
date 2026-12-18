@@ -72,11 +72,13 @@ void main() {
 
       expect(find.text('north'), findsOneWidget);
       expect(find.text('Net check at 20:00'), findsOneWidget);
+      expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
       expect(model.unreadFor('channel:ops'), 0);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('2'), findsNothing);
+      expect(find.text(Strings.unreadMessages(2)), findsNothing);
     });
 
     testWidgets('a failed latest message is marked in its row', (tester) async {

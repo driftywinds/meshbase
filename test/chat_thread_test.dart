@@ -786,6 +786,69 @@ void main() {
         expect(find.text(Strings.muteConversation), findsNothing);
       },
     );
+
+    testWidgets(
+      'jump to latest appears only beyond 480 dp and returns to the newest '
+      'message',
+      (tester) async {
+        final base = _today(12);
+        final messages = <ChatMessageView>[
+          for (var i = 0; i < 80; i++)
+            ChatMessageView(
+              id: 'jump-$i',
+              text: 'jump message $i',
+              isOutbound: i.isOdd,
+              status: i.isOdd ? MessageStatus.sent : null,
+              time: base.add(Duration(seconds: i * 10)),
+            ),
+        ];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              messages: messages,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        AnimatedOpacity jumpOpacity() => tester
+            .widgetList<AnimatedOpacity>(
+              find.ancestor(
+                of: find.byTooltip(Strings.jumpToLatestTooltip),
+                matching: find.byType(AnimatedOpacity),
+              ),
+            )
+            .firstWhere(
+              (AnimatedOpacity opacity) =>
+                  opacity.duration == const Duration(milliseconds: 160),
+            );
+
+        expect(scrollable.position.pixels, 0);
+        expect(jumpOpacity().opacity, 0);
+
+        scrollable.position.jumpTo(479);
+        await tester.pump();
+        expect(jumpOpacity().opacity, 0);
+
+        scrollable.position.jumpTo(481);
+        await tester.pump();
+        expect(scrollable.position.pixels, 481);
+        expect(jumpOpacity().opacity, 1);
+
+        await tester.tap(find.byTooltip(Strings.jumpToLatestTooltip));
+        await tester.pumpAndSettle();
+        expect(scrollable.position.pixels, 0);
+        expect(jumpOpacity().opacity, 0);
+      },
+    );
   });
 }
 
