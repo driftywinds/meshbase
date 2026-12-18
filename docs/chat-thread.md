@@ -46,10 +46,10 @@ behind it is confirmed (AGENTS.md, "Evidence, not assumption").
 
 | State | Inside the bubble | Meaning |
 | --- | --- | --- |
-| `queued` | clock | persisted, not yet accepted by the radio |
-| `sent` | single check | the radio accepted the frame |
-| `acknowledged` | double check | the radio confirmed delivery |
-| `failed` | red cross, and `Not sent. Tap to retry.` under the bubble | no confirmation: tap the bubble to retry |
+| `queued` | Compact: clock. Descriptive: amber hourglass and `Queued`. | persisted, not yet accepted by the radio; it is waiting, not sent |
+| `sent` | Compact: single check. Descriptive: single check and `Sent`. | the radio accepted the frame; for a direct send an ACK may still follow |
+| `acknowledged` | Compact: double check. Descriptive: double check and `Acknowledged`. | the radio matched an ACK for this direct send; this is not a read receipt and is never "delivered" |
+| `failed` | Compact: red cross, and `Not sent. Tap to retry.` under the bubble. Descriptive: red error icon and `Not sent`, with the same retry line. | no confirmation by the radio's timeout or a local failure: tap the bubble to retry |
 
 Retry keeps the message, increments the firmware attempt byte and sends again.
 Attempts above 3 may carry at most 158 text bytes. The states are tied to what
@@ -66,10 +66,15 @@ open `ChatThreadPage`, so the display updates without reopening the thread.
 
 - **Compact** keeps the existing icon-only bubbles unchanged.
 - **Descriptive** adds an explicit text label for every shown state — `Queued`,
-  `Sent`, `Acknowledged` or `Not sent` — next to the state icon. Channel and
-  CLI messages use labels only for the local send states they actually have
-  (queued, sent or failed); they still have no recipient acknowledgement, and
-  the UI never uses "Delivered" or "Read".
+  `Sent`, `Acknowledged` or `Not sent` — next to a larger, distinct 18 px state
+  icon (Compact keeps the existing 14 px icons). Queued is amber with an
+  hourglass; sent uses the muted metadata tone; acknowledged is white on the
+  own bubble; failed is red. Every Descriptive state has a tooltip and a
+  screen-reader semantics label; Compact keeps its existing tooltips (the
+  failed cross has none). Channel and CLI messages use labels only for the
+  local send states they actually have (queued, sent or failed); they still
+  have no recipient acknowledgement, and the UI never uses "Delivered" or
+  "Read".
 
 The direct-message composer budget is **157 UTF-8 bytes**
 (`maxDirectTextBytes`), not the firmware's 160-byte air limit. A received V3
