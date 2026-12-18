@@ -6,6 +6,7 @@ import 'chat_message.dart';
 import 'chat_text_size.dart';
 import 'delivery_status_display.dart';
 import 'heard_node.dart';
+import 'onboarding.dart';
 import 'strings.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
@@ -342,6 +343,17 @@ class AppModel extends ChangeNotifier {
   void setAccent(MeshbaseAccent accent) {
     if (_accent == accent) return;
     _accent = accent;
+    notifyListeners();
+  }
+
+  /// Guided first-run progress. Loaded from the store by the controller; it
+  /// is deliberately not derived from [device] (issue #138 / research #134).
+  OnboardingState _onboarding = const OnboardingState();
+  OnboardingState get onboarding => _onboarding;
+
+  void setOnboarding(OnboardingState state) {
+    if (_onboarding == state) return;
+    _onboarding = state;
     notifyListeners();
   }
 

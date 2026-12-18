@@ -411,6 +411,85 @@ abstract final class Strings {
   // Connect
   static const connectRadio = 'Connect radio';
   static const skipOnboarding = 'Continue without a radio';
+  static const onboardingTitle = 'Set up your radio';
+  static const onboardingSkipAction = 'Skip setup';
+  static String onboardingStep(int step, int total) => 'Step $step of $total';
+  static const onboardingRadioTitle = 'Choose radio settings';
+  static const onboardingRadioBody =
+      'Pick a starter preset for your local mesh, keep the radio as it is, or '
+      'open Custom to edit the settings yourself.';
+  static const onboardingPresetSnapshot =
+      'Starter presets from the MeshCore docs (snapshot 2026-12-18). '
+      'Suggestions only — not a legal, regulatory or network check. Check the '
+      'preset for your local mesh before applying.';
+  static const onboardingRadioReadback = 'Radio reports';
+  static const onboardingApplyPresetAction = 'Apply preset';
+  static const onboardingKeepCurrentAction = 'Keep current';
+  static const onboardingCustomAction = 'Custom…';
+  static const onboardingPresetApplied = 'Preset applied and read back.';
+  static const onboardingPresetNotApplied =
+      'The radio still reports different settings. The preset was not '
+      'confirmed; check the read-back above before trying again.';
+  static const onboardingPresetUnconfirmed =
+      'The radio did not confirm the preset. It may already be applied; check '
+      'the read-back above before trying again.';
+  static const onboardingPresetPathHashUnsupported =
+      'Preset applied and read back. This firmware does not support path-hash '
+      'settings, so the path hash was left unchanged.';
+  static const onboardingPresetPathHashUnconfirmed =
+      'Preset applied and read back. The path-hash setting was not confirmed; '
+      'check it in Radio settings.';
+  static const onboardingNameTitle = 'Name this node';
+  static const onboardingNameBody =
+      'Other nodes see this name, 1–31 UTF-8 bytes. Saving writes the name and '
+      'sends one zero-hop advert after it.';
+  static const onboardingSaveNameAction = 'Save name and continue';
+  static const onboardingNameSaved = 'Name saved.';
+  static const onboardingNameUnconfirmed =
+      'The radio did not confirm the new name. It may already be saved; check '
+      'Radio settings before trying again.';
+  static const onboardingNameAdvertUnconfirmed =
+      'The name was read back, but the advert was not confirmed. You can send '
+      'an advert from Radio settings.';
+  static const onboardingNameBytes = '1 to 31 UTF-8 bytes';
+  static const onboardingChannelTitle = 'Join the Public channel';
+  static const onboardingChannelBody =
+      'Public is the shared MeshCore channel. Meshbase reads every channel '
+      'slot first and never overwrites a slot that already has content.';
+  static const onboardingChannelReading = 'Checking channel slots…';
+  static const onboardingChannelReadFailed =
+      'Could not read the channel slots. Nothing was changed.';
+  static const onboardingChannelCheckAgainAction = 'Check again';
+  static String onboardingChannelJoined(int slot) =>
+      'Public is already on this radio in slot $slot.';
+  static String onboardingChannelOtherPublic(int slot) =>
+      'A different channel named Public already exists in slot $slot; it was '
+      'left unchanged.';
+  static String onboardingChannelFree(int slot) =>
+      'Public is not set up. Slot $slot is empty and can hold it.';
+  static const onboardingChannelAddAction = 'Add Public channel';
+  static const onboardingChannelAdded = 'Public added and read back.';
+  static const onboardingChannelUnconfirmed =
+      'The radio did not confirm the Public channel. It may already be '
+      'applied; check Channels before trying again.';
+  static const onboardingChannelSlotTaken =
+      'That channel slot is no longer empty. Nothing was written; check the '
+      'slots again.';
+  static const onboardingChannelFull =
+      'Every channel slot is in use. Public was not added.';
+  static const onboardingChannelUnknown =
+      'Some channel slots could not be read, so Public was not changed. Check '
+      'again, or manage channels later.';
+  static const onboardingAddContactAction = 'Add a first contact (optional)';
+  static const onboardingAddContactHint =
+      'Opens the same contact form as Contacts. You can skip this and add '
+      'contacts later.';
+  static const onboardingFinishTitle = 'Ready to go';
+  static const onboardingContinueAction = 'Continue';
+  static const onboardingFinishBody =
+      'Setup is complete. You can change radio settings, the node name and '
+      'channels later.';
+  static const onboardingFinishAction = 'Finish';
   static const connectRadioBody =
       'Pair a MeshCore companion radio over Bluetooth. Chats, contacts and '
       'history are kept on this phone.';

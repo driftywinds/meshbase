@@ -12,6 +12,7 @@ import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
 import 'message_time.dart';
+import 'onboarding.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
 
@@ -522,6 +523,29 @@ class AppStore {
     );
     if (rows.isEmpty) return MeshbaseAccent.green;
     return MeshbaseAccent.fromStorage(rows.single['value'] as String?);
+  }
+
+  /// Persisted guided-onboarding progress/skip/completion, decoupled from
+  /// `meta.device` (issue #138 / research #134).
+  Future<void> saveOnboarding(OnboardingState state) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'onboarding',
+      'value': state.toStorage(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Null means absent/unreadable; the controller applies the first-run
+  /// decision (empty install starts onboarding, an existing radio is done).
+  Future<OnboardingState?> loadOnboarding() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['onboarding'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return OnboardingState.tryParse(rows.single['value'] as String?);
   }
 
   Future<void> saveChatTextSize(ChatTextSize size) async {
