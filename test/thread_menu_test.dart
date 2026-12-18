@@ -80,7 +80,8 @@ void main() {
   });
 
   testWidgets(
-    'participants and headers use a known local alias, still unverified',
+    'participants and headers use a known local alias with the claimed-name '
+    'shield',
     (tester) async {
       final model = testModel();
       model.putContact(
@@ -93,12 +94,39 @@ void main() {
 
       expect(find.text('Annie'), findsOneWidget);
       expect(find.text('anne'), findsNothing);
-      expect(find.text(Strings.unverifiedSender), findsOneWidget);
+      expect(find.byIcon(Icons.gpp_bad_outlined), findsOneWidget);
+      expect(
+        find.byTooltip(Strings.channelClaimedSenderTooltip),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip(Strings.participantsTooltip));
       await tester.pumpAndSettle();
       expect(find.text('Annie'), findsWidgets);
     },
   );
+
+  testWidgets('channel info explains claimed channel names and the absent DM '
+      'verification badge', (tester) async {
+    final model = testModel();
+    await tester.pumpWidget(
+      _app(ThreadRoute(model: model, threadKey: 'channel:public')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.channelInfo));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.channelInfoClaimedNamesTitle), findsOneWidget);
+    expect(find.text(Strings.channelInfoClaimedNamesBody), findsOneWidget);
+    expect(find.text(Strings.channelInfoDirectNamesTitle), findsOneWidget);
+    expect(find.text(Strings.channelInfoDirectNamesBody), findsOneWidget);
+    expect(find.byIcon(Icons.gpp_bad_outlined), findsWidgets);
+    expect(find.byIcon(Icons.verified), findsNothing);
+    expect(find.byIcon(Icons.gpp_good), findsNothing);
+    await tester.tap(find.text(Strings.closeAction));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('signed direct messages show their claimed sender prefix', (
     tester,

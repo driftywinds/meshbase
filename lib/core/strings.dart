@@ -84,7 +84,20 @@ abstract final class Strings {
   static String threadEmpty(String title) => 'No messages in $title';
   static String messagePlaceholder(String title) => 'Message $title...';
   static const channelWarning = 'Names in channels are claimed, not verified.';
-  static const unverifiedSender = 'unverified';
+  static const channelClaimedSenderTooltip =
+      'Claimed sender name — not verified';
+  static const channelClaimedSenderSemantics =
+      'Claimed sender name, not verified';
+  static const channelInfoClaimedNamesTitle = 'Channel sender names';
+  static const channelInfoClaimedNamesBody =
+      'Channel messages carry only a name from the message text; there is no '
+      'sender signature. The red shield-with-cross marks that claimed name as '
+      'not verified.';
+  static const channelInfoDirectNamesTitle = 'Direct message names';
+  static const channelInfoDirectNamesBody =
+      'Direct messages have no verification badge: the companion protocol '
+      'exposes no signature or other proof that the sender is verified, so '
+      'Meshbase never shows a green verified shield.';
   static const sendTooltip = 'Send';
   static const retryTooltip = 'Not sent. Tap to retry.';
   static const radioDisconnectedBar =

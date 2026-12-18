@@ -24,9 +24,11 @@ bottom-anchored above the composer.
   `HH:MM`) lives **inside** the bubble: on the last line of the text when it
   fits, below it otherwise.
 - **Channel avatars and names** — each claimed name gets a stable tone
-  (`context.palette.toneFor(name)`) for its avatar and header. This tells names apart
-  at a glance; it says nothing about identity, and the unverified-names banner
-  stays on screen.
+  (`context.palette.toneFor(name)`) for its avatar and header. This tells
+  names apart at a glance; it says nothing about identity. A red
+  shield-with-cross sits beside the claimed name, with a tooltip and
+  screen-reader label saying it is not verified, and the channel warning stays
+  on screen.
 - **Long press** — a bubble opens a compact info card with the message preview,
   time, delivery state, attempt, sender context, reported RF metadata,
   `Copy` and, for a failed send, `Retry sending`. The card is not a full
@@ -123,7 +125,15 @@ contact's last advert node name, the bubble and preview show that contact's
 local name when set, otherwise its (possibly edited) contact name. A manual
 contact-table rename does not break the match because the advert name is kept
 separately. The claim is still unverified — no public key or signature crosses
-the channel — so the bubble keeps `unverified`.
+the channel — so the bubble keeps the red claimed-name shield.
+
+The shield is an icon, not an inline word: it has the tooltip `Claimed sender
+name — not verified` and the screen-reader label `Claimed sender name, not
+verified`. It is drawn in the danger token, never green. Direct messages carry
+no verification badge at all: the companion protocol exposes no signature or
+other proof of a verified sender, so absence of a shield on a direct bubble is
+not a claim that the direct sender is verified. The channel info sheet
+explains both the channel shield and why direct messages have no badge.
 
 Signed direct messages (`TXT_TYPE_SIGNED_PLAIN`) show the 4-byte claimed sender
 prefix above the bubble. That field is what the host frame carries; no signature
@@ -143,10 +153,11 @@ reported** instead of a zero or a plausible default.
   send state and never a recipient ACK; "Delivered" and "Read" are never used.
 - **Attempt** — the firmware attempt byte, incremented by retry.
 - **Sender context** — a channel message shows its claimed sender name exactly
-  as received and labels it "not verified" (an unclaimed name is Not reported).
-  An outbound channel message shows "You (this radio)". A direct thread shows
-  `From <title>` or `To <title>`; a signed direct message also shows its
-  four-byte claimed sender prefix and notes that no signature is exposed.
+  as received and labels it with the red claimed-sender shield (an unclaimed
+  name is Not reported). An outbound channel message shows "You (this radio)".
+  A direct thread shows `From <title>` or `To <title>`; a signed direct message
+  also shows its four-byte claimed sender prefix and notes that no signature
+  is exposed.
 - **Received SNR** — shown only when the received frame carried it (V3
   contact/channel or channel-data), formatted in dB and labelled as measured by
   this radio on the received frame. Legacy, sent and unknown values show Not
@@ -173,8 +184,11 @@ reported** instead of a zero or a plausible default.
 - **Direct overflow** — Request telemetry · Set path · Reset outgoing path · Path
   hash size · Flood scope.
 - **Channel info** — name, slot, on-air hash, the 16-byte PSK read back from the
-  radio, and the current path hash mode, plus `Remove channel`. Removal sends
-  the documented empty-name/zero-key `CMD_SET_CHANNEL`.
+  radio, the current path hash mode, and sender-name notes: the red
+  shield-with-cross is a claimed channel name, not a verified identity, and
+  direct messages have no verification badge because the companion protocol
+  exposes no signature or other proof. Plus `Remove channel`. Removal sends the
+  documented empty-name/zero-key `CMD_SET_CHANNEL`.
 - **Participants** — the claimed names seen in this device's history for the
   channel, the count, and the note that names are claimed, not verified. The
   host protocol has no participant list; nothing is requested from the radio.
@@ -241,11 +255,11 @@ breaks, bubble width and the inline-or-below placement of delivery state and
 time follow the chosen size. The whole bubble remains the hit target.
 
 Only message body text changes: direct, channel and CLI bubbles, including the
-body line inside a contact-card bubble. Sender names and the unverified marker,
-timestamps, delivery icons, day separators, the composer, app bars, chat-list
-and search previews keep their theme sizes. The system text scaler still
-applies on top. Remote CLI terminal transcripts use terminal entries rather
-than chat bubbles and keep their monospace size.
+body line inside a contact-card bubble. Sender names and the claimed-sender
+shield, timestamps, delivery icons, day separators, the composer, app bars,
+chat-list and search previews keep their theme sizes. The system text scaler
+still applies on top. Remote CLI terminal transcripts use terminal entries
+rather than chat bubbles and keep their monospace size.
 
 The choice persists in the SQLite `meta` table under `chatTextSize` (`small`,
 `default`, `large` or `extraLarge`). Missing or unrecognised values load as
@@ -255,8 +269,10 @@ model and updates without reopening.
 
 ## Design notes
 
-- The channel warning line exists because the protocol cannot authenticate a
-  sender.
+- The channel warning line and the red claimed-name shield exist because the
+  protocol cannot authenticate a channel sender. A direct bubble never shows a
+  verification badge because the protocol exposes no signature or verified
+  proof to show.
 - A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
   zero: the direct delivery budget is 157 bytes and an emoji is four of them.
   An over-limit message is not silently split.

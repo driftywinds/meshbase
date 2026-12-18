@@ -633,7 +633,7 @@ class AppModel extends ChangeNotifier {
   /// never a public key. When exactly one stored contact has that canonical
   /// node name, show the app-only local label for readability. This is a local
   /// lookup by a spoofable name, not sender verification; channel bubbles
-  /// must still carry the unverified marker.
+  /// must still carry the claimed-sender shield.
   String channelSenderLabel(String claimedName) {
     ContactView? match;
     for (final contact in _contacts) {

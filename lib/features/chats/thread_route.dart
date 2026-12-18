@@ -334,7 +334,17 @@ class _ThreadRouteState extends State<ThreadRoute> {
                 _InfoRow(
                   label: Strings.pathHashModeLabel,
                   value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
-                  last: true,
+                ),
+                _InfoNote(
+                  icon: Icons.gpp_bad_outlined,
+                  iconColor: context.palette.danger,
+                  title: Strings.channelInfoClaimedNamesTitle,
+                  body: Strings.channelInfoClaimedNamesBody,
+                ),
+                const _InfoNote(
+                  icon: Icons.chat_bubble_outline,
+                  title: Strings.channelInfoDirectNamesTitle,
+                  body: Strings.channelInfoDirectNamesBody,
                 ),
               ],
             ),
@@ -605,6 +615,59 @@ class _InfoRow extends StatelessWidget {
               fontFamily: 'monospace',
               fontSize: 14,
               color: context.palette.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A titled explanation under the channel facts, with the icon that matches
+/// the bubble marker where one exists.
+class _InfoNote extends StatelessWidget {
+  const _InfoNote({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final Color? iconColor;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: MeshbaseSpace.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon,
+              size: 18,
+              color: iconColor ?? context.palette.textSecondary,
+            ),
+          ),
+          const SizedBox(width: MeshbaseSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: theme.textTheme.labelMedium),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.palette.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
