@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -121,12 +122,46 @@ void main() {
     expect(find.text(Strings.channelInfoClaimedNamesBody), findsOneWidget);
     expect(find.text(Strings.channelInfoDirectNamesTitle), findsOneWidget);
     expect(find.text(Strings.channelInfoDirectNamesBody), findsOneWidget);
+    expect(find.text(Strings.channelWarning), findsOneWidget);
     expect(find.byIcon(Icons.gpp_bad_outlined), findsWidgets);
     expect(find.byIcon(Icons.verified), findsNothing);
     expect(find.byIcon(Icons.gpp_good), findsNothing);
     await tester.tap(find.text(Strings.closeAction));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'a phone-width channel app bar fits the short warning subtitle and the '
+    'channel info sheet carries the full warning',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final model = testModel();
+      await tester.pumpWidget(
+        _app(ThreadRoute(model: model, threadKey: 'channel:public')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final subtitle = find.text(Strings.channelWarningShort);
+      expect(subtitle, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(subtitle);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(find.text(Strings.channelWarning), findsNothing);
+
+      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.channelInfo));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(Strings.channelWarning), findsOneWidget);
+      await tester.tap(find.text(Strings.closeAction));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('signed direct messages show their claimed sender prefix', (
     tester,

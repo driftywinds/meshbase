@@ -7,10 +7,13 @@ bottom-anchored above the composer.
 
 - **App bar** — a tonal avatar (a `#` glyph for channels, the title's initial for
   direct threads), the title, the lane as subtitle for direct threads
-  (`Path: Direct`), a participants action on channels and the overflow. Tapping
-  the title of a direct thread opens that contact's details; channel titles are
-  not contact links. The overflow rows carry an icon; the destructive one is set
-  apart by a divider and the danger token.
+  (`Path: Direct`), the short `Unverified names` subtitle for channels, a
+  participants action on channels and the overflow. The channel subtitle is
+  deliberately short so it fits a phone app bar without an ellipsis; the full
+  warning lives in Channel info. Tapping the title of a direct thread opens that
+  contact's details; channel titles are not contact links. The overflow rows
+  carry an icon; the destructive one is set apart by a divider and the danger
+  token.
 - **Day separators** — a quiet pill (`Today`, `Yesterday`, `Mon 12 Oct`) above the
   first message of each calendar day; a bare `HH:MM` where the conversation
   paused for five minutes or more within a day.
@@ -27,8 +30,8 @@ bottom-anchored above the composer.
   (`context.palette.toneFor(name)`) for its avatar and header. This tells
   names apart at a glance; it says nothing about identity. A red
   shield-with-cross sits beside the claimed name, with a tooltip and
-  screen-reader label saying it is not verified, and the channel warning stays
-  on screen.
+  screen-reader label saying it is not verified, and the app bar keeps the
+  short `Unverified names` subtitle.
 - **Long press** — a bubble opens a compact info card with the message preview,
   time, delivery state, attempt, sender context, reported RF metadata,
   `Copy` and, for a failed send, `Retry sending`. The card is not a full
@@ -112,8 +115,9 @@ messages never become acknowledged.
 
 Channel bubbles never show a per-recipient tick: the host protocol's channel
 message carries a channel index and no sender identity, so a tick would claim
-exactly what the protocol cannot prove. The thread carries one honest line —
-"Names in channels are claimed, not verified." — instead.
+exactly what the protocol cannot prove. The app bar therefore carries the short
+`Unverified names` subtitle, and the full sentence — "Names in channels are
+claimed, not verified." — lives in Channel info.
 
 Outbound channel messages still show the local radio send state (queued, sent
 or failed). Because a channel send has no acknowledgement, a disconnect must
@@ -184,11 +188,12 @@ reported** instead of a zero or a plausible default.
 - **Direct overflow** — Request telemetry · Set path · Reset outgoing path · Path
   hash size · Flood scope.
 - **Channel info** — name, slot, on-air hash, the 16-byte PSK read back from the
-  radio, the current path hash mode, and sender-name notes: the red
-  shield-with-cross is a claimed channel name, not a verified identity, and
-  direct messages have no verification badge because the companion protocol
-  exposes no signature or other proof. Plus `Remove channel`. Removal sends the
-  documented empty-name/zero-key `CMD_SET_CHANNEL`.
+  radio, the current path hash mode, the full `Names in channels are claimed,
+  not verified.` warning, and sender-name notes: the red shield-with-cross is a
+  claimed channel name, not a verified identity, and direct messages have no
+  verification badge because the companion protocol exposes no signature or
+  other proof. Plus `Remove channel`. Removal sends the documented
+  empty-name/zero-key `CMD_SET_CHANNEL`.
 - **Participants** — the claimed names seen in this device's history for the
   channel, the count, and the note that names are claimed, not verified. The
   host protocol has no participant list; nothing is requested from the radio.
@@ -269,10 +274,11 @@ model and updates without reopening.
 
 ## Design notes
 
-- The channel warning line and the red claimed-name shield exist because the
-  protocol cannot authenticate a channel sender. A direct bubble never shows a
-  verification badge because the protocol exposes no signature or verified
-  proof to show.
+- The short channel warning subtitle, the full warning in Channel info, and the
+  red claimed-name shield exist because the protocol cannot authenticate a
+  channel sender and a long app-bar line truncates on a phone. A direct bubble
+  never shows a verification badge because the protocol exposes no signature or
+  verified proof to show.
 - A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
   zero: the direct delivery budget is 157 bytes and an emoji is four of them.
   An over-limit message is not silently split.
