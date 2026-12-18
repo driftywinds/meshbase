@@ -196,7 +196,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 Text(
                   Strings.participantCount(names.length),
                   style: Theme.of(sheetContext).textTheme.bodySmall
-                      ?.copyWith(color: MeshbaseColors.textSecondary),
+                      ?.copyWith(color: context.palette.textSecondary),
                 ),
                 const SizedBox(height: MeshbaseSpace.sm),
                 if (names.isEmpty)
@@ -208,7 +208,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       child: Text(
                         Strings.noParticipantsFound,
                         style: Theme.of(sheetContext).textTheme.bodyMedium
-                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                            ?.copyWith(color: context.palette.textSecondary),
                       ),
                     ),
                   )
@@ -230,7 +230,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 Text(
                   Strings.participantsClaimedNote,
                   style: Theme.of(sheetContext).textTheme.bodySmall
-                      ?.copyWith(color: MeshbaseColors.textSecondary),
+                      ?.copyWith(color: context.palette.textSecondary),
                 ),
               ],
             ),
@@ -703,14 +703,14 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final destructive = label == Strings.clearAllMessages;
     final color = destructive
-        ? MeshbaseColors.danger
-        : MeshbaseColors.textPrimary;
+        ? context.palette.danger
+        : context.palette.textPrimary;
     return Row(
       children: <Widget>[
         Icon(
           destructive ? Icons.delete_sweep_outlined : _menuIcon(label),
           size: 20,
-          color: destructive ? color : MeshbaseColors.textSecondary,
+          color: destructive ? color : context.palette.textSecondary,
         ),
         const SizedBox(width: MeshbaseSpace.md),
         Expanded(
@@ -812,10 +812,10 @@ class _ComposerState extends State<_Composer> {
     final theme = Theme.of(context);
     final remaining = widget.maxBytes - _byteCount;
     final counterColor = _tooLong
-        ? MeshbaseColors.danger
+        ? context.palette.danger
         : remaining <= 40
-        ? MeshbaseColors.warning
-        : MeshbaseColors.textSecondary;
+        ? context.palette.warning
+        : context.palette.textSecondary;
 
     // The counter only earns its space near the limit; an always-reserved row
     // left a dead strip under the field.
@@ -823,7 +823,7 @@ class _ComposerState extends State<_Composer> {
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
 
     return ColoredBox(
-      color: MeshbaseColors.ground,
+      color: context.palette.ground,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -850,7 +850,7 @@ class _ComposerState extends State<_Composer> {
                         hintText: widget.hint,
                         isDense: true,
                         filled: true,
-                        fillColor: MeshbaseColors.surfaceRaised,
+                        fillColor: context.palette.surfaceRaised,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18,
                           vertical: 13,
@@ -866,7 +866,7 @@ class _ComposerState extends State<_Composer> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: fieldRadius,
                           borderSide: _tooLong
-                              ? const BorderSide(color: MeshbaseColors.danger)
+                              ? BorderSide(color: context.palette.danger)
                               : BorderSide.none,
                         ),
                       ),
@@ -918,10 +918,10 @@ class _SendButton extends StatelessWidget {
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
         fixedSize: const Size(46, 46),
-        backgroundColor: MeshbaseColors.accent,
-        foregroundColor: MeshbaseColors.ground,
-        disabledBackgroundColor: MeshbaseColors.surfaceRaised,
-        disabledForegroundColor: MeshbaseColors.textSecondary,
+        backgroundColor: context.palette.accent,
+        foregroundColor: context.palette.onAccent,
+        disabledBackgroundColor: context.palette.surfaceRaised,
+        disabledForegroundColor: context.palette.textSecondary,
       ),
       icon: const Icon(Icons.arrow_upward, size: 24),
     );
@@ -945,7 +945,7 @@ class _JumpToLatest extends StatelessWidget {
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 160),
           child: Material(
-            color: MeshbaseColors.surfaceHigh,
+            color: context.palette.surfaceHigh,
             elevation: 3,
             shape: const CircleBorder(),
             child: IconButton(
@@ -973,13 +973,13 @@ class _DaySeparator extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: MeshbaseSpace.md),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
-          color: MeshbaseColors.surface,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: MeshbaseColors.textSecondary),
+              ?.copyWith(color: context.palette.textSecondary),
         ),
       ),
     );
@@ -1063,7 +1063,8 @@ class _MessageRow extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelLarge?.copyWith(
-                                  color: MeshbaseTone.of(displayName)
+                                  color: context.palette
+                                      .toneFor(displayName)
                                       .foreground,
                                 ),
                               ),
@@ -1072,7 +1073,7 @@ class _MessageRow extends StatelessWidget {
                             Text(
                               Strings.unverifiedSender,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: MeshbaseColors.textSecondary,
+                                color: context.palette.textSecondary,
                               ),
                             ),
                           ],
@@ -1103,7 +1104,7 @@ class _MessageRow extends StatelessWidget {
           final waitingText = Text(
             Strings.queuedWaitingLabel,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: MeshbaseColors.warning,
+              color: context.palette.warning,
             ),
           );
           final waiting =
@@ -1147,7 +1148,7 @@ class _MessageRow extends StatelessWidget {
                     child: Text(
                       Strings.retryTooltip,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: MeshbaseColors.danger,
+                        color: context.palette.danger,
                       ),
                     ),
                   ),
@@ -1212,7 +1213,7 @@ class _MessageInfoRow extends StatelessWidget {
             child: Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ),
@@ -1226,7 +1227,7 @@ class _MessageInfoRow extends StatelessWidget {
                   Text(
                     provenance!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -1272,18 +1273,18 @@ class _Bubble extends StatelessWidget {
     final failed = status == MessageStatus.failed;
 
     final Color background = failed
-        ? MeshbaseColors.dangerContainer
+        ? context.palette.dangerContainer
         : out
-        ? MeshbaseColors.ownBubble
-        : MeshbaseColors.surfaceRaised;
+        ? context.palette.ownBubble
+        : context.palette.surfaceRaised;
     final Color textColor = out
-        ? MeshbaseColors.onOwnBubble
-        : MeshbaseColors.textPrimary;
+        ? context.palette.onOwnBubble
+        : context.palette.textPrimary;
     final Color metaColor = failed
-        ? MeshbaseColors.onDangerContainer
+        ? context.palette.onDangerContainer
         : out
-        ? MeshbaseColors.onOwnBubbleMuted
-        : MeshbaseColors.textSecondary;
+        ? context.palette.onOwnBubbleMuted
+        : context.palette.textSecondary;
 
     // The side that faces the avatar or the screen edge is squared off where
     // bubbles join, and gets the tail on the last bubble of a group.
@@ -1320,7 +1321,12 @@ class _Bubble extends StatelessWidget {
         deliveryStatusDisplay == DeliveryStatusDisplay.descriptive;
     final statusIconColor = status == null
         ? metaColor
-        : _statusIconColor(status, outbound: out, metaColor: metaColor);
+        : _statusIconColor(
+            status,
+            outbound: out,
+            metaColor: metaColor,
+            palette: context.palette,
+          );
     final statusLabelColor = status == MessageStatus.failed
         ? metaColor
         : statusIconColor;
@@ -1356,18 +1362,14 @@ class _Bubble extends StatelessWidget {
                     ),
                   )
                 : failed
-                ? const Icon(
-                    Icons.close,
-                    size: 14,
-                    color: MeshbaseColors.danger,
-                  )
+                ? Icon(Icons.close, size: 14, color: context.palette.danger)
                 : Tooltip(
                     message: _statusLabel(status),
                     child: Icon(
                       _statusIcon(status),
                       size: 14,
                       color: status == MessageStatus.acknowledged
-                          ? MeshbaseColors.onOwnBubble
+                          ? context.palette.onOwnBubble
                           : metaColor,
                     ),
                   ),
@@ -1437,7 +1439,7 @@ class _Bubble extends StatelessWidget {
           color: background,
           borderRadius: radius,
           border: failed
-              ? Border.all(color: MeshbaseColors.danger.withValues(alpha: 0.6))
+              ? Border.all(color: context.palette.danger.withValues(alpha: 0.6))
               : null,
         ),
         child: onContactTap == null
@@ -1455,7 +1457,7 @@ class _Bubble extends StatelessWidget {
         color: background,
         borderRadius: radius,
         border: failed
-            ? Border.all(color: MeshbaseColors.danger.withValues(alpha: 0.6))
+            ? Border.all(color: context.palette.danger.withValues(alpha: 0.6))
             : null,
       ),
       child: Padding(
@@ -1629,13 +1631,14 @@ Color _statusIconColor(
   MessageStatus status, {
   required bool outbound,
   required Color metaColor,
+  required MeshbasePalette palette,
 }) {
   return switch (status) {
-    MessageStatus.queued => MeshbaseColors.warning,
+    MessageStatus.queued => palette.warning,
     MessageStatus.sent => metaColor,
     MessageStatus.acknowledged =>
-      outbound ? MeshbaseColors.onOwnBubble : MeshbaseColors.accent,
-    MessageStatus.failed => MeshbaseColors.danger,
+      outbound ? palette.onOwnBubble : palette.accent,
+    MessageStatus.failed => palette.danger,
   };
 }
 

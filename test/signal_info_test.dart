@@ -512,7 +512,7 @@ void main() {
       find.byKey(const ValueKey<String>('signal-ble-bar-4-on')),
     );
     final decoration = bars.decoration! as BoxDecoration;
-    expect(decoration.color, MeshbaseColors.accent);
+    expect(decoration.color, MeshbasePalette.dark.accent);
     await tester.runAsync(fixture.controller.disconnect);
   });
 }

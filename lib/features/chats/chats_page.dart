@@ -170,7 +170,7 @@ class ChatsPage extends StatelessWidget {
                     child: Text(
                       Strings.noChatContacts,
                       style: Theme.of(sheetContext).textTheme.bodyMedium
-                          ?.copyWith(color: MeshbaseColors.textSecondary),
+                          ?.copyWith(color: context.palette.textSecondary),
                     ),
                   )
                 else
@@ -300,7 +300,7 @@ class _ThreadRow extends StatelessWidget {
           ),
           if (contact?.favourite ?? false) ...<Widget>[
             const SizedBox(width: 4),
-            const Icon(Icons.star, size: 14, color: MeshbaseColors.accent),
+            Icon(Icons.star, size: 14, color: context.palette.accent),
           ],
         ],
       ),
@@ -313,18 +313,18 @@ class _ThreadRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: hasUnread
-                    ? MeshbaseColors.textPrimary
-                    : MeshbaseColors.textSecondary,
+                    ? context.palette.textPrimary
+                    : context.palette.textSecondary,
               ),
             ),
           ),
           if (message != null) ...<Widget>[
             const SizedBox(width: MeshbaseSpace.sm),
             if (failed) ...<Widget>[
-              const Icon(
+              Icon(
                 Icons.error_outline,
                 size: 14,
-                color: MeshbaseColors.danger,
+                color: context.palette.danger,
               ),
               const SizedBox(width: 3),
             ],
@@ -332,8 +332,8 @@ class _ThreadRow extends StatelessWidget {
               formatListTimestamp(message.time),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: hasUnread
-                    ? MeshbaseColors.accent
-                    : MeshbaseColors.textSecondary,
+                    ? context.palette.accent
+                    : context.palette.textSecondary,
               ),
             ),
           ],
@@ -352,7 +352,7 @@ class _ThreadRow extends StatelessWidget {
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
-                      color: MeshbaseColors.accent,
+                      color: context.palette.accent,
                       borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
                     ),
                     child: Center(
@@ -360,7 +360,7 @@ class _ThreadRow extends StatelessWidget {
                       child: Text(
                         '$unread',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: MeshbaseColors.ground,
+                          color: context.palette.onAccent,
                           letterSpacing: 0,
                         ),
                       ),

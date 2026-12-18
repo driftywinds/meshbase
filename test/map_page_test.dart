@@ -215,11 +215,11 @@ void main() {
       return (container.decoration! as BoxDecoration).color;
     }
 
-    expect(markerColor('chat'), MeshbaseMapColors.chat);
-    expect(markerColor('repeater'), MeshbaseMapColors.repeater);
-    expect(markerColor('room'), MeshbaseMapColors.roomServer);
-    expect(markerColor('sensor'), MeshbaseMapColors.sensor);
-    expect(markerColor('self'), MeshbaseColors.surface);
+    expect(markerColor('chat'), MeshbasePalette.dark.mapChat);
+    expect(markerColor('repeater'), MeshbasePalette.dark.mapRepeater);
+    expect(markerColor('room'), MeshbasePalette.dark.mapRoomServer);
+    expect(markerColor('sensor'), MeshbasePalette.dark.mapSensor);
+    expect(markerColor('self'), MeshbasePalette.dark.surface);
 
     final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
     expect(layer.markers, hasLength(5));
@@ -229,7 +229,7 @@ void main() {
         matching: find.byType(Icon),
       ),
     );
-    expect(self.color, MeshbaseColors.accent);
+    expect(self.color, MeshbasePalette.dark.accent);
     semantics.dispose();
   });
 

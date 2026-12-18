@@ -143,7 +143,7 @@ class _LoraScanBody extends StatelessWidget {
               Text(
                 Strings.loraScanIntro,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               const SizedBox(height: MeshbaseSpace.md),
@@ -181,7 +181,7 @@ class _LoraScanBody extends StatelessWidget {
                     Strings.loraScanCancelled,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ] else if (phase == LoraScanPhase.finished) ...<Widget>[
@@ -190,7 +190,7 @@ class _LoraScanBody extends StatelessWidget {
                     Strings.loraScanFinished,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -240,7 +240,7 @@ class _LoraScanBody extends StatelessWidget {
     child: Text(
       text,
       style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: MeshbaseColors.textSecondary),
+          ?.copyWith(color: context.palette.textSecondary),
     ),
   );
 
@@ -254,7 +254,7 @@ class _LoraScanBody extends StatelessWidget {
     child: Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(color: MeshbaseColors.textSecondary),
+          ?.copyWith(color: context.palette.textSecondary),
     ),
   );
 
@@ -351,7 +351,7 @@ class _AnsweredRow extends StatelessWidget {
     final canAdd = onAddContact != null;
     // The row's metrics are secondary text; keep them quiet beside the name.
     final muted = theme.textTheme.bodySmall?.copyWith(
-      color: MeshbaseColors.textSecondary,
+      color: context.palette.textSecondary,
     );
     final path = answer.pathLength == 0
         ? Strings.loraScanDirectPath
@@ -390,7 +390,7 @@ class _AnsweredRow extends StatelessWidget {
           if (answer.isPrefixOnly)
             Text(
               Strings.loraScanPrefixOnly,
-              style: muted?.copyWith(color: MeshbaseColors.warning),
+              style: muted?.copyWith(color: context.palette.warning),
             ),
         ],
       ),
@@ -442,7 +442,7 @@ class _HeardRow extends StatelessWidget {
         '${contact.typeLabel} · '
         '${Strings.loraScanHeard(formatAge(contact.lastAdvert!))}',
         style: theme.textTheme.bodySmall?.copyWith(
-          color: MeshbaseColors.textSecondary,
+          color: context.palette.textSecondary,
         ),
       ),
       trailing: onShowOnMap != null

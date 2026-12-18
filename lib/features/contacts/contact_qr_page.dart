@@ -260,7 +260,7 @@ class _ContactQrPageState extends State<ContactQrPage>
               Strings.myQrNote,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: MeshbaseColors.textSecondary),
+                  ?.copyWith(color: context.palette.textSecondary),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
             MeshCard(
@@ -273,7 +273,7 @@ class _ContactQrPageState extends State<ContactQrPage>
                       Text(
                         Strings.publicKeyLabel,
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                            ?.copyWith(color: context.palette.textSecondary),
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       SelectableText(
@@ -361,7 +361,7 @@ class _ScannedContactCard extends StatelessWidget {
                         Text(
                           _typeLabel(data.type),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: MeshbaseColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -373,7 +373,7 @@ class _ScannedContactCard extends StatelessWidget {
               Text(
                 Strings.publicKeyLabel,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               SelectableText(
@@ -497,10 +497,10 @@ class _CameraScanState extends State<_CameraScan> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                const Icon(
+                Icon(
                   Icons.no_photography_outlined,
                   size: 48,
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 const SizedBox(height: MeshbaseSpace.md),
                 Text(
@@ -512,7 +512,7 @@ class _CameraScanState extends State<_CameraScan> {
                   Strings.cameraAccessBody,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: MeshbaseColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: MeshbaseSpace.lg),
@@ -545,10 +545,10 @@ class _CameraScanState extends State<_CameraScan> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.no_photography_outlined,
                       size: 48,
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     const SizedBox(height: MeshbaseSpace.md),
                     Text(

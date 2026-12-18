@@ -274,7 +274,7 @@ void main() {
         expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
         expect(
           tester.widget<Icon>(find.byIcon(Icons.bluetooth_disabled)).color,
-          MeshbaseColors.textPrimary,
+          MeshbasePalette.dark.textPrimary,
         );
 
         model.setConnection(RadioConnection.connected);
@@ -283,7 +283,7 @@ void main() {
         expect(find.byIcon(Icons.bluetooth_connected), findsOneWidget);
         expect(
           tester.widget<Icon>(find.byIcon(Icons.bluetooth_connected)).color,
-          MeshbaseColors.accent,
+          MeshbasePalette.dark.accent,
         );
 
         await tester.tap(find.byIcon(Icons.bluetooth_connected));

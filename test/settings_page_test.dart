@@ -109,7 +109,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(Strings.appTagline), findsOneWidget);
-      expect(find.text(Strings.themeLabel), findsNothing);
+      expect(find.text(Strings.themeLabel), findsOneWidget);
       expect(find.text(Strings.hidePreviewsLabel), findsOneWidget);
       expect(find.text(Strings.versionLabel), findsOneWidget);
       expect(find.text(SettingsPage.appVersion), findsOneWidget);
@@ -174,6 +174,10 @@ void main() {
         ChatTextSize.defaultSize,
         ChatTextSize.small,
       ]) {
+        await tester.ensureVisible(
+          find.byKey(ValueKey<String>('chat-text-size-${size.storageKey}')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(ValueKey<String>('chat-text-size-${size.storageKey}')),
         );

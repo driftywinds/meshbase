@@ -351,6 +351,18 @@ abstract final class Strings {
   static const sectionAbout = 'About';
   static const themeLabel = 'Theme';
   static const themeDark = 'Dark';
+  static const themeLight = 'Light';
+  static const themeSystem = 'System';
+  static const themeModeHint = 'Dark is the default. System follows the phone.';
+  static const accentLabel = 'Accent colour';
+  static const accentHint =
+      'Curated highlight colours tuned for both light and dark themes.';
+  static const accentGreen = 'Green (default)';
+  static const accentBlue = 'Blue';
+  static const accentTeal = 'Teal';
+  static const accentAmber = 'Amber';
+  static const accentRose = 'Rose';
+  static const accentViolet = 'Violet';
   static const hidePreviewsLabel = 'Hide message previews';
   static const hidePreviewsHint =
       'Notifications only say "New message"; sender and text stay in the app.';

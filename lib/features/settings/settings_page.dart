@@ -14,6 +14,7 @@ import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
+import '../../core/theme_preference.dart';
 import '../../core/toolbar_config.dart';
 import '../connect/connect_page.dart';
 import '../tools/activity_page.dart';
@@ -135,6 +136,75 @@ class _AppTabState extends State<_AppTab> {
     setState(() => _hidePreviews = value);
     ChatNotifications.hidePreviews = value;
     await widget.controller?.store?.saveHidePreviews(value);
+  }
+
+  void _setThemeMode(AppThemeMode mode) {
+    final controller = widget.controller;
+    if (controller == null) {
+      widget.model.setThemeMode(mode);
+    } else {
+      unawaited(controller.setThemeMode(mode));
+    }
+  }
+
+  void _setAccent(MeshbaseAccent accent) {
+    final controller = widget.controller;
+    if (controller == null) {
+      widget.model.setAccent(accent);
+    } else {
+      unawaited(controller.setAccent(accent));
+    }
+  }
+
+  String _themeModeLabel(AppThemeMode mode) => switch (mode) {
+    AppThemeMode.dark => Strings.themeDark,
+    AppThemeMode.light => Strings.themeLight,
+    AppThemeMode.system => Strings.themeSystem,
+  };
+
+  String _accentLabel(MeshbaseAccent accent) => switch (accent) {
+    MeshbaseAccent.green => Strings.accentGreen,
+    MeshbaseAccent.blue => Strings.accentBlue,
+    MeshbaseAccent.teal => Strings.accentTeal,
+    MeshbaseAccent.amber => Strings.accentAmber,
+    MeshbaseAccent.rose => Strings.accentRose,
+    MeshbaseAccent.violet => Strings.accentViolet,
+  };
+
+  Widget _accentSwatch(BuildContext context, MeshbaseAccent accent) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final colors = MeshbaseAccentColors.of(accent);
+    final selected = widget.model.accent == accent;
+    final label = _accentLabel(accent);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          key: ValueKey<String>('theme-accent-${accent.storageKey}'),
+          customBorder: const CircleBorder(),
+          onTap: () => _setAccent(accent),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.accentFor(theme.brightness),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? palette.textPrimary : palette.outline,
+                width: selected ? 2.5 : 1,
+              ),
+            ),
+            child: selected
+                ? Icon(Icons.check, size: 20, color: palette.onAccent)
+                : null,
+          ),
+        ),
+      ),
+    );
   }
 
   void _setChatTextSize(ChatTextSize size) {
@@ -286,7 +356,7 @@ class _AppTabState extends State<_AppTab> {
                         Text(
                           Strings.appTagline,
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: MeshbaseColors.textSecondary),
+                              ?.copyWith(color: context.palette.textSecondary),
                         ),
                       ],
                     ),
@@ -303,6 +373,58 @@ class _AppTabState extends State<_AppTab> {
                   subtitle: const Text(Strings.hidePreviewsHint),
                   value: _hidePreviews,
                   onChanged: _setHidePreviews,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        Strings.themeLabel,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.themeModeHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      Wrap(
+                        spacing: MeshbaseSpace.sm,
+                        runSpacing: MeshbaseSpace.xs,
+                        children: <Widget>[
+                          for (final mode in AppThemeMode.values)
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                'theme-mode-${mode.storageKey}',
+                              ),
+                              label: Text(_themeModeLabel(mode)),
+                              selected: widget.model.themeMode == mode,
+                              onSelected: (_) => _setThemeMode(mode),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: MeshbaseSpace.lg),
+                      Text(
+                        Strings.accentLabel,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.accentHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      Wrap(
+                        spacing: MeshbaseSpace.sm,
+                        runSpacing: MeshbaseSpace.sm,
+                        children: <Widget>[
+                          for (final accent in MeshbaseAccent.values)
+                            _accentSwatch(context, accent),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -344,7 +466,7 @@ class _AppTabState extends State<_AppTab> {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: MeshbaseColors.outline),
+                Divider(height: 1, color: context.palette.outline),
                 Padding(
                   padding: const EdgeInsets.all(MeshbaseSpace.lg),
                   child: Column(
@@ -378,7 +500,7 @@ class _AppTabState extends State<_AppTab> {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: MeshbaseColors.outline),
+                Divider(height: 1, color: context.palette.outline),
                 ListTile(
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,
@@ -410,7 +532,7 @@ class _AppTabState extends State<_AppTab> {
                       Text(
                         Strings.toolbarDefaultsHint,
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: MeshbaseColors.textSecondary),
+                            ?.copyWith(color: context.palette.textSecondary),
                       ),
                     ],
                   ),
@@ -444,12 +566,12 @@ class _AppTabState extends State<_AppTab> {
             const SectionHeader(Strings.sectionAbout),
             MeshCard(
               children: <Widget>[
-                const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text(Strings.versionLabel),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text(Strings.versionLabel),
                   trailing: Text(
                     SettingsPage.appVersion,
-                    style: TextStyle(color: MeshbaseColors.textSecondary),
+                    style: TextStyle(color: context.palette.textSecondary),
                   ),
                 ),
                 ListTile(
@@ -517,7 +639,7 @@ class _ToolbarIconRow extends StatelessWidget {
       ),
       title: Row(
         children: <Widget>[
-          Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+          Icon(icon, size: 20, color: context.palette.textSecondary),
           const SizedBox(width: MeshbaseSpace.sm),
           Expanded(child: Text(label)),
         ],
@@ -531,7 +653,7 @@ class _ToolbarIconRow extends StatelessWidget {
                 child: Icon(
                   Icons.drag_handle,
                   key: ValueKey<String>('toolbar-handle-${action.name}'),
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             )
@@ -614,7 +736,7 @@ class _MeshCoreTab extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: MeshbaseColors.textSecondary,
+                                      color: context.palette.textSecondary,
                                     ),
                               ),
                             ],
@@ -918,7 +1040,7 @@ class _MeshCoreTab extends StatelessWidget {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: MeshbaseColors.danger,
+                foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text(Strings.disablePinAction),
@@ -960,7 +1082,7 @@ class _MeshCoreTab extends StatelessWidget {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: MeshbaseColors.danger,
+                foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text(Strings.exportPrivateKeyAction),
@@ -1034,7 +1156,9 @@ class _MeshCoreTab extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.importPrivateKeyAction),
           ),
@@ -1067,7 +1191,9 @@ class _MeshCoreTab extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.rebootRow),
           ),
@@ -1098,7 +1224,9 @@ class _MeshCoreTab extends StatelessWidget {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.factoryResetRow),
           ),
@@ -1138,8 +1266,8 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon),
-      iconColor: destructive ? MeshbaseColors.danger : null,
-      textColor: destructive ? MeshbaseColors.danger : null,
+      iconColor: destructive ? context.palette.danger : null,
+      textColor: destructive ? context.palette.danger : null,
       title: Text(title),
       trailing: chevron ? const Icon(Icons.chevron_right) : null,
       enabled: enabled,

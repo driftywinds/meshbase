@@ -55,9 +55,9 @@ class _CliConsolePageState extends State<CliConsolePage> {
   Widget build(BuildContext context) {
     final answered = _entries.where((_CliEntry e) => e.reply != null).length;
     return Scaffold(
-      backgroundColor: MeshbaseColors.terminal,
+      backgroundColor: context.palette.terminal,
       appBar: AppBar(
-        backgroundColor: MeshbaseColors.terminal,
+        backgroundColor: context.palette.terminal,
         title: const Text(Strings.cliConsoleTitle),
       ),
       body: Column(

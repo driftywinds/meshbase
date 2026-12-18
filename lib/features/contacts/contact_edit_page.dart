@@ -377,7 +377,7 @@ class _FormLabel extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: MeshbaseColors.accent, letterSpacing: 0.6),
+            ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
       ),
     );
   }

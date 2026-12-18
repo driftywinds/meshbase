@@ -17,6 +17,7 @@ import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
 import '../strings.dart';
+import '../theme_preference.dart';
 import '../toolbar_config.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
@@ -451,6 +452,8 @@ class RadioController implements RadioLink {
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
+    model.setThemeMode(await store.loadThemeMode());
+    model.setAccent(await store.loadAccent());
   }
 
   /// Loads the saved state into the model at app start. Returns false when
@@ -462,6 +465,8 @@ class RadioController implements RadioLink {
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
+    model.setThemeMode(await store.loadThemeMode());
+    model.setAccent(await store.loadAccent());
     final device = await store.loadDevice();
     if (device == null) return false;
     model.applyRadio(
@@ -1178,6 +1183,18 @@ class RadioController implements RadioLink {
   Future<void> setToolbarConfig(ToolbarConfig config) async {
     model.setToolbarConfig(config);
     await store?.saveToolbarConfig(config);
+  }
+
+  /// Applies and persists the app theme mode (ADR-0007).
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    model.setThemeMode(mode);
+    await store?.saveThemeMode(mode);
+  }
+
+  /// Applies and persists the curated accent choice (ADR-0007).
+  Future<void> setAccent(MeshbaseAccent accent) async {
+    model.setAccent(accent);
+    await store?.saveAccent(accent);
   }
 
   Future<SavedMapState?> loadMapState() async => store?.loadMapState();

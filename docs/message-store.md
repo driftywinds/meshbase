@@ -155,6 +155,20 @@ duplicate entries in an otherwise valid list are dropped; LoRa scan is
 `loraScan`. `AppModel.toolbarConfig` is loaded by the controller at restore
 and handshake and saved through `RadioController.setToolbarConfig`.
 
+### Theme and accent
+
+Appearance is stored as two plain `meta` rows, independent of any radio
+(ADR-0007):
+
+- `themeMode`: `dark` (default), `light` or `system`.
+- `themeAccent`: `green` (default), `blue`, `teal`, `amber`, `rose` or
+  `violet`.
+
+Missing, malformed or unknown values fall back to the defaults. The controller
+loads both in `restore` and after a handshake even when no radio is saved, and
+`RadioController.setThemeMode` / `setAccent` apply and persist changes. The
+preference is deliberately decoupled from `meta.device`.
+
 ### Heard devices
 
 `heard_nodes` is a local advert-observation history, scoped to the companion

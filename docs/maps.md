@@ -8,7 +8,8 @@ The implementation source of truth is `lib/features/map/`.
 
 - **Base layer**: OpenStreetMap raster tiles at
   `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, rendered through
-  `flutter_map` 8.4.0 with the Meshbase dark tile filter. There is no API key
+  `flutter_map` 8.4.0 with the Meshbase dark tile filter only in dark mode;
+  light mode shows the tiles in their own colours (ADR-0007). There is no API key
   or keyed tile provider.
 - **Attribution**: `© OpenStreetMap contributors` and
   `https://www.openstreetmap.org/copyright` are always visible on the map.
@@ -38,10 +39,12 @@ The implementation source of truth is `lib/features/map/`.
   coordinates must be present, latitude within ±90, longitude within ±180,
   and not both within `1e-6` of zero. Invalid/missing points are not plotted.
   `mapMarkersFromModel` in `lib/features/map/map_markers.dart` owns this.
-- **Styling**: contacts use the adapted MeshCore Open type palette
-  (`MeshbaseMapColors`: chat, repeater, room server, sensor; unknown falls back
-  to `surfaceRaised`) and type icons; the self marker is a `surface` disc with
-  `accent` `person_pin_circle` icon and is drawn last so it sits on top.
+- **Styling**: contacts use the adapted MeshCore Open type palette from the
+  active theme (`context.palette.mapChat`, `mapRepeater`, `mapRoomServer`,
+  `mapSensor`; unknown falls back to `surfaceRaised`) and type icons; the self
+  marker is a `surface` disc with an `accent` `person_pin_circle` icon and is
+  drawn last so it sits on top. Light-mode marker fills are pastel so the
+  dark `textPrimary` icon stays legible.
   Markers expose separate semantics labels; visible node labels at zoom 14+
   are deferred to the map design prototype.
 - **Live updates**: `MapPage` listens to `AppModel`; adding a contact or
@@ -139,4 +142,5 @@ offline tile cache/downloads, path trace maps, line-of-sight analysis,
 telemetry-driven location refresh, GPX export and in-app pin deep links.
 
 Out of scope: phone GPS/Android location permission, keyed tile providers,
-firmware/protocol changes, and light theme.
+firmware/protocol changes, and new map tile styles beyond the light/dark
+behaviour in ADR-0007.

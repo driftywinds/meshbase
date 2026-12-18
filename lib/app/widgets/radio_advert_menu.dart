@@ -117,14 +117,18 @@ class RadioAdvertMenu extends StatelessWidget {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: MeshbaseColors.accent,
+        backgroundColor: context.palette.accent,
         duration: const Duration(seconds: 4),
         content: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: Icon(Icons.check, color: MeshbaseColors.ground, size: 20),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.check,
+                color: context.palette.onAccent,
+                size: 20,
+              ),
             ),
             const SizedBox(width: MeshbaseSpace.md),
             Expanded(
@@ -135,7 +139,7 @@ class RadioAdvertMenu extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: MeshbaseColors.ground,
+                      color: context.palette.onAccent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -143,7 +147,7 @@ class RadioAdvertMenu extends StatelessWidget {
                   Text(
                     body,
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: MeshbaseColors.ground),
+                        ?.copyWith(color: context.palette.onAccent),
                   ),
                 ],
               ),
@@ -165,7 +169,7 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Icon(icon, size: 20, color: MeshbaseColors.textSecondary),
+        Icon(icon, size: 20, color: context.palette.textSecondary),
         const SizedBox(width: MeshbaseSpace.md),
         Expanded(child: Text(label)),
       ],

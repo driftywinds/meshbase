@@ -265,7 +265,9 @@ class _ThreadRouteState extends State<ThreadRoute> {
             child: const Text(Strings.cancelAction),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: MeshbaseColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text(Strings.clearAllMessages),
           ),
@@ -341,7 +343,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
             if (connected)
               TextButton(
                 style: TextButton.styleFrom(
-                  foregroundColor: MeshbaseColors.danger,
+                  foregroundColor: context.palette.danger,
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop('remove'),
                 child: const Text(Strings.removeChannelAction),
@@ -369,7 +371,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: MeshbaseColors.danger,
+                foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text(Strings.removeChannelAction),
@@ -515,7 +517,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
               const SizedBox(height: MeshbaseSpace.sm),
               Text(
                 Strings.contactCardSameNameWarning(data.name),
-                style: const TextStyle(color: MeshbaseColors.warning),
+                style: TextStyle(color: context.palette.warning),
               ),
             ],
           ],
@@ -599,10 +601,10 @@ class _InfoRow extends StatelessWidget {
           const SizedBox(height: 2),
           SelectableText(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'monospace',
               fontSize: 14,
-              color: MeshbaseColors.textPrimary,
+              color: context.palette.textPrimary,
             ),
           ),
         ],

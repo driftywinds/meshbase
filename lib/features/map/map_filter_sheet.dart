@@ -137,7 +137,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               Text(
                 Strings.mapFilterLastSeenHint,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: MeshbaseColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               const SizedBox(height: MeshbaseSpace.lg),

@@ -24,7 +24,7 @@ bottom-anchored above the composer.
   `HH:MM`) lives **inside** the bubble: on the last line of the text when it
   fits, below it otherwise.
 - **Channel avatars and names** — each claimed name gets a stable tone
-  (`MeshbaseTone.of(name)`) for its avatar and header. This tells names apart
+  (`context.palette.toneFor(name)`) for its avatar and header. This tells names apart
   at a glance; it says nothing about identity, and the unverified-names banner
   stays on screen.
 - **Long press** — a bubble opens a compact info card with the message preview,
@@ -260,8 +260,8 @@ model and updates without reopening.
 - A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
   zero: the direct delivery budget is 157 bytes and an emoji is four of them.
   An over-limit message is not silently split.
-- Colour comes from theme tokens (`MeshbaseColors.ownBubble` etc.), never raw
-  literals.
+- Colour comes from theme tokens (`context.palette.ownBubble` etc.), which
+  resolve to the active light or dark palette; never raw literals.
 
 ## Implementation
 

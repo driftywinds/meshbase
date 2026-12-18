@@ -300,7 +300,7 @@ class _MapPageState extends State<MapPage> {
   Future<void> _showFilterSheet(BuildContext context) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MeshbaseColors.surface,
+      backgroundColor: context.palette.surface,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (BuildContext sheetContext) =>
@@ -345,12 +345,12 @@ class _MapPageState extends State<MapPage> {
   }
 
   Color _markerColor(MapMarkerKind kind) => switch (kind) {
-    MapMarkerKind.self => MeshbaseColors.surface,
-    MapMarkerKind.chat => MeshbaseMapColors.chat,
-    MapMarkerKind.repeater => MeshbaseMapColors.repeater,
-    MapMarkerKind.roomServer => MeshbaseMapColors.roomServer,
-    MapMarkerKind.sensor => MeshbaseMapColors.sensor,
-    MapMarkerKind.unknown => MeshbaseColors.surfaceRaised,
+    MapMarkerKind.self => context.palette.surface,
+    MapMarkerKind.chat => context.palette.mapChat,
+    MapMarkerKind.repeater => context.palette.mapRepeater,
+    MapMarkerKind.roomServer => context.palette.mapRoomServer,
+    MapMarkerKind.sensor => context.palette.mapSensor,
+    MapMarkerKind.unknown => context.palette.surfaceRaised,
   };
 
   IconData _markerIcon(MapMarkerKind kind) => switch (kind) {
@@ -384,12 +384,12 @@ class _MapPageState extends State<MapPage> {
                 shape: BoxShape.circle,
                 color: _markerColor(marker.kind),
                 border: Border.all(
-                  color: MeshbaseColors.textPrimary,
+                  color: context.palette.textPrimary,
                   width: 2.5,
                 ),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: MeshbaseColors.ground.withValues(alpha: 0.7),
+                    color: context.palette.shadow.withValues(alpha: 0.7),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -398,8 +398,8 @@ class _MapPageState extends State<MapPage> {
               child: Icon(
                 _markerIcon(marker.kind),
                 color: marker.isSelf
-                    ? MeshbaseColors.accent
-                    : MeshbaseColors.textPrimary,
+                    ? context.palette.accent
+                    : context.palette.textPrimary,
                 size: 19,
               ),
             ),
@@ -468,9 +468,9 @@ class _MapPageState extends State<MapPage> {
     final theme = Theme.of(context);
     final isSelf = marker.isSelf;
     return Material(
-      color: MeshbaseColors.surface,
+      color: context.palette.surface,
       elevation: 8,
-      shadowColor: MeshbaseColors.ground,
+      shadowColor: context.palette.shadow,
       borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -494,15 +494,15 @@ class _MapPageState extends State<MapPage> {
                     shape: BoxShape.circle,
                     color: _markerColor(marker.kind),
                     border: Border.all(
-                      color: MeshbaseColors.textPrimary,
+                      color: context.palette.textPrimary,
                       width: 2.5,
                     ),
                   ),
                   child: Icon(
                     _markerIcon(marker.kind),
                     color: isSelf
-                        ? MeshbaseColors.accent
-                        : MeshbaseColors.textPrimary,
+                        ? context.palette.accent
+                        : context.palette.textPrimary,
                     size: 19,
                   ),
                 ),
@@ -521,7 +521,7 @@ class _MapPageState extends State<MapPage> {
                       Text(
                         marker.kindLabel,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: MeshbaseColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -621,9 +621,9 @@ class _MapPageState extends State<MapPage> {
       right: 116,
       child: IgnorePointer(
         child: Material(
-          color: MeshbaseColors.surface,
+          color: context.palette.surface,
           elevation: 4,
-          shadowColor: MeshbaseColors.ground,
+          shadowColor: context.palette.shadow,
           borderRadius: BorderRadius.circular(MeshbaseRadius.md),
           clipBehavior: Clip.antiAlias,
           child: Padding(
@@ -637,10 +637,10 @@ class _MapPageState extends State<MapPage> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.layers_outlined,
                       size: 16,
-                      color: MeshbaseColors.accent,
+                      color: context.palette.accent,
                     ),
                     const SizedBox(width: MeshbaseSpace.xs),
                     Text(
@@ -656,7 +656,7 @@ class _MapPageState extends State<MapPage> {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: MeshbaseColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ),
@@ -681,7 +681,7 @@ class _MapPageState extends State<MapPage> {
                                     _markerIcon(kind),
                                     size: 14,
                                     color: kind == MapMarkerKind.self
-                                        ? MeshbaseColors.accent
+                                        ? context.palette.accent
                                         : _markerColor(kind),
                                   ),
                                   const SizedBox(width: 4),
@@ -755,9 +755,9 @@ class _MapPageState extends State<MapPage> {
       left: MeshbaseSpace.md,
       right: MeshbaseSpace.md,
       child: Material(
-        color: MeshbaseColors.surface,
+        color: context.palette.surface,
         elevation: 8,
-        shadowColor: MeshbaseColors.ground,
+        shadowColor: context.palette.shadow,
         borderRadius: BorderRadius.circular(MeshbaseRadius.md),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -802,14 +802,14 @@ class _MapPageState extends State<MapPage> {
               ),
             ),
             if (query.isNotEmpty) ...<Widget>[
-              const Divider(height: 1, color: MeshbaseColors.outline),
+              Divider(height: 1, color: context.palette.outline),
               if (matches.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(MeshbaseSpace.md),
                   child: Text(
                     Strings.mapSearchNoResults,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: MeshbaseColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 )
@@ -856,7 +856,7 @@ class _MapPageState extends State<MapPage> {
               size: 20,
               color: enabled
                   ? _markerColor(kind)
-                  : MeshbaseColors.textSecondary,
+                  : context.palette.textSecondary,
             ),
             const SizedBox(width: MeshbaseSpace.sm),
             Expanded(
@@ -872,7 +872,7 @@ class _MapPageState extends State<MapPage> {
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: MeshbaseColors.textSecondary),
+                        ?.copyWith(color: context.palette.textSecondary),
                   ),
                 ],
               ),
@@ -888,9 +888,9 @@ class _MapPageState extends State<MapPage> {
       left: MeshbaseSpace.md,
       bottom: 52,
       child: Material(
-        color: MeshbaseColors.surface,
+        color: context.palette.surface,
         elevation: 4,
-        shadowColor: MeshbaseColors.ground,
+        shadowColor: context.palette.shadow,
         borderRadius: BorderRadius.circular(MeshbaseRadius.md),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -918,10 +918,7 @@ class _MapPageState extends State<MapPage> {
               IconButton(
                 key: const ValueKey<String>('map-center-self'),
                 tooltip: Strings.mapCenterOnSelfTooltip,
-                icon: const Icon(
-                  Icons.my_location,
-                  color: MeshbaseColors.accent,
-                ),
+                icon: Icon(Icons.my_location, color: context.palette.accent),
                 onPressed: () => _centerOnSelf(selfMarker),
               ),
           ],
@@ -939,9 +936,9 @@ class _MapPageState extends State<MapPage> {
       child: Container(
         padding: const EdgeInsets.all(MeshbaseSpace.lg),
         decoration: BoxDecoration(
-          color: MeshbaseColors.surface,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-          border: Border.all(color: MeshbaseColors.outline),
+          border: Border.all(color: context.palette.outline),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -956,7 +953,7 @@ class _MapPageState extends State<MapPage> {
               Strings.mapFilteredEmptyBody,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
             const SizedBox(height: MeshbaseSpace.md),
@@ -1016,13 +1013,26 @@ class _MapPageState extends State<MapPage> {
                   onPositionChanged: _onMapPositionChanged,
                   minZoom: _minZoom,
                   maxZoom: _maxZoom,
-                  backgroundColor: MeshbaseColors.surface,
+                  backgroundColor: context.palette.surface,
                   backgroundGridOptions: null,
                 ),
                 children: <Widget>[
-                  ColorFiltered(
-                    colorFilter: _darkMapFilter,
-                    child: TileLayer(
+                  // The dark tile filter is tuned for the dark theme only.
+                  // Light mode shows the tiles in their own colours (ADR-0007).
+                  if (theme.brightness == Brightness.dark)
+                    ColorFiltered(
+                      colorFilter: _darkMapFilter,
+                      child: TileLayer(
+                        urlTemplate: _tileUrl,
+                        tileProvider: _tileProvider,
+                        userAgentPackageName: 'com.dw.meshbase',
+                        maxZoom: _maxZoom,
+                        reset: _tileReset.stream,
+                        errorTileCallback: _onTileError,
+                      ),
+                    )
+                  else
+                    TileLayer(
                       urlTemplate: _tileUrl,
                       tileProvider: _tileProvider,
                       userAgentPackageName: 'com.dw.meshbase',
@@ -1030,7 +1040,6 @@ class _MapPageState extends State<MapPage> {
                       reset: _tileReset.stream,
                       errorTileCallback: _onTileError,
                     ),
-                  ),
                   MarkerLayer(
                     markers: <Marker>[
                       for (final marker in markers) _buildMarker(marker),
@@ -1038,8 +1047,8 @@ class _MapPageState extends State<MapPage> {
                   ),
                   SimpleAttributionLayer(
                     alignment: Alignment.bottomRight,
-                    backgroundColor: MeshbaseColors.surface,
-                    foregroundColor: MeshbaseColors.textSecondary,
+                    backgroundColor: context.palette.surface,
+                    foregroundColor: context.palette.textSecondary,
                     builder: (BuildContext context) => Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -1047,13 +1056,13 @@ class _MapPageState extends State<MapPage> {
                         Text(
                           Strings.mapAttribution,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: MeshbaseColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                         Text(
                           Strings.mapCopyrightUrl,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: MeshbaseColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 10,
                           ),
                         ),
@@ -1089,9 +1098,9 @@ class _MapPageState extends State<MapPage> {
                     child: Container(
                       padding: const EdgeInsets.all(MeshbaseSpace.lg),
                       decoration: BoxDecoration(
-                        color: MeshbaseColors.surface,
+                        color: context.palette.surface,
                         borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-                        border: Border.all(color: MeshbaseColors.outline),
+                        border: Border.all(color: context.palette.outline),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1106,7 +1115,7 @@ class _MapPageState extends State<MapPage> {
                             Strings.mapEmptyBody,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: MeshbaseColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -1156,7 +1165,7 @@ class _MapInfoLine extends StatelessWidget {
             child: Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: MeshbaseColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ),
