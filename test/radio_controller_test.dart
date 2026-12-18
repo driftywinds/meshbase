@@ -49,6 +49,8 @@ List<int> deviceInfoFrame({
   required int maxContactsRaw,
   required int maxChannels,
   int firmwareCode = 14,
+  int pathHashMode = 1,
+  bool clientRepeat = false,
 }) => <int>[
   0x0D,
   firmwareCode,
@@ -58,8 +60,8 @@ List<int> deviceInfoFrame({
   ...padded('3 Dec 2026', 12),
   ...padded('Heltec V3', 40),
   ...padded('v1.19.0', 20),
-  0,
-  1,
+  clientRepeat ? 1 : 0,
+  pathHashMode,
 ];
 
 List<int> contactFrame() => <int>[
@@ -119,6 +121,7 @@ FakeTransport scriptedTransport({
   List<int>? contact,
   String channelText = 'hello',
   int firmwareCode = 14,
+  int maxChannels = 1,
 }) {
   final transport = FakeTransport();
   var drained = false;
@@ -130,7 +133,7 @@ FakeTransport scriptedTransport({
         transport.emit(
           deviceInfoFrame(
             maxContactsRaw: 50,
-            maxChannels: 1,
+            maxChannels: maxChannels,
             firmwareCode: firmwareCode,
           ),
         );
@@ -144,6 +147,10 @@ FakeTransport scriptedTransport({
         if (frame[1] == 0) {
           transport.emit(
             channelInfoFrame(0, 'Public', List<int>.filled(16, 0x11)),
+          );
+        } else if (frame[1] < maxChannels) {
+          transport.emit(
+            channelInfoFrame(frame[1], '', List<int>.filled(16, 0)),
           );
         } else {
           transport.emit(<int>[0x01, ErrorCode.notFound]);

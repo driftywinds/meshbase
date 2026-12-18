@@ -16,12 +16,14 @@ import '../heard_node.dart';
 import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
+import '../onboarding.dart';
 import '../strings.dart';
 import '../theme_preference.dart';
 import '../toolbar_config.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
+import 'radio_presets.dart';
 
 String hexOf(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -30,6 +32,17 @@ List<int> bytesFromHex(String hex) => <int>[
   for (var i = 0; i + 1 < hex.length; i += 2)
     int.parse(hex.substring(i, i + 2), radix: 16),
 ];
+
+/// What the radio's read-back says after an onboarding preset write. Partial
+/// cases are explicit: parameters can be applied while the optional path hash
+/// is unsupported or unconfirmed.
+enum RadioPresetApplyOutcome {
+  applied,
+  pathHashUnsupported,
+  pathHashUnconfirmed,
+  parametersUnconfirmed,
+  parametersMismatch,
+}
 
 /// Turns a [MeshcoreTransport] into live app state: runs the handshake, drains
 /// queued messages, sends what the UI asks for, and follows delivery pushes.
@@ -454,6 +467,8 @@ class RadioController implements RadioLink {
     model.setToolbarConfig(await store.loadToolbarConfig());
     model.setThemeMode(await store.loadThemeMode());
     model.setAccent(await store.loadAccent());
+    final savedOnboarding = await store.loadOnboarding();
+    if (savedOnboarding != null) model.setOnboarding(savedOnboarding);
   }
 
   /// Loads the saved state into the model at app start. Returns false when
@@ -468,6 +483,21 @@ class RadioController implements RadioLink {
     model.setThemeMode(await store.loadThemeMode());
     model.setAccent(await store.loadAccent());
     final device = await store.loadDevice();
+    final savedOnboarding = await store.loadOnboarding();
+    if (savedOnboarding != null) {
+      model.setOnboarding(savedOnboarding);
+    } else {
+      // Upgrade/first-run migration: an install that already has a saved
+      // radio never saw the guided flow and must not be sent through it. A
+      // genuinely empty store starts at connect. After this decision the
+      // displayed step comes only from the persisted onboarding state, not
+      // from `model.device` (issue #138 / research #134).
+      final decided = device == null
+          ? const OnboardingState()
+          : OnboardingState.completedState;
+      model.setOnboarding(decided);
+      await store.saveOnboarding(decided);
+    }
     if (device == null) return false;
     model.applyRadio(
       device: device,
@@ -1197,6 +1227,123 @@ class RadioController implements RadioLink {
     await store?.saveAccent(accent);
   }
 
+  /// Persists the guided-onboarding stage. This is app metadata only and
+  /// never sends a radio command.
+  Future<void> setOnboardingStage(OnboardingStage stage) async {
+    final current = model.onboarding;
+    if (current.isDone) return;
+    final next = current.atStage(stage);
+    if (next == current) return;
+    model.setOnboarding(next);
+    await store?.saveOnboarding(next);
+  }
+
+  /// Marks the guided flow finished. App metadata only; no radio write.
+  Future<void> completeOnboarding() async {
+    const next = OnboardingState.completedState;
+    if (model.onboarding == next) return;
+    model.setOnboarding(next);
+    await store?.saveOnboarding(next);
+  }
+
+  /// Explicit Skip: persist "skipped" and send nothing to the radio.
+  Future<void> skipOnboarding() async {
+    final current = model.onboarding;
+    if (current.isDone) return;
+    final next = current.skip();
+    model.setOnboarding(next);
+    await store?.saveOnboarding(next);
+  }
+
+  /// Reads every channel slot the radio reports, including empty ones.
+  ///
+  /// A failed slot read stays `null` (unknown), so callers can never mistake
+  /// an unreadable slot for an empty one. `DEVICE_INFO` supplies the count
+  /// (1, 8 or 40 depending on the firmware build).
+  Future<List<ChannelInfo?>> readChannelSlots() async {
+    final device = model.device;
+    if (device == null) throw StateError('No radio connected');
+    final client = _requireClient();
+    final slots = <ChannelInfo?>[];
+    for (var i = 0; i < device.channelSlots; i++) {
+      try {
+        slots.add(await client.getChannel(i));
+      } on Object {
+        slots.add(null);
+      }
+    }
+    return slots;
+  }
+
+  /// Applies an offline starter preset and reports only what the radio's
+  /// read-back supports.
+  ///
+  /// Order: `CMD_SET_RADIO_PARAMS` (keeps the radio's current repeat flag),
+  /// read back and compare, then optional `CMD_SET_PATH_HASH_MODE` only when
+  /// the firmware reports code 10+ (`supports(10)`), read back and compare.
+  /// A failed write is never retried; one read-only refresh is used to learn
+  /// whether a timeout/error actually changed the radio. The firmware has no
+  /// transaction or rollback (`MyMesh.cpp:1415-1450`, `1495-1503`), so
+  /// outcomes are partial where the parameters applied but the hash did not.
+  Future<RadioPresetApplyOutcome> applyRadioPreset(RadioPreset preset) async {
+    final before = model.device;
+    if (before == null) throw StateError('No radio connected');
+    final client = _requireClient();
+    try {
+      await client.setRadioParams(
+        freqKhz: preset.freqKhz,
+        bandwidthHz: preset.bwHz,
+        spreadingFactor: preset.sf,
+        codingRate: preset.cr,
+        repeat: before.repeat,
+      );
+    } on Object {
+      // The write may have applied without its response arriving. Fall
+      // through to a read-only refresh; never re-send the command.
+    }
+    final verified = await _refreshAndCheckPreset(preset);
+    if (verified == null) return RadioPresetApplyOutcome.parametersUnconfirmed;
+    if (!verified) return RadioPresetApplyOutcome.parametersMismatch;
+    final wantedMode = preset.pathHashMode;
+    if (wantedMode == null) return RadioPresetApplyOutcome.applied;
+    final current = model.device;
+    if (current == null) return RadioPresetApplyOutcome.parametersUnconfirmed;
+    if (!current.supports(10)) {
+      return RadioPresetApplyOutcome.pathHashUnsupported;
+    }
+    if (current.pathHashMode != wantedMode) {
+      try {
+        await client.setPathHashMode(wantedMode);
+      } on Object {
+        // Refresh below; no retry of the write.
+      }
+    }
+    try {
+      await refreshSelf();
+    } on Object {
+      return RadioPresetApplyOutcome.pathHashUnconfirmed;
+    }
+    return model.device?.pathHashMode == wantedMode
+        ? RadioPresetApplyOutcome.applied
+        : RadioPresetApplyOutcome.pathHashUnconfirmed;
+  }
+
+  /// One read-only read-back after a preset write. Null means the refresh
+  /// failed, so the radio's actual state is unknown.
+  Future<bool?> _refreshAndCheckPreset(RadioPreset preset) async {
+    try {
+      await refreshSelf();
+    } on Object {
+      return null;
+    }
+    final device = model.device;
+    if (device == null) return null;
+    return device.freqKhz == preset.freqKhz &&
+        device.bwHz == preset.bwHz &&
+        device.sf == preset.sf &&
+        device.cr == preset.cr;
+  }
+
   Future<SavedMapState?> loadMapState() async => store?.loadMapState();
 
   Future<void> saveMapState(SavedMapState state) async {
@@ -1292,6 +1439,32 @@ class RadioController implements RadioLink {
         ChatChannelView(id: '${info.index}', name: info.name, hash: info.hash),
       );
     }
+    await store?.replaceChannels(model.channels);
+  }
+
+  /// Reconciles one channel slot that was already read back from the radio
+  /// into the app model and store. Sends no radio command.
+  ///
+  /// Used after [saveChannel]'s own response/read-back timed out but a later
+  /// read showed the write did apply: without this, the radio would hold
+  /// Public while Chats (the app's copy) still lacked it.
+  Future<void> reconcileObservedChannel(ChannelInfo info) async {
+    final key = '${info.index}';
+    if (info.name.isEmpty) {
+      model.removeChannel(key);
+      await store?.replaceChannels(model.channels);
+      return;
+    }
+    final existing = model.channelById(key);
+    if (existing != null && existing.hash != info.hash) {
+      // The firmware's one-byte hash can collide; a changed slot must not keep
+      // the previous channel's thread. [saveChannel] compares the full secret
+      // before clearing; this observation only has the slot's reported hash.
+      await clearThread('channel:$key');
+    }
+    model.putChannel(
+      ChatChannelView(id: key, name: info.name, hash: info.hash),
+    );
     await store?.replaceChannels(model.channels);
   }
 

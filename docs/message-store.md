@@ -169,6 +169,20 @@ loads both in `restore` and after a handshake even when no radio is saved, and
 `RadioController.setThemeMode` / `setAccent` apply and persist changes. The
 preference is deliberately decoupled from `meta.device`.
 
+### Guided onboarding
+
+The persisted first-run state is the `meta` key `onboarding`: one of
+`stage:connect`, `stage:radio`, `stage:nodeName`, `stage:channel`,
+`stage:finish`, `completed` or `skipped`. Unknown values are treated as
+absent. The controller loads it in `restore` and saves every stage, Skip and
+Finish through `RadioController.setOnboardingStage`, `skipOnboarding` and
+`completeOnboarding`; none of those three methods sends a radio command.
+When the row is absent, restore makes the first-run choice once (no saved
+device → start at connect; a saved device → write `completed`), after which
+the flow is driven only by this row and never by `model.device`. See
+[onboarding.md](onboarding.md) for the step-by-step radio writes and the
+offline preset snapshot.
+
 ### Heard devices
 
 `heard_nodes` is a local advert-observation history, scoped to the companion

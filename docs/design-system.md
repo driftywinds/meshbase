@@ -74,6 +74,8 @@ write, saying that the radio can lose contact with the local mesh and the
 current network, that Bluetooth stays connected, that the firmware applies the
 new parameters immediately without a reboot or flash, and that the accepted
 ranges are firmware bounds only — not regulatory or regional approval.
+The onboarding preset step uses the same shared confirmation before
+`CMD_SET_RADIO_PARAMS`.
 
 - `Cancel` closes the dialog without calling `RadioController.setRadioParams`,
   so no `CMD_SET_RADIO_PARAMS` frame is sent.

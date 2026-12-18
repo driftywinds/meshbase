@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/admin_passwords.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/secure_display.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -60,12 +61,19 @@ final class MemoryAdminPasswordStore implements AdminPasswordStore {
 /// small response shapes those actions wait for.
 Future<(RadioController, FakeTransport)> menuRadio({
   AdminPasswordStore? passwords,
+  AppStore? store,
+  int firmwareCode = 14,
+  int maxChannels = 1,
 }) async {
   final controller = RadioController(
     AppModel(),
+    store: store,
     passwords: passwords ?? MemoryAdminPasswordStore(),
   );
-  final transport = scriptedTransport();
+  final transport = scriptedTransport(
+    firmwareCode: firmwareCode,
+    maxChannels: maxChannels,
+  );
   final base = transport.onSend!;
   var statsCalls = 0;
   transport.onSend = (Uint8List frame) {

@@ -12,7 +12,7 @@ import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
 import '../core/theme_preference.dart';
 import '../features/chats/thread_route.dart';
-import '../features/connect/connect_page.dart';
+import '../features/onboarding/onboarding_flow.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
 
@@ -54,7 +54,6 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   StreamSubscription<RadioEvent>? _eventSubscription;
   StreamSubscription<String>? _notificationTapSubscription;
   bool _booting = false;
-  bool _skippedOnboarding = false;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -228,17 +227,11 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
               : ListenableBuilder(
                   listenable: _model,
                   builder: (BuildContext context, Widget? _) {
-                    final firstRun =
-                        widget.store != null &&
-                        !_skippedOnboarding &&
-                        _model.device == null &&
-                        _model.contacts.isEmpty;
-                    if (firstRun) {
-                      return ConnectPage(
-                        controller: _controller,
-                        onboarding: true,
-                        onSkip: () => setState(() => _skippedOnboarding = true),
-                      );
+                    // The flow is driven by persisted onboarding state
+                    // (issue #138 / research #134), never by whether a radio
+                    // is saved.
+                    if (widget.store != null && !_model.onboarding.isDone) {
+                      return OnboardingFlow(controller: _controller);
                     }
                     return HomeShell(
                       model: _model,
