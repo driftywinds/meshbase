@@ -12,6 +12,7 @@ import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
 import '../../core/delivery_status_display.dart';
+import '../../core/mention_autocomplete.dart';
 import '../../core/strings.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
@@ -45,6 +46,8 @@ class ChatThreadPage extends StatefulWidget {
     this.senderLabelFor,
     this.chatTextSize = ChatTextSize.defaultSize,
     this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
+    this.mentionContacts = const <String>[],
+    this.localNodeName = '',
     super.key,
   });
 
@@ -99,6 +102,15 @@ class ChatThreadPage extends StatefulWidget {
   /// controller passes the model's local-alias lookup; standalone widgets
   /// default to the claimed name. This never affects the claimed-sender shield.
   final String Function(String claimedName)? senderLabelFor;
+
+  /// Local contact names offered by the channel composer's `@` autocomplete,
+  /// in contact-list order. These are the names a group message would claim
+  /// on air, not the app-only display aliases. Recent inbound channel senders
+  /// come from the loaded messages; the local node is excluded by name.
+  final List<String> mentionContacts;
+
+  /// The local radio node name, kept out of its own mention suggestions.
+  final String localNodeName;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
   final String? composerNotice;
@@ -300,6 +312,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   String _senderLabel(String claimedName) =>
       widget.senderLabelFor?.call(claimedName) ?? claimedName;
+
+  /// Claimed channel senders from local history, newest first. This is a
+  /// mention suggestion source, not an identity list: the host protocol
+  /// carries no participant list and channel names are unverified.
+  List<String> _recentInboundSenders() {
+    return <String>[
+      for (final message in _messages.reversed)
+        if (!message.isOutbound &&
+            message.senderName != null &&
+            message.senderName!.trim().isNotEmpty)
+          message.senderName!,
+    ];
+  }
 
   /// Haptics are a nicety: a device or a test host without them is fine.
   Future<void> _tryHaptic() async {
@@ -625,6 +650,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               hint: Strings.messagePlaceholder(widget.title),
               onSend: _send,
               maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
+              mentionsEnabled: widget.isChannel,
+              recentInboundSenders: widget.isChannel
+                  ? _recentInboundSenders()
+                  : const <String>[],
+              mentionContacts: widget.mentionContacts,
+              localNodeName: widget.localNodeName,
             ),
         ],
       ),
@@ -806,11 +837,26 @@ class _Composer extends StatefulWidget {
     required this.hint,
     required this.onSend,
     required this.maxBytes,
+    required this.mentionsEnabled,
+    required this.recentInboundSenders,
+    required this.mentionContacts,
+    required this.localNodeName,
   });
 
   final String hint;
   final ValueChanged<String> onSend;
   final int maxBytes;
+
+  /// Only channel composers offer the local `@[Name] ` convention; direct and
+  /// CLI threads keep the plain composer.
+  final bool mentionsEnabled;
+
+  /// Claimed channel senders from this device's history, newest first.
+  final List<String> recentInboundSenders;
+
+  /// Local contact claimed names, in contact-list order.
+  final List<String> mentionContacts;
+  final String localNodeName;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -838,6 +884,48 @@ class _ComposerState extends State<_Composer> {
 
   void _onTextChanged() => setState(() {});
 
+  /// The active `@` token at the caret, or null when the caret is not inside
+  /// one (or mentions are off for this thread).
+  MentionQuery? _activeMention() {
+    if (!widget.mentionsEnabled) return null;
+    final selection = _controller.selection;
+    if (!selection.isValid) return null;
+    return findMentionQuery(
+      _controller.text,
+      selectionStart: selection.start,
+      selectionEnd: selection.end,
+    );
+  }
+
+  List<String> _mentionSuggestions() {
+    final mention = _activeMention();
+    if (mention == null) return const <String>[];
+    return mentionSuggestions(
+      query: mention.query,
+      recentInboundSenders: widget.recentInboundSenders,
+      contactNames: widget.mentionContacts,
+      localNodeName: widget.localNodeName,
+    );
+  }
+
+  /// Accepts one suggestion. The token replaces only the active `@query` and
+  /// keeps whatever followed the caret; an over-budget token is refused whole.
+  void _acceptMention(String name) {
+    final mention = _activeMention();
+    if (mention == null) return;
+    final insertion = applyMention(
+      text: _controller.text,
+      query: mention,
+      name: name,
+      maxBytes: widget.maxBytes,
+    );
+    if (insertion == null) return;
+    _controller.value = TextEditingValue(
+      text: insertion.text,
+      selection: TextSelection.collapsed(offset: insertion.cursor),
+    );
+  }
+
   int get _byteCount => utf8.encode(_controller.text).length;
 
   bool get _tooLong => _byteCount > widget.maxBytes;
@@ -854,6 +942,7 @@ class _ComposerState extends State<_Composer> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final suggestions = _mentionSuggestions();
     final remaining = widget.maxBytes - _byteCount;
     final counterColor = _tooLong
         ? context.palette.danger
@@ -880,6 +969,11 @@ class _ComposerState extends State<_Composer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              if (suggestions.isNotEmpty)
+                _MentionSuggestions(
+                  names: suggestions,
+                  onSelected: _acceptMention,
+                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
@@ -942,6 +1036,69 @@ class _ComposerState extends State<_Composer> {
                     : const SizedBox(width: double.infinity),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The local `@` suggestion panel, shown above the channel composer while a
+/// mention token is active. It is a typing aid only: nothing here marks a
+/// message as a mention on air, and the claimed name is not identity.
+class _MentionSuggestions extends StatelessWidget {
+  const _MentionSuggestions({required this.names, required this.onSelected});
+
+  final List<String> names;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: palette.surfaceRaised,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 224),
+          child: ListView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            itemCount: names.length,
+            itemBuilder: (BuildContext context, int index) {
+              final name = names[index];
+              return InkWell(
+                key: ValueKey<String>('mention-suggestion-$index'),
+                onTap: () => onSelected(name),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.alternate_email,
+                        size: 18,
+                        color: palette.textSecondary,
+                      ),
+                      const SizedBox(width: MeshbaseSpace.sm),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
