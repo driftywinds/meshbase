@@ -129,6 +129,8 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
+    final controller = MapController();
+    addTearDown(controller.dispose);
     final model = AppModel(
       device: _selfDevice(),
       contacts: <ContactView>[
@@ -163,43 +165,78 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Chat node, Chat'), findsOneWidget);
-    expect(find.bySemanticsLabel('Repeater, Repeater'), findsOneWidget);
-    expect(find.bySemanticsLabel('Room, Room server'), findsOneWidget);
-    expect(find.bySemanticsLabel('Sensor, Sensor'), findsOneWidget);
+    // The initial world-scale fit clusters these distant markers. Move the
+    // camera to each one so its individual styling is asserted at the zoom
+    // where decluttering expands contacts. Labels live in a separate layer.
+    final cases =
+        <
+          ({
+            String id,
+            LatLng point,
+            String semantics,
+            IconData icon,
+            Color color,
+          })
+        >[
+          (
+            id: 'chat',
+            point: const LatLng(1, 2),
+            semantics: 'Chat node, Chat',
+            icon: Icons.person,
+            color: MeshbasePalette.dark.mapChat,
+          ),
+          (
+            id: 'repeater',
+            point: const LatLng(3, 4),
+            semantics: 'Repeater, Repeater',
+            icon: Icons.router,
+            color: MeshbasePalette.dark.mapRepeater,
+          ),
+          (
+            id: 'room',
+            point: const LatLng(5, 6),
+            semantics: 'Room, Room server',
+            icon: Icons.meeting_room,
+            color: MeshbasePalette.dark.mapRoomServer,
+          ),
+          (
+            id: 'sensor',
+            point: const LatLng(7, 8),
+            semantics: 'Sensor, Sensor',
+            icon: Icons.sensors,
+            color: MeshbasePalette.dark.mapSensor,
+          ),
+        ];
+    for (final markerCase in cases) {
+      controller.move(markerCase.point, 15);
+      await tester.pumpAndSettle();
+      final markerKey = ValueKey<String>('map-marker-${markerCase.id}');
+      expect(find.bySemanticsLabel(markerCase.semantics), findsOneWidget);
+      expect(find.byKey(markerKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(markerKey),
+          matching: find.byIcon(markerCase.icon),
+        ),
+        findsOneWidget,
+      );
+      final container = tester.widget<Container>(find.byKey(markerKey));
+      expect((container.decoration! as BoxDecoration).color, markerCase.color);
+    }
+
+    controller.move(const LatLng(12, 77), 15);
+    await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(Strings.mapSelfLabel), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('map-marker-chat')),
-        matching: find.byIcon(Icons.person),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('map-marker-repeater')),
-        matching: find.byIcon(Icons.router),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('map-marker-room')),
-        matching: find.byIcon(Icons.meeting_room),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('map-marker-sensor')),
-        matching: find.byIcon(Icons.sensors),
-      ),
-      findsOneWidget,
-    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey<String>('map-marker-self')),
@@ -207,22 +244,23 @@ void main() {
       ),
       findsOneWidget,
     );
+    final selfContainer = tester.widget<Container>(
+      find.byKey(const ValueKey<String>('map-marker-self')),
+    );
+    expect(
+      (selfContainer.decoration! as BoxDecoration).color,
+      MeshbasePalette.dark.surface,
+    );
 
-    Color? markerColor(String id) {
-      final container = tester.widget<Container>(
-        find.byKey(ValueKey<String>('map-marker-$id')),
-      );
-      return (container.decoration! as BoxDecoration).color;
-    }
-
-    expect(markerColor('chat'), MeshbasePalette.dark.mapChat);
-    expect(markerColor('repeater'), MeshbasePalette.dark.mapRepeater);
-    expect(markerColor('room'), MeshbasePalette.dark.mapRoomServer);
-    expect(markerColor('sensor'), MeshbasePalette.dark.mapSensor);
-    expect(markerColor('self'), MeshbasePalette.dark.surface);
-
-    final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    final layer = mapMarkerLayerOf(tester);
     expect(layer.markers, hasLength(5));
+    expect(
+      find.descendant(
+        of: find.byWidget(layer.markers.last.child),
+        matching: find.byKey(const ValueKey<String>('map-marker-self')),
+      ),
+      findsOneWidget,
+    );
     final self = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey<String>('map-marker-self')),
@@ -250,10 +288,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
-      isEmpty,
-    );
+    expect(mapMarkerLayerOf(tester).markers, isEmpty);
     expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
 
     model.ensureContact(
@@ -266,10 +301,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
-      hasLength(1),
-    );
+    expect(mapMarkerLayerOf(tester).markers, hasLength(1));
     expect(
       find.byKey(const ValueKey<String>('map-marker-added')),
       findsOneWidget,
@@ -278,10 +310,7 @@ void main() {
 
     model.updateDevice(_selfDevice());
     await tester.pump();
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
-      hasLength(2),
-    );
+    expect(mapMarkerLayerOf(tester).markers, hasLength(2));
     expect(
       find.byKey(const ValueKey<String>('map-marker-self')),
       findsOneWidget,
@@ -414,7 +443,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('map-marker-chat')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chat node'), findsOneWidget);
+    // At the initial zoom 12 the selected contact's unconditional label is
+    // also on screen, so assert the card's own title explicitly.
+    expect(
+      find.descendant(
+        of: find.byKey(mapMarkerCardKey),
+        matching: find.text('Chat node'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Chat'), findsOneWidget);
     expect(find.text(Strings.positionLabel), findsOneWidget);
     expect(find.text('1.00000, 2.00000'), findsOneWidget);

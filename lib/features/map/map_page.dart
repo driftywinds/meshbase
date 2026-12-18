@@ -19,6 +19,7 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
+import 'map_declutter.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
 import 'map_markers.dart';
@@ -114,6 +115,8 @@ class _MapPageState extends State<MapPage> {
   late final LatLng _initialCenter;
   late final double _initialZoom;
   late final CameraFit? _initialCameraFit;
+  late double _zoomBucket;
+  late bool _showNodeLabels;
 
   @override
   void initState() {
@@ -150,6 +153,8 @@ class _MapPageState extends State<MapPage> {
         maxZoom: 16,
       );
     }
+    _zoomBucket = mapZoomBucket(_initialZoom);
+    _showNodeLabels = mapLabelsVisibleAtZoom(_initialZoom);
     // A focused view starts from the marker, not the Map tab's saved camera
     // and filters. Leaving [_restored] false also stops it saving its camera.
     if (focused == null) unawaited(_loadMapState());
@@ -185,6 +190,18 @@ class _MapPageState extends State<MapPage> {
       maxAgeHours: _filters.maxAgeHours,
       keyPrefixEnabled: _filters.keyPrefixEnabled,
       keyPrefix: _filters.keyPrefix,
+    );
+  }
+
+  MapDeclutterResult _declutterMarkers(List<MapMarker> markers) {
+    return declutterMapMarkers(
+      markers,
+      bucketZoom: _zoomBucket,
+      showLabels: _showNodeLabels,
+      pathHashByteWidth: mapPathHashByteWidth(
+        widget.model.device?.pathHashMode,
+      ),
+      selectedMarkerId: _selectedMarkerId,
     );
   }
 
@@ -229,10 +246,23 @@ class _MapPageState extends State<MapPage> {
 
   void _onMapReady() {
     _mapReady = true;
+    _syncDeclutterZoom(_mapController.camera.zoom);
     _applyPendingRestoredCamera();
   }
 
+  void _syncDeclutterZoom(double zoom) {
+    final bucket = mapZoomBucket(zoom);
+    final showLabels = mapLabelsVisibleAtZoom(zoom);
+    if (bucket == _zoomBucket && showLabels == _showNodeLabels) return;
+    if (!mounted) return;
+    setState(() {
+      _zoomBucket = bucket;
+      _showNodeLabels = showLabels;
+    });
+  }
+
   void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    _syncDeclutterZoom(camera.zoom);
     if (!_restored || _applyingRestore) return;
     _queueMapSave(camera);
   }
@@ -362,7 +392,16 @@ class _MapPageState extends State<MapPage> {
     MapMarkerKind.unknown => Icons.device_unknown,
   };
 
-  Marker _buildMarker(MapMarker marker) {
+  Marker _buildMarker(
+    MapMarker marker, {
+    String? overlapPrefix,
+    bool selected = false,
+  }) {
+    final borderColor = overlapPrefix != null
+        ? context.palette.warning
+        : selected
+        ? context.palette.accent
+        : context.palette.textPrimary;
     return Marker(
       point: marker.point,
       width: 40,
@@ -370,6 +409,7 @@ class _MapPageState extends State<MapPage> {
       child: Semantics(
         container: true,
         button: true,
+        selected: selected,
         label: marker.semanticsLabel,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -384,8 +424,8 @@ class _MapPageState extends State<MapPage> {
                 shape: BoxShape.circle,
                 color: _markerColor(marker.kind),
                 border: Border.all(
-                  color: context.palette.textPrimary,
-                  width: 2.5,
+                  color: borderColor,
+                  width: overlapPrefix != null ? 3.5 : 2.5,
                 ),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
@@ -407,6 +447,408 @@ class _MapPageState extends State<MapPage> {
         ),
       ),
     );
+  }
+
+  Marker _buildClusterMarker(MapCluster cluster) {
+    final count = cluster.count;
+    final colliding = cluster.hasOverlapCollision;
+    return Marker(
+      point: cluster.point,
+      width: 46,
+      height: 46,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: Strings.mapClusterSemantics(count),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _zoomToCluster(cluster),
+          child: ExcludeSemantics(
+            child: Container(
+              key: ValueKey<String>('map-cluster-${cluster.cellKey}'),
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.palette.accentContainer,
+                border: Border.all(
+                  color: colliding
+                      ? context.palette.warning
+                      : context.palette.onAccentContainer,
+                  width: colliding ? 3.0 : 2.5,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: context.palette.shadow.withValues(alpha: 0.7),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$count',
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: context.palette.onAccentContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (colliding)
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: _collisionBadge(
+                        ValueKey<String>(
+                          'map-collision-cluster-${cluster.cellKey}',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Marker _buildStackMarker(MapOverlapStack stack) {
+    final count = stack.count;
+    final selected = stack.isSelected;
+    final colliding = stack.hasOverlapCollision;
+    final selfStack = stack.containsSelf;
+    return Marker(
+      point: stack.point,
+      width: kMapStackHitboxPx,
+      height: kMapStackHitboxPx,
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: selected,
+        label: Strings.mapStackSemantics(count),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _showOverlapStackSheet(stack),
+          child: ExcludeSemantics(
+            child: Container(
+              key: ValueKey<String>('map-stack-${stack.key}'),
+              width: kMapStackHitboxPx - 2,
+              height: kMapStackHitboxPx - 2,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              decoration: BoxDecoration(
+                color: context.palette.warningContainer,
+                borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+                border: Border.all(
+                  color: selected
+                      ? context.palette.accent
+                      : context.palette.warning,
+                  width: selected ? 3.0 : 2.5,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: context.palette.shadow.withValues(alpha: 0.7),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Icon(
+                          selfStack
+                              ? Icons.person_pin_circle
+                              : Icons.layers_outlined,
+                          size: 15,
+                          color: selfStack
+                              ? context.palette.accent
+                              : context.palette.warning,
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$count',
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: context.palette.textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.0,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (colliding)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: _collisionBadge(
+                        ValueKey<String>('map-collision-stack-${stack.key}'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _collisionBadge(Key key) {
+    return Container(
+      key: key,
+      width: 16,
+      height: 16,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: context.palette.danger,
+        border: Border.all(color: context.palette.surface, width: 1.5),
+      ),
+      child: Icon(
+        Icons.warning_amber_rounded,
+        size: 11,
+        color: context.palette.onDanger,
+      ),
+    );
+  }
+
+  Marker _buildLabelMarker(MapMarkerLabel label) {
+    final marker = label.marker;
+    final theme = Theme.of(context);
+    return Marker(
+      point: marker.point,
+      width: 140,
+      height: 26,
+      alignment: Alignment.topCenter,
+      child: IgnorePointer(
+        key: ValueKey<String>('map-label-${marker.id}'),
+        child: Transform.translate(
+          offset: const Offset(0, -20),
+          child: ExcludeSemantics(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: label.isOverlap
+                      ? context.palette.warningContainer
+                      : context.palette.surface,
+                  borderRadius: BorderRadius.circular(MeshbaseRadius.sm),
+                  border: Border.all(
+                    color: label.isOverlap
+                        ? context.palette.warning
+                        : context.palette.outline,
+                  ),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: context.palette.shadow.withValues(alpha: 0.5),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  label.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: context.palette.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fits a cluster's member bounds with the reference `_zoomToCluster`
+  /// semantics: 72px padding and a 16 zoom ceiling.
+  void _zoomToCluster(MapCluster cluster) {
+    var minLat = double.infinity;
+    var maxLat = -double.infinity;
+    var minLon = double.infinity;
+    var maxLon = -double.infinity;
+    for (final marker in cluster.members) {
+      minLat = math.min(minLat, marker.point.latitude);
+      maxLat = math.max(maxLat, marker.point.latitude);
+      minLon = math.min(minLon, marker.point.longitude);
+      maxLon = math.max(maxLon, marker.point.longitude);
+    }
+    _mapController.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds(LatLng(minLat, minLon), LatLng(maxLat, maxLon)),
+        padding: const EdgeInsets.all(72),
+        maxZoom: 16,
+      ),
+    );
+  }
+
+  /// Returns the live member list that should replace an open chooser snapshot.
+  ///
+  /// If a current stack still contains two or more of the original members its
+  /// whole member list is kept (including any newly joined members). Otherwise
+  /// every surviving original member is listed, even when a dissolved stack is
+  /// now several separate individual markers, in original member order.
+  /// Removed or filtered-out members are absent, so stale ids cannot be chosen.
+  List<MapMarker> _liveChooserMembers(
+    MapDeclutterResult live,
+    List<String> originalMemberIds,
+  ) {
+    final originalIds = originalMemberIds.toSet();
+    MapOverlapStack? bestStack;
+    var bestOverlap = 0;
+    for (final stack in live.stacks) {
+      final overlap = stack.members
+          .where((MapMarker marker) => originalIds.contains(marker.id))
+          .length;
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        bestStack = stack;
+      }
+    }
+    if (bestStack != null && bestOverlap >= 2) return bestStack.members;
+    final survivorsById = <String, MapMarker>{};
+    for (final item in live.items) {
+      for (final marker in item.members) {
+        if (originalIds.contains(marker.id)) survivorsById[marker.id] = marker;
+      }
+    }
+    return <MapMarker>[
+      for (final id in originalMemberIds)
+        if (survivorsById[id] != null) survivorsById[id]!,
+    ];
+  }
+
+  Widget _buildStackMemberRow(BuildContext sheetContext, MapMarker marker) {
+    final title = marker.isSelf ? Strings.mapSelfLabel : marker.label;
+    final subtitle = marker.isSelf
+        ? (marker.label.trim().isEmpty ? marker.kindLabel : marker.label)
+        : marker.kindLabel;
+    return ListTile(
+      key: ValueKey<String>('map-stack-member-${marker.id}'),
+      dense: true,
+      leading: Icon(
+        _markerIcon(marker.kind),
+        color: marker.isSelf
+            ? context.palette.accent
+            : _markerColor(marker.kind),
+      ),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => Navigator.of(sheetContext).pop(marker.id),
+    );
+  }
+
+  /// Opens Meshbase's spatial overlap chooser. It rebuilds from the live
+  /// filtered markers while open, so removed or filtered-out members cannot be
+  /// selected and moved members are shown from their current marker.
+  Future<void> _showOverlapStackSheet(MapOverlapStack stack) async {
+    final originalMemberIds = <String>[
+      for (final marker in stack.members) marker.id,
+    ];
+    final selectedId = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.palette.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        return ListenableBuilder(
+          listenable: widget.model,
+          builder: (BuildContext context, Widget? _) {
+            final live = _declutterMarkers(_visibleMarkers());
+            final members = _liveChooserMembers(live, originalMemberIds);
+            final theme = Theme.of(context);
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      MeshbaseSpace.xl,
+                      0,
+                      MeshbaseSpace.xl,
+                      MeshbaseSpace.xs,
+                    ),
+                    child: Text(
+                      members.isEmpty
+                          ? Strings.mapStackChooserEmpty
+                          : Strings.mapStackChooserTitle(members.length),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (members.isNotEmpty) ...<Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        MeshbaseSpace.xl,
+                        0,
+                        MeshbaseSpace.xl,
+                        MeshbaseSpace.sm,
+                      ),
+                      child: Text(
+                        Strings.mapStackChooserHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.5,
+                      ),
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(
+                          bottom: MeshbaseSpace.md,
+                        ),
+                        children: <Widget>[
+                          for (final marker in members)
+                            _buildStackMemberRow(sheetContext, marker),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (selectedId == null || !mounted) return;
+    final stillVisible = _visibleMarkers().any(
+      (MapMarker marker) => marker.id == selectedId,
+    );
+    if (!stillVisible) return;
+    _selectMarker(selectedId);
   }
 
   void _selectMarker(String id) {
@@ -468,6 +910,7 @@ class _MapPageState extends State<MapPage> {
     final theme = Theme.of(context);
     final isSelf = marker.isSelf;
     return Material(
+      key: const ValueKey<String>('map-marker-card'),
       color: context.palette.surface,
       elevation: 8,
       shadowColor: context.palette.shadow,
@@ -991,6 +1434,7 @@ class _MapPageState extends State<MapPage> {
             keyPrefixEnabled: _filters.keyPrefixEnabled,
             keyPrefix: _filters.keyPrefix,
           );
+          final declutter = _declutterMarkers(markers);
           MapMarker? selected;
           for (final marker in markers) {
             if (marker.id == _selectedMarkerId) selected = marker;
@@ -1041,10 +1485,29 @@ class _MapPageState extends State<MapPage> {
                       errorTileCallback: _onTileError,
                     ),
                   MarkerLayer(
+                    key: const ValueKey<String>('map-marker-layer'),
                     markers: <Marker>[
-                      for (final marker in markers) _buildMarker(marker),
+                      for (final item in declutter.items)
+                        switch (item) {
+                          MapSingleMarker(:final marker, :final isSelected) =>
+                            _buildMarker(
+                              marker,
+                              overlapPrefix: declutter.overlapPrefixFor(marker),
+                              selected: isSelected,
+                            ),
+                          MapCluster cluster => _buildClusterMarker(cluster),
+                          MapOverlapStack stack => _buildStackMarker(stack),
+                        },
                     ],
                   ),
+                  if (declutter.labels.isNotEmpty)
+                    MarkerLayer(
+                      key: const ValueKey<String>('map-label-layer'),
+                      markers: <Marker>[
+                        for (final label in declutter.labels)
+                          _buildLabelMarker(label),
+                      ],
+                    ),
                   SimpleAttributionLayer(
                     alignment: Alignment.bottomRight,
                     backgroundColor: context.palette.surface,

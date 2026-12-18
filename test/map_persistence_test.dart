@@ -103,10 +103,7 @@ void main() {
     expect(mapController.camera.center.latitude, closeTo(12.5, 1e-4));
     expect(mapController.camera.center.longitude, closeTo(77.25, 1e-4));
     expect(mapController.camera.zoom, closeTo(15, 1e-3));
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-      1,
-    );
+    expect(mapMarkerLayerOf(tester).markers.length, 1);
     expect(find.text('1 shown'), findsOneWidget);
     expect(find.text('Chat 1'), findsOneWidget);
     expect(find.text('Repeater 1'), findsNothing);

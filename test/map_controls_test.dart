@@ -174,6 +174,7 @@ void main() {
     'legend counts visible markers and every type toggle updates it',
     (tester) async {
       _phone(tester);
+      final controller = _controller();
       final model = AppModel(
         device: _selfDevice(),
         contacts: <ContactView>[
@@ -199,8 +200,16 @@ void main() {
         ],
       );
       await tester.pumpWidget(
-        _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+        _app(
+          MapPage(
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+            mapController: controller,
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
+      controller.move(const LatLng(2.5, 2.5), 15);
       await tester.pumpAndSettle();
 
       expect(find.text('5 shown'), findsOneWidget);
@@ -224,10 +233,7 @@ void main() {
         await tester.tap(find.byKey(ValueKey<String>('map-filter-type-$kind')));
         await tester.pumpAndSettle();
         expectedMarkers--;
-        expect(
-          tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-          expectedMarkers,
-        );
+        expect(mapMarkerLayerOf(tester).markers.length, expectedMarkers);
       }
       await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
       await tester.pumpAndSettle();
@@ -252,10 +258,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('5 shown'), findsOneWidget);
       expect(find.text('4 contacts · 1 self'), findsOneWidget);
-      expect(
-        tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-        5,
-      );
+      expect(mapMarkerLayerOf(tester).markers.length, 5);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('map-filter-button')),
@@ -270,6 +273,7 @@ void main() {
     'last-seen filter hides old and missing contacts, all-time restores',
     (tester) async {
       _phone(tester);
+      final controller = _controller();
       final now = DateTime.now();
       final model = AppModel(
         contacts: <ContactView>[
@@ -296,8 +300,16 @@ void main() {
         ],
       );
       await tester.pumpWidget(
-        _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+        _app(
+          MapPage(
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+            mapController: controller,
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
+      controller.move(const LatLng(2, 2), 15);
       await tester.pumpAndSettle();
       expect(find.text('3 shown'), findsOneWidget);
       expect(find.text('Sensor 1'), findsOneWidget);
@@ -306,10 +318,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('map-filter-age-24')));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-        1,
-      );
+      expect(mapMarkerLayerOf(tester).markers.length, 1);
       await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
       await tester.pumpAndSettle();
       expect(find.text('1 shown'), findsOneWidget);
@@ -361,6 +370,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
+    final controller = _controller();
     final model = AppModel(
       contacts: <ContactView>[
         _contact('chat', ContactType.chat, latE6: 1000000, lonE6: 1000000),
@@ -373,8 +383,16 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
     );
+    await tester.pumpAndSettle();
+    controller.move(const LatLng(1.5, 1.5), 15);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
     await tester.pumpAndSettle();
@@ -389,10 +407,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
     await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers,
-      isEmpty,
-    );
+    expect(mapMarkerLayerOf(tester).markers, isEmpty);
     expect(find.text(Strings.mapFilteredEmptyTitle), findsOneWidget);
     expect(find.text(Strings.mapFilteredEmptyBody), findsOneWidget);
     expect(
@@ -411,10 +426,7 @@ void main() {
     expect(find.text('2 contacts · 0 self'), findsOneWidget);
     expect(find.text('Chat 1'), findsOneWidget);
     expect(find.text('Repeater 1'), findsOneWidget);
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-      2,
-    );
+    expect(mapMarkerLayerOf(tester).markers.length, 2);
   });
 
   testWidgets('search finds a node and centers/opens its marker', (
@@ -506,6 +518,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
+    final controller = _controller();
     final model = AppModel(
       contacts: <ContactView>[
         _contact(
@@ -535,8 +548,16 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
     );
+    await tester.pumpAndSettle();
+    controller.move(const LatLng(3, 4), 15);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
     await tester.pumpAndSettle();
@@ -550,19 +571,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(Strings.mapFilterKeyPrefixInvalid), findsOneWidget);
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-      3,
-    );
+    expect(mapMarkerLayerOf(tester).markers.length, 3);
     await tester.enterText(
       find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
       'aa11',
     );
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers.length,
-      1,
-    );
+    expect(mapMarkerLayerOf(tester).markers.length, 1);
     await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
     await tester.pumpAndSettle();
     expect(find.text('1 shown'), findsOneWidget);
