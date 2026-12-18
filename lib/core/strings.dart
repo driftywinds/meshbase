@@ -189,6 +189,11 @@ abstract final class Strings {
   static const statusSent = 'Sent';
   static const statusAcknowledged = 'Acknowledged';
   static const statusFailed = 'Not sent';
+  static const statusQueuedSemantics = 'Queued — waiting to send';
+  static const statusSentSemantics = 'Sent — accepted by the radio';
+  static const statusAcknowledgedSemantics =
+      'Acknowledged — radio matched an ACK';
+  static const statusFailedSemantics = 'Not sent — no confirmation';
 
   // Chat list
   static const channelsSection = 'Channels';
@@ -286,8 +291,8 @@ abstract final class Strings {
   static const chatTextSizeExtraLarge = 'Extra large';
   static const deliveryStatusDisplayLabel = 'Delivery status display';
   static const deliveryStatusDisplayHint =
-      'Compact keeps the current icons. Descriptive shows an explicit label '
-      'for every delivery state.';
+      'Compact keeps the current icons. Descriptive adds an explicit label '
+      'and larger, distinct icons for every delivery state.';
   static const deliveryStatusDisplayCompact = 'Compact';
   static const deliveryStatusDisplayDescriptive = 'Descriptive';
   static const versionLabel = 'Version';

@@ -75,8 +75,74 @@ void main() {
     );
 
     testWidgets(
+      'Descriptive gives each state a larger distinct icon, colour, tooltip '
+      'and semantics while Compact keeps the existing icons',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        Icon icon(IconData data) => tester.widget<Icon>(find.byIcon(data));
+
+        await tester.pumpWidget(_app(_thread(DeliveryStatusDisplay.compact)));
+        await tester.pump();
+        expect(icon(Icons.schedule).size, 14);
+        expect(icon(Icons.schedule).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(icon(Icons.check).size, 14);
+        expect(icon(Icons.check).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(icon(Icons.done_all).size, 14);
+        expect(icon(Icons.done_all).color, MeshbaseColors.onOwnBubble);
+        expect(icon(Icons.close).size, 14);
+        expect(icon(Icons.close).color, MeshbaseColors.danger);
+        expect(find.byIcon(Icons.hourglass_top), findsNothing);
+        expect(find.byIcon(Icons.error_outline), findsNothing);
+        expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
+        expect(find.byTooltip(Strings.statusSent), findsOneWidget);
+        expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+        expect(find.byTooltip(Strings.statusFailed), findsNothing);
+        for (final label in <String>[
+          Strings.statusQueuedSemantics,
+          Strings.statusSentSemantics,
+          Strings.statusAcknowledgedSemantics,
+          Strings.statusFailedSemantics,
+        ]) {
+          expect(find.bySemanticsLabel(label), findsNothing);
+        }
+
+        await tester.pumpWidget(
+          _app(_thread(DeliveryStatusDisplay.descriptive)),
+        );
+        await tester.pump();
+        expect(icon(Icons.hourglass_top).size, 18);
+        expect(icon(Icons.hourglass_top).color, MeshbaseColors.warning);
+        expect(icon(Icons.check).size, 18);
+        expect(icon(Icons.check).color, MeshbaseColors.onOwnBubbleMuted);
+        expect(icon(Icons.done_all).size, 18);
+        expect(icon(Icons.done_all).color, MeshbaseColors.onOwnBubble);
+        expect(icon(Icons.error_outline).size, 18);
+        expect(icon(Icons.error_outline).color, MeshbaseColors.danger);
+        expect(find.byIcon(Icons.close), findsNothing);
+        for (final label in <String>[
+          Strings.statusQueued,
+          Strings.statusSent,
+          Strings.statusAcknowledged,
+          Strings.statusFailed,
+        ]) {
+          expect(find.byTooltip(label), findsOneWidget);
+        }
+        for (final label in <String>[
+          Strings.statusQueuedSemantics,
+          Strings.statusSentSemantics,
+          Strings.statusAcknowledgedSemantics,
+          Strings.statusFailedSemantics,
+        ]) {
+          expect(find.bySemanticsLabel(label), findsOneWidget);
+        }
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
       'an open thread follows a preference change through the model',
       (tester) async {
+        final semantics = tester.ensureSemantics();
         final db = await databaseFactoryFfiNoIsolate.openDatabase(
           inMemoryDatabasePath,
           options: OpenDatabaseOptions(
@@ -100,6 +166,11 @@ void main() {
 
         expect(find.text(Strings.statusAcknowledged), findsNothing);
         expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+        expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 14);
+        expect(
+          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          findsNothing,
+        );
         var notifications = 0;
         void onChange() => notifications++;
         model.addListener(onChange);
@@ -113,6 +184,11 @@ void main() {
 
         expect(notifications, 1);
         expect(find.text(Strings.statusAcknowledged), findsOneWidget);
+        expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 18);
+        expect(
+          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          findsOneWidget,
+        );
         expect(
           await store.loadDeliveryStatusDisplay(),
           DeliveryStatusDisplay.descriptive,
@@ -126,6 +202,7 @@ void main() {
         await tester.pump();
         expect(notifications, 2);
         expect(find.text(Strings.statusAcknowledged), findsNothing);
+        expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 14);
         expect(
           await store.loadDeliveryStatusDisplay(),
           DeliveryStatusDisplay.compact,
@@ -133,6 +210,7 @@ void main() {
         model.removeListener(onChange);
         await tester.pumpWidget(const SizedBox.shrink());
         await store.close();
+        semantics.dispose();
       },
     );
 

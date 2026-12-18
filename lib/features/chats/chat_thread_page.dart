@@ -1114,26 +1114,41 @@ class _Bubble extends StatelessWidget {
     // (queued, sent, failed) is still real and must be visible.
     final descriptive =
         deliveryStatusDisplay == DeliveryStatusDisplay.descriptive;
+    final statusIconColor = status == null
+        ? metaColor
+        : _statusIconColor(status, outbound: out, metaColor: metaColor);
+    final statusLabelColor = status == MessageStatus.failed
+        ? metaColor
+        : statusIconColor;
     final Widget? statusMark = status == null
         ? null
         : Padding(
             padding: const EdgeInsets.only(right: 3),
             child: descriptive
-                ? Tooltip(
-                    message: _statusLabel(status),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          _statusIcon(status),
-                          size: 14,
-                          color: status == MessageStatus.acknowledged
-                              ? MeshbaseColors.onOwnBubble
-                              : metaColor,
+                ? Semantics(
+                    container: true,
+                    label: _statusSemantics(status),
+                    child: ExcludeSemantics(
+                      child: Tooltip(
+                        message: _statusLabel(status),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              _descriptiveStatusIcon(status),
+                              size: _descriptiveStatusIconSize,
+                              color: statusIconColor,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              _statusLabel(status),
+                              style: metaStyle.copyWith(
+                                color: statusLabelColor,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 3),
-                        Text(_statusLabel(status), style: metaStyle),
-                      ],
+                      ),
                     ),
                   )
                 : failed
@@ -1382,8 +1397,8 @@ double _statusMetaWidth(
   )..layout();
   final labelWidth = painter.width;
   painter.dispose();
-  // Padding right 3 + icon 14 + gap 3 + label width.
-  return 20 + labelWidth;
+  // Padding right 3 + descriptive icon + gap 3 + label width.
+  return 6 + _descriptiveStatusIconSize + labelWidth;
 }
 
 IconData _statusIcon(MessageStatus status) {
@@ -1392,5 +1407,39 @@ IconData _statusIcon(MessageStatus status) {
     MessageStatus.sent => Icons.check,
     MessageStatus.acknowledged => Icons.done_all,
     MessageStatus.failed => Icons.error_outline,
+  };
+}
+
+const double _descriptiveStatusIconSize = 18;
+
+IconData _descriptiveStatusIcon(MessageStatus status) {
+  return switch (status) {
+    MessageStatus.queued => Icons.hourglass_top,
+    MessageStatus.sent => Icons.check,
+    MessageStatus.acknowledged => Icons.done_all,
+    MessageStatus.failed => Icons.error_outline,
+  };
+}
+
+Color _statusIconColor(
+  MessageStatus status, {
+  required bool outbound,
+  required Color metaColor,
+}) {
+  return switch (status) {
+    MessageStatus.queued => MeshbaseColors.warning,
+    MessageStatus.sent => metaColor,
+    MessageStatus.acknowledged =>
+      outbound ? MeshbaseColors.onOwnBubble : MeshbaseColors.accent,
+    MessageStatus.failed => MeshbaseColors.danger,
+  };
+}
+
+String _statusSemantics(MessageStatus status) {
+  return switch (status) {
+    MessageStatus.queued => Strings.statusQueuedSemantics,
+    MessageStatus.sent => Strings.statusSentSemantics,
+    MessageStatus.acknowledged => Strings.statusAcknowledgedSemantics,
+    MessageStatus.failed => Strings.statusFailedSemantics,
   };
 }
