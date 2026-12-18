@@ -162,6 +162,14 @@ not authenticated, so a mention is an approximate local text match, not
 identity proof.
 _Avoid_: tagged user, verified mention
 
+**Mentions only**:
+A local per-**channel** notification mode that shows a notification only when
+the untrusted message body contains `@[local node name]` or a boundary-limited
+plain `@local node name`, case-insensitively. It is an approximate text match
+and spoofable, not proof of address or identity; it does not change unread
+counts or the stored message.
+_Avoid_: mention alert, verified mention
+
 **Radio activity**:
 The app's capped, in-memory log of asynchronous pushes from the radio:
 telemetry, trace, status, binary, path discovery, raw/control/log-RX frames,

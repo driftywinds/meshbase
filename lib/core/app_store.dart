@@ -681,6 +681,53 @@ class AppStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Channel threads whose local notification mode is Mentions only. A thread
+  /// in neither this set nor [loadMutedThreads] uses the default All mode.
+  Future<Set<String>> loadMentionsOnlyThreads() async {
+    final rows = await _db.query(
+      'meta',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>['mentionsOnlyThreads'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return <String>{};
+    try {
+      final decoded = jsonDecode(rows.single['value']! as String);
+      if (decoded is! List) return <String>{};
+      return decoded.whereType<String>().toSet();
+    } on Object {
+      return <String>{};
+    }
+  }
+
+  Future<void> saveMentionsOnlyThreads(Set<String> threadKeys) async {
+    await _db.insert('meta', <String, Object?>{
+      'key': 'mentionsOnlyThreads',
+      'value': jsonEncode(threadKeys.toList()..sort()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Replaces both thread-notification preference rows in one SQLite
+  /// transaction, so a kill cannot persist half of a mode change (for example
+  /// a channel muted and mentions-only at the same time). The individual
+  /// writers above remain for reading/migrating legacy data.
+  Future<void> saveThreadNotificationState({
+    required Set<String> mutedThreads,
+    required Set<String> mentionsOnlyThreads,
+  }) async {
+    await _db.transaction((Transaction txn) async {
+      await txn.insert('meta', <String, Object?>{
+        'key': 'mutedThreads',
+        'value': jsonEncode(mutedThreads.toList()..sort()),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await txn.insert('meta', <String, Object?>{
+        'key': 'mentionsOnlyThreads',
+        'value': jsonEncode(mentionsOnlyThreads.toList()..sort()),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
   Future<({String id, String name})?> loadLastRadio() async {
     final rows = await _db.query(
       'meta',

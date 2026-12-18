@@ -9,6 +9,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../admin_passwords.dart';
 import '../app_model.dart';
 import '../app_store.dart';
+import '../channel_notifications.dart';
 import '../chat_message.dart';
 import '../chat_text_size.dart';
 import '../delivery_status_display.dart';
@@ -464,6 +465,7 @@ class RadioController implements RadioLink {
       heardNodes: heardNodes,
     );
     model.replaceMuted(await store.loadMutedThreads());
+    model.replaceMentionsOnly(await store.loadMentionsOnlyThreads());
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
@@ -512,6 +514,7 @@ class RadioController implements RadioLink {
       heardNodes: await store.loadHeardNodes(device.publicKeyHex),
     );
     model.replaceMuted(await store.loadMutedThreads());
+    model.replaceMentionsOnly(await store.loadMentionsOnlyThreads());
     model.setConnection(RadioConnection.disconnected);
     return true;
   }
@@ -1200,7 +1203,26 @@ class RadioController implements RadioLink {
 
   Future<void> setThreadMuted(String threadKey, bool muted) async {
     model.setMuted(threadKey, muted);
-    await store?.saveMutedThreads(model.mutedThreads);
+    await _persistNotificationState();
+  }
+
+  /// Sets a channel thread's local notification mode and persists both
+  /// preference sets together. Nothing is sent to the radio.
+  Future<void> setThreadNotificationMode(
+    String threadKey,
+    ChannelNotificationMode mode,
+  ) async {
+    model.setNotificationMode(threadKey, mode);
+    await _persistNotificationState();
+  }
+
+  /// One transaction writes both preference rows, so an interrupted save
+  /// cannot leave a channel both muted and mentions-only.
+  Future<void> _persistNotificationState() async {
+    await store?.saveThreadNotificationState(
+      mutedThreads: model.mutedThreads,
+      mentionsOnlyThreads: model.mentionsOnlyThreads,
+    );
   }
 
   Future<void> setChatTextSize(ChatTextSize size) async {
@@ -1388,6 +1410,18 @@ class RadioController implements RadioLink {
   ) {
     if ((model.appActive && model.activeThread == threadKey) ||
         model.isMuted(threadKey)) {
+      return;
+    }
+    // Mentions only is a local, spoofable text filter on the channel body
+    // after `_splitSender` (view.text), never on the claimed sender name.
+    // It changes whether this notification is shown, not unread accounting.
+    if (threadKey.startsWith('channel:') &&
+        model.notificationModeFor(threadKey) ==
+            ChannelNotificationMode.mentionsOnly &&
+        !channelBodyMentionsLocalNode(
+          view.text,
+          model.device?.nodeName ?? '',
+        )) {
       return;
     }
     final body = switch (message) {

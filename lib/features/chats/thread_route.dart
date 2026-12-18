@@ -8,6 +8,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/channel_notifications.dart';
 import '../../core/contact_qr.dart';
 import '../../core/error_text.dart';
 import '../../core/notifications.dart';
@@ -309,6 +310,17 @@ class _ThreadRouteState extends State<ThreadRoute> {
     }
   }
 
+  /// Persists a channel's local notification mode through the same seam as
+  /// the existing thread mute. No radio command is involved.
+  Future<void> _setChannelNotificationMode(ChannelNotificationMode mode) async {
+    final radio = widget.controller;
+    if (radio != null) {
+      await radio.setThreadNotificationMode(widget.threadKey, mode);
+    } else {
+      widget.model.setNotificationMode(widget.threadKey, mode);
+    }
+  }
+
   Future<void> _channelInfo(BuildContext context) async {
     final channel = widget.model.channelById(
       widget.threadKey.substring('channel:'.length),
@@ -377,6 +389,62 @@ class _ThreadRouteState extends State<ThreadRoute> {
                   icon: Icons.chat_bubble_outline,
                   title: Strings.channelInfoDirectNamesTitle,
                   body: Strings.channelInfoDirectNamesBody,
+                ),
+                const SizedBox(height: MeshbaseSpace.md),
+                ListenableBuilder(
+                  listenable: widget.model,
+                  builder: (BuildContext context, Widget? _) {
+                    final mode = widget.model.notificationModeFor(
+                      widget.threadKey,
+                    );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          Strings.channelNotificationsTitle,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          Strings.channelNotificationsNote,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: context.palette.textSecondary),
+                        ),
+                        const SizedBox(height: MeshbaseSpace.sm),
+                        Wrap(
+                          spacing: MeshbaseSpace.sm,
+                          runSpacing: MeshbaseSpace.xs,
+                          children: <Widget>[
+                            for (final entry
+                                in <(ChannelNotificationMode, String)>[
+                                  (
+                                    ChannelNotificationMode.all,
+                                    Strings.notificationModeAll,
+                                  ),
+                                  (
+                                    ChannelNotificationMode.mentionsOnly,
+                                    Strings.notificationModeMentions,
+                                  ),
+                                  (
+                                    ChannelNotificationMode.muted,
+                                    Strings.notificationModeMuted,
+                                  ),
+                                ])
+                              ChoiceChip(
+                                label: Text(entry.$2),
+                                selected: mode == entry.$1,
+                                onSelected: (bool selected) {
+                                  if (!selected) return;
+                                  unawaited(
+                                    _setChannelNotificationMode(entry.$1),
+                                  );
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

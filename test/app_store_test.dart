@@ -161,6 +161,23 @@ void main() {
     });
   });
 
+  test(
+    'mentions-only channels round trip and corrupt values read as empty',
+    () async {
+      expect(await store.loadMentionsOnlyThreads(), isEmpty);
+      await store.saveMentionsOnlyThreads(<String>{'channel:2', 'channel:0'});
+      expect(await store.loadMentionsOnlyThreads(), <String>{
+        'channel:0',
+        'channel:2',
+      });
+      await db.insert('meta', <String, Object?>{
+        'key': 'mentionsOnlyThreads',
+        'value': '{"channel:0":true}',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      expect(await store.loadMentionsOnlyThreads(), isEmpty);
+    },
+  );
+
   test('contacts round trip, including the app-only fields', () async {
     final saved = DateTime.fromMillisecondsSinceEpoch(1700000000000);
     final contacts = <ContactView>[
@@ -854,6 +871,7 @@ void main() {
       await store.replaceContacts(model.contacts);
       await store.replaceChannels(model.channels);
       await store.saveMutedThreads(<String>{'channel:ops'});
+      await store.saveMentionsOnlyThreads(<String>{'channel:public'});
       await store.saveContactsSort('name:asc');
       await store.insertMessage(
         'channel:public',
@@ -885,6 +903,7 @@ void main() {
       expect(await store.loadContacts(), hasLength(model.contacts.length));
       expect(await store.loadChannels(), hasLength(model.channels.length));
       expect(await store.loadMutedThreads(), <String>{'channel:ops'});
+      expect(await store.loadMentionsOnlyThreads(), <String>{'channel:public'});
       expect(await store.loadContactsSort(), 'name:asc');
     },
   );
