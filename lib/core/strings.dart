@@ -192,6 +192,16 @@ abstract final class Strings {
   static const clearAllMessages = 'Clear all messages';
   static const muteConversation = 'Mute conversation';
   static const unmuteConversation = 'Unmute conversation';
+  static const channelNotificationsTitle = 'Channel notifications';
+  static const channelNotificationsNote =
+      'Local only. Mentions only checks the message body after the claimed '
+      'sender for @[your node name] or @your node name at a word boundary '
+      '(case-insensitive). Names in channels are unauthenticated, so a match '
+      'is spoofable and not proof you were addressed. Unread counts are '
+      'unchanged.';
+  static const notificationModeAll = 'All messages';
+  static const notificationModeMentions = 'Mentions only';
+  static const notificationModeMuted = 'Muted';
   static const requestTelemetry = 'Request telemetry';
   static const setPath = 'Set path';
   static const resetOutgoingPath = 'Reset outgoing path';

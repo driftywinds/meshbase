@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'channel_notifications.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
 import 'delivery_status_display.dart';
@@ -297,6 +298,7 @@ class AppModel extends ChangeNotifier {
   final Map<String, int> _unread;
   final Map<String, String> _unreadBoundaries;
   final Set<String> _muted = <String>{};
+  final Set<String> _mentionsOnly = <String>{};
   final List<HeardNode> _heard;
 
   RadioConnection connection;
@@ -552,15 +554,61 @@ class AppModel extends ChangeNotifier {
 
   Set<String> get mutedThreads => Set<String>.unmodifiable(_muted);
 
+  /// The per-channel notification preference: Muted reuses the existing mute
+  /// set, Mentions only is a separate local set, and an unset thread is All.
+  ChannelNotificationMode notificationModeFor(String threadKey) {
+    if (_muted.contains(threadKey)) return ChannelNotificationMode.muted;
+    if (_mentionsOnly.contains(threadKey)) {
+      return ChannelNotificationMode.mentionsOnly;
+    }
+    return ChannelNotificationMode.all;
+  }
+
+  /// Channel threads that opted in to notifications only for local mention
+  /// text. Muted channels are not listed here.
+  Set<String> get mentionsOnlyThreads =>
+      Set<String>.unmodifiable(_mentionsOnly);
+
   void setMuted(String threadKey, bool muted) {
-    final changed = muted ? _muted.add(threadKey) : _muted.remove(threadKey);
-    if (changed) notifyListeners();
+    final changedMuted = muted
+        ? _muted.add(threadKey)
+        : _muted.remove(threadKey);
+    // Both directions settle the mode: muting drops a Mentions only entry and
+    // unmuting always means All, never a stale Mentions only flag left by an
+    // interrupted older save.
+    final changedMention = _mentionsOnly.remove(threadKey);
+    if (changedMuted || changedMention) notifyListeners();
   }
 
   void replaceMuted(Iterable<String> keys) {
     _muted
       ..clear()
       ..addAll(keys);
+    // Muted wins when legacy or interrupted data contains both sets.
+    _mentionsOnly.removeAll(_muted);
+    notifyListeners();
+  }
+
+  void setNotificationMode(String threadKey, ChannelNotificationMode mode) {
+    var changed = false;
+    switch (mode) {
+      case ChannelNotificationMode.all:
+        changed = _muted.remove(threadKey) || changed;
+        changed = _mentionsOnly.remove(threadKey) || changed;
+      case ChannelNotificationMode.mentionsOnly:
+        changed = _muted.remove(threadKey) || changed;
+        changed = _mentionsOnly.add(threadKey) || changed;
+      case ChannelNotificationMode.muted:
+        changed = _muted.add(threadKey) || changed;
+        changed = _mentionsOnly.remove(threadKey) || changed;
+    }
+    if (changed) notifyListeners();
+  }
+
+  void replaceMentionsOnly(Iterable<String> keys) {
+    _mentionsOnly
+      ..clear()
+      ..addAll(keys.where((String key) => !_muted.contains(key)));
     notifyListeners();
   }
 

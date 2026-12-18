@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/channel_notifications.dart';
 import 'package:meshbase/core/notifications.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -13,6 +16,16 @@ List<int> le32(int value) => <int>[
   (value >> 8) & 0xFF,
   (value >> 16) & 0xFF,
   (value >> 24) & 0xFF,
+];
+
+/// A channel frame whose text is encoded as UTF-8, for non-ASCII boundaries.
+List<int> _utf8ChannelFrame(String text) => <int>[
+  0x08,
+  0,
+  0,
+  0,
+  ...le32(1700000000),
+  ...utf8.encode(text),
 ];
 
 List<int> contactMessageFrame(int textType, String text) => <int>[
@@ -208,6 +221,183 @@ void main() {
     expect(notified, isEmpty);
     await controller.disconnect();
   });
+
+  test('mentions-only channel notifies on a bracketed body mention', () async {
+    final model = AppModel();
+    model.setNotificationMode(
+      'channel:0',
+      ChannelNotificationMode.mentionsOnly,
+    );
+    final notified = <(String, String, String)>[];
+    final controller = RadioController(
+      model,
+      onInboundNotification: (String key, String title, String body) {
+        notified.add((key, title, body));
+      },
+    );
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    await _drain(transport, channelMessageFrame('goreth: hey @[drifty]'));
+
+    expect(notified, hasLength(1));
+    expect(notified.single.$1, 'channel:0');
+    expect(notified.single.$2, 'Public');
+    expect(notified.single.$3, 'goreth: hey @[drifty]');
+    expect(model.unreadFor('channel:0'), 1);
+    await controller.disconnect();
+  });
+
+  test(
+    'mentions-only plain mentions use case-insensitive boundaries',
+    () async {
+      final model = AppModel();
+      model.setNotificationMode(
+        'channel:0',
+        ChannelNotificationMode.mentionsOnly,
+      );
+      final notified = <(String, String, String)>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String key, String title, String body) {
+          notified.add((key, title, body));
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      // Boundary-accepted plain mentions.
+      await _drain(transport, channelMessageFrame('goreth: hi @drifty!'));
+      await _drain(transport, channelMessageFrame('goreth: hi @DRIFTY'));
+      // Adjacent letter, underscore, Unicode letter or claimed membership of a
+      // longer name rejects the plain form.
+      await _drain(transport, channelMessageFrame('goreth: hi @driftyx'));
+      await _drain(transport, channelMessageFrame('goreth: hi _@drifty'));
+      await _drain(transport, channelMessageFrame('goreth: hi @drifty_'));
+      await _drain(transport, _utf8ChannelFrame('goreth: hi @driftyé'));
+
+      expect(notified, hasLength(2));
+      expect(notified[0].$3, 'goreth: hi @drifty!');
+      expect(notified[1].$3, 'goreth: hi @DRIFTY');
+      // Unread counting is the ordinary path and is not filtered by the mode.
+      expect(model.unreadFor('channel:0'), 6);
+      await controller.disconnect();
+    },
+  );
+
+  test('mentions-only matches the body, not the claimed sender name', () async {
+    final model = AppModel();
+    model.setNotificationMode(
+      'channel:0',
+      ChannelNotificationMode.mentionsOnly,
+    );
+    final notified = <(String, String, String)>[];
+    final controller = RadioController(
+      model,
+      onInboundNotification: (String key, String title, String body) {
+        notified.add((key, title, body));
+      },
+    );
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    // A sender claiming the local node name is not a mention.
+    await _drain(transport, channelMessageFrame('drifty: hello everyone'));
+    expect(notified, isEmpty);
+    // The same body text with the mention is matched after _splitSender.
+    await _drain(transport, channelMessageFrame('goreth: @drifty hello'));
+    expect(notified, hasLength(1));
+    expect(notified.single.$3, 'goreth: @drifty hello');
+    await controller.disconnect();
+  });
+
+  test(
+    'mentions-only never matches with a missing or empty local name',
+    () async {
+      final model = AppModel();
+      model.setNotificationMode(
+        'channel:0',
+        ChannelNotificationMode.mentionsOnly,
+      );
+      final notified = <(String, String, String)>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String key, String title, String body) {
+          notified.add((key, title, body));
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      expect(model.device?.nodeName, 'drifty');
+
+      model.updateDevice(_deviceNamed('', model));
+      await _drain(transport, channelMessageFrame('goreth: hey @[drifty]'));
+      expect(notified, isEmpty);
+
+      model.device = null;
+      await _drain(transport, channelMessageFrame('goreth: hey @drifty'));
+      expect(notified, isEmpty);
+      await controller.disconnect();
+    },
+  );
+
+  test(
+    'mentions-only leaves unread counts alone and mute still silences',
+    () async {
+      final model = AppModel();
+      model.setNotificationMode(
+        'channel:0',
+        ChannelNotificationMode.mentionsOnly,
+      );
+      final notified = <(String, String, String)>[];
+      final controller = RadioController(
+        model,
+        onInboundNotification: (String key, String title, String body) {
+          notified.add((key, title, body));
+        },
+      );
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+
+      await _drain(transport, channelMessageFrame('goreth: unrelated chatter'));
+      expect(notified, isEmpty);
+      expect(model.unreadFor('channel:0'), 1);
+
+      await _drain(transport, channelMessageFrame('goreth: hey @[drifty]'));
+      expect(notified, hasLength(1));
+      expect(model.unreadFor('channel:0'), 2);
+
+      model.setNotificationMode('channel:0', ChannelNotificationMode.muted);
+      await _drain(transport, channelMessageFrame('goreth: hi @drifty'));
+      expect(notified, hasLength(1));
+      expect(model.unreadFor('channel:0'), 3);
+
+      model.setNotificationMode('channel:0', ChannelNotificationMode.all);
+      await _drain(transport, channelMessageFrame('goreth: unrelated again'));
+      expect(notified, hasLength(2));
+      expect(notified.last.$3, 'goreth: unrelated again');
+      expect(model.unreadFor('channel:0'), 4);
+      await controller.disconnect();
+    },
+  );
+}
+
+RadioDevice _deviceNamed(String nodeName, AppModel model) {
+  final device = model.device!;
+  return RadioDevice(
+    name: device.name,
+    firmware: device.firmware,
+    nodeName: nodeName,
+    publicKeyHex: device.publicKeyHex,
+    channelSlots: device.channelSlots,
+    contactCap: device.contactCap,
+    freqKhz: device.freqKhz,
+    bwHz: device.bwHz,
+    sf: device.sf,
+    cr: device.cr,
+    txPowerDbm: device.txPowerDbm,
+    batteryMv: device.batteryMv,
+    storageUsedKb: device.storageUsedKb,
+    storageTotalKb: device.storageTotalKb,
+    pathHashMode: device.pathHashMode,
+  );
 }
 
 Future<void> _drain(FakeTransport transport, List<int> frame) async {

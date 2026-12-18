@@ -251,18 +251,21 @@ reported** instead of a zero or a plausible default.
 ## Menus and sub-screens
 
 - **Channel overflow** — Channel info · Path hash size · Region scope · Share my
-  LoRa contact · Signed messages · Clear all messages.
+  LoRa contact · Signed messages · Mute conversation (or Unmute conversation
+  when muted) · Clear all messages. The mute row still switches between the All
+  and Muted notification modes.
 - **Direct overflow** — Mute conversation (or Unmute conversation when muted)
   first, then Request telemetry · Set path · Reset outgoing path · Path hash
   size · Flood scope. Muting is a thread preference and never claims anything
   about sender identity.
 - **Channel info** — name, slot, on-air hash, the 16-byte PSK read back from the
   radio, the current path hash mode, the full `Names in channels are claimed,
-  not verified.` warning, and sender-name notes: the red shield-with-cross is a
+  not verified.` warning, sender-name notes (the red shield-with-cross is a
   claimed channel name, not a verified identity, and direct messages have no
   verification badge because the companion protocol exposes no signature or
-  other proof. Plus `Remove channel`. Removal sends the documented
-  empty-name/zero-key `CMD_SET_CHANNEL`.
+  other proof), and the local **Channel notifications** choices: All messages
+  (default), Mentions only or Muted. Plus `Remove channel`. Removal sends the
+  documented empty-name/zero-key `CMD_SET_CHANNEL`.
 - **Participants** — the claimed names seen in this device's history for the
   channel, the count, and the note that names are claimed, not verified. The
   host protocol has no participant list; nothing is requested from the radio.
@@ -299,13 +302,36 @@ untouched and shows `Success / Copied to Clipboard`.
 
 ## Notifications
 
-An inbound message notifies unless its thread is muted. A thread that is on
-screen suppresses its notification and unread count only while the app is
-resumed in the foreground. Backgrounding the app sends notifications for every
-incoming conversation, including the thread that was open; returning to that
-thread marks it read and removes its notification. The unread divider comes
-from the captured opening snapshot, so it stays in place while new messages
-arrive at the bottom of an open thread.
+A direct thread notifies unless it is muted. A channel has one local
+notification mode, set in **Channel info**: **All messages** (default),
+**Mentions only** or **Muted**. It is persisted with the existing thread mute
+seam (`mutedThreads`, plus the local `mentionsOnlyThreads` list; see
+[message-store.md](message-store.md)) and is never sent to the radio. The
+channel overflow `Mute conversation` / `Unmute conversation` action still
+switches between All and Muted; unmuting always returns to All and clears any
+stale Mentions only flag. Both preference rows are replaced in one SQLite
+transaction, so an interrupted save cannot leave a channel both muted and
+mentions-only.
+
+**Mentions only** checks the untrusted channel message body after the
+firmware's `"<claimed name>: "` prefix is split off (never the claimed sender
+name) against the local radio node name. It matches the literal `@[name]`
+anywhere, or plain `@name` only when the characters immediately before the `@`
+and after the name are not a Unicode letter, digit or underscore. Matching is
+case-insensitive, names with spaces or regex characters are literal, and a
+missing or empty local node name never matches. This is a local, approximate
+text match: channel names and text are unauthenticated, so it is spoofable and
+is not proof that someone addressed this radio. It changes only whether the
+notification is shown; unread counts and the unread divider are unchanged, and
+received mentions are not highlighted in bubbles. No protocol or wire behavior
+changes.
+
+A thread that is on screen suppresses its notification and unread count only
+while the app is resumed in the foreground. Backgrounding the app sends
+notifications for every incoming conversation, including the thread that was
+open; returning to that thread marks it read and removes its notification. The
+unread divider comes from the captured opening snapshot, so it stays in place
+while new messages arrive at the bottom of an open thread.
 
 ## Remote CLI transcript
 
@@ -367,7 +393,12 @@ model and updates without reopening.
 remote console. The local mention grammar, ranking and insertion live in
 `lib/core/mention_autocomplete.dart` (`test/mention_autocomplete_test.dart` for
 trigger/dismissal/ranking/dedupe/self-exclusion/byte budget and
-`test/mention_composer_test.dart` for the composer widget). Widget tests live in `test/chat_thread_test.dart`,
+`test/mention_composer_test.dart` for the composer widget). The channel
+notification mode and the mentions-only body matcher live in
+`lib/core/channel_notifications.dart` (`test/mention_detection_test.dart`), with
+per-channel mode persistence and Channel info widget coverage in
+`test/channel_notifications_test.dart` and routing in
+`test/notifications_test.dart`. Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
 `test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
 the preference and icons, `test/message_details_test.dart` for the long-press

@@ -169,6 +169,24 @@ loads both in `restore` and after a handshake even when no radio is saved, and
 `RadioController.setThemeMode` / `setAccent` apply and persist changes. The
 preference is deliberately decoupled from `meta.device`.
 
+### Channel notification modes
+
+A channel's local notification preference is one of All (default), Mentions
+only or Muted. It is stored only on this phone and never sent to the radio:
+Muted reuses the existing `mutedThreads` list (the same list direct threads
+use), and Mentions only is a separate JSON array of channel thread keys under
+the `meta` key `mentionsOnlyThreads`. A missing or malformed
+`mentionsOnlyThreads` value reads as empty. If both lists contain a key (a
+legacy or interrupted state), Muted wins and the overlapping mentions-only
+entry is dropped when loading. The controller loads both sets at restore and
+after the connect handshake (`AppModel.replaceMuted` /
+`AppModel.replaceMentionsOnly`) and saves both rows in **one SQLite
+transaction** through `AppStore.saveThreadNotificationState` (called by
+`RadioController.setThreadNotificationMode` and the existing `setThreadMuted`),
+so a kill cannot persist half of a mode change. Unmuting clears both sets and
+therefore always returns to All; any later mode write rewrites both rows and
+reconciles stale entries. Clearing the history keeps both lists, like mutes.
+
 ### Guided onboarding
 
 The persisted first-run state is the `meta` key `onboarding`: one of
