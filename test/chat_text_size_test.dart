@@ -265,6 +265,14 @@ void main() {
             ),
           );
           await tester.pump();
+          expect(
+            find.text('12:34'),
+            findsNothing,
+            reason:
+                'per-bubble timestamps start hidden at ${preset.storageKey}',
+          );
+          await tester.tap(find.text(text));
+          await tester.pump();
 
           final bodyRect = tester.getRect(find.text(text));
           final bodyParagraph = tester.renderObject<RenderParagraph>(
@@ -328,6 +336,8 @@ void main() {
             ),
           );
           await tester.pump();
+          expect(find.text('12:00'), findsNothing);
+          expect(find.text('12:01'), findsNothing);
 
           final title = tester.widget<Text>(find.text('# public'));
           expect(
@@ -373,9 +383,18 @@ void main() {
             24,
             reason: 'send glyph at ${preset.storageKey}',
           );
+          await tester.tap(find.text('hello mesh'));
+          await tester.pump();
+          expect(find.text('12:00'), findsOneWidget);
+          expect(find.text('12:01'), findsNothing);
           final incomingTime = tester.widget<Text>(find.text('12:00')).style!;
           expect(incomingTime.fontSize, 11.5);
           expect(incomingTime.color, MeshbasePalette.dark.textSecondary);
+
+          await tester.tap(find.text('hi mesh'));
+          await tester.pump();
+          expect(find.text('12:00'), findsNothing);
+          expect(find.text('12:01'), findsOneWidget);
           final outgoingTime = tester.widget<Text>(find.text('12:01')).style!;
           expect(outgoingTime.fontSize, 11.5);
           expect(outgoingTime.color, MeshbasePalette.dark.onOwnBubbleMuted);
