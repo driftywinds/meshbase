@@ -11,8 +11,11 @@ Widget _app(ChatThreadPage page) =>
 
 void main() {
   group('chat thread', () {
-    testWidgets('a channel thread names senders, warns the names are claimed, '
-        'and shows no delivery ticks', (tester) async {
+    testWidgets('a channel thread names senders with the red claimed-name '
+        'shield, warns the names are claimed, and shows no delivery ticks', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
@@ -41,7 +44,27 @@ void main() {
 
       expect(find.text(Strings.channelWarning), findsOneWidget);
       expect(find.text('anna'), findsOneWidget);
-      expect(find.text(Strings.unverifiedSender), findsOneWidget);
+      expect(find.text('unverified'), findsNothing);
+      final shield = find.byIcon(Icons.gpp_bad_outlined);
+      expect(shield, findsOneWidget);
+      expect(tester.widget<Icon>(shield).color, MeshbasePalette.dark.danger);
+      expect(
+        find.byTooltip(Strings.channelClaimedSenderTooltip),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(Strings.channelClaimedSenderSemantics),
+        findsOneWidget,
+      );
+      // No channel message may ever carry a green verified shield.
+      for (final icon in <IconData>[
+        Icons.verified,
+        Icons.verified_user,
+        Icons.gpp_good,
+        Icons.gpp_good_outlined,
+      ]) {
+        expect(find.byIcon(icon), findsNothing);
+      }
       expect(find.text('hello mesh'), findsOneWidget);
       // Channel messages show their local send state, not a receipt.
       expect(find.byIcon(Icons.check), findsOneWidget);
@@ -50,10 +73,12 @@ void main() {
       // Channel threads carry the avatar and the participants action.
       expect(find.byIcon(Icons.group_outlined), findsOneWidget);
       expect(find.byTooltip(Strings.participantsTooltip), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets(
-      'a known channel sender shows its local alias but stays unverified',
+      'a known channel sender shows its local alias with the claimed-name '
+      'shield',
       (tester) async {
         await tester.pumpWidget(
           _app(
@@ -77,7 +102,11 @@ void main() {
 
         expect(find.text('headless'), findsOneWidget);
         expect(find.text('goreth'), findsNothing);
-        expect(find.text(Strings.unverifiedSender), findsOneWidget);
+        expect(find.byIcon(Icons.gpp_bad_outlined), findsOneWidget);
+        expect(
+          find.byTooltip(Strings.channelClaimedSenderTooltip),
+          findsOneWidget,
+        );
       },
     );
 
@@ -114,6 +143,38 @@ void main() {
       expect(find.byTooltip(Strings.statusFailed), findsNothing);
       // Direct threads have no channel avatar and no participants action.
       expect(find.byIcon(Icons.group_outlined), findsNothing);
+    });
+
+    testWidgets('a direct thread shows no verification badge on inbound '
+        'messages', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'dm-in',
+                text: 'hello from a direct contact',
+                isOutbound: false,
+                time: DateTime(2026, 1, 1, 14, 0),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('hello from a direct contact'), findsOneWidget);
+      expect(find.byTooltip(Strings.channelClaimedSenderTooltip), findsNothing);
+      for (final icon in <IconData>[
+        Icons.gpp_bad_outlined,
+        Icons.verified,
+        Icons.verified_user,
+        Icons.gpp_good,
+        Icons.gpp_good_outlined,
+      ]) {
+        expect(find.byIcon(icon), findsNothing);
+      }
     });
 
     testWidgets('tapping a failed message asks for a retry', (tester) async {

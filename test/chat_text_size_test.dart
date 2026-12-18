@@ -348,14 +348,11 @@ void main() {
             theme.textTheme.labelLarge!.fontSize,
             reason: 'sender header at ${preset.storageKey}',
           );
-          expect(
-            tester
-                .widget<Text>(find.text(Strings.unverifiedSender))
-                .style!
-                .fontSize,
-            theme.textTheme.labelSmall!.fontSize,
-            reason: 'unverified marker at ${preset.storageKey}',
+          final shield = tester.widget<Icon>(
+            find.byIcon(Icons.gpp_bad_outlined),
           );
+          expect(shield.size, 15, reason: 'claimed-name shield');
+          expect(shield.color, MeshbasePalette.dark.danger);
           expect(
             tester.widget<Text>(find.text('Today')).style!.fontSize,
             theme.textTheme.labelMedium!.fontSize,

@@ -85,7 +85,7 @@ class ChatThreadPage extends StatefulWidget {
 
   /// Maps a channel sender's claimed node name to a display label. The
   /// controller passes the model's local-alias lookup; standalone widgets
-  /// default to the claimed name. This never affects the `unverified` marker.
+  /// default to the claimed name. This never affects the claimed-sender shield.
   final String Function(String claimedName)? senderLabelFor;
 
   /// When set, shown in place of the composer (CLI-only or logged-out nodes).
@@ -1006,6 +1006,30 @@ class _TimeDivider extends StatelessWidget {
   }
 }
 
+/// The red shield-with-cross beside a channel sender's claimed name. Tooltip
+/// and screen-reader label carry the caveat; the inline header stays readable.
+class _ClaimedSenderShield extends StatelessWidget {
+  const _ClaimedSenderShield();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: Strings.channelClaimedSenderSemantics,
+      child: Tooltip(
+        message: Strings.channelClaimedSenderTooltip,
+        child: ExcludeSemantics(
+          child: Icon(
+            Icons.gpp_bad_outlined,
+            size: 15,
+            color: context.palette.danger,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One message: optional avatar and sender header, the bubble, and for a failed
 /// send the line that says how to retry.
 class _MessageRow extends StatelessWidget {
@@ -1070,12 +1094,7 @@ class _MessageRow extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 5),
-                            Text(
-                              Strings.unverifiedSender,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: context.palette.textSecondary,
-                              ),
-                            ),
+                            const _ClaimedSenderShield(),
                           ],
                         ),
                       ))
