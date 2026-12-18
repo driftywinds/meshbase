@@ -66,6 +66,34 @@ then the list timestamp. `formatListTimestamp` is the chat-list time.
   accuracy, delivery or identity the protocol does not carry. `Heard 12m ago`
   is derived from the advert timestamp the radio reported, nothing more.
 
+## Radio parameter safety
+
+Settings → Radio edits Frequency, Bandwidth, Spreading factor and Coding rate.
+Any change to one of those four values opens a confirmation **before** the
+write, saying that the radio can lose contact with the local mesh and the
+current network, that Bluetooth stays connected, that the firmware applies the
+new parameters immediately without a reboot or flash, and that the accepted
+ranges are firmware bounds only — not regulatory or regional approval.
+
+- `Cancel` closes the dialog without calling `RadioController.setRadioParams`,
+  so no `CMD_SET_RADIO_PARAMS` frame is sent.
+- `Apply parameters` sends the command once and then re-reads the radio's
+  state through the normal `refreshSelf` path.
+- A timeout (`MeshcoreTimeoutException` / `TimeoutException`) or any other
+  failure is reported as unconfirmed: the new parameters may already be
+  applied, so the user should check the radio settings before trying again.
+  The app never auto-retries and never claims a rollback; the firmware handler
+  has none and a timeout does not reveal whether the frame arrived.
+- Toggling only the `Repeat` switch does not change those four parameters, so
+  it uses its existing immediate write and allowed-frequency validation.
+
+The wording lives in `Strings.radioParamsWarning*` /
+`Strings.radioParamsUnconfirmed`; `describeRadioParamsError` in
+`lib/core/error_text.dart` chooses the honest failure sentence. The source for
+the immediate-apply behaviour and the range checks is the firmware
+`CMD_SET_RADIO_PARAMS` handler cited in `lib/features/settings/radio_settings_page.dart`
+(`MyMesh.cpp:1415-1450` at the v1.19.0 / code 14 pin).
+
 ## Main-tab toolbar
 
 `MainTabToolbar` (`lib/app/widgets/main_tab_toolbar.dart`) is the shared
