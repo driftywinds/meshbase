@@ -11,6 +11,7 @@ import '../app_model.dart';
 import '../app_store.dart';
 import '../chat_message.dart';
 import '../chat_text_size.dart';
+import '../delivery_status_display.dart';
 import '../heard_node.dart';
 import '../map_state.dart';
 import '../message_time.dart';
@@ -448,6 +449,7 @@ class RadioController implements RadioLink {
     );
     model.replaceMuted(await store.loadMutedThreads());
     model.setChatTextSize(await store.loadChatTextSize());
+    model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
   }
 
@@ -458,6 +460,7 @@ class RadioController implements RadioLink {
     if (store == null) return false;
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
     model.setChatTextSize(await store.loadChatTextSize());
+    model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
     final device = await store.loadDevice();
     if (device == null) return false;
@@ -1164,6 +1167,11 @@ class RadioController implements RadioLink {
   Future<void> setChatTextSize(ChatTextSize size) async {
     model.setChatTextSize(size);
     await store?.saveChatTextSize(size);
+  }
+
+  Future<void> setDeliveryStatusDisplay(DeliveryStatusDisplay display) async {
+    model.setDeliveryStatusDisplay(display);
+    await store?.saveDeliveryStatusDisplay(display);
   }
 
   /// Applies and persists the main-tab toolbar selection/order.

@@ -55,6 +55,22 @@ Retry keeps the message, increments the firmware attempt byte and sends again.
 Attempts above 3 may carry at most 158 text bytes. The states are tied to what
 the radio reports; the label for the last is `Acknowledged`, never "delivered".
 
+### Delivery status display
+
+Settings → App → Chat has one persisted **Delivery status display** preference:
+`Compact` (default) or `Descriptive`. It is stored in the SQLite `meta` table
+under `deliveryStatusDisplay`; a missing or unrecognised value loads as
+Compact. The controller loads it at restore and attach and saves changes
+through `AppModel.deliveryStatusDisplay`, and `ThreadRoute` passes it to an
+open `ChatThreadPage`, so the display updates without reopening the thread.
+
+- **Compact** keeps the existing icon-only bubbles unchanged.
+- **Descriptive** adds an explicit text label for every shown state — `Queued`,
+  `Sent`, `Acknowledged` or `Not sent` — next to the state icon. Channel and
+  CLI messages use labels only for the local send states they actually have
+  (queued, sent or failed); they still have no recipient acknowledgement, and
+  the UI never uses "Delivered" or "Read".
+
 The direct-message composer budget is **157 UTF-8 bytes**
 (`maxDirectTextBytes`), not the firmware's 160-byte air limit. A received V3
 plain direct message is pushed to the phone as a 16-byte header plus the text;
@@ -196,7 +212,8 @@ model and updates without reopening.
 `thread_route.dart` owns the overflow actions; `cli_transcript_page.dart` is the
 remote console. Widget tests live in `test/chat_thread_test.dart`,
 `test/thread_menu_test.dart`, `test/cli_transcript_test.dart` and
-`test/chat_text_size_test.dart`: channel
+`test/chat_text_size_test.dart` (`test/delivery_status_display_test.dart` for
+the preference): channel
 warning/sender names/no ticks, direct lane + delivery states, failed-tap retry,
 byte counter and oversize block, the per-conversation placeholder, empty state
 by name, disconnected bar, overflow menus, sender grouping, day separators,

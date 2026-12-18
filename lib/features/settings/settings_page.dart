@@ -8,6 +8,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_text_size.dart';
+import '../../core/delivery_status_display.dart';
 import '../../core/error_text.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
@@ -145,6 +146,15 @@ class _AppTabState extends State<_AppTab> {
     }
   }
 
+  void _setDeliveryStatusDisplay(DeliveryStatusDisplay display) {
+    final controller = widget.controller;
+    if (controller == null) {
+      widget.model.setDeliveryStatusDisplay(display);
+    } else {
+      unawaited(controller.setDeliveryStatusDisplay(display));
+    }
+  }
+
   void _applyToolbarConfig(ToolbarConfig config) {
     final controller = widget.controller;
     if (controller == null) {
@@ -201,6 +211,13 @@ class _AppTabState extends State<_AppTab> {
     ChatTextSize.large => Strings.chatTextSizeLarge,
     ChatTextSize.extraLarge => Strings.chatTextSizeExtraLarge,
   };
+
+  String _deliveryStatusDisplayLabel(DeliveryStatusDisplay display) =>
+      switch (display) {
+        DeliveryStatusDisplay.compact => Strings.deliveryStatusDisplayCompact,
+        DeliveryStatusDisplay.descriptive =>
+          Strings.deliveryStatusDisplayDescriptive,
+      };
 
   Future<void> _confirmClearHistory() async {
     final controller = widget.controller;
@@ -292,6 +309,42 @@ class _AppTabState extends State<_AppTab> {
             const SectionHeader(Strings.sectionChat),
             MeshCard(
               children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        Strings.deliveryStatusDisplayLabel,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Text(
+                        Strings.deliveryStatusDisplayHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      Wrap(
+                        spacing: MeshbaseSpace.sm,
+                        runSpacing: MeshbaseSpace.xs,
+                        children: <Widget>[
+                          for (final display in DeliveryStatusDisplay.values)
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                'delivery-status-display-${display.storageKey}',
+                              ),
+                              label: Text(_deliveryStatusDisplayLabel(display)),
+                              selected:
+                                  widget.model.deliveryStatusDisplay == display,
+                              onSelected: (_) =>
+                                  _setDeliveryStatusDisplay(display),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: MeshbaseColors.outline),
                 Padding(
                   padding: const EdgeInsets.all(MeshbaseSpace.lg),
                   child: Column(

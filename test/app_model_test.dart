@@ -3,6 +3,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/chat_text_size.dart';
+import 'package:meshbase/core/delivery_status_display.dart';
 
 import 'fixtures.dart';
 
@@ -39,6 +40,27 @@ void main() {
       model.setChatTextSize(ChatTextSize.large);
       expect(notifications, 1);
     });
+
+    test(
+      'delivery status display defaults to Compact and notifies only on change',
+      () {
+        final model = testModel();
+        expect(model.deliveryStatusDisplay, DeliveryStatusDisplay.compact);
+        var notifications = 0;
+        model.addListener(() => notifications++);
+
+        model.setDeliveryStatusDisplay(DeliveryStatusDisplay.descriptive);
+        expect(model.deliveryStatusDisplay, DeliveryStatusDisplay.descriptive);
+        expect(notifications, 1);
+
+        model.setDeliveryStatusDisplay(DeliveryStatusDisplay.descriptive);
+        expect(notifications, 1);
+
+        model.setDeliveryStatusDisplay(DeliveryStatusDisplay.compact);
+        expect(model.deliveryStatusDisplay, DeliveryStatusDisplay.compact);
+        expect(notifications, 2);
+      },
+    );
 
     test('markRead clears the unread count for that thread only', () {
       final model = testModel();

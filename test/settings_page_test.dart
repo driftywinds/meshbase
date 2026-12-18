@@ -5,6 +5,7 @@ import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_text_size.dart';
+import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
@@ -190,6 +191,107 @@ void main() {
         });
         expect(await store.loadChatTextSize(), size);
       }
+      await store.close();
+    });
+
+    testWidgets('the App tab persists the delivery status display choice', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SettingsPage(model: model, controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.appTab));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.deliveryStatusDisplayLabel), findsOneWidget);
+      expect(find.text(Strings.deliveryStatusDisplayHint), findsOneWidget);
+      expect(find.text(Strings.deliveryStatusDisplayCompact), findsOneWidget);
+      expect(
+        find.text(Strings.deliveryStatusDisplayDescriptive),
+        findsOneWidget,
+      );
+
+      ChoiceChip chip(DeliveryStatusDisplay display) =>
+          tester.widget<ChoiceChip>(
+            find.byKey(
+              ValueKey<String>('delivery-status-display-${display.storageKey}'),
+            ),
+          );
+      void expectSelected(DeliveryStatusDisplay selected) {
+        for (final display in DeliveryStatusDisplay.values) {
+          expect(
+            chip(display).selected,
+            display == selected,
+            reason:
+                '${display.storageKey} with ${selected.storageKey} selected',
+          );
+        }
+      }
+
+      expectSelected(DeliveryStatusDisplay.compact);
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('delivery-status-display-descriptive'),
+        ),
+      );
+      await tester.pump();
+      expectSelected(DeliveryStatusDisplay.descriptive);
+      expect(model.deliveryStatusDisplay, DeliveryStatusDisplay.descriptive);
+      await tester.runAsync(() async {
+        for (
+          var attempt = 0;
+          attempt < 50 &&
+              await store.loadDeliveryStatusDisplay() !=
+                  DeliveryStatusDisplay.descriptive;
+          attempt++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      expect(
+        await store.loadDeliveryStatusDisplay(),
+        DeliveryStatusDisplay.descriptive,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('delivery-status-display-compact')),
+      );
+      await tester.pump();
+      expectSelected(DeliveryStatusDisplay.compact);
+      expect(model.deliveryStatusDisplay, DeliveryStatusDisplay.compact);
+      await tester.runAsync(() async {
+        for (
+          var attempt = 0;
+          attempt < 50 &&
+              await store.loadDeliveryStatusDisplay() !=
+                  DeliveryStatusDisplay.compact;
+          attempt++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      expect(
+        await store.loadDeliveryStatusDisplay(),
+        DeliveryStatusDisplay.compact,
+      );
       await store.close();
     });
 

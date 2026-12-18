@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chat_message.dart';
 import 'chat_text_size.dart';
+import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'strings.dart';
 import 'toolbar_config.dart';
@@ -308,6 +309,17 @@ class AppModel extends ChangeNotifier {
   void setChatTextSize(ChatTextSize size) {
     if (_chatTextSize == size) return;
     _chatTextSize = size;
+    notifyListeners();
+  }
+
+  /// How chat bubbles show delivery state. Loaded from the store by the
+  /// controller; defaults to Compact, the existing icon-only display.
+  DeliveryStatusDisplay _deliveryStatusDisplay = DeliveryStatusDisplay.compact;
+  DeliveryStatusDisplay get deliveryStatusDisplay => _deliveryStatusDisplay;
+
+  void setDeliveryStatusDisplay(DeliveryStatusDisplay display) {
+    if (_deliveryStatusDisplay == display) return;
+    _deliveryStatusDisplay = display;
     notifyListeners();
   }
 

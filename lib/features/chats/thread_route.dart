@@ -140,6 +140,7 @@ class _ThreadRouteState extends State<ThreadRoute> {
           senderLabelFor: widget.model.channelSenderLabel,
           maxTextBytes: textBudget,
           chatTextSize: widget.model.chatTextSize,
+          deliveryStatusDisplay: widget.model.deliveryStatusDisplay,
         );
       },
     );
