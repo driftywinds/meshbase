@@ -160,6 +160,46 @@ different: it asks the radio to send that contact's stored advert zero-hop
 - The companion protocol's push layouts and transaction rules are recorded in
   `docs/protocol.md` and the capability catalogue.
 
+## Contacts list rows and swipe actions
+
+- Each row keeps its avatar, name, type chip, favourite star, location pin and
+  three-dot overflow. Its subtitle starts with a compact status:
+  `Direct`, `Flood` or `Direct · N hops` from the contact's encoded
+  `outPathLen` (`0xFF` means flood), then `heard 12m` / `heard 3h` from
+  `lastAdvert` when a nonzero advert timestamp exists, then
+  `last msg SNR +7.3 dB` only when available. The short heard age drops the
+  trailing `ago` (`just now`, `Yesterday` and dates stay unchanged); the SNR
+  is shown to one decimal.
+- The status is built from separate `Text` fragments in a `Wrap`, not one
+  `maxLines: 1` ellipsized line. At a 360 dp phone width or a large text scale
+  the SNR wraps to the next line (or inside its fragment) together with its
+  dB unit, so the full `last msg SNR +X dB` label stays visible; on a normal
+  phone the compact fragments fit in at most two short lines. The whole
+  status also carries one semantics label.
+- The SNR comes from the newest **received** message in that contact's direct
+  `contact:<id>` thread (`ChatMessageView.snr`, persisted since schema v8).
+  Outbound sends are skipped. If the newest received message has no stored SNR
+  (legacy row, or no received message at all), the SNR section is hidden
+  rather than showing a placeholder or reusing an older value. Channel, CLI
+  and radio-wide statistics are never used. The label is dB only — never dBm
+  or RSSI — keeps a negative sign, and zero is a real value shown as
+  `+0.0 dB`. A null or zero advert timestamp omits only the heard age.
+- Swiping never dismisses the row: `Dismissible.confirmDismiss` returns false
+  after running the action, so it snaps back into the list. Swiping toward
+  the end (right in LTR) is **Message** for Chat contacts; it calls the same
+  `_openChat` navigation as the overflow action (mark read, then the direct
+  thread). Repeaters, room servers, sensors and unknown contacts have no chat
+  action: the drag and snackbar explain `Chat unavailable for this contact
+  type`, with no write and no navigation. Swiping toward the start (left in
+  LTR) is **Favourite**, which calls the same controller `toggleFavourite`
+  radio flag write and shows the same success, error or no-radio snackbar as
+  the overflow. A failed or unavailable write leaves the contact, its flags
+  and its messages intact.
+- The swipe backgrounds carry a visible label, a tooltip and a semantics
+  label. The three-dot overflow still offers Contact info, add/remove
+  favourite, Message (Chat contacts only) and Reset path, so every action
+  remains reachable without a gesture.
+
 ## Contacts list sorting and Share me
 
 - The Contacts toolbar sorts by **Last heard** (`ContactView.lastAdvert`,

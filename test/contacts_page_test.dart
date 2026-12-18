@@ -1,10 +1,10 @@
-import 'dart:typed_data';
-
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contacts_page.dart';
@@ -13,10 +13,16 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'fixtures.dart';
 import 'menu_helpers.dart';
 
-Widget _app(AppModel model) => MaterialApp(
-  theme: MeshbaseTheme.dark(),
-  home: ContactsPage(model: model),
-);
+Widget _app(AppModel model, {double textScale = 1, ThemeData? theme}) =>
+    MaterialApp(
+      theme: theme ?? MeshbaseTheme.dark(),
+      builder: (BuildContext context, Widget? child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: ContactsPage(model: model),
+    );
 
 Widget _appWithController(AppModel model, RadioController controller) =>
     MaterialApp(
@@ -31,6 +37,68 @@ void _bigScreen(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+void _phoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void _expectFullTextLaidOut(WidgetTester tester, Finder finder) {
+  final text = tester.widget<Text>(finder);
+  expect(text.softWrap, isTrue);
+  expect(text.maxLines, isNull);
+  expect(text.overflow, isNot(TextOverflow.ellipsis));
+  final paragraph = tester.renderObject<RenderParagraph>(finder);
+  expect(paragraph.didExceedMaxLines, isFalse);
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(
+      baseOffset: 0,
+      extentOffset: paragraph.text.toPlainText().length,
+    ),
+  );
+  expect(boxes, isNotEmpty);
+}
+
+List<int> _radioContactFrame({
+  required String name,
+  required int type,
+  required int flags,
+  int seed = 1,
+}) => <int>[
+  0x03,
+  ...List<int>.generate(32, (int i) => (seed + i) & 0xFF),
+  type,
+  flags,
+  0xFF,
+  ...List<int>.filled(64, 0),
+  ...List<int>.generate(
+    32,
+    (int i) => i < name.codeUnits.length ? name.codeUnits[i] : 0,
+  ),
+  ...le32(5),
+  ...le32(0),
+  ...le32(0),
+  ...le32(5),
+];
+
+Future<void> _swipeRow(
+  WidgetTester tester,
+  String contactId, {
+  required bool towardsEnd,
+}) async {
+  final row = find.byKey(ValueKey<String>('contact-swipe-$contactId'));
+  final rect = tester.getRect(row);
+  final distance = rect.width * 0.55;
+  final start = towardsEnd
+      ? Offset(rect.left + 8, rect.center.dy)
+      : Offset(rect.right - 80, rect.center.dy);
+  await tester.dragFrom(start, Offset(towardsEnd ? distance : -distance, 0));
+  // Let the drag-end callback return false and start the snap-back animation.
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('contacts', () {
     testWidgets('lists contacts with the real count and their path', (
@@ -42,9 +110,10 @@ void main() {
       expect(find.text('4 contacts'), findsOneWidget);
       expect(find.text('MC C'), findsOneWidget);
       expect(find.text('North repeater'), findsOneWidget);
-      expect(find.text('Path: Direct'), findsWidgets);
-      expect(find.text('Path: Direct · 2 hops'), findsOneWidget);
-      expect(find.text('Path: Direct · 3 hops'), findsOneWidget);
+      expect(find.text('heard 12m'), findsOneWidget);
+      expect(find.text('Direct · 2 hops ·'), findsOneWidget);
+      expect(find.text('heard 40m'), findsOneWidget);
+      expect(find.textContaining('last msg SNR'), findsNothing);
       // A contact with a position shows the pin.
       expect(find.byIcon(Icons.place_outlined), findsOneWidget);
     });
@@ -65,8 +134,452 @@ void main() {
       expect(find.text('Repeater'), findsOneWidget);
       expect(find.text('Room server'), findsOneWidget);
       expect(find.byIcon(Icons.cell_tower), findsOneWidget);
-      expect(find.text('12m ago'), findsOneWidget);
+      expect(find.text('Direct · 2 hops ·'), findsOneWidget);
+      expect(find.text('heard 40m'), findsOneWidget);
     });
+
+    test('the last msg SNR label carries dB and an explicit sign', () {
+      expect(Strings.lastMsgSnr(7.25), 'last msg SNR +7.3 dB');
+      expect(Strings.lastMsgSnr(0), 'last msg SNR +0.0 dB');
+      expect(Strings.lastMsgSnr(-1.25), 'last msg SNR -1.3 dB');
+      expect(Strings.lastMsgSnr(-0.0), 'last msg SNR +0.0 dB');
+    });
+
+    testWidgets(
+      'row status shows the latest received SNR and hides it when unavailable',
+      (tester) async {
+        final model = testModel();
+        final now = DateTime.now();
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'rx-snr',
+            text: 'with signal',
+            isOutbound: false,
+            time: now,
+            snr: 7.25,
+          ),
+        );
+        // A newer outbound send has no SNR and must not replace it.
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'tx-snr',
+            text: 'reply',
+            isOutbound: true,
+            time: now.add(const Duration(seconds: 1)),
+            snr: 11.5,
+          ),
+        );
+        // Channel SNR never becomes a per-contact value.
+        model.addMessage(
+          'channel:public',
+          ChatMessageView(
+            id: 'channel-snr',
+            text: 'channel frame',
+            isOutbound: false,
+            senderName: 'anne',
+            time: now.add(const Duration(seconds: 2)),
+            snr: 99,
+          ),
+        );
+        await tester.pumpWidget(_app(model));
+
+        expect(find.text('last msg SNR +7.3 dB'), findsOneWidget);
+        expect(find.text('heard 12m ·'), findsOneWidget);
+        expect(find.textContaining('+11.5'), findsNothing);
+        expect(find.textContaining('+99.0'), findsNothing);
+
+        // A newer legacy received row has no stored SNR: the section hides
+        // instead of reusing the older value.
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'rx-legacy',
+            text: 'legacy frame',
+            isOutbound: false,
+            time: now.add(const Duration(seconds: 3)),
+          ),
+        );
+        await tester.pump();
+        expect(find.textContaining('last msg SNR'), findsNothing);
+        expect(find.text('heard 12m'), findsOneWidget);
+      },
+    );
+
+    for (final double textScale in <double>[1, 2]) {
+      testWidgets(
+        'the full SNR stays visible on a 360dp row at ${textScale}x text',
+        (tester) async {
+          _phoneScreen(tester);
+          final now = DateTime.now();
+          final model = AppModel(
+            contacts: <ContactView>[
+              ContactView(
+                id: 'mc-c',
+                name: 'MC C',
+                type: ContactType.chat,
+                publicKeyHex: 'a2700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
+                lastAdvert: now.subtract(const Duration(minutes: 12)),
+                outPathLen: 0x04,
+              ),
+            ],
+            threads: <String, List<ChatMessageView>>{
+              'contact:mc-c': <ChatMessageView>[
+                ChatMessageView(
+                  id: 'rx-visible-snr',
+                  text: 'with signal',
+                  isOutbound: false,
+                  time: now,
+                  snr: 7.25,
+                ),
+              ],
+            },
+          );
+          await tester.pumpWidget(_app(model, textScale: textScale));
+          await tester.pumpAndSettle();
+
+          final snr = find.text('last msg SNR +7.3 dB');
+          expect(snr, findsOneWidget);
+          _expectFullTextLaidOut(tester, snr);
+          expect(find.text('Direct · 4 hops ·'), findsOneWidget);
+          expect(find.text('heard 12m ·'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          final snrRect = tester.getRect(snr);
+          final row = find.ancestor(of: snr, matching: find.byType(ListTile));
+          expect(row, findsOneWidget);
+          final rowRect = tester.getRect(row);
+          expect(snrRect.left, greaterThanOrEqualTo(0));
+          expect(snrRect.right, lessThanOrEqualTo(360));
+          expect(snrRect.top, greaterThanOrEqualTo(rowRect.top));
+          expect(snrRect.bottom, lessThanOrEqualTo(rowRect.bottom + 0.01));
+
+          final status = find.byKey(
+            const ValueKey<String>('contact-status-mc-c'),
+          );
+          expect(tester.getRect(status).right, lessThanOrEqualTo(360));
+          // The fragment is soft-wrapped with no line limit, so it may span
+          // lines at the test font's widths or at 2x text; the full text stays
+          // laid out rather than being clipped with an ellipsis.
+          final paragraph = tester.renderObject<RenderParagraph>(snr);
+          expect(paragraph.size.height, greaterThan(0));
+        },
+      );
+    }
+
+    testWidgets(
+      'a row without a real advert timestamp or messages shows only its route',
+      (tester) async {
+        final model = AppModel(
+          contacts: <ContactView>[
+            ContactView(
+              id: 'fresh',
+              name: 'Fresh node',
+              type: ContactType.chat,
+              publicKeyHex: 'ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00ee00',
+              lastAdvert: DateTime.fromMillisecondsSinceEpoch(0),
+              outPathLen: 0xFF,
+            ),
+          ],
+        );
+        await tester.pumpWidget(_app(model));
+
+        expect(find.text('Flood'), findsOneWidget);
+        expect(find.textContaining('heard'), findsNothing);
+        expect(find.textContaining('SNR'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'contact rows and swipe backgrounds use the active light palette',
+      (tester) async {
+        _bigScreen(tester);
+        const palette = MeshbasePalette.light;
+        final model = testModel();
+        await tester.pumpWidget(_app(model, theme: MeshbaseTheme.light()));
+        await tester.pumpAndSettle();
+
+        final status = tester.widget<Text>(find.text('heard 12m'));
+        expect(status.style?.color, palette.textSecondary);
+        final star = tester.widget<Icon>(find.byIcon(Icons.star).first);
+        expect(star.color, palette.accent);
+
+        // Partially swipe a non-chat row to expose its unavailable-message
+        // background; its colour must come from the active light palette.
+        final row = find.byKey(
+          const ValueKey<String>('contact-swipe-north-repeater'),
+        );
+        final rect = tester.getRect(row);
+        final gesture = await tester.startGesture(
+          Offset(rect.left + 8, rect.center.dy),
+        );
+        await tester.pump();
+        await gesture.moveBy(const Offset(24, 0));
+        await tester.pump();
+        await gesture.moveBy(Offset(rect.width * 0.2, 0));
+        await tester.pump();
+        final unavailable = find.text(Strings.messageUnavailable);
+        expect(unavailable, findsOneWidget);
+        final backgrounds = tester
+            .widgetList<ColoredBox>(
+              find.ancestor(of: unavailable, matching: find.byType(ColoredBox)),
+            )
+            .where((ColoredBox box) => box.color == palette.surfaceRaised);
+        expect(backgrounds, isNotEmpty);
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'swiping a chat row towards the end opens the same direct thread',
+      (tester) async {
+        _bigScreen(tester);
+        final model = testModel();
+        await tester.pumpWidget(_app(model));
+
+        await _swipeRow(tester, 'mc-c', towardsEnd: true);
+        expect(find.text('hey, are you on the mesh?'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('MC C'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'swiping a chat row keeps the unread divider captured at thread open',
+      (tester) async {
+        _bigScreen(tester);
+        final model = testModel();
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'unread-after-swipe',
+            text: 'new unread message',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+          unread: true,
+        );
+        expect(model.unreadFor('contact:mc-c'), 1);
+        await tester.pumpWidget(_app(model));
+
+        await _swipeRow(tester, 'mc-c', towardsEnd: true);
+        expect(find.text('new unread message'), findsOneWidget);
+        expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+        expect(model.unreadFor('contact:mc-c'), 0);
+      },
+    );
+
+    testWidgets(
+      'swiping left writes the favourite flag, keeps the row and toggles it',
+      (tester) async {
+        _bigScreen(tester);
+        final (controller, transport) = await menuRadio();
+        final model = controller.model;
+        var favourite = false;
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.addUpdateContact) {
+            favourite = frame[34] & 0x01 != 0;
+            transport.emit(<int>[0x00]);
+          } else if (frame[0] == Command.getContacts) {
+            transport.emit(<int>[0x02, 1, 0, 0, 0]);
+            transport.emit(
+              _radioContactFrame(
+                name: 'drifty',
+                type: 1,
+                flags: favourite ? 1 : 0,
+              ),
+            );
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          } else {
+            base(frame);
+          }
+        };
+        await tester.pumpWidget(_appWithController(model, controller));
+        await tester.pumpAndSettle();
+
+        await _swipeRow(tester, '010203040506', towardsEnd: false);
+        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        expect(favourite, isTrue);
+        expect(model.contactById('010203040506')!.favourite, isTrue);
+        expect(find.text('drifty'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.byIcon(Icons.star),
+          ),
+          findsOneWidget,
+        );
+        // The clipped swipe background is gone after snap-back; only the row
+        // indicator remains.
+        expect(find.byIcon(Icons.star), findsOneWidget);
+        var frames = transport.sent
+            .where((Uint8List f) => f[0] == Command.addUpdateContact)
+            .toList();
+        expect(frames, hasLength(1));
+        expect(frames.single[34] & 0x01, 1);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await _swipeRow(tester, '010203040506', towardsEnd: false);
+        expect(find.text(Strings.favouriteRemoved), findsOneWidget);
+        expect(favourite, isFalse);
+        expect(model.contactById('010203040506')!.favourite, isFalse);
+        expect(find.text('drifty'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.byIcon(Icons.star),
+          ),
+          findsNothing,
+        );
+        frames = transport.sent
+            .where((Uint8List f) => f[0] == Command.addUpdateContact)
+            .toList();
+        expect(frames, hasLength(2));
+        expect(frames.last[34] & 0x01, 0);
+      },
+    );
+
+    testWidgets(
+      'a non-chat row swipes to favourite while a message swipe explains it cannot chat',
+      (tester) async {
+        _bigScreen(tester);
+        final (controller, transport) = await menuRadio();
+        final model = controller.model;
+        const id = '020304050607';
+        const pubKey =
+            '02030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021';
+        model.ensureContact(
+          const ContactView(
+            id: id,
+            name: 'Admin repeater',
+            type: ContactType.repeater,
+            publicKeyHex: pubKey,
+          ),
+        );
+        var favourite = false;
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.addUpdateContact) {
+            favourite = frame[34] & 0x01 != 0;
+            transport.emit(<int>[0x00]);
+          } else if (frame[0] == Command.getContacts) {
+            transport.emit(<int>[0x02, 2, 0, 0, 0]);
+            transport.emit(
+              _radioContactFrame(name: 'drifty', type: 1, flags: 0),
+            );
+            transport.emit(
+              _radioContactFrame(
+                name: 'Admin repeater',
+                type: 2,
+                flags: favourite ? 1 : 0,
+                seed: 2,
+              ),
+            );
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          } else {
+            base(frame);
+          }
+        };
+        await tester.pumpWidget(_appWithController(model, controller));
+        await tester.pumpAndSettle();
+
+        await _swipeRow(tester, id, towardsEnd: true);
+        expect(
+          find.descendant(
+            of: find.byType(SnackBar),
+            matching: find.text(Strings.messageUnavailable),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          transport.sent.where((f) => f[0] == Command.addUpdateContact),
+          isEmpty,
+        );
+        expect(find.text(Strings.tabContacts), findsOneWidget);
+        expect(find.text('Admin repeater'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await _swipeRow(tester, id, towardsEnd: false);
+        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        expect(favourite, isTrue);
+        expect(model.contactById(id)!.favourite, isTrue);
+        expect(find.text('Admin repeater'), findsOneWidget);
+        expect(find.text('Repeater'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.byIcon(Icons.star),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byIcon(Icons.star), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a failed favourite swipe shows the error snackbar and loses no data',
+      (tester) async {
+        _bigScreen(tester);
+        final (controller, transport) = await menuRadio();
+        final model = controller.model;
+        model.addMessage(
+          'contact:010203040506',
+          ChatMessageView(
+            id: 'keep-me',
+            text: 'keep me',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+        );
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.addUpdateContact) {
+            transport.emit(<int>[0x01, ErrorCode.notFound]);
+          } else {
+            base(frame);
+          }
+        };
+        await tester.pumpWidget(_appWithController(model, controller));
+        await tester.pumpAndSettle();
+        final before = model.contactById('010203040506')!;
+
+        await _swipeRow(tester, '010203040506', towardsEnd: false);
+        expect(
+          find.text('The radio did not complete that. Try again.'),
+          findsOneWidget,
+        );
+        expect(find.text(Strings.favouriteAdded), findsNothing);
+        final after = model.contactById('010203040506')!;
+        expect(after.favourite, before.favourite);
+        expect(after.flags, before.flags);
+        expect(find.text('drifty'), findsOneWidget);
+        expect(
+          model.messagesFor('contact:010203040506').single.text,
+          'keep me',
+        );
+      },
+    );
+
+    testWidgets(
+      'swiping to favourite without a controller explains and keeps the row',
+      (tester) async {
+        _bigScreen(tester);
+        final model = testModel();
+        await tester.pumpWidget(_app(model));
+
+        await _swipeRow(tester, 'mc-c', towardsEnd: false);
+        expect(find.text(Strings.noRadioForTools), findsOneWidget);
+        expect(model.contactById('mc-c')!.favourite, isFalse);
+        expect(find.text('MC C'), findsOneWidget);
+      },
+    );
 
     testWidgets('a long contact name is not clipped on a phone-width row', (
       tester,

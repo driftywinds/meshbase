@@ -311,6 +311,7 @@ abstract final class Strings {
   static const lastHeardLabel = 'Last heard';
   static const positionLabel = 'Position';
   static const messageAction = 'Message';
+  static const messageUnavailable = 'Chat unavailable for this contact type';
   static const resetPathAction = 'Reset path';
   static const contactInfoAction = 'Contact info';
   static const removeContactAction = 'Remove contact';
@@ -333,6 +334,14 @@ abstract final class Strings {
   static const pathUnknown = 'Path: Flood (unknown)';
   static String contactCount(int count) =>
       count == 1 ? '1 contact' : '$count contacts';
+
+  /// `last msg SNR +7.3 dB` — dB only, never dBm or RSSI. Negative values
+  /// keep their sign; zero is still a reported value.
+  static String lastMsgSnr(double value) {
+    var text = value.toStringAsFixed(1);
+    if (text == '-0.0') text = '0.0';
+    return 'last msg SNR ${text.startsWith('-') ? text : '+$text'} dB';
+  }
 
   // Settings
   static const appTab = 'App';

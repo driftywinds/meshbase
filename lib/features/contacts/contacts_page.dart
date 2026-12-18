@@ -147,7 +147,11 @@ class _ContactsPageState extends State<ContactsPage> {
                   builder: (BuildContext context, BoxConstraints constraints) {
                     // On a phone the two labelled buttons keep only their
                     // text so Heard + Share me + sort fit beside the count.
-                    final compact = constraints.maxWidth < 300;
+                    // Large text switches to icon-only actions with tooltips
+                    // so the row does not overflow beside the count.
+                    final largeText =
+                        MediaQuery.textScalerOf(context).scale(14) > 14.5;
+                    final compact = constraints.maxWidth < 300 || largeText;
                     final showIcons = constraints.maxWidth >= 420;
                     return Row(
                       children: <Widget>[
@@ -265,6 +269,13 @@ class _ContactsPageState extends State<ContactsPage> {
                                   contacts[index].type == ContactType.chat
                                   ? () => _openChat(contacts[index])
                                   : null,
+                              onMessageUnavailable:
+                                  contacts[index].type == ContactType.chat
+                                  ? null
+                                  : () => _snack(Strings.messageUnavailable),
+                              lastSnr: widget.model.latestReceivedSnrFor(
+                                contacts[index].key,
+                              ),
                               onResetPath: widget.controller == null
                                   ? null
                                   : () => _resetPath(contacts[index]),
@@ -485,6 +496,8 @@ class _ContactRow extends StatelessWidget {
     required this.contact,
     required this.onTap,
     this.onMessage,
+    this.onMessageUnavailable,
+    this.lastSnr,
     this.onResetPath,
     required this.onToggleFavourite,
   });
@@ -492,6 +505,8 @@ class _ContactRow extends StatelessWidget {
   final ContactView contact;
   final VoidCallback onTap;
   final VoidCallback? onMessage;
+  final VoidCallback? onMessageUnavailable;
+  final double? lastSnr;
   final VoidCallback? onResetPath;
   final VoidCallback onToggleFavourite;
 
@@ -506,123 +521,280 @@ class _ContactRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final heard = contact.lastAdvert;
+    final palette = context.palette;
+    final advert = contact.lastAdvert;
+    // Like the sort order, a null or zero advert timestamp is unknown; never
+    // render the epoch as a heard age.
+    final heard = advert != null && advert.millisecondsSinceEpoch > 0
+        ? advert
+        : null;
     final hasPlace = contact.latE6 != null && contact.lonE6 != null;
-    return ListTile(
-      leading: MeshAvatar(seed: contact.displayName, icon: _typeIcon),
-      title: Text(
-        contact.displayName,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+    final canMessage = onMessage != null;
+    final statusParts = <String>[
+      contact.routeLabel,
+      if (heard != null) 'heard ${formatShortAge(heard)}',
+      if (lastSnr != null) Strings.lastMsgSnr(lastSnr!),
+    ];
+    final favouriteLabel = contact.favourite
+        ? Strings.removeFavouriteAction
+        : Strings.addFavouriteAction;
+    return _SwipeActionRow(
+      dismissKey: ValueKey<String>('contact-swipe-${contact.id}'),
+      // A swipe is an action, never a removal: returning false brings the
+      // row back after the same message/favourite handlers the overflow uses.
+      onSwipe: (DismissDirection direction) {
+        if (direction == DismissDirection.startToEnd) {
+          if (onMessage != null) {
+            onMessage!();
+          } else {
+            onMessageUnavailable?.call();
+          }
+        } else if (direction == DismissDirection.endToStart) {
+          onToggleFavourite();
+        }
+      },
+      background: _SwipeActionBackground(
+        alignment: Alignment.centerLeft,
+        icon: Icons.chat_bubble_outline,
+        label: canMessage ? Strings.messageAction : Strings.messageUnavailable,
+        backgroundColor: canMessage
+            ? palette.accentContainer
+            : palette.surfaceRaised,
+        foregroundColor: canMessage
+            ? palette.onAccentContainer
+            : palette.textSecondary,
       ),
-      subtitle: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  contact.pathLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.palette.textSecondary,
-                  ),
+      secondaryBackground: _SwipeActionBackground(
+        alignment: Alignment.centerRight,
+        icon: contact.favourite ? Icons.star : Icons.star_border,
+        label: favouriteLabel,
+        backgroundColor: palette.accentContainer,
+        foregroundColor: palette.onAccentContainer,
+      ),
+      child: ListTile(
+        leading: MeshAvatar(seed: contact.displayName, icon: _typeIcon),
+        title: Text(
+          contact.displayName,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _ContactStatusLine(
+              key: ValueKey<String>('contact-status-${contact.id}'),
+              parts: statusParts,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+            if (contact.type == ContactType.repeater ||
+                contact.type == ContactType.roomServer ||
+                contact.type == ContactType.sensor ||
+                hasPlace ||
+                contact.favourite)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: MeshbaseSpace.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (contact.type == ContactType.repeater ||
+                        contact.type == ContactType.roomServer ||
+                        contact.type == ContactType.sensor)
+                      MeshChip(label: contact.typeLabel),
+                    if (hasPlace)
+                      Icon(
+                        Icons.place_outlined,
+                        size: 16,
+                        color: palette.textSecondary,
+                      ),
+                    if (contact.favourite)
+                      Icon(Icons.star, size: 16, color: palette.accent),
+                  ],
                 ),
               ),
-              if (heard != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: MeshbaseSpace.sm),
-                  child: Text(
-                    formatAge(heard),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: context.palette.textSecondary,
-                    ),
-                  ),
+          ],
+        ),
+        trailing: PopupMenuButton<_RowAction>(
+          tooltip: Strings.moreTooltip,
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.more_vert, size: 20),
+          onSelected: (_RowAction action) {
+            switch (action) {
+              case _RowAction.info:
+                onTap();
+              case _RowAction.message:
+                onMessage?.call();
+              case _RowAction.resetPath:
+                onResetPath?.call();
+              case _RowAction.favourite:
+                onToggleFavourite();
+            }
+          },
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
+            const PopupMenuItem<_RowAction>(
+              value: _RowAction.info,
+              child: _RowMenuItem(
+                icon: Icons.info_outline,
+                label: Strings.contactInfoAction,
+              ),
+            ),
+            PopupMenuItem<_RowAction>(
+              value: _RowAction.favourite,
+              child: _RowMenuItem(
+                icon: contact.favourite ? Icons.star : Icons.star_border,
+                label: favouriteLabel,
+              ),
+            ),
+            if (onMessage != null)
+              const PopupMenuItem<_RowAction>(
+                value: _RowAction.message,
+                child: _RowMenuItem(
+                  icon: Icons.chat_bubble_outline,
+                  label: Strings.messageAction,
                 ),
+              ),
+            if (onResetPath != null)
+              const PopupMenuItem<_RowAction>(
+                value: _RowAction.resetPath,
+                child: _RowMenuItem(
+                  icon: Icons.link_off,
+                  label: Strings.resetPathAction,
+                ),
+              ),
+          ],
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// The compact status as separately wrapping fragments. A single ellipsized
+/// line drops the SNR at phone widths and large text scales; each fragment is
+/// laid out with the available width, so the full SNR always remains visible.
+class _ContactStatusLine extends StatelessWidget {
+  const _ContactStatusLine({
+    super.key,
+    required this.parts,
+    required this.style,
+  });
+
+  final List<String> parts;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = parts.join(' · ');
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Wrap(
+        spacing: MeshbaseSpace.xs,
+        runSpacing: 0,
+        children: <Widget>[
+          for (var i = 0; i < parts.length; i++)
+            Text(
+              i == parts.length - 1 ? parts[i] : '${parts[i]} ·',
+              softWrap: true,
+              style: style,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SwipeActionRow extends StatefulWidget {
+  const _SwipeActionRow({
+    required this.dismissKey,
+    required this.onSwipe,
+    required this.background,
+    required this.secondaryBackground,
+    required this.child,
+  });
+
+  final Key dismissKey;
+  final void Function(DismissDirection direction) onSwipe;
+  final Widget background;
+  final Widget secondaryBackground;
+  final Widget child;
+
+  @override
+  State<_SwipeActionRow> createState() => _SwipeActionRowState();
+}
+
+class _SwipeActionRowState extends State<_SwipeActionRow> {
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: widget.dismissKey,
+      direction: DismissDirection.horizontal,
+      dismissThresholds: const <DismissDirection, double>{
+        DismissDirection.startToEnd: 0.3,
+        DismissDirection.endToStart: 0.3,
+      },
+      confirmDismiss: (DismissDirection direction) {
+        widget.onSwipe(direction);
+        return Future<bool>.value(false);
+      },
+      // Dismissible only rebuilds its background when the parent does. Rebuild
+      // on each movement so the background is removed once the row is back.
+      onUpdate: (_) => setState(() {}),
+      background: widget.background,
+      secondaryBackground: widget.secondaryBackground,
+      child: widget.child,
+    );
+  }
+}
+
+class _SwipeActionBackground extends StatelessWidget {
+  const _SwipeActionBackground({
+    required this.alignment,
+    required this.icon,
+    required this.label,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final Alignment alignment;
+  final IconData icon;
+  final String label;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: backgroundColor,
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: MeshbaseSpace.xl),
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Semantics(
+          label: label,
+          excludeSemantics: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, color: foregroundColor),
+              const SizedBox(width: MeshbaseSpace.sm),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: foregroundColor),
+                ),
+              ),
             ],
           ),
-          if (contact.type == ContactType.repeater ||
-              contact.type == ContactType.roomServer ||
-              contact.type == ContactType.sensor ||
-              hasPlace ||
-              contact.favourite)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: MeshbaseSpace.sm,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  if (contact.type == ContactType.repeater ||
-                      contact.type == ContactType.roomServer ||
-                      contact.type == ContactType.sensor)
-                    MeshChip(label: contact.typeLabel),
-                  if (hasPlace)
-                    Icon(
-                      Icons.place_outlined,
-                      size: 16,
-                      color: context.palette.textSecondary,
-                    ),
-                  if (contact.favourite)
-                    Icon(Icons.star, size: 16, color: context.palette.accent),
-                ],
-              ),
-            ),
-        ],
+        ),
       ),
-      trailing: PopupMenuButton<_RowAction>(
-        tooltip: Strings.moreTooltip,
-        padding: EdgeInsets.zero,
-        icon: const Icon(Icons.more_vert, size: 20),
-        onSelected: (_RowAction action) {
-          switch (action) {
-            case _RowAction.info:
-              onTap();
-            case _RowAction.message:
-              onMessage?.call();
-            case _RowAction.resetPath:
-              onResetPath?.call();
-            case _RowAction.favourite:
-              onToggleFavourite();
-          }
-        },
-        itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
-          const PopupMenuItem<_RowAction>(
-            value: _RowAction.info,
-            child: _RowMenuItem(
-              icon: Icons.info_outline,
-              label: Strings.contactInfoAction,
-            ),
-          ),
-          PopupMenuItem<_RowAction>(
-            value: _RowAction.favourite,
-            child: _RowMenuItem(
-              icon: contact.favourite ? Icons.star : Icons.star_border,
-              label: contact.favourite
-                  ? Strings.removeFavouriteAction
-                  : Strings.addFavouriteAction,
-            ),
-          ),
-          if (onMessage != null)
-            const PopupMenuItem<_RowAction>(
-              value: _RowAction.message,
-              child: _RowMenuItem(
-                icon: Icons.chat_bubble_outline,
-                label: Strings.messageAction,
-              ),
-            ),
-          if (onResetPath != null)
-            const PopupMenuItem<_RowAction>(
-              value: _RowAction.resetPath,
-              child: _RowMenuItem(
-                icon: Icons.link_off,
-                label: Strings.resetPathAction,
-              ),
-            ),
-        ],
-      ),
-      onTap: onTap,
     );
   }
 }

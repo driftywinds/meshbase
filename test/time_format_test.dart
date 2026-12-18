@@ -72,4 +72,17 @@ void main() {
       expect(formatAge(DateTime(2026, 12, 8), now: now), '8 Dec');
     });
   });
+
+  group('formatShortAge', () {
+    test('drops the ago suffix for minutes and hours only', () {
+      expect(formatShortAge(DateTime(2026, 12, 15, 14, 18), now: now), '12m');
+      expect(formatShortAge(DateTime(2026, 12, 15, 11, 30), now: now), '3h');
+      expect(
+        formatShortAge(DateTime(2026, 12, 15, 14, 29, 40), now: now),
+        'just now',
+      );
+      expect(formatShortAge(DateTime(2026, 12, 14, 20), now: now), 'Yesterday');
+      expect(formatShortAge(DateTime(2026, 12, 8), now: now), '8 Dec');
+    });
+  });
 }

@@ -312,7 +312,10 @@ All values are stored with the message and survive restart and pagination.
   `companion-v1.19.0`; `docs/companion_protocol.md` "Contact Message Format",
   "Channel Message Format", "PACKET_CHANNEL_DATA_RECV"). The parser exposes it
   as `ReceivedMessage.snr`, the view stores `snr`, and the info card labels it
-  "Received SNR" with the measurement provenance.
+  "Received SNR" with the measurement provenance. The Contacts row summary
+  reads only the newest received message in a direct `contact:<id>` thread
+  (`AppModel.latestReceivedSnrFor`), hides the SNR section when that stored
+  value is null, and never uses channel/CLI rows or radio-wide statistics.
 - **`path_length`** — the encoded `pkt->path_len` byte received for a flooded
   packet; the firmware writes 0xFF for a direct route and sends no path bytes
   to the host (`MyMesh.cpp:440,559,604`; `docs/companion_protocol.md` says
