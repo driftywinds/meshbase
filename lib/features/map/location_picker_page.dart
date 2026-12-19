@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
 import '../../core/strings.dart';
@@ -73,6 +74,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   late LatLng _center;
   late double _zoom;
   bool _locating = false;
+  bool _tileError = false;
   LatLng? _moveFrom;
   LatLng? _moveTo;
   double? _moveFromZoom;
@@ -193,6 +195,11 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   void _confirm() {
     _stopMoving();
     Navigator.of(context).pop<LatLng>(_center);
+  }
+
+  void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
+    if (!mounted || _tileError) return;
+    setState(() => _tileError = true);
   }
 
   Widget _crosshair(BuildContext context) {
@@ -341,10 +348,28 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                     onTap: _onMapTap,
                   ),
                   children: <Widget>[
-                    buildMapTileLayer(context, tileProvider: _tileProvider),
+                    buildMapTileLayer(
+                      context,
+                      tileProvider: _tileProvider,
+                      onTileError: _onTileError,
+                    ),
                     buildMapAttribution(context),
                   ],
                 ),
+                if (_tileError)
+                  Positioned(
+                    top: MeshbaseSpace.md,
+                    left: MeshbaseSpace.md,
+                    right: MeshbaseSpace.md,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+                      child: const StatusBanner(
+                        text: Strings.mapTileError,
+                        icon: Icons.cloud_off_outlined,
+                        tone: BannerTone.warning,
+                      ),
+                    ),
+                  ),
                 _crosshair(context),
               ],
             ),
