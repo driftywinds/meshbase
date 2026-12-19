@@ -176,9 +176,35 @@ class RadioController implements RadioLink {
   };
 
   /// True after a `LOGIN_SUCCESS` from this node in the current link; cleared
-  /// on disconnect or logout. Keyed by the 6-byte pubkey prefix in hex.
-  bool isLoggedIn(String pubkeyPrefixHex) =>
-      _loggedIn.contains(pubkeyPrefixHex);
+  /// on disconnect, logout or when the contact is removed.
+  ///
+  /// [pubkeyHex] may be the contact's full public key or its 12-digit prefix
+  /// (the contact id), which is how the model addresses contacts. The entry
+  /// itself is kept under the full 32-byte key: the radio's login pushes carry
+  /// only a 6-byte prefix, so they are resolved against the contact table
+  /// first and never trusted as a login for whatever shares the prefix.
+  bool isLoggedIn(String pubkeyHex) {
+    final key = pubkeyHex.toLowerCase();
+    if (_loggedIn.contains(key)) return true;
+    if (key.length != 12) return false;
+    return _loggedIn.any((String full) => full.startsWith(key));
+  }
+
+  /// Resolves a 6-byte login prefix (`pubkeyPrefixHex`, 12 hex digits) to
+  /// exactly one contact with a full public key. Ambiguous or unknown
+  /// prefixes resolve to null rather than logging in the wrong node.
+  String? _loggedInContactKeyForPrefix(String pubkeyPrefixHex) {
+    final prefix = pubkeyPrefixHex.toLowerCase();
+    if (prefix.length != 12) return null;
+    String? match;
+    for (final contact in model.contacts) {
+      final key = contact.publicKeyHex.toLowerCase();
+      if (key.length != 64 || !key.startsWith(prefix)) continue;
+      if (match != null && match != key) return null;
+      match = key;
+    }
+    return match;
+  }
 
   Future<String?> rememberedPassword(String publicKeyHex) =>
       passwords.read(publicKeyHex);
@@ -872,7 +898,7 @@ class RadioController implements RadioLink {
       }
       try {
         if (await client.hasConnection(bytesFromHex(contact.publicKeyHex))) {
-          prefixes.add(contact.publicKeyPrefix);
+          prefixes.add(contact.publicKeyHex.toLowerCase());
         }
       } on Object {
         // A radio that does not answer HAS_CONNECTION is simply treated as
@@ -880,8 +906,8 @@ class RadioController implements RadioLink {
       }
     }
     var changed = false;
-    for (final prefix in prefixes) {
-      if (_loggedIn.add(prefix)) changed = true;
+    for (final key in prefixes) {
+      if (_loggedIn.add(key)) changed = true;
     }
     if (changed) model.touch();
   }
@@ -1056,7 +1082,23 @@ class RadioController implements RadioLink {
 
   Future<void> removeContact(List<int> pubkey) async {
     await _requireClient().removeContact(pubkey);
-    await refreshContacts(full: true);
+    // The contact is gone: anything still holding a login to its key must not
+    // keep the CLI/room unlocked or its transcript log-off state.
+    void dropLogin() {
+      if (pubkey.length < 6) return;
+      final prefix = hexOf(pubkey.sublist(0, 6));
+      _loggedIn.removeWhere((String key) => key.startsWith(prefix));
+    }
+
+    dropLogin();
+    try {
+      await refreshContacts(full: true);
+    } finally {
+      // A refresh that fails, or a radio that has not processed the removal
+      // yet, must not leave the removed node's login behind.
+      dropLogin();
+      model.touch();
+    }
   }
 
   Future<void> addUpdateContact(Contact contact) async {
@@ -1132,7 +1174,12 @@ class RadioController implements RadioLink {
 
   Future<void> logout(List<int> pubkey) async {
     await _requireClient().logout(pubkey);
-    _loggedIn.remove(hexOf(pubkey.sublist(0, 6)));
+    // The radio addresses a contact by its 6-byte prefix; drop the full-key
+    // entry it identifies (the lookup matches by full-key length).
+    if (pubkey.length >= 6) {
+      final prefix = hexOf(pubkey.sublist(0, 6));
+      _loggedIn.removeWhere((String key) => key.startsWith(prefix));
+    }
     model.touch();
   }
 
@@ -1942,6 +1989,9 @@ class RadioController implements RadioLink {
         }
         final parts = _splitSender(m.text);
         final key = 'channel:${channel.id}';
+        // Channel frames are unauthenticated group traffic: stored with
+        // plain-text semantics (txtType 0) under the channel slot, never
+        // routed by the peer-supplied text type or claimed sender name.
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
             id: _inboundId(),
@@ -1949,7 +1999,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
-            txtType: m.textType,
+            txtType: 0,
             snr: m.snr,
             pathLength: decodeIncomingPathLength(m.pathLength),
           ),
@@ -2087,12 +2137,16 @@ class RadioController implements RadioLink {
         _emit(TraceReceived(parseTraceData(frame)));
       case PushCode.loginSuccess:
         final success = parseLoginSuccess(frame);
-        _loggedIn.add(hexOf(success.pubkeyPrefix));
+        // LOGIN_SUCCESS carries only the 6-byte prefix. Mark the node logged
+        // in only when it identifies exactly one known full-key contact.
+        final key = _loggedInContactKeyForPrefix(hexOf(success.pubkeyPrefix));
+        if (key != null) _loggedIn.add(key);
         model.touch();
         _emit(LoginSucceeded(success));
       case PushCode.loginFail:
         final failure = parseLoginFail(frame);
-        _loggedIn.remove(hexOf(failure.pubkeyPrefix));
+        final key = _loggedInContactKeyForPrefix(hexOf(failure.pubkeyPrefix));
+        if (key != null) _loggedIn.remove(key);
         model.touch();
         _emit(LoginFailed(failure));
       case PushCode.statusResponse:
@@ -2270,6 +2324,9 @@ class RadioController implements RadioLink {
           ),
         );
         final parts = _splitSender(m.text);
+        // Channel frames are unauthenticated group traffic: stored with
+        // plain-text semantics (txtType 0) under the channel slot, never
+        // routed by the peer-supplied text type or claimed sender name.
         return (
           'channel:$id',
           ChatMessageView(
@@ -2278,7 +2335,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
-            txtType: m.textType,
+            txtType: 0,
             snr: m.snr,
             pathLength: decodeIncomingPathLength(m.pathLength),
           ),
