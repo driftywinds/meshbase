@@ -403,5 +403,51 @@ void main() {
       model.removeChannel('ops');
       expect(model.messagesFor('channel:ops'), isEmpty);
     });
+
+    test(
+      'chat list ordering uses the phone receipt time, not the sender clock',
+      () {
+        final now = DateTime.now();
+        final model = testModel();
+        // Anne claims her message was sent tomorrow. The row keeps that
+        // sender clock for display, but the conversation must not be lifted
+        // above a thread whose message this phone actually received later.
+        final claimedFuture = now.add(const Duration(hours: 23));
+        model.addMessage(
+          'contact:anne',
+          ChatMessageView(
+            id: 'future-anne',
+            text: 'sent tomorrow, apparently',
+            isOutbound: false,
+            time: claimedFuture,
+          ),
+        );
+        // MC C's message displays a clock five hours ago (a slow sender), but
+        // this phone received it half a minute after now.
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'fresh-mc',
+            text: 'fresh now',
+            isOutbound: false,
+            time: now.subtract(const Duration(hours: 5)),
+            receivedAt: now.add(const Duration(seconds: 30)),
+          ),
+        );
+        final keys = <String>[
+          for (final MapEntry<String, ChatMessageView?> e in model.chatList)
+            e.key,
+        ];
+        expect(keys.first, 'channel:public');
+        // The direct list follows receipt time: MC C arrived half a minute
+        // after now, Anne's claimed tomorrow clock arrived just now.
+        expect(
+          keys.indexOf('contact:mc-c'),
+          lessThan(keys.indexOf('contact:anne')),
+        );
+        // The sender-supplied time is kept on the row for display.
+        expect(model.messagesFor('contact:anne').last.time, claimedFuture);
+      },
+    );
   });
 }

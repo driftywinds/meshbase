@@ -491,13 +491,22 @@ class AppModel extends ChangeNotifier {
         MapEntry(channel.key, list == null || list.isEmpty ? null : list.last),
       );
     }
-    // Public is pinned; the rest follow their latest message.
-    channelEntries.sort((MapEntry<String, ChatMessageView?> a, b) {
-      final aPublic = displayTitleFor(a.key).toLowerCase() == 'public';
-      final bPublic = displayTitleFor(b.key).toLowerCase() == 'public';
-      if (aPublic != bPublic) return aPublic ? -1 : 1;
-      return _latestSort(a, b);
-    });
+    // Public is pinned first; the remaining channels follow their latest
+    // message by the same rule as direct conversations.
+    final pinned = <MapEntry<String, ChatMessageView?>>[];
+    final otherChannels = <MapEntry<String, ChatMessageView?>>[];
+    for (final entry in channelEntries) {
+      if (displayTitleFor(entry.key).toLowerCase() == 'public') {
+        pinned.add(entry);
+      } else {
+        otherChannels.add(entry);
+      }
+    }
+    _sortLatest(otherChannels);
+    channelEntries
+      ..clear()
+      ..addAll(pinned)
+      ..addAll(otherChannels);
     final directEntries = <MapEntry<String, ChatMessageView?>>[];
     for (final contact in _contacts) {
       final list = _threads[contact.key];
@@ -524,23 +533,41 @@ class AppModel extends ChangeNotifier {
       if (list == null || list.isEmpty) continue;
       directEntries.add(MapEntry(key, list.last));
     }
-    directEntries.sort(_latestSort);
+    _sortLatest(directEntries);
     return <MapEntry<String, ChatMessageView?>>[
       ...channelEntries,
       ...directEntries,
     ];
   }
 
-  int _latestSort(
-    MapEntry<String, ChatMessageView?> a,
-    MapEntry<String, ChatMessageView?> b,
-  ) {
-    final at = a.value?.time;
-    final bt = b.value?.time;
-    if (at == null && bt == null) return 0;
-    if (at == null) return 1;
-    if (bt == null) return -1;
-    return bt.compareTo(at);
+  /// The instant a conversation's latest activity is ordered by.
+  ///
+  /// An inbound message's sender-supplied timestamp is unauthenticated and may
+  /// be wrong or deliberately in the future, so this phone's receipt time is
+  /// used instead; only a row that was never stored falls back to its display
+  /// time. This phone's own outbound sends keep their send time.
+  static DateTime _activityTime(ChatMessageView? message) {
+    if (message == null) return DateTime.fromMillisecondsSinceEpoch(0);
+    if (message.isOutbound) return message.time;
+    return message.receivedAt ?? message.time;
+  }
+
+  /// Sorts [entries] newest activity first. A stable insertion sort, so the
+  /// order of two conversations with the same activity time is preserved.
+  static void _sortLatest(List<MapEntry<String, ChatMessageView?>> entries) {
+    // Insertion sort, newest first. `entries[0..i)` stays ordered; element i
+    // is moved left over every older entry until the entry before it is
+    // newer or the start of the list is reached.
+    for (var i = 1; i < entries.length; i++) {
+      final entry = entries[i];
+      final entryTime = _activityTime(entry.value);
+      var j = i - 1;
+      while (j >= 0 && _activityTime(entries[j].value).isBefore(entryTime)) {
+        entries[j + 1] = entries[j];
+        j--;
+      }
+      entries[j + 1] = entry;
+    }
   }
 
   int unreadFor(String threadKey) => _unread[threadKey] ?? 0;
@@ -879,7 +906,27 @@ class AppModel extends ChangeNotifier {
     ChatMessageView message, {
     bool unread = false,
   }) {
-    (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
+    // A live inbound message arrives now: whether or not the caller stamped
+    // it (the radio controller does), this phone's receipt time is the instant
+    // the chat list orders it by, never the sender's unauthenticated clock.
+    final stamped = message.isOutbound || message.receivedAt != null
+        ? message
+        : ChatMessageView(
+            id: message.id,
+            text: message.text,
+            isOutbound: message.isOutbound,
+            time: message.time,
+            receivedAt: DateTime.now(),
+            status: message.status,
+            senderName: message.senderName,
+            txtType: message.txtType,
+            senderPrefix: message.senderPrefix,
+            attempt: message.attempt,
+            snr: message.snr,
+            pathLength: message.pathLength,
+            ackTripTimeMs: message.ackTripTimeMs,
+          );
+    (_threads[threadKey] ??= <ChatMessageView>[]).add(stamped);
     if (unread && !(appActive && activeThread == threadKey)) {
       _unread[threadKey] = (_unread[threadKey] ?? 0) + 1;
       _unreadBoundaries.putIfAbsent(threadKey, () => message.id);
