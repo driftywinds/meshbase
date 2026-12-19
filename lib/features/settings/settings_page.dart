@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'package:material_ui/material_ui.dart';
 
@@ -570,6 +571,9 @@ class _AppTabState extends State<_AppTab> {
                         ),
                         action: _toolbarPool()[index],
                         index: index,
+                        selectedCount:
+                            widget.model.toolbarConfig.actions.length,
+                        onMove: (int target) => _reorderToolbar(index, target),
                         selected: widget.model.toolbarConfig.isEnabled(
                           _toolbarPool()[index],
                         ),
@@ -631,6 +635,8 @@ class _ToolbarIconRow extends StatelessWidget {
   const _ToolbarIconRow({
     required this.action,
     required this.index,
+    required this.selectedCount,
+    required this.onMove,
     required this.selected,
     required this.icon,
     required this.label,
@@ -641,6 +647,8 @@ class _ToolbarIconRow extends StatelessWidget {
 
   final ToolbarAction action;
   final int index;
+  final int selectedCount;
+  final ValueChanged<int> onMove;
   final bool selected;
   final IconData icon;
   final String label;
@@ -649,36 +657,89 @@ class _ToolbarIconRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: () => onChanged(action, !selected),
-      leading: Checkbox(
-        key: ValueKey<String>('toolbar-toggle-${action.name}'),
-        value: selected,
-        onChanged: (bool? value) => onChanged(action, value ?? false),
+    final moveUp = selected && index > 0;
+    final moveDown = selected && index < selectedCount - 1;
+    void move(int delta) => onMove(index + delta);
+    final menu = PopupMenuButton<int>(
+      key: ValueKey<String>('toolbar-move-${action.name}'),
+      tooltip: Strings.moreTooltip,
+      padding: EdgeInsets.zero,
+      iconSize: MeshbaseTarget.minSize,
+      onSelected: move,
+      itemBuilder: (BuildContext menuContext) => <PopupMenuEntry<int>>[
+        if (moveDown)
+          const PopupMenuItem<int>(
+            value: 1,
+            child: _MoveMenuItem(label: Strings.moveDownAction),
+          ),
+        if (moveUp)
+          const PopupMenuItem<int>(
+            value: -1,
+            child: _MoveMenuItem(label: Strings.moveUpAction),
+          ),
+      ],
+    );
+    return Semantics(
+      customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+        if (moveUp)
+          const CustomSemanticsAction(label: Strings.moveUpAction): () =>
+              move(-1),
+        if (moveDown)
+          const CustomSemanticsAction(label: Strings.moveDownAction): () =>
+              move(1),
+      },
+      child: ListTile(
+        onTap: () => onChanged(action, !selected),
+        leading: Checkbox(
+          key: ValueKey<String>('toolbar-toggle-${action.name}'),
+          value: selected,
+          onChanged: (bool? value) => onChanged(action, value ?? false),
+        ),
+        title: Row(
+          children: <Widget>[
+            Icon(icon, size: 20, color: context.palette.textSecondary),
+            const SizedBox(width: MeshbaseSpace.sm),
+            Expanded(child: Text(label)),
+          ],
+        ),
+        subtitle: Text(hint),
+        trailing: selected
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: SizedBox.square(
+                      dimension: MeshbaseTarget.minSize,
+                      child: Icon(
+                        Icons.drag_handle,
+                        key: ValueKey<String>('toolbar-handle-${action.name}'),
+                        semanticLabel: Strings.toolbarReorderHint,
+                        color: context.palette.onAccent,
+                      ),
+                    ),
+                  ),
+                  menu,
+                ],
+              )
+            : null,
       ),
-      title: Row(
-        children: <Widget>[
-          Icon(icon, size: 20, color: context.palette.textSecondary),
-          const SizedBox(width: MeshbaseSpace.sm),
-          Expanded(child: Text(label)),
-        ],
-      ),
-      subtitle: Text(hint),
-      trailing: selected
-          ? ReorderableDragStartListener(
-              index: index,
-              child: Padding(
-                padding: const EdgeInsets.all(MeshbaseSpace.sm),
-                child: Icon(
-                  Icons.drag_handle,
-                  key: ValueKey<String>('toolbar-handle-${action.name}'),
-                  color: context.palette.textSecondary,
-                ),
-              ),
-            )
-          : null,
     );
   }
+}
+
+class _MoveMenuItem extends StatelessWidget {
+  const _MoveMenuItem({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      const SizedBox(width: MeshbaseSpace.xs),
+      Expanded(child: Text(label)),
+    ],
+  );
 }
 
 class _MeshCoreTab extends StatelessWidget {
@@ -770,13 +831,6 @@ class _MeshCoreTab extends StatelessWidget {
                         ),
                         const SizedBox(width: MeshbaseSpace.xs),
                         TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: MeshbaseSpace.sm,
-                            ),
-                            minimumSize: const Size(0, 40),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
                           onPressed: () => unawaited(controller!.disconnect()),
                           child: const Text(Strings.disconnectAction),
                         ),

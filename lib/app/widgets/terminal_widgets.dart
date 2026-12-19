@@ -292,8 +292,6 @@ class TerminalInput extends StatelessWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: context.palette.accent,
                       disabledForegroundColor: context.palette.textSecondary,
-                      minimumSize: const Size(56, 40),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: canSend ? onSubmit : null,
                     child: const Text(Strings.sendAction),

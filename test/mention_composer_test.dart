@@ -33,6 +33,7 @@ void main() {
           title: '# public',
           isChannel: true,
           maxTextBytes: 160,
+          onSend: (_) {},
           localNodeName: 'drifty',
           mentionContacts: const <String>[
             'Alice',
@@ -84,6 +85,25 @@ void main() {
       const TextSelection.collapsed(offset: 9),
     );
     expect(_suggestion(0), findsNothing);
+    await tester.enterText(_field, '@a');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 2; i++) {
+      expect(tester.getSize(_suggestion(i)).height, greaterThanOrEqualTo(48));
+    }
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      tester.getSize(find.byTooltip(Strings.sendTooltip)),
+      const Size.square(48),
+    );
+    final send = find.ancestor(
+      of: find.byTooltip(Strings.sendTooltip),
+      matching: find.byType(IconButton),
+    );
+    await tester.tap(send);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('space, newline, brackets, selection and mid-word @ dismiss', (
