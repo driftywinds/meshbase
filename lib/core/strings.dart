@@ -60,6 +60,7 @@ abstract final class Strings {
   static const mapCenterOnSelfTooltip = 'Center on your radio';
   static const mapGoToMyLocationTooltip = 'Go to my location';
   static const mapPhoneLocationSemantics = 'Your location (phone)';
+  static String mapPhoneLocationAge(String age) => 'phone location · $age';
   static const mapChatLabel = 'Chat';
   static const mapRepeaterLabel = 'Repeater';
   static const mapRoomServerLabel = 'Room server';
