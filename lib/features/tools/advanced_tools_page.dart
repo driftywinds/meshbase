@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
-    show maxFrameSize, parseCayenneLpp;
+    show Commands, maxFrameSize, parseCayenneLpp;
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -89,10 +89,20 @@ class AdvancedToolsPage extends StatelessWidget {
   }
 
   Future<void> _sign(BuildContext context) async {
-    final text = await promptText(
+    final text = await promptHexField(
       context,
       title: Strings.signDataAction,
       hint: Strings.signDataHint,
+      helper: 'Data bytes',
+      minBytes: 1,
+      extraValidator: (clean) {
+        try {
+          Commands.signData(parseAnyHexBytes(clean) ?? const <int>[]);
+          return null;
+        } on ArgumentError catch (error) {
+          return '${error.message}';
+        }
+      },
     );
     if (text == null || !context.mounted) return;
     final data = parseAnyHexBytes(text);
@@ -128,50 +138,64 @@ class AdvancedToolsPage extends StatelessWidget {
     });
   }
 
-  Future<void> _rawData(BuildContext context) async {
-    final pathText = await promptText(
+  Future<void> _rawData(BuildContext context, {String initialPath = ''}) async {
+    final pathText = await promptHexField(
       context,
       title: Strings.rawDataAction,
       hint: Strings.pathHexOptionalHint,
+      helper: 'Path bytes',
+      initial: initialPath,
+      minBytes: 0,
+      maxBytes: 64,
     );
     if (pathText == null || !context.mounted) return;
-    final path = pathText.isEmpty ? <int>[] : parseAnyHexBytes(pathText);
-    if (path == null) {
-      _snack(context, Strings.invalidValue);
-      return;
-    }
+    final path = pathText.isEmpty ? <int>[] : parseAnyHexBytes(pathText)!;
     final sizeText = await promptText(
       context,
       title: Strings.pathHashSizeLabel,
       hint: Strings.hashSizeHint,
       initial: '1',
       keyboardType: TextInputType.number,
+      validator: (String value) {
+        final hashSize = int.tryParse(value.trim());
+        if (hashSize == null || hashSize < 1 || hashSize > 3) {
+          return Strings.hashSizeHint;
+        }
+        if (path.isNotEmpty && path.length % hashSize != 0) {
+          return Strings.hexPathNotMultiple(path.length, hashSize);
+        }
+        return null;
+      },
     );
     if (sizeText == null || !context.mounted) return;
-    final hashSize = int.tryParse(sizeText);
-    if (hashSize == null || hashSize < 1 || hashSize > 3) {
-      _snack(context, Strings.invalidValue);
-      return;
-    }
-    if (path.length % hashSize != 0 || path.length > 64) {
-      _snack(context, Strings.invalidValue);
-      return;
-    }
-    final payloadText = await promptText(
+    final hashSize = int.parse(sizeText.trim());
+    final count = path.length ~/ hashSize;
+    final encoded = ((hashSize - 1) << 6) | count;
+    final maxPayload = maxFrameSize - 2 - path.length;
+    final payloadText = await promptHexField(
       context,
       title: Strings.rawDataAction,
       hint: Strings.dataHexHint,
+      helper: 'Payload bytes',
+      minBytes: 4,
+      maxBytes: maxPayload,
     );
     if (payloadText == null || !context.mounted) return;
     final payload = parseAnyHexBytes(payloadText);
-    if (payload == null || payload.length < 4) {
+    if (payload == null) {
       _snack(context, Strings.invalidValue);
       return;
     }
-    final count = path.length ~/ hashSize;
-    final encoded = ((hashSize - 1) << 6) | count;
-    if (encoded == 0xFF || 2 + path.length + payload.length > maxFrameSize) {
-      _snack(context, Strings.invalidValue);
+    // Protocol check: the radio's frame builder enforces the same limits and
+    // exact path length for the encoded hop count.
+    try {
+      Commands.sendRawData(
+        pathLenEncoded: encoded,
+        path: path,
+        payload: payload,
+      );
+    } on ArgumentError catch (error) {
+      _snack(context, '${error.message}');
       return;
     }
     await _guard(context, () async {
@@ -198,16 +222,28 @@ class AdvancedToolsPage extends StatelessWidget {
       _snack(context, Strings.invalidValue);
       return;
     }
-    final packetText = await promptText(
+    final packetText = await promptHexField(
       context,
       title: Strings.rawPacketAction,
       hint: Strings.rawPacketHint,
+      helper: 'Packet bytes',
+      minBytes: 2,
+      maxBytes: maxFrameSize - 2,
+      extraValidator: (clean) {
+        try {
+          Commands.sendRawPacket(
+            priority: priority,
+            packet: parseAnyHexBytes(clean) ?? const <int>[],
+          );
+          return null;
+        } on ArgumentError catch (error) {
+          return '${error.message}';
+        }
+      },
     );
     if (packetText == null || !context.mounted) return;
     final packet = parseAnyHexBytes(packetText);
-    if (packet == null ||
-        packet.length < 2 ||
-        packet.length > maxFrameSize - 2) {
+    if (packet == null) {
       _snack(context, Strings.invalidValue);
       return;
     }
@@ -218,20 +254,25 @@ class AdvancedToolsPage extends StatelessWidget {
   }
 
   Future<void> _controlData(BuildContext context) async {
-    final text = await promptText(
+    final text = await promptHexField(
       context,
       title: Strings.controlDataAction,
       hint: Strings.controlPayloadHint,
+      helper: 'Payload bytes',
+      minBytes: 1,
+      maxBytes: maxFrameSize - 1,
+      extraValidator: (clean) {
+        try {
+          Commands.sendControlData(parseAnyHexBytes(clean) ?? const <int>[]);
+          return null;
+        } on ArgumentError {
+          return Strings.hexControlFirstByteBit7;
+        }
+      },
     );
     if (text == null || !context.mounted) return;
     final payload = parseAnyHexBytes(text);
-    if (payload == null ||
-        payload.isEmpty ||
-        payload.length > maxFrameSize - 1) {
-      _snack(context, Strings.invalidValue);
-      return;
-    }
-    if (payload.first & 0x80 == 0) {
+    if (payload == null) {
       _snack(context, Strings.invalidValue);
       return;
     }
@@ -284,6 +325,174 @@ class AdvancedToolsPage extends StatelessWidget {
     } finally {
       unawaited(subscription.cancel());
     }
+  }
+}
+
+/// Validates a raw hex field against its exact/range byte budget and returns a
+/// field-specific message, or null when valid.
+///
+/// The first non-hex nibble is reported at its 1-based byte position
+/// (`Byte 37 is not hex`). An odd digit count, and a byte count outside the
+/// field's bounds, get their own messages. [cleanHexOf] strips whitespace and
+/// validates; on success the result is the compact hex text.
+String? validateRawHexField(
+  String text, {
+  int minBytes = 0,
+  int? maxBytes,
+  int? exactlyBytes,
+}) {
+  final clean = text.replaceAll(RegExp(r'\s+'), '');
+  for (var i = 0; i < clean.length; i++) {
+    if (!_isHexDigit(clean.codeUnitAt(i))) {
+      return Strings.hexByteNotHex(i ~/ 2 + 1);
+    }
+  }
+  if (clean.length.isOdd) return Strings.hexNeedWholeBytes;
+  final bytes = clean.length ~/ 2;
+  if (exactlyBytes != null && bytes != exactlyBytes) {
+    return Strings.hexNeedExactly(exactlyBytes, bytes);
+  }
+  if (bytes < minBytes) return Strings.hexNeedAtLeast(minBytes, bytes);
+  if (maxBytes != null && bytes > maxBytes) {
+    return Strings.hexNeedAtMost(maxBytes, bytes);
+  }
+  return null;
+}
+
+bool _isHexDigit(int unit) =>
+    (unit >= 0x30 && unit <= 0x39) ||
+    (unit >= 0x41 && unit <= 0x46) ||
+    (unit >= 0x61 && unit <= 0x66);
+
+/// Strips whitespace from a raw hex field; valid only after
+/// [validateRawHexField] returned null.
+String cleanHexOf(String text) => text.replaceAll(RegExp(r'\s+'), '');
+
+/// A raw-hex prompt that shows a running byte count, reports field-specific
+/// errors and stays open (keeping the typed draft) until the value validates
+/// or the user cancels.
+Future<String?> promptHexField(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required String helper,
+  int minBytes = 0,
+  int? maxBytes,
+  int? exactlyBytes,
+  String initial = '',
+  String? Function(String clean)? extraValidator,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => _HexPromptDialog(
+      title: title,
+      hint: hint,
+      helper: helper,
+      minBytes: minBytes,
+      maxBytes: maxBytes,
+      exactlyBytes: exactlyBytes,
+      initial: initial,
+      extraValidator: extraValidator,
+    ),
+  );
+}
+
+class _HexPromptDialog extends StatefulWidget {
+  const _HexPromptDialog({
+    required this.title,
+    required this.hint,
+    required this.helper,
+    required this.minBytes,
+    required this.maxBytes,
+    required this.exactlyBytes,
+    required this.initial,
+    required this.extraValidator,
+  });
+
+  final String title;
+  final String hint;
+  final String helper;
+  final int minBytes;
+  final int? maxBytes;
+  final int? exactlyBytes;
+  final String initial;
+  final String? Function(String clean)? extraValidator;
+
+  @override
+  State<_HexPromptDialog> createState() => _HexPromptDialogState();
+}
+
+class _HexPromptDialogState extends State<_HexPromptDialog> {
+  late final TextEditingController _field = TextEditingController(
+    text: widget.initial,
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  String? _validate() {
+    final clean = cleanHexOf(_field.text);
+    final error = validateRawHexField(
+      _field.text,
+      minBytes: widget.minBytes,
+      maxBytes: widget.maxBytes,
+      exactlyBytes: widget.exactlyBytes,
+    );
+    if (error != null) return error;
+    return widget.extraValidator?.call(clean);
+  }
+
+  void _submit() {
+    final error = _validate();
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(_field.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clean = cleanHexOf(_field.text);
+    final bytes = clean.length ~/ 2;
+    final countLabel = Strings.hexBytesCount(bytes);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const ValueKey<String>('raw-hex-field'),
+        controller: _field,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        onChanged: (_) => setState(() {
+          _error = null;
+        }),
+        style: const TextStyle(fontFamily: 'monospace'),
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          helperText: '${widget.helper} · $countLabel',
+          errorText: _error,
+          errorMaxLines: 3,
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(Strings.cancelAction),
+        ),
+        TextButton(
+          key: const ValueKey<String>('raw-hex-save'),
+          onPressed: _submit,
+          child: const Text(Strings.saveAction),
+        ),
+      ],
+    );
   }
 }
 

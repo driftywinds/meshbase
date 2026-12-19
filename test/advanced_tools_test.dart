@@ -64,6 +64,64 @@ Future<void> _save(WidgetTester tester, String text) async {
 }
 
 void main() {
+  group('validateRawHexField', () {
+    test('names the first non-hex byte, 1-based', () {
+      // 36 valid bytes, then 'zz' at byte 37.
+      expect(validateRawHexField('${'ab' * 36}zz'), 'Byte 37 is not hex');
+      expect(validateRawHexField('01 0G'), 'Byte 2 is not hex');
+    });
+
+    test('reports wrong length with the current byte count', () {
+      expect(
+        validateRawHexField('ab' * 31, exactlyBytes: 32),
+        'Need exactly 32 bytes; currently 31',
+      );
+      expect(validateRawHexField('ab' * 32, exactlyBytes: 32), isNull);
+      expect(
+        validateRawHexField('010203', minBytes: 4),
+        'Need at least 4 bytes; currently 3',
+      );
+      expect(
+        validateRawHexField('ab' * 5, maxBytes: 4),
+        'Need at most 4 bytes; currently 5',
+      );
+      expect(validateRawHexField('abc'), Strings.hexNeedWholeBytes);
+      expect(validateRawHexField(''), isNull);
+    });
+
+    test('ignores whitespace and exposes compact hex', () {
+      expect(validateRawHexField('01 02\n03'), isNull);
+      expect(cleanHexOf('01 02\n03'), '010203');
+    });
+  });
+
+  testWidgets(
+    'raw hex field shows a running byte count and keeps the draft on error',
+    (tester) async {
+      final (controller, _) = await _connected();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: AdvancedToolsPage(controller: controller),
+        ),
+      );
+      await tester.tap(find.text(Strings.signDataAction));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey<String>('raw-hex-field'));
+      expect(find.textContaining('0 bytes'), findsOneWidget);
+      await tester.enterText(field, 'ab' * 36);
+      await tester.pump();
+      expect(find.textContaining('36 bytes'), findsOneWidget);
+      await tester.enterText(field, '${'ab' * 36}z1');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('raw-hex-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Byte 37 is not hex'), findsOneWidget);
+      // The draft is kept, not discarded, and the dialog stays open.
+      expect(tester.widget<TextField>(field).controller!.text, endsWith('z1'));
+    },
+  );
+
   testWidgets('sign data uses SIGN_START/DATA/FINISH and shows the result', (
     tester,
   ) async {
@@ -102,11 +160,26 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester, '1'); // hash size
     await _save(tester, '010203'); // too short payload
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    // The field reports the exact problem and keeps the draft open.
+    expect(find.text(Strings.hexNeedAtLeast(4, 3)), findsOneWidget);
+    expect(find.text(Strings.invalidValue), findsNothing);
+    expect(find.byKey(const ValueKey<String>('raw-hex-field')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey<String>('raw-hex-field')),
+          )
+          .controller!
+          .text,
+      '010203',
+    );
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.sendRawData),
       isEmpty,
     );
+    // Cancel out of the kept-open dialog before starting the flow again.
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(Strings.rawDataAction));
     await tester.pumpAndSettle();
@@ -137,15 +210,21 @@ void main() {
     await tester.tap(find.text(Strings.controlDataAction));
     await tester.pumpAndSettle();
     await _save(tester, '01');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.text(Strings.hexControlFirstByteBit7), findsOneWidget);
+    expect(find.text(Strings.invalidValue), findsNothing);
+    expect(find.byKey(const ValueKey<String>('raw-hex-field')), findsOneWidget);
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.sendControlData),
       isEmpty,
     );
 
-    await tester.tap(find.text(Strings.controlDataAction));
+    // Fix the kept-open draft in place: the same dialog sends it.
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('raw-hex-field')),
+      '8001',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('raw-hex-save')));
     await tester.pumpAndSettle();
-    await _save(tester, '8001');
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.sendControlData),
       hasLength(1),
