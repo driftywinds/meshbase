@@ -537,9 +537,8 @@ void main() {
 
         // While the card obscures the stack on this small viewport, its
         // rebuilt accessibility action still opens the chooser for every member.
-        final current = mapMarkerLayerOf(tester).markers.single.child!;
-        final stackTrigger = (current as Semantics).child! as GestureDetector;
-        stackTrigger.onTap!();
+        final stackTrigger = mapMarkerLayerOf(tester).markers.single.child;
+        ((stackTrigger as Semantics).child! as GestureDetector).onTap!();
         await tester.pumpAndSettle();
         expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
         for (final listed in members) {
