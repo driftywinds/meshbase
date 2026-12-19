@@ -40,25 +40,35 @@ void main() {
     }
   });
 
-  test('map tile network access does not add a location permission', () {
+  test('phone location is foreground-only and declared exactly once', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync()
         .replaceAll('\r\n', '\n');
     expect(manifest, contains('android.permission.INTERNET'));
     expect(
-      manifest,
-      isNot(contains('android.permission.ACCESS_COARSE_LOCATION')),
+      RegExp('android.permission.ACCESS_FINE_LOCATION').allMatches(manifest),
+      hasLength(1),
+      reason: 'Neither a duplicate nor a maxSdkVersion cap may hide it.',
     );
     expect(
-      RegExp('android.permission.ACCESS_FINE_LOCATION').allMatches(manifest),
+      RegExp('android.permission.ACCESS_COARSE_LOCATION').allMatches(manifest),
       hasLength(1),
     );
     expect(
       manifest,
       contains(
-        'android:name="android.permission.ACCESS_FINE_LOCATION"\n'
-        '        android:maxSdkVersion="30"',
+        '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
       ),
+    );
+    expect(
+      manifest,
+      contains(
+        '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+      ),
+    );
+    expect(
+      manifest,
+      isNot(contains('android.permission.ACCESS_BACKGROUND_LOCATION')),
     );
   });
 }

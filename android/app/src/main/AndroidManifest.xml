@@ -11,8 +11,10 @@
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
         android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="30" />
+    <!-- Phone location for the radio location picker and the Map tab's
+         go-to-my-location control. Foreground only: no background location. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Contact QR scanning; the camera is never used for anything else. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Foreground service that keeps the radio link alive, and the
