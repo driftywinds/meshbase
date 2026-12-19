@@ -81,6 +81,7 @@ class _MapPageState extends State<MapPage> {
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   bool _tileError = false;
   bool _hasPendingTile = false;
+  bool _stateLoadFailed = false;
   String? _selectedMarkerId;
   MapFilters _filters = const MapFilters();
   Timer? _saveTimer;
@@ -264,11 +265,20 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _loadMapState() async {
-    final saved = await widget.controller?.loadMapState();
+    SavedMapState? saved;
+    var loadFailed = false;
+    try {
+      saved = await widget.controller?.loadMapState();
+    } on Object {
+      // A store failure must not take the map down with an uncaught error;
+      // the map just opens on its defaults and says so.
+      loadFailed = true;
+    }
     if (!mounted) {
       _restored = true;
       return;
     }
+    if (loadFailed) setState(() => _stateLoadFailed = true);
     if (saved != null) {
       final filters = mapFiltersFromSaved(saved);
       setState(() {
@@ -340,7 +350,11 @@ class _MapPageState extends State<MapPage> {
     final pending = _pendingSave;
     _pendingSave = null;
     if (pending == null) return;
-    await widget.controller?.saveMapState(pending);
+    try {
+      await widget.controller?.saveMapState(pending);
+    } on Object {
+      // Losing a debounced map-state save is not fatal; the next move retries.
+    }
   }
 
   void _toggleSearch() {
@@ -1960,6 +1974,40 @@ class _MapPageState extends State<MapPage> {
               _buildFilterButton(context, topOffset),
               _buildSearchButton(context, topOffset),
               if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
+              if (_stateLoadFailed)
+                Positioned(
+                  left: MeshbaseSpace.md,
+                  right: MeshbaseSpace.md,
+                  bottom: selected != null ? 300 : 110,
+                  child: Material(
+                    key: const ValueKey<String>('map-state-load-error'),
+                    color: context.palette.warningContainer,
+                    borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MeshbaseSpace.md,
+                        vertical: MeshbaseSpace.sm,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: context.palette.textPrimary,
+                          ),
+                          const SizedBox(width: MeshbaseSpace.xs),
+                          Expanded(
+                            child: Text(
+                              Strings.mapStateLoadError,
+                              maxLines: 2,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               if (selected == null && markers.isNotEmpty)
                 _buildControlRail(context, selfMarker),
               if (selected == null) _buildMyLocationButton(context),
