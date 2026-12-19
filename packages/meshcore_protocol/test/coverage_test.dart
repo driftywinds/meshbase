@@ -397,6 +397,134 @@ void main() {
       expect(discovery.inPath, <int>[0xB1, 0xB2]);
     });
 
+    group('trace data validation', () {
+      // `PUSH_CODE_TRACE_DATA` payload (MyMesh.cpp:846-866): reserved,
+      // path_len, flags, tag u32, auth u32, hashes, one SNR byte per hop
+      // (SNR x 4), final SNR byte. `Frame` takes the payload only (the
+      // type byte 0x89 is supplied as the first argument to `Frame`).
+      List<int> traceFrame({
+        required int pathLength,
+        required int flags,
+        int hashBytes = 0,
+        int snrBytes = 0,
+      }) {
+        final bytes = <int>[
+          0,
+          pathLength,
+          flags,
+          0xFE,
+          0xCA,
+          0,
+          0,
+          0xEF,
+          0xBE,
+          0,
+          0,
+        ];
+        for (var i = 0; i < hashBytes; i++) {
+          bytes.add(0xAA);
+        }
+        for (var i = 0; i < snrBytes; i++) {
+          bytes.add(0x08);
+        }
+        bytes.add(0x0C);
+        return bytes;
+      }
+
+      test('rejects the reserved 4-byte hash size code', () {
+        // `flags & 0x03` is hash size minus one (`src/Packet.h:79-81`);
+        // hash size 4 is reserved, rejected by Packet::isValidPathLen
+        // (`src/Packet.cpp:13-17`) so no trace push carries it.
+        for (final flags in <int>[0x02, 0x62, 0xFE]) {
+          expect(
+            () => parseTraceData(
+              Frame(
+                0x8E,
+                traceFrame(
+                  pathLength: 8,
+                  flags: flags,
+                  hashBytes: 8,
+                  snrBytes: 8,
+                ),
+              ),
+            ),
+            throwsFormatException,
+            reason: 'flags 0x${flags.toRadixString(16)}',
+          );
+        }
+        for (final flags in <int>[0x00, 0x01, 0x03]) {
+          expect(
+            () => parseTraceData(
+              Frame(
+                0x8E,
+                traceFrame(
+                  pathLength: 8,
+                  flags: flags,
+                  hashBytes: 8,
+                  snrBytes: 8 >> (flags & 3),
+                ),
+              ),
+            ),
+            returnsNormally,
+            reason: 'flags 0x${flags.toRadixString(16)}',
+          );
+        }
+      });
+
+      test('accepts 2-byte hashes up to the 64-byte MAX_PATH_SIZE', () {
+        // `src/MeshCore.h:22` MAX_PATH_SIZE 64; flags 1 = 2-byte hashes
+        // (`src/Packet.h:79-81`). 12 + 64 + 32 + 1 = 109 <= 176
+        // (`src/helpers/BaseSerialInterface.h:5`).
+        final trace = parseTraceData(
+          Frame(
+            0x89,
+            traceFrame(
+              pathLength: 64,
+              flags: 0x01,
+              hashBytes: 64,
+              snrBytes: 32,
+            ),
+          ),
+        );
+        expect(trace.pathLength, 64);
+        expect(trace.hashSize, 2);
+        expect(trace.hopCount, 32);
+        expect(trace.pathHashes, hasLength(64));
+        expect(trace.hopSnrs, hasLength(32));
+        expect(trace.hopSnrs.first, 2.0);
+        expect(trace.snrToNode, 3.0);
+      });
+
+      test('rejects layouts over the 176-byte host frame limit', () {
+        // flags 1 (2-byte hashes), path 100: layout needs
+        // 12 + 100 + 50 + 1 = 163 bytes, so the 176-byte frame can carry it
+        // and the parser's own frame-size guard must reject it before any
+        // read. Frame has 162 payload bytes.
+        final over = Frame(
+          0x89,
+          traceFrame(pathLength: 100, flags: 0x01, hashBytes: 70, snrBytes: 35),
+        );
+        expect(() => parseTraceData(over), throwsFormatException);
+        // flags 3 -> 4-byte hashes: 12 + 100 + 25 + 1 = 138 <= 176 fits.
+        final fits = parseTraceData(
+          Frame(
+            0x89,
+            traceFrame(
+              pathLength: 100,
+              flags: 0x03,
+              hashBytes: 100,
+              snrBytes: 25,
+            ),
+          ),
+        );
+        expect(fits.pathLength, 100);
+        expect(fits.flags, 0x03);
+        expect(fits.flags & 0x03, equals(3));
+        expect(fits.pathHashes, hasLength(100));
+        expect(fits.hopSnrs, isNotEmpty);
+      });
+    });
+
     test('raw data, control data, log-rx and channel data pushes', () {
       final raw = parseRawDataPush(
         Frame(0x84, <int>[0x04, 0xBE, 0xFF, 0xDE, 0xAD]),
