@@ -359,9 +359,15 @@ class FailingStore extends AppStore {
     String threadKey,
     ChatMessageView message, {
     int? ackTag,
+    DateTime? receivedAt,
   }) async {
     if (message.text == failText) throw StateError('disk full');
-    return super.insertMessage(threadKey, message, ackTag: ackTag);
+    return super.insertMessage(
+      threadKey,
+      message,
+      ackTag: ackTag,
+      receivedAt: receivedAt,
+    );
   }
 }
 
@@ -385,11 +391,13 @@ class ClearingStore extends AppStore {
     String threadKey,
     ChatMessageView message, {
     int? ackTag,
+    DateTime? receivedAt,
   }) async {
     final inserted = await super.insertMessage(
       threadKey,
       message,
       ackTag: ackTag,
+      receivedAt: receivedAt,
     );
     if (!_cleared && message.text == 'first') {
       _cleared = true;

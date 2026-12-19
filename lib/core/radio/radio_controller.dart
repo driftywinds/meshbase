@@ -2093,8 +2093,15 @@ class RadioController implements RadioLink {
           if (generation != _historyGeneration) break;
           try {
             final (threadKey, view) = _toThreadMessage(message);
+            // This phone's receipt time orders the conversation in the chat
+            // list; iew.time keeps the sender-supplied clock for display.
+            final receivedAt = DateTime.now();
             model.addMessage(threadKey, view, unread: true);
-            final inserted = await store?.insertMessage(threadKey, view);
+            final inserted = await store?.insertMessage(
+              threadKey,
+              view,
+              receivedAt: receivedAt,
+            );
             if (generation != _historyGeneration) break;
             if (inserted == false) {
               developer.log(

@@ -638,6 +638,34 @@ void main() {
     expect(loaded.senderPrefix, 'a1b2c3d4');
   });
 
+  test(
+    'a stored inbound row keeps its receipt time apart from the sender clock',
+    () async {
+      // A peer-dated future timestamp is stored as the sender clock; the
+      // phone's own receipt time is stored separately in received_at.
+      final future = DateTime.now().add(const Duration(hours: 23));
+      await store.insertMessage(
+        'contact:a1',
+        ChatMessageView(
+          id: 'future-1',
+          text: 'claimed tomorrow',
+          isOutbound: false,
+          time: future,
+        ),
+      );
+      final loaded = (await store.loadThreads())['contact:a1']!.single;
+      // sent_at stores whole Unix seconds, so the displayed sender clock is
+      // uture truncated to the second.
+      expect(future.difference(loaded.time).inMilliseconds, lessThan(1000));
+      expect(loaded.receivedAt, isNotNull);
+      expect(loaded.receivedAt!.isBefore(future), isTrue);
+      expect(
+        future.difference(loaded.receivedAt!).inHours,
+        greaterThanOrEqualTo(22),
+      );
+    },
+  );
+
   test('unread counts survive a read mark and a restart', () async {
     await store.insertMessage(
       'channel:0',
