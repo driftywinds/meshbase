@@ -276,6 +276,25 @@ void _registerAttachTests() {
     expect(model.connection, RadioConnection.disconnected);
   });
 
+  test('malformed raw notifications are logged by type and length and pushes continue', () async {
+    final model = AppModel();
+    final errors = <Object>[];
+    final controller = RadioController(model, onSessionError: errors.add);
+    final transport = _silentTransport();
+    await controller.attach(transport);
+    transport.emit(<int>[]);
+    transport.emit(<int>[0x8B, 0, 1, 2, 3, 4, 5, 6]);
+    await _settle();
+    expect(errors.single, isA<MalformedFrameException>());
+    expect(controller.activity.length, 1);
+    expect(controller.activity.single.label, contains('Telemetry'));
+    final logLine = controller.describeSessionError(errors.single);
+    expect(logLine, contains('type (none)'));
+    expect(logLine, contains('length 0'));
+    await controller.disconnect();
+    expect(model.connection, RadioConnection.disconnected);
+  });
+
   test('a failed attach leaves no radioLink behind', () async {
     final model = AppModel();
     final controller = RadioController(model);
