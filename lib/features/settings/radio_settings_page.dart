@@ -654,11 +654,16 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     }
     setState(() {
       _readingClockLink = null;
-      if (seconds != null) {
+      // A zero (epoch) clock means the radio has no clock set; it is not a
+      // reading to show as a date. The row stays "—" just as after
+      // `_readDeviceTime` discards the same value.
+      if (seconds != null && seconds > 0) {
         _radioTime = (
           linkGeneration: requestLink,
           time: DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
         );
+      } else if (seconds != null) {
+        _radioTime = null;
       }
     });
     if (error != null) {
