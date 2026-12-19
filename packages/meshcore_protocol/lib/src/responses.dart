@@ -692,10 +692,28 @@ TraceData parseTraceData(Frame frame) {
   if (d.length < 13) {
     throw FormatException('TRACE_DATA is ${d.length} bytes; needs 13');
   }
+  // `flags & 0x03` is the path hash size minus one (`src/Packet.h:79-81`).
+  // Value 2 (4-byte hashes) is reserved and rejected by
+  // `Packet::isValidPathLen` (`src/Packet.cpp:13-17`), so the trace push never
+  // carries it (`examples/companion_radio/MyMesh.cpp:846-866`).
+  // A pushed trace always fits in the 176-byte `MAX_FRAME_SIZE`
+  // (`MyMesh.cpp:849-852`, `src/helpers/BaseSerialInterface.h:5`).
   final pathLength = d.u8(2);
   final flags = d.u8(3);
+  if ((flags & 0x03) == 2) {
+    throw FormatException(
+      'TRACE_DATA flags 0x${flags.toRadixString(16)} '
+      'use the reserved 4-byte path hash size',
+    );
+  }
   final snrCount = pathLength >> (flags & 0x03);
   final expected = 12 + pathLength + snrCount + 1;
+  if (expected > maxFrameSize) {
+    throw FormatException(
+      'TRACE_DATA path of $pathLength bytes needs $expected bytes; '
+      'a host frame is at most $maxFrameSize',
+    );
+  }
   if (d.length < expected) {
     throw FormatException(
       'TRACE_DATA is ${d.length} bytes; layout needs $expected',
