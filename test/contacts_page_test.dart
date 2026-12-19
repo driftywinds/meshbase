@@ -105,8 +105,10 @@ void main() {
     testWidgets('lists contacts with the real count and their path', (
       tester,
     ) async {
+      _phoneScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model));
+      await tester.pumpAndSettle();
 
       expect(find.text('4 contacts'), findsOneWidget);
       expect(find.text('MC C'), findsOneWidget);
@@ -125,6 +127,159 @@ void main() {
       expect(find.text(Strings.contactsEmptyTitle), findsOneWidget);
       expect(find.text(Strings.contactsEmptyBody), findsOneWidget);
     });
+
+    for (final (width, textScale) in <(double, double)>[
+      (320, 1),
+      (360, 1),
+      (320, 2),
+      (600, 1),
+      (480, 1),
+    ]) {
+      testWidgets(
+        'actions keep their labels and 48dp bounds at ${width.toInt()}dp, '
+        '${textScale}x text',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 1600);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final semantics = tester.ensureSemantics();
+          final model = testModel();
+          // Unavailable infrastructure types are chips with no action, not
+          // part of this toolbar test; check toolbar reflow without them
+          // hitting the fixed-width chip used by infrastructure rows.
+          model.removeContact('north-repeater');
+          model.removeContact('cabin');
+          final controller = RadioController(model);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: MeshbaseTheme.dark(),
+              builder: (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!,
+              ),
+              home: ContactsPage(model: model, controller: controller),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          // The test font can lay out the same labels on one row; allow that
+          // and wrapping. The wider case must keep them all on one.
+          final toolbar = find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is Wrap &&
+                widget.children.whereType<TextButton>().isNotEmpty,
+          );
+          expect(toolbar, findsOneWidget);
+          final count = find.text('2 contacts');
+          final heard = find.text(Strings.heardAction);
+          final heardAction = find.byKey(
+            const ValueKey<String>('contacts-heard'),
+          );
+          final heardWidget = find.descendant(
+            of: toolbar,
+            matching: heardAction,
+          );
+          expect(heardWidget, findsOneWidget);
+          final share = find.text(Strings.shareMeAction);
+          final shareAction = find.byKey(
+            const ValueKey<String>('contacts-share-me'),
+          );
+          final shareWidget = find.descendant(
+            of: toolbar,
+            matching: shareAction,
+          );
+          expect(shareWidget, findsOneWidget);
+          final sortAction = find.byKey(
+            const ValueKey<String>('contacts-sort-menu'),
+          );
+          final sortWidget = find.descendant(of: toolbar, matching: sortAction);
+          expect(sortWidget, findsOneWidget);
+          final sort = find.byTooltip(Strings.contactSortTooltip);
+          final direction = find.byKey(
+            const ValueKey<String>('contacts-sort-direction'),
+          );
+          final directionWidget = find.descendant(
+            of: toolbar,
+            matching: direction,
+          );
+          expect(directionWidget, findsOneWidget);
+          void expectDirection(String label, {required bool enabled}) {
+            final node = tester.getSemantics(directionWidget);
+            final description = node.getSemanticsData();
+            expect(description.tooltip, label);
+            expect(node.flagsCollection.isButton, isTrue);
+            expect(description.hasAction(SemanticsAction.tap), enabled);
+          }
+
+          // Descending last-heard is the default; the tooltip names the
+          // direction a tap switches to.
+          expectDirection(Strings.contactSortAscending, enabled: true);
+
+          final actions = <Finder>[
+            heardWidget,
+            shareWidget,
+            sortWidget,
+            directionWidget,
+          ];
+          for (final finder in actions) {
+            final size = tester.getSize(finder);
+            expect(size.width, greaterThanOrEqualTo(48));
+            expect(size.height, greaterThanOrEqualTo(48));
+            final rect = tester.getRect(finder);
+            expect(
+              rect.left,
+              greaterThanOrEqualTo(MeshbaseSpace.gutter - 0.01),
+            );
+            expect(rect.right, lessThanOrEqualTo(width - MeshbaseSpace.gutter));
+          }
+          final countRect = tester.getRect(count);
+          final heardRect = tester.getRect(heard);
+          final heardActionRect = tester.getRect(heardWidget);
+          final shareRect = tester.getRect(share);
+          final shareActionRect = tester.getRect(shareWidget);
+          final sortRect = tester.getRect(sortWidget);
+          final directionRect = tester.getRect(directionWidget);
+          expect(heardActionRect.top, greaterThanOrEqualTo(countRect.bottom));
+          expect(
+            shareActionRect.top,
+            inInclusiveRange(heardActionRect.top, heardActionRect.bottom + 25),
+          );
+          expect(
+            shareActionRect.top == heardActionRect.top,
+            shareRect.top == heardRect.top,
+          );
+          expect(sortRect.top, greaterThanOrEqualTo(heardActionRect.top));
+          expect(directionRect.top, closeTo(sortRect.top, 0.01));
+          expect(directionRect.left - sortRect.right, closeTo(8, 0.01));
+          if (width >= 480) {
+            expect(sortRect.top, closeTo(heardActionRect.top, 0.01));
+          }
+
+          await tester.tap(sort);
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.contactSortName), findsOneWidget);
+          await tester.tap(find.text(Strings.contactSortName));
+          await tester.pumpAndSettle();
+          expectDirection(Strings.contactSortDescending, enabled: true);
+          await tester.tap(directionWidget);
+          await tester.pump();
+          expectDirection(Strings.contactSortAscending, enabled: true);
+          await tester.tap(heardWidget);
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.heardTitle), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          await tester.tap(shareWidget);
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.contactQrTitle), findsOneWidget);
+          expect(find.text(Strings.myQrTab), findsOneWidget);
+          semantics.dispose();
+        },
+      );
+    }
 
     testWidgets('infrastructure rows carry a type chip, glyph and age', (
       tester,
