@@ -4,6 +4,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import 'thread_route.dart';
@@ -28,6 +29,15 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   final TextEditingController _query = TextEditingController();
   List<({String threadKey, ChatMessageView message})> _results = const [];
   bool _searched = false;
+
+  /// The trimmed query of the latest search, kept so the retry action of a
+  /// failed search can run the same query again.
+  String _pendingQuery = '';
+
+  /// A store read that threw, shown as a [LoadFailure] instead of escaping the
+  /// text field handler as an unhandled async error.
+  Object? _error;
+  bool _loading = false;
   int _generation = 0;
 
   @override
@@ -39,22 +49,55 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   Future<void> _search(String text) async {
     final generation = ++_generation;
     final query = text.trim();
+    _pendingQuery = query;
     if (query.isEmpty) {
       if (mounted) {
         setState(() {
           _results = const [];
           _searched = false;
+          _error = null;
+          _loading = false;
         });
       }
       return;
     }
-    final results = await widget.controller.store?.searchMessages(query);
-    if (!mounted || generation != _generation) return;
+    final store = widget.controller.store;
+    if (store == null) {
+      // No store: the unavailable empty state covers this, nothing to read.
+      if (mounted) {
+        setState(() {
+          _results = const [];
+          _searched = false;
+          _error = null;
+          _loading = false;
+        });
+      }
+      return;
+    }
     setState(() {
-      _results = results ?? const [];
-      _searched = true;
+      _loading = true;
+      _error = null;
     });
+    try {
+      final results = await store.searchMessages(query);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _results = results;
+        _searched = true;
+        _loading = false;
+      });
+    } on Object catch (error) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _results = const [];
+        _searched = false;
+        _loading = false;
+        _error = error;
+      });
+    }
   }
+
+  Future<void> _retry() => _search(_pendingQuery);
 
   void _open(String threadKey) {
     Navigator.of(context).push(
@@ -71,6 +114,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   @override
   Widget build(BuildContext context) {
     final storeMissing = widget.controller.store == null;
+    final error = _error;
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.searchMessagesTitle)),
       body: Column(
@@ -96,6 +140,10 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                     title: Strings.searchUnavailableTitle,
                     body: Strings.searchUnavailableBody,
                   )
+                : _loading
+                ? const LoadingView()
+                : error != null
+                ? LoadFailure(error: describeError(error), onRetry: _retry)
                 : _results.isEmpty
                 ? EmptyState(
                     icon: Icons.search_off,
