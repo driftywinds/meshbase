@@ -80,6 +80,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   FloodScope? _scope;
   List<RepeatFrequencyRange>? _repeatRanges;
 
+  /// The last radio clock value returned by GET_DEVICE_TIME, or the phone
+  /// time written after the radio acknowledged SET_DEVICE_TIME. The reply is
+  /// the only confirmation the companion command provides after a write.
+  DateTime? _radioTime;
+
   RadioController get _controller => widget.controller;
 
   @override
@@ -332,7 +337,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     '${device.txPowerDbm} dBm',
                     () => _editTxPower(device),
                   ),
-                  _row(Strings.deviceTimeRow, '', () => _showDeviceTime()),
+                  _row(
+                    Strings.deviceTimeRow,
+                    _radioTime == null ? '' : _formatDateTime(_radioTime!),
+                    () => _showDeviceTime(),
+                  ),
                 ],
               ),
               const SectionHeader(Strings.sectionDevice),
@@ -562,6 +571,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       final seconds = await _controller.getDeviceTime();
       if (!mounted) return;
       final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      setState(() => _radioTime = time);
       final setNow = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
@@ -580,12 +590,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         ),
       );
       if (setNow == true) {
-        await _run(
-          () => _controller.setDeviceTime(
-            DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          ),
-          done: Strings.timeSet,
-        );
+        final now = DateTime.now();
+        await _run(() async {
+          await _controller.setDeviceTime(now.millisecondsSinceEpoch ~/ 1000);
+          if (mounted) setState(() => _radioTime = now);
+        }, done: Strings.timeSet);
       }
     } on Object catch (error) {
       _snack(describeError(error));
