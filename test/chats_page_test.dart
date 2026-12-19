@@ -143,6 +143,130 @@ void main() {
     );
 
     testWidgets(
+      'unread badge is a compact pill that is not stretched by the trailing slot',
+      (tester) async {
+        await tester.pumpWidget(_app(testModel()));
+        await tester.pumpAndSettle();
+
+        final badge = find
+            .ancestor(of: find.text('2'), matching: find.byType(Container))
+            .first;
+        final size = tester.getSize(badge);
+        expect(size.height, lessThanOrEqualTo(24));
+        expect(size.height, greaterThanOrEqualTo(16));
+        expect(size.width, lessThan(40));
+        final decoration =
+            tester.widget<Container>(badge).decoration! as BoxDecoration;
+        expect(decoration.color, MeshbasePalette.dark.accent);
+        expect(decoration.borderRadius, isA<BorderRadius>());
+        expect(
+          (decoration.borderRadius! as BorderRadius).topLeft.x,
+          greaterThan(size.height / 2),
+        );
+        final text = tester.widget<Text>(find.text('2'));
+        expect(text.style?.color, MeshbasePalette.dark.onAccent);
+        expect(text.style?.fontSize, 11);
+        // The pill is centred on the row, not at the top of a tall slot.
+        final row = tester.getRect(
+          find.ancestor(of: find.text('Ops'), matching: find.byType(ListTile)),
+        );
+        final badgeRect = tester.getRect(badge);
+        expect(badgeRect.center.dy, closeTo(row.center.dy, 1.0));
+        expect(
+          badgeRect.height,
+          row.height > 24 ? lessThan(row.height) : row.height,
+        );
+      },
+    );
+
+    testWidgets('unread badge shows nothing for zero, caps large counts and '
+        'keeps one semantic label per row', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final model = AppModel();
+      const thread = 'contact:buddy';
+      model.putContact(
+        ContactView(
+          id: 'buddy',
+          publicKeyHex: List<String>.filled(32, '11').join(),
+          name: 'Buddy',
+          type: ContactType.chat,
+        ),
+      );
+      final count = model.unreadFor(thread);
+      expect(count, 0);
+      await tester.pumpWidget(_app(model));
+      await tester.pump();
+      // With no unread count the trailing slot is empty.
+      expect(
+        find.byKey(const ValueKey<String>('unread-badge-pill')),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel(RegExp('unread message')), findsNothing);
+      expect(find.text(Strings.unreadCountSemantics(count)), findsNothing);
+
+      for (final n in <int>[3, 99, 100, 1234]) {
+        var previous = model.unreadFor(thread);
+        while (previous < n) {
+          model.addMessage(
+            thread,
+            ChatMessageView(
+              id: 'badge-${previous + 1}',
+              text: 'hello',
+              isOutbound: false,
+              time: DateTime.now(),
+            ),
+            unread: true,
+          );
+          previous = model.unreadFor(thread);
+        }
+        await tester.pump();
+        expect(model.unreadFor(thread), n);
+        final expected = n > 99 ? '99+' : '$n';
+        expect(find.text(expected), findsOneWidget, reason: '$n');
+        if (n > 99) expect(find.text('$n'), findsNothing);
+        final pill = find.byKey(const ValueKey<String>('unread-badge-pill'));
+        expect(pill, findsOneWidget);
+        final size = tester.getSize(pill);
+        expect(size.height, 20);
+        // A small count stays under 40dp; the capped label stays a small
+        // single-line pill too, never a stretched vertical one.
+        if (n < 100) expect(size.width, lessThan(40), reason: '$n');
+        expect(size.width, lessThan(60), reason: '$n');
+        final text = tester.renderObject<RenderParagraph>(find.text(expected));
+        expect(text.didExceedMaxLines, isFalse);
+        // A single 11sp line fits the 20dp painted pill content slot; its
+        // layout box is stretched by the Container, so check the glyph line.
+        expect(
+          text.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+          lessThan(20),
+        );
+        expect(text.size.width, lessThanOrEqualTo(size.width - 12));
+        // Existing row-level semantics: exactly one announcement of the
+        // true unread count, on the row's own node, not repeated per child.
+        final label = Strings.unreadCountSemantics(n);
+        final row = find.ancestor(
+          of: find.text('Buddy'),
+          matching: find.byType(ListTile),
+        );
+        expect(row, findsOneWidget);
+        final rowSemantics = tester.getSemantics(row);
+        expect(rowSemantics.label, contains(label));
+        expect(label.allMatches(rowSemantics.label), hasLength(1));
+        // The badge label is the row's; the count pixels add no second node.
+        expect(
+          find
+              .bySemanticsLabel(label)
+              .evaluate()
+              .where(
+                (e) => e.findAncestorWidgetOfExactType<ListTile>() == null,
+              ),
+          isEmpty,
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets(
       'a repeater CLI thread gets a terminal avatar and compact badge',
       (tester) async {
         final model = testModel();
