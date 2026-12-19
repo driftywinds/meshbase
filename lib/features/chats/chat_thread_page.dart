@@ -647,7 +647,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             )
           else
             _Composer(
-              hint: Strings.messagePlaceholder(widget.title),
+              title: widget.title,
+              isChannel: widget.isChannel,
               onSend: _send,
               maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
               mentionsEnabled: widget.isChannel,
@@ -835,7 +836,8 @@ IconData _menuIcon(String item) {
 /// never the message list.
 class _Composer extends StatefulWidget {
   const _Composer({
-    required this.hint,
+    required this.title,
+    required this.isChannel,
     required this.onSend,
     required this.maxBytes,
     required this.mentionsEnabled,
@@ -844,7 +846,10 @@ class _Composer extends StatefulWidget {
     required this.localNodeName,
   });
 
-  final String hint;
+  /// Name of the conversation this composer sends to; used for the field's
+  /// stable semantic label.
+  final String title;
+  final bool isChannel;
   final ValueChanged<String> onSend;
   final int maxBytes;
 
@@ -868,11 +873,14 @@ class _ComposerState extends State<_Composer> {
   static const int _counterThreshold = 60;
 
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  bool _showBudgetHelp = false;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onTextChanged);
+    _focusNode.addListener(_onFocusChanged);
   }
 
   @override
@@ -880,7 +888,24 @@ class _ComposerState extends State<_Composer> {
     _controller
       ..removeListener(_onTextChanged)
       ..dispose();
+    _focusNode
+      ..removeListener(_onFocusChanged)
+      ..dispose();
     super.dispose();
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Per-thread budget explanation: direct threads use the 157-byte BLE-safe
+  /// text limit; channel threads lose the bytes of `node name: ` on air.
+  String _budgetExplanation() {
+    if (!widget.isChannel) {
+      return Strings.directBudgetExplanation(widget.maxBytes);
+    }
+    final prefixBytes = math.max(0, maxTextLength - widget.maxBytes);
+    return Strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
   }
 
   void _onTextChanged() => setState(() {});
@@ -945,15 +970,20 @@ class _ComposerState extends State<_Composer> {
     final theme = Theme.of(context);
     final suggestions = _mentionSuggestions();
     final remaining = widget.maxBytes - _byteCount;
+    final nearLimit = remaining <= _counterThreshold;
     final counterColor = _tooLong
         ? context.palette.danger
         : remaining <= 40
         ? context.palette.warning
         : context.palette.textSecondary;
-
-    // The counter only earns its space near the limit; an always-reserved row
-    // left a dead strip under the field.
-    final showCounter = _tooLong || remaining <= _counterThreshold;
+    final counterText = _tooLong
+        ? Strings.bytesOverShorten(-remaining)
+        : nearLimit
+        ? Strings.bytesLeftShorten(remaining)
+        : Strings.messageByteCounter(_byteCount, widget.maxBytes);
+    // The explanation is always reachable by tapping the counter; near or
+    // over the limit it opens on its own so the number is never a mystery.
+    final showHelp = _showBudgetHelp || nearLimit;
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
 
     return ColoredBox(
@@ -979,34 +1009,39 @@ class _ComposerState extends State<_Composer> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      minLines: 1,
-                      maxLines: 5,
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: widget.hint,
-                        isDense: true,
-                        filled: true,
-                        fillColor: context.palette.surfaceRaised,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                        border: const OutlineInputBorder(
-                          borderRadius: fieldRadius,
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: const OutlineInputBorder(
-                          borderRadius: fieldRadius,
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: fieldRadius,
-                          borderSide: _tooLong
-                              ? BorderSide(color: context.palette.danger)
-                              : BorderSide.none,
+                    child: Semantics(
+                      label: Strings.messageFieldSemantics(widget.title),
+                      textField: true,
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        minLines: 1,
+                        maxLines: 5,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: Strings.messageShortPlaceholder,
+                          isDense: true,
+                          filled: true,
+                          fillColor: context.palette.surfaceRaised,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                          border: const OutlineInputBorder(
+                            borderRadius: fieldRadius,
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: const OutlineInputBorder(
+                            borderRadius: fieldRadius,
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: fieldRadius,
+                            borderSide: _tooLong
+                                ? BorderSide(color: context.palette.danger)
+                                : BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
@@ -1015,26 +1050,51 @@ class _ComposerState extends State<_Composer> {
                   _SendButton(enabled: _canSend, onPressed: _submit),
                 ],
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 150),
-                curve: Curves.easeOut,
-                alignment: Alignment.topCenter,
-                child: showCounter
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
-                          child: Text(
-                            _tooLong
-                                ? Strings.messageTooLongFor(widget.maxBytes)
-                                : Strings.bytesLeft(remaining),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: counterColor,
+              // The byte budget is always visible: a compact `17 / 157 B`
+              // readout that expands to the near-limit warning or, on tap, the
+              // per-thread explanation.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  liveRegion: nearLimit || _tooLong,
+                  label:
+                      '${Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
+                      '${_budgetExplanation()}',
+                  child: InkWell(
+                    key: const ValueKey<String>('composer-byte-counter'),
+                    onTap: () =>
+                        setState(() => _showBudgetHelp = !_showBudgetHelp),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              counterText,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: counterColor,
+                              ),
                             ),
-                          ),
+                            if (showHelp)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  _budgetExplanation(),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: context.palette.textSecondary,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      )
-                    : const SizedBox(width: double.infinity),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

@@ -108,6 +108,19 @@ abstract final class Strings {
   // Chat thread
   static String threadEmpty(String title) => 'No messages in $title';
   static String messagePlaceholder(String title) => 'Message $title...';
+  static const messageShortPlaceholder = 'Message…';
+  static String messageFieldSemantics(String title) => 'Message for $title';
+  static String messageByteCounter(int used, int max) => '$used / $max B';
+  static String messageByteCounterSemantics(int used, int max) =>
+      '$used of $max bytes used';
+  static String bytesLeftShorten(int left) => '$left B left — shorten to send';
+  static String bytesOverShorten(int over) => '$over B over — shorten to send';
+  static String directBudgetExplanation(int maxBytes) =>
+      'Direct messages allow $maxBytes bytes: the 160-byte text limit leaves '
+      'room for the companion frame header.';
+  static String channelBudgetExplanation(int maxBytes, int prefixBytes) =>
+      'Channel messages allow $maxBytes bytes because your node name and '
+      'colon take $prefixBytes bytes of the 160-byte text limit.';
   static const channelWarning = 'Names in channels are claimed, not verified.';
   static const channelWarningShort = 'Unverified names';
   static const channelInfoWarningTitle = 'Channel warning';
