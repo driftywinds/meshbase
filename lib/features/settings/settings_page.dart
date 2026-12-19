@@ -779,9 +779,17 @@ class _MeshCoreTab extends StatelessWidget {
             if (device == null)
               const StatusBanner(text: Strings.settingsEmptyBody)
             else if (!connected)
-              const StatusBanner(
-                text: Strings.radioDisconnectedBar,
+              StatusBanner(
+                text: model.reconnectSeconds != null
+                    ? Strings.reconnectingIn(model.reconnectSeconds!)
+                    : Strings.radioDisconnectedBar,
                 icon: Icons.link_off,
+                action: model.reconnectSeconds != null && controller != null
+                    ? TextButton(
+                        onPressed: () => unawaited(controller!.reconnectNow()),
+                        child: const Text(Strings.connectNowAction),
+                      )
+                    : null,
               ),
             if (controller != null && connected && device != null)
               MeshCard(
@@ -839,7 +847,11 @@ class _MeshCoreTab extends StatelessWidget {
                         ),
                         const SizedBox(width: MeshbaseSpace.xs),
                         TextButton(
-                          onPressed: () => unawaited(controller!.disconnect()),
+                          onPressed: () async {
+                            if (await confirmRadioDisconnect(context) == true) {
+                              await controller!.disconnect();
+                            }
+                          },
                           child: const Text(Strings.disconnectAction),
                         ),
                       ],

@@ -34,6 +34,8 @@ class ChatThreadPage extends StatefulWidget {
     this.unreadAtOpen = 0,
     this.unreadFirstMessageId,
     this.connected = true,
+    this.reconnectSeconds,
+    this.onConnectNow,
     this.queuedCount = 0,
     this.onSend,
     this.onRetry,
@@ -45,6 +47,7 @@ class ChatThreadPage extends StatefulWidget {
     this.maxTextBytes,
     this.muted = false,
     this.senderLabelFor,
+    this.contactExists,
     this.chatTextSize = ChatTextSize.defaultSize,
     this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
     this.mentionContacts = const <String>[],
@@ -80,6 +83,13 @@ class ChatThreadPage extends StatefulWidget {
   /// False shows the non-blocking "messages will queue" bar and keeps the
   /// composer enabled.
   final bool connected;
+
+  /// Countdown until the next automatic reconnect; null when none is scheduled.
+  final int? reconnectSeconds;
+
+  /// Reconnects immediately when a retry is scheduled, otherwise starts the
+  /// radio picker. Null hides the banner action (standalone/preview).
+  final VoidCallback? onConnectNow;
   final int queuedCount;
 
   final ValueChanged<String>? onSend;
@@ -109,6 +119,10 @@ class ChatThreadPage extends StatefulWidget {
   /// controller passes the model's local-alias lookup; standalone widgets
   /// default to the claimed name. This never affects the claimed-sender shield.
   final String Function(String claimedName)? senderLabelFor;
+
+  /// Whether a radio contact backs this contact thread. Null when the widget
+  /// has no model to look one up; it must not be inferred from the title.
+  final bool? contactExists;
 
   /// Local contact names offered by the channel composer's `@` autocomplete,
   /// in contact-list order. These are the names a group message would claim
@@ -618,11 +632,23 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         children: <Widget>[
           if (!widget.connected)
             StatusBanner(
-              text: widget.queuedCount > 0
+              text: widget.reconnectSeconds != null
+                  ? Strings.reconnectingIn(widget.reconnectSeconds!)
+                  : widget.queuedCount > 0
                   ? Strings.queuedMessagesWaiting(widget.queuedCount)
                   : Strings.radioDisconnectedBar,
               icon: Icons.sensors_off_outlined,
               tone: BannerTone.warning,
+              action: widget.onConnectNow == null
+                  ? null
+                  : TextButton(
+                      onPressed: widget.onConnectNow,
+                      child: Text(
+                        widget.reconnectSeconds != null
+                            ? Strings.reconnectNowAction
+                            : Strings.connectNowAction,
+                      ),
+                    ),
             ),
           Expanded(
             child: Stack(

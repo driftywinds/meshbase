@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/app_model.dart' show RadioConnection;
 import 'package:meshbase/core/delivery_status_display.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 import 'package:meshbase/features/chats/composer_drafts.dart';
+import 'package:meshbase/features/chats/thread_route.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
     show maxDirectTextBytes;
+
+import 'fixtures.dart';
 
 Widget _app(ChatThreadPage page) =>
     MaterialApp(theme: MeshbaseTheme.dark(), home: page);
@@ -662,6 +667,65 @@ void main() {
 
       expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('offline thread offers connect and reconnect actions', (
+      tester,
+    ) async {
+      var actions = 0;
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            connected: false,
+            onConnectNow: () => actions++,
+          ),
+        ),
+      );
+      await tester.tap(find.text(Strings.connectNowAction));
+      expect(actions, 1);
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'drifty',
+            isChannel: false,
+            connected: false,
+            reconnectSeconds: 8,
+            queuedCount: 2,
+            onConnectNow: () => actions++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
+      expect(find.text(Strings.queuedMessagesWaiting(2)), findsNothing);
+      await tester.tap(find.text(Strings.reconnectNowAction));
+      expect(actions, 2);
+    });
+
+    testWidgets('a scheduled retry from ThreadRoute reconnects immediately', (
+      tester,
+    ) async {
+      final model = testModel();
+      model.setConnection(RadioConnection.disconnected);
+      model.setReconnectSeconds(8);
+      final controller = RadioController(model);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ThreadRoute(
+            model: model,
+            threadKey: 'contact:mc-c',
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
+      await tester.tap(find.text(Strings.reconnectNowAction));
+      await tester.pump();
+      expect(model.reconnectSeconds, isNull);
     });
 
     testWidgets('a disconnected thread shows how many messages are waiting', (

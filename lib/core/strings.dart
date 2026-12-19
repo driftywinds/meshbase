@@ -604,12 +604,20 @@ abstract final class Strings {
   static const disconnectAction = 'Disconnect';
   static const disconnectConfirmTitle = 'Disconnect from radio?';
   static const disconnectConfirmBody =
-      'Messages will queue on this device until you reconnect to the radio.';
+      'Sent messages with no ACK will not be retried, and new messages will '
+      'queue on this device until you reconnect to the radio.';
   static String reconnectingIn(int seconds) => 'Reconnecting in $seconds s';
   static const connectNowAction = 'Connect now';
+  static const reconnectNowAction = 'Reconnect now';
   static String connectedTo(String name) => 'Connected to $name';
-  static const notConnectedTooltip = 'No radio connected';
-  static const connectedTooltip = 'Radio connected';
+  static const radioConnectionTooltip = 'Radio connection';
+  static const radioConnectingTooltip = 'Radio connection: connecting';
+  static const notConnectedTooltip = radioConnectionTooltip;
+  static const connectedTooltip = radioConnectionTooltip;
+  static const radioConnectedState = 'Connected';
+  static const radioNotConnectedState = 'Not connected';
+  static String unreadCountSemantics(int count) =>
+      count == 1 ? '1 unread message' : '$count unread messages';
 
   // Radio settings, tools and maintenance.
   static const sectionTools = 'Tools';
