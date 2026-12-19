@@ -4,6 +4,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/chats/composer_drafts.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
     show maxDirectTextBytes;
 
@@ -11,7 +12,61 @@ Widget _app(ChatThreadPage page) =>
     MaterialApp(theme: MeshbaseTheme.dark(), home: page);
 
 void main() {
+  setUp(ComposerDrafts.clearAll);
+
   group('chat thread', () {
+    testWidgets('unsent per-thread drafts survive leaving and reopening, and '
+        'are discarded after a successful send', (tester) async {
+      final sent = <String>[];
+      ChatThreadPage page(String title, String key) => ChatThreadPage(
+        draftKey: key,
+        title: title,
+        isChannel: false,
+        onSend: sent.add,
+      );
+
+      // Type a draft, then leave thread A.
+      await tester.pumpWidget(_app(page('Alice', 'contact:alice')));
+      await tester.enterText(find.byType(TextField), 'half-written');
+      await tester.pump();
+      await tester.pumpWidget(_app(page('Bob', 'contact:bob')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      await tester.enterText(find.byType(TextField), 'for Bob');
+      await tester.pump();
+
+      // Reopen A: the draft is back, unchanged.
+      await tester.pumpWidget(_app(page('Alice', 'contact:alice')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'half-written',
+      );
+      expect(
+        find.text(Strings.messageByteCounter(12, maxDirectTextBytes)),
+        findsOneWidget,
+      );
+
+      // Sending A discards its draft; Bob's is untouched.
+      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.pump();
+      expect(sent, <String>['half-written']);
+      await tester.pumpWidget(_app(page('Bob', 'contact:bob')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'for Bob',
+      );
+      await tester.pumpWidget(_app(page('Alice', 'contact:alice')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+    });
     testWidgets('a channel thread names senders with the red claimed-name '
         'shield, warns the names are claimed, and shows no delivery ticks', (
       tester,
