@@ -1,8 +1,8 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/contact_qr.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Scanner Friend'), findsOneWidget);
     expect(find.text('Repeater'), findsOneWidget);
-    expect(find.text(_friendKey), findsOneWidget);
+    expect(find.text(groupedHexForDisplay(_friendKey)), findsOneWidget);
     expect(find.text(Strings.qrChannelNotSupported), findsNothing);
 
     await tester.tap(find.text(Strings.addScannedContactAction));
@@ -183,13 +183,45 @@ void main() {
       find.bySemanticsLabel(Strings.contactQrSemantics(device.nodeName)),
       findsOneWidget,
     );
-    expect(find.text(device.publicKeyHex), findsOneWidget);
+    expect(
+      find.text(groupedHexForDisplay(device.publicKeyHex)),
+      findsOneWidget,
+    );
     expect(find.text(device.nodeName), findsOneWidget);
+    String? copied;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(
+      find.byTooltip(Strings.copyFieldValue(Strings.publicKeyLabel)),
+    );
+    await tester.pump();
+    expect(copied, device.publicKeyHex);
+    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
 
     await tester.tap(find.text(Strings.scanQrTab));
     await tester.pumpAndSettle();
     expect(find.text(Strings.scanQrInstruction), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('fake-scan')), findsOneWidget);
+    await tester.tap(find.text('valid scan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RawValueRow), findsOneWidget);
+    copied = null;
+    await tester.tap(
+      find.byTooltip(Strings.copyFieldValue(Strings.publicKeyLabel)),
+    );
+    await tester.pump();
+    expect(copied, _friendKey);
   });
 
   testWidgets('My QR explains when there is no node identity', (tester) async {

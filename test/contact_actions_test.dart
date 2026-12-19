@@ -1,8 +1,8 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contact_detail_page.dart';
@@ -39,6 +39,82 @@ Future<void> _pumpContact(
 }
 
 void main() {
+  testWidgets(
+    'contact details make radio-reported raw fields directly copyable',
+    (tester) async {
+      _bigScreen(tester);
+      final model = AppModel();
+      model.ensureContact(
+        const ContactView(
+          id: '010203040506',
+          name: 'Copied field',
+          type: ContactType.chat,
+          publicKeyHex: '0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20',
+          flags: 0x11,
+          outPathHex: 'aa11bb22cc33',
+          outPathLen: 2,
+          latE6: 30788380,
+          lonE6: 76736760,
+        ),
+      );
+      await _pumpContact(
+        tester,
+        model: model,
+        contactId: '010203040506',
+        controller: null,
+      );
+      for (final row in tester.widgetList<RawValueRow>(
+        find.byType(RawValueRow),
+      )) {
+        if (row.label != Strings.publicKeyLabel) {
+          expect(row.caption, isNotNull, reason: row.label);
+        }
+      }
+      expect(
+        find.text(
+          '0102 0304 0506 0708 090a 0b0c 0d0e 0f10 '
+          '1112 1314 1516 1718 191a 1b1c 1d1e 1f20',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('aa11 bb22 cc33'), findsOneWidget);
+      expect(find.text('Favourite, Allow remote CLI'), findsOneWidget);
+      expect(find.text('30.78838, 76.73676'), findsOneWidget);
+
+      final copied = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (
+        MethodCall call,
+      ) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      for (final label in <String>[
+        Strings.pathBytesLabel,
+        Strings.flagsLabel,
+        Strings.positionLabel,
+        Strings.publicKeyLabel,
+      ]) {
+        final copy = find.byTooltip(Strings.copyFieldValue(label));
+        expect(copy, findsOneWidget, reason: label);
+        await tester.tap(copy);
+        await tester.pump();
+      }
+      expect(copied, <String>[
+        'aa11bb22cc33',
+        'Favourite, Allow remote CLI',
+        '30.78838, 76.73676',
+        '0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20',
+      ]);
+    },
+  );
+
   testWidgets(
     'chat contact tools run refresh, telemetry, path, binary and share',
     (tester) async {

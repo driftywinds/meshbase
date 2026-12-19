@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
 import '../../core/heard_node.dart';
@@ -169,24 +170,39 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                         ? _formatDateTime(node.lastObservedTime)
                         : Strings.heardNeverObserved,
                   ),
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.publicKeyLabel,
                     value: node.publicKeyHex,
                     monospace: true,
+                    caption: Strings.heardPublicKeyCaption,
                   ),
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.heardPositionLabel,
                     value: node.locationLabel,
+                    caption: node.hasPosition
+                        ? Strings.heardPositionCaption
+                        : null,
                   ),
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.heardContactRouteLabel,
-                    value: node.routeLabel,
+                    value: !node.hasSnapshot
+                        ? null
+                        : node.pathUnknown || node.hopCount == 0
+                        ? node.routeLabel
+                        : node.outPathHex.isEmpty
+                        ? null
+                        : '${node.routeLabel} · ${node.pathHashSize}-byte hashes',
+                    caption: node.radioRetained
+                        ? Strings.heardRouteCaption
+                        : null,
                   ),
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.heardInboundPathLabel,
-                    value:
-                        node.inboundPathLabel ??
-                        Strings.heardInboundPathUnknown,
+                    value: node.inboundPathLabel,
+                    monospace: true,
+                    caption: node.hasInboundPath
+                        ? Strings.pathBytesCaption
+                        : Strings.heardInboundPathUnknown,
                   ),
                 ],
               ),
@@ -327,15 +343,10 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    this.monospace = false,
-  });
+  const _InfoRow({required this.label, required this.value});
 
   final String label;
   final String value;
-  final bool monospace;
 
   @override
   Widget build(BuildContext context) {
@@ -352,12 +363,10 @@ class _InfoRow extends StatelessWidget {
         children: <Widget>[
           Text(label, style: theme.textTheme.bodySmall),
           const SizedBox(height: 2),
-          SelectableText(
+          Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: context.palette.textPrimary,
-              fontFamily: monospace ? 'monospace' : null,
-              fontSize: monospace ? 13 : null,
             ),
           ),
         ],
