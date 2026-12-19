@@ -794,6 +794,9 @@ abstract final class Strings {
   static const channelEditTitle = 'Edit channel';
   static const channelNameHint = 'Channel name';
   static const channelKeyHint = '16-byte key in hex';
+  static const replaceChannelKeyAction = 'Replace key';
+  static const channelKeyStoredHint =
+      'The key is hidden. Use Replace key or Generate key.';
   static const generateKeyAction = 'Generate key';
   static const hashtagKeyAction = 'Hashtag key';
   static const invalidHashtagName = 'A hashtag channel name starts with #';

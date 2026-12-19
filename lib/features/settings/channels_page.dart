@@ -11,6 +11,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/secure_display.dart';
 import '../../core/strings.dart';
 import 'input_dialog.dart';
 
@@ -40,14 +41,15 @@ class _ChannelsPageState extends State<ChannelsPage> {
     if (_busy) return;
     final int index;
     String initialName = '';
-    String initialSecret = '';
-    if (channel != null) {
+    String storedSecretHex = '';
+    final editing = channel != null;
+    if (editing) {
       index = int.parse(channel.id);
       setState(() => _busy = true);
       try {
         final ChannelInfo info = await _controller.channelInfo(index);
         initialName = info.name;
-        initialSecret = hexOfBytes(info.secret);
+        storedSecretHex = hexOfBytes(info.secret);
       } on Object catch (error) {
         if (mounted) {
           setState(() => _busy = false);
@@ -74,11 +76,49 @@ class _ChannelsPageState extends State<ChannelsPage> {
       index = free;
     }
 
-    final result = await showDialog<_ChannelEdit>(
-      context: context,
-      builder: (BuildContext dialogContext) =>
-          _ChannelDialog(name: initialName, secretHex: initialSecret),
-    );
+    // The key editor never pre-fills a stored secret. Opening an existing
+    // channel requires the phone screen-lock check first, and screenshots
+    // stay blocked while a stored key can be shown or kept unchanged.
+    String? heldSecretHex;
+    if (editing && storedSecretHex.isNotEmpty) {
+      if (!await SecureDisplay.authenticate(Strings.channelKeyLabel)) {
+        if (mounted) _snack(Strings.screenLockFailed);
+        return;
+      }
+      if (!mounted) return;
+      await SecureDisplay.protect();
+      if (!mounted) {
+        await SecureDisplay.unprotect();
+        return;
+      }
+      heldSecretHex = storedSecretHex;
+    }
+    final heldKey = heldSecretHex;
+    _ChannelEdit? result;
+    try {
+      result = await showDialog<_ChannelEdit>(
+        context: context,
+        builder: (BuildContext dialogContext) => _ChannelDialog(
+          name: initialName,
+          hasStoredSecret: heldKey != null,
+          onKeepSecret: heldKey == null
+              ? null
+              : () async => parseHexBytes(heldKey, length: 16),
+          onRevealSecret: heldKey == null
+              ? null
+              : () async {
+                  if (!await SecureDisplay.authenticate(
+                    Strings.channelKeyLabel,
+                  )) {
+                    return null;
+                  }
+                  return heldKey;
+                },
+        ),
+      );
+    } finally {
+      if (heldKey != null) await SecureDisplay.unprotect();
+    }
     if (result == null || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -256,10 +296,26 @@ class _ChannelEdit {
 }
 
 class _ChannelDialog extends StatefulWidget {
-  const _ChannelDialog({required this.name, required this.secretHex});
+  const _ChannelDialog({
+    required this.name,
+    required this.hasStoredSecret,
+    this.onKeepSecret,
+    this.onRevealSecret,
+  });
 
   final String name;
-  final String secretHex;
+
+  /// True when editing an existing channel whose key was read (and the
+  /// screen-lock check passed). An empty key read from the radio stays an
+  /// empty field so the user must supply a key.
+  final bool hasStoredSecret;
+
+  /// Returns the screen-lock-protected stored key to keep unchanged; null
+  /// when the user did not pass the check.
+  final Future<List<int>?> Function()? onKeepSecret;
+
+  /// Re-authenticates the screen lock and returns the stored key for viewing.
+  final Future<String?> Function()? onRevealSecret;
 
   @override
   State<_ChannelDialog> createState() => _ChannelDialogState();
@@ -269,10 +325,15 @@ class _ChannelDialogState extends State<_ChannelDialog> {
   late final TextEditingController _name = TextEditingController(
     text: widget.name,
   );
-  late final TextEditingController _secret = TextEditingController(
-    text: widget.secretHex,
-  );
-  String? _error;
+  // The key field always starts empty: a stored secret is never pre-filled
+  // in clear text. The user explicitly replaces, generates, derives or keeps
+  // the existing key.
+  final TextEditingController _secret = TextEditingController();
+  String? _nameError;
+  String? _keyError;
+  bool _replacingKey = false;
+  String? _revealedKey;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -281,84 +342,215 @@ class _ChannelDialogState extends State<_ChannelDialog> {
     super.dispose();
   }
 
+  void _startReplacing() {
+    setState(() {
+      _replacingKey = true;
+      _keyError = null;
+    });
+  }
+
   void _generate() {
     final random = Random.secure();
     final bytes = Uint8List.fromList(
       List<int>.generate(16, (_) => random.nextInt(256)),
     );
     _secret.text = hexOfBytes(bytes);
+    setState(() {
+      _replacingKey = true;
+      _keyError = null;
+    });
   }
 
   void _hashtag() {
     final name = _name.text.trim();
     if (!name.startsWith('#') || name.length < 2) {
-      setState(() => _error = Strings.invalidHashtagName);
+      setState(() => _nameError = Strings.invalidHashtagName);
       return;
     }
     _secret.text = hexOfBytes(hashtagChannelKey(name));
-    setState(() => _error = null);
+    setState(() {
+      _nameError = null;
+      _keyError = null;
+      _replacingKey = true;
+    });
   }
 
-  void _save() {
+  Future<void> _revealStored() async {
+    if (_busy || widget.onRevealSecret == null) return;
+    setState(() => _busy = true);
+    final revealed = await widget.onRevealSecret!();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _revealedKey = revealed;
+      if (revealed == null) _keyError = Strings.screenLockFailed;
+    });
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
     final name = _name.text.trim();
-    final key = parseHexBytes(_secret.text, length: 16);
     // CMD_SET_CHANNEL pads a 32-byte UTF-8 name field (Commands.setChannel;
     // same byte check as setAdvertName's 31-byte field), so count UTF-8 bytes
     // rather than UTF-16 code units.
-    if (name.isEmpty || utf8.encode(name).length > 32) {
-      setState(() => _error = Strings.invalidChannelName);
+    final nameInvalid = name.isEmpty || utf8.encode(name).length > 32;
+    final typingKey = _replacingKey || !widget.hasStoredSecret;
+    final keyInvalid = typingKey
+        ? parseHexBytes(_secret.text, length: 16) == null
+        : widget.onKeepSecret == null;
+    if (nameInvalid || keyInvalid) {
+      setState(() {
+        if (nameInvalid) _nameError = Strings.invalidChannelName;
+        if (keyInvalid) _keyError = Strings.invalidChannelKey;
+      });
       return;
     }
+    setState(() => _busy = true);
+    List<int>? key;
+    try {
+      key = typingKey
+          ? parseHexBytes(_secret.text, length: 16)
+          : await widget.onKeepSecret!();
+    } on Object {
+      key = null;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (key == null) {
-      setState(() => _error = Strings.invalidChannelKey);
+      setState(() => _keyError = Strings.invalidChannelKey);
+      return;
+    }
+    // The firmware refuses an all-zero key for a named channel (it would be
+    // the public hashtag key); Commands.setChannel checks the same rule.
+    if (key.every((int b) => b == 0)) {
+      setState(() => _keyError = Strings.invalidChannelKey);
       return;
     }
     Navigator.of(context).pop(_ChannelEdit(name, key));
+  }
+
+  /// The key editor. An existing channel shows a hidden placeholder with
+  /// explicit Replace key / Generate key actions; the hex field itself always
+  /// starts empty and is obscured, never learned by the keyboard and
+  /// excluded from autofill. Revealing the stored key re-authenticates the
+  /// screen lock and shows the radio's key in a read-only text row.
+  Widget _keyField() {
+    final keepingExisting = widget.hasStoredSecret && !_replacingKey;
+    if (keepingExisting) {
+      final revealed = _revealedKey;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  revealed == null
+                      ? Strings.channelKeyStoredHint
+                      : _formatSpacedHex(revealed),
+                  key: const ValueKey<String>('channel-key-status'),
+                ),
+              ),
+              if (revealed == null)
+                TextButton(
+                  key: const ValueKey<String>('channel-key-reveal'),
+                  onPressed: _busy ? null : _revealStored,
+                  child: const Text(Strings.revealAction),
+                ),
+            ],
+          ),
+          if (_keyError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(_keyError!),
+            ),
+        ],
+      );
+    }
+    return TextField(
+      key: const ValueKey<String>('channel-key-field'),
+      controller: _secret,
+      enabled: !_busy,
+      obscureText: true,
+      enableSuggestions: false,
+      autocorrect: false,
+      enableIMEPersonalizedLearning: false,
+      autofillHints: const <String>[],
+      decoration: InputDecoration(
+        hintText: Strings.channelKeyHint,
+        errorText: _keyError,
+      ),
+      onChanged: (_) {
+        if (_keyError != null) setState(() => _keyError = null);
+      },
+    );
+  }
+
+  String _formatSpacedHex(String hex) {
+    final bytes = parseHexBytes(hex, length: 16);
+    if (bytes == null) return '';
+    return hexOfBytes(bytes)
+        .replaceAllMapped(
+          RegExp(r'.{8}'),
+          (Match match) => '${match.group(0)} ',
+        )
+        .trim();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text(Strings.channelEditTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TextField(
-            controller: _name,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: Strings.channelNameHint,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _secret,
-            decoration: InputDecoration(
-              hintText: Strings.channelKeyHint,
-              errorText: _error,
-            ),
-          ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            children: <Widget>[
-              TextButton(
-                onPressed: _generate,
-                child: const Text(Strings.generateKeyAction),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              key: const ValueKey<String>('channel-name-field'),
+              controller: _name,
+              autofocus: true,
+              enabled: !_busy,
+              decoration: InputDecoration(
+                hintText: Strings.channelNameHint,
+                errorText: _nameError,
               ),
-              TextButton(
-                onPressed: _hashtag,
-                child: const Text(Strings.hashtagKeyAction),
-              ),
-            ],
-          ),
-        ],
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
+            ),
+            const SizedBox(height: 8),
+            _keyField(),
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: <Widget>[
+                if (widget.hasStoredSecret && !_replacingKey)
+                  TextButton(
+                    key: const ValueKey<String>('channel-key-replace'),
+                    onPressed: _busy ? null : _startReplacing,
+                    child: const Text(Strings.replaceChannelKeyAction),
+                  ),
+                TextButton(
+                  onPressed: _busy ? null : _generate,
+                  child: const Text(Strings.generateKeyAction),
+                ),
+                TextButton(
+                  onPressed: _busy ? null : _hashtag,
+                  child: const Text(Strings.hashtagKeyAction),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text(Strings.cancelAction),
         ),
-        TextButton(onPressed: _save, child: const Text(Strings.saveAction)),
+        TextButton(
+          onPressed: _busy ? null : _save,
+          child: const Text(Strings.saveAction),
+        ),
       ],
     );
   }
