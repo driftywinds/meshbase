@@ -111,6 +111,8 @@ void main() {
     );
     expect(find.byType(TextField), findsOneWidget);
     await _save(tester, '20');
+    expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+    await _confirmParams(tester);
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.setTxPower).single,
       Commands.setTxPower(20).encode(),

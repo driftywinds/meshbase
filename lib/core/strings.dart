@@ -875,9 +875,10 @@ abstract final class Strings {
   static const crRangeHint = 'CR 5 to 8';
   static const radioParamsWarningTitle = 'Change radio parameters?';
   static const radioParamsWarningBody =
-      'Changing frequency, bandwidth, spreading factor or coding rate can cut '
-      'this radio off from the local mesh and the current network. Bluetooth '
-      'stays connected. The firmware applies the new parameters immediately, '
+      'Changing frequency, bandwidth, spreading factor, coding rate or TX '
+      'power can cut this radio off from the local mesh and the current '
+      'network. Bluetooth stays connected. The firmware applies the new '
+      'parameters immediately, '
       'without a reboot or flash. The accepted ranges are firmware bounds '
       'only, not regulatory or regional approval.';
   static const radioParamsWarningAction = 'Apply parameters';
