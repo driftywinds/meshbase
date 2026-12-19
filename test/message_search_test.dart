@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
@@ -9,6 +12,49 @@ import 'package:meshbase/features/chats/message_search_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
+
+/// A store whose search can be made to hang or fail on demand.
+class _ScriptedSearchStore extends AppStore {
+  _ScriptedSearchStore(super.db);
+
+  Completer<List<({String threadKey, ChatMessageView message})>>? gate;
+  Object? failure;
+  int searches = 0;
+  String? lastQuery;
+
+  @override
+  Future<List<({String threadKey, ChatMessageView message})>> searchMessages(
+    String query,
+  ) async {
+    searches++;
+    lastQuery = query;
+    if (failure != null) throw failure!;
+    final pending = gate;
+    if (pending != null) return pending.future;
+    return super.searchMessages(query);
+  }
+}
+
+Future<_ScriptedSearchStore> _memoryStore() async {
+  final db = await databaseFactoryFfiNoIsolate.openDatabase(
+    inMemoryDatabasePath,
+    options: OpenDatabaseOptions(
+      version: AppStore.schemaVersion,
+      onCreate: (Database db, int version) => AppStore.createSchema(db),
+    ),
+  );
+  final store = _ScriptedSearchStore(db);
+  addTearDown(store.close);
+  return store;
+}
+
+Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
+  theme: MeshbaseTheme.dark(),
+  home: MessageSearchPage(
+    model: model,
+    controller: RadioController(model, store: store),
+  ),
+);
 
 void main() {
   sqfliteFfiInit();
@@ -53,5 +99,85 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text(Strings.noMessagesMatch), findsOneWidget);
+  });
+
+  testWidgets('a search in flight shows the loading state', (tester) async {
+    final store = await _memoryStore();
+    final gate =
+        Completer<List<({String threadKey, ChatMessageView message})>>();
+    store.gate = gate;
+    final model = testModel();
+    await tester.pumpWidget(_app(store: store, model: model));
+
+    await tester.enterText(find.byType(TextField), 'repeater');
+    await tester.pump();
+
+    expect(find.byType(LoadingView), findsOneWidget);
+    expect(find.byType(EmptyState), findsNothing);
+
+    gate.complete(<({String threadKey, ChatMessageView message})>[
+      (
+        threadKey: 'contact:mc-c',
+        message: ChatMessageView(
+          id: 'search-2',
+          text: 'the repeater is loud tonight',
+          isOutbound: false,
+          time: DateTime(2026, 1, 2, 12),
+        ),
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(LoadingView), findsNothing);
+    expect(find.text('the repeater is loud tonight'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a store error during search shows LoadFailure and retry runs the query again',
+    (tester) async {
+      final store = await _memoryStore();
+      store.failure = StateError('database is locked');
+      final model = testModel();
+      await tester.pumpWidget(_app(store: store, model: model));
+
+      await tester.enterText(find.byType(TextField), 'repeater');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+
+      // The failure is shown inside the page, not left as an unhandled async
+      // error that hides the reason and keeps showing the hint.
+      expect(find.byType(LoadFailure), findsOneWidget);
+      expect(find.text(Strings.loadFailed), findsOneWidget);
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(store.searches, 1);
+
+      // Retry after the store recovers runs the same query and shows results.
+      store.failure = null;
+      await tester.tap(find.text(Strings.refreshAction));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(store.searches, 2);
+      expect(store.lastQuery, 'repeater');
+      expect(find.byType(LoadFailure), findsNothing);
+    },
+  );
+
+  testWidgets('clearing the query resets an error to the hint', (tester) async {
+    final store = await _memoryStore();
+    store.failure = StateError('database is closed');
+    final model = testModel();
+    await tester.pumpWidget(_app(store: store, model: model));
+
+    await tester.enterText(find.byType(TextField), 'repeater');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(LoadFailure), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.byType(LoadFailure), findsNothing);
+    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.text(Strings.searchMessagesHint), findsWidgets);
   });
 }
