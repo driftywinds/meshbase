@@ -47,7 +47,6 @@ void main() {
         await tester.pumpWidget(_app(_thread(DeliveryStatusDisplay.compact)));
         await tester.pump();
         for (final label in <String>[
-          Strings.statusQueued,
           Strings.statusSent,
           Strings.statusAcknowledged,
           Strings.statusFailed,
@@ -58,6 +57,8 @@ void main() {
             reason: 'Compact must not add the text label $label',
           );
         }
+        // The queued caption already says Waiting to send; no second label.
+        expect(find.text(Strings.statusQueued), findsOneWidget);
         expect(find.byIcon(Icons.schedule), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.done_all), findsOneWidget);
@@ -67,7 +68,7 @@ void main() {
           _app(_thread(DeliveryStatusDisplay.descriptive)),
         );
         await tester.pump();
-        expect(find.text(Strings.statusQueued), findsOneWidget);
+        expect(find.text(Strings.statusQueued), findsNWidgets(2));
         expect(find.text(Strings.statusSent), findsOneWidget);
         expect(find.text(Strings.statusAcknowledged), findsOneWidget);
         expect(find.text(Strings.statusFailed), findsOneWidget);
@@ -99,21 +100,24 @@ void main() {
         expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
         expect(find.byTooltip(Strings.statusSent), findsOneWidget);
         expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
-        expect(find.byTooltip(Strings.statusFailed), findsNothing);
-        // A queued message also has the always-visible waiting line whose
-        // semantics announce that it is waiting; the other states stay
-        // icon-only in Compact.
+        // Failure keeps no tooltip mark in Compact, but all four states have
+        // a screen-reader label, and Compact adds no visible state labels.
         expect(
           find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          findsNWidgets(2),
+        );
+        expect(
+          find.bySemanticsLabel(Strings.statusSentSemantics),
           findsOneWidget,
         );
-        for (final label in <String>[
-          Strings.statusSentSemantics,
-          Strings.statusAcknowledgedSemantics,
-          Strings.statusFailedSemantics,
-        ]) {
-          expect(find.bySemanticsLabel(label), findsNothing);
-        }
+        expect(
+          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(Strings.statusFailedSemantics),
+          findsOneWidget,
+        );
 
         await tester.pumpWidget(
           _app(_thread(DeliveryStatusDisplay.descriptive)),
@@ -129,21 +133,27 @@ void main() {
         expect(icon(Icons.error_outline).color, MeshbasePalette.dark.danger);
         expect(find.byIcon(Icons.close), findsNothing);
         for (final label in <String>[
-          Strings.statusQueued,
           Strings.statusSent,
           Strings.statusAcknowledged,
           Strings.statusFailed,
         ]) {
           expect(find.byTooltip(label), findsOneWidget);
         }
+        // The bubble mark has a tooltip; the caption is read as one label.
+        expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
         for (final label in <String>[
-          Strings.statusQueuedSemantics,
           Strings.statusSentSemantics,
           Strings.statusAcknowledgedSemantics,
           Strings.statusFailedSemantics,
         ]) {
           expect(find.bySemanticsLabel(label), findsOneWidget);
         }
+        // Descriptive labels the queued caption itself; both expose the same
+        // always-visible wording. Two nodes are allowed in that mode.
+        expect(
+          find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          findsWidgets,
+        );
         semantics.dispose();
       },
     );
@@ -178,7 +188,7 @@ void main() {
         expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 14);
         expect(
           find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
-          findsNothing,
+          findsOneWidget,
         );
         var notifications = 0;
         void onChange() => notifications++;
@@ -272,5 +282,29 @@ void main() {
       );
       await store.close();
     });
+  });
+
+  test('send-state vocabulary separates radio acceptance, ACK and failure', () {
+    expect(
+      <String>[
+        for (final status in MessageStatus.values) deliveryStatusText(status),
+      ],
+      <String>[
+        'Waiting to send',
+        'Sent to radio',
+        'Acknowledged (ACK)',
+        'No ACK',
+      ],
+    );
+    expect(deliveryStatusText(MessageStatus.sent), isNot('Sent'));
+    expect(deliveryStatusSemantics(MessageStatus.sent), contains('accepted'));
+    expect(
+      deliveryStatusSemantics(MessageStatus.acknowledged),
+      contains('ACK'),
+    );
+    expect(
+      deliveryStatusSemantics(MessageStatus.failed),
+      isNot(contains('read')),
+    );
   });
 }

@@ -250,16 +250,21 @@ abstract final class Strings {
       'Message is longer than $maxBytes bytes';
 
   // Delivery states, direct messages only.
-  static const statusQueued = 'Queued';
+  // Radio send state. Acceptance is not air delivery; only a matched ACK
+  // (and firmware that supports one) earns an acknowledgement.
+  static const statusQueued = 'Waiting to send';
   static const queuedWaitingLabel = 'Waiting to send';
-  static const statusSent = 'Sent';
-  static const statusAcknowledged = 'Acknowledged';
-  static const statusFailed = 'Not sent';
-  static const statusQueuedSemantics = 'Queued — waiting to send';
-  static const statusSentSemantics = 'Sent — accepted by the radio';
+  static const statusSent = 'Sent to radio';
+  static const statusAcknowledged = 'Acknowledged (ACK)';
+  static const statusFailed = 'No ACK';
+  static const statusQueuedSemantics =
+      'Waiting to send — not accepted by the radio yet';
+  static const statusSentSemantics =
+      'Sent to radio — accepted by the radio; no ACK matched yet';
   static const statusAcknowledgedSemantics =
-      'Acknowledged — radio matched an ACK';
-  static const statusFailedSemantics = 'Not sent — no confirmation';
+      'Acknowledged (ACK) — radio matched an ACK; not a read receipt';
+  static const statusFailedSemantics =
+      'No ACK — no acknowledgement matched or the radio did not accept it';
 
   // Message info card (long press).
   static const notReported = 'Not reported';

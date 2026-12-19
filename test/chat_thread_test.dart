@@ -194,9 +194,17 @@ void main() {
       expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
       expect(find.byTooltip(Strings.statusSent), findsOneWidget);
       expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
-      // The failed state is the red cross inside the bubble.
+      // Compact failure keeps the cross; its semantics still name the state.
       expect(find.byIcon(Icons.close), findsOneWidget);
-      expect(find.byTooltip(Strings.statusFailed), findsNothing);
+      final semantics = tester.ensureSemantics();
+      for (final label in <String>[
+        Strings.statusSentSemantics,
+        Strings.statusAcknowledgedSemantics,
+        Strings.statusFailedSemantics,
+      ]) {
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+      }
+      semantics.dispose();
       // Direct threads have no channel avatar and no participants action.
       expect(find.byIcon(Icons.group_outlined), findsNothing);
     });
@@ -389,7 +397,6 @@ void main() {
         );
 
         for (final label in <String>[
-          Strings.statusQueued,
           Strings.statusSent,
           Strings.statusAcknowledged,
           Strings.statusFailed,
@@ -400,6 +407,7 @@ void main() {
             reason: 'status label $label remains visible',
           );
         }
+        expect(find.text(Strings.statusQueued), findsNWidgets(2));
         expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.done_all), findsOneWidget);
