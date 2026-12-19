@@ -281,6 +281,31 @@ void main() {
     },
   );
 
+  testWidgets(
+    'disabled location services opens location settings through the service',
+    (tester) async {
+      _phone(tester);
+      final controller = _controller();
+      final service = FakeDeviceLocationService(
+        result: const DeviceLocationServiceDisabled(),
+      );
+      await _pumpMap(
+        tester,
+        model: AppModel(device: _selfDevice()),
+        controller: controller,
+        service: service,
+      );
+
+      await _tapMyLocation(tester);
+      expect(find.text(Strings.locationServicesDisabled), findsOneWidget);
+      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
+      await tester.tap(find.text(Strings.locationSettingsAction));
+      await tester.pump();
+      expect(service.openLocationSettingsCalls, 1);
+      expect(service.openAppSettingsCalls, 0);
+    },
+  );
+
   testWidgets('a pending fix shows progress and disables the button', (
     tester,
   ) async {
@@ -327,4 +352,37 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'disposing the map while a fix is pending ignores the late result',
+    (tester) async {
+      _phone(tester);
+      final controller = _controller();
+      final pending = Completer<DeviceLocationResult>();
+      final service = FakeDeviceLocationService()..pending = pending;
+      await _pumpMap(
+        tester,
+        model: AppModel(device: _selfDevice()),
+        controller: controller,
+        service: service,
+      );
+
+      await tester.tap(_myLocationButton);
+      await tester.pump();
+      expect(service.calls, 1);
+      expect(tester.widget<IconButton>(_myLocationButton).onPressed, isNull);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: SizedBox.shrink())),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MapPage), findsNothing);
+
+      pending.complete(const DeviceLocationFix(48.85837, 2.29448));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MapPage), findsNothing);
+    },
+  );
 }
