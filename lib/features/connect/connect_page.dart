@@ -48,6 +48,7 @@ class _ConnectPageState extends State<ConnectPage> {
   String? _connectingId;
   Timer? _scanTimer;
   int _connectGeneration = 0;
+  int _scanGeneration = 0;
 
   @override
   void initState() {
@@ -77,6 +78,7 @@ class _ConnectPageState extends State<ConnectPage> {
 
   Future<void> _scan() async {
     if (_connected) return;
+    final scanGen = ++_scanGeneration;
     setState(() {
       _scanning = true;
       _hasScanned = true;
@@ -85,7 +87,7 @@ class _ConnectPageState extends State<ConnectPage> {
     });
 
     final granted = await _scanner.requestPermissions();
-    if (!mounted) return;
+    if (!mounted || scanGen != _scanGeneration) return;
     if (_connected) {
       setState(() => _scanning = false);
       return;
@@ -99,7 +101,7 @@ class _ConnectPageState extends State<ConnectPage> {
     }
 
     final bluetoothOn = await _scanner.ensureBluetoothOn();
-    if (!mounted) return;
+    if (!mounted || scanGen != _scanGeneration) return;
     if (_connected) {
       setState(() => _scanning = false);
       return;
@@ -113,6 +115,7 @@ class _ConnectPageState extends State<ConnectPage> {
     }
 
     await _subscription?.cancel();
+    if (!mounted || scanGen != _scanGeneration) return;
     _subscription = _scanner.results.listen((List<DiscoveredRadio> radios) {
       if (!mounted) return;
       setState(() => _found = radios);
@@ -120,6 +123,7 @@ class _ConnectPageState extends State<ConnectPage> {
     try {
       await _scanner.start();
     } on Object {
+      if (scanGen != _scanGeneration) return;
       await _subscription?.cancel();
       _subscription = null;
       if (!mounted) return;
@@ -130,6 +134,11 @@ class _ConnectPageState extends State<ConnectPage> {
       return;
     }
     if (!mounted) return;
+    if (scanGen != _scanGeneration) {
+      // Cancelled while start() was in flight: stop the scan this call began.
+      await _scanner.stop();
+      return;
+    }
     if (_connected) {
       await _scanner.stop();
       if (mounted) setState(() => _scanning = false);
@@ -139,6 +148,7 @@ class _ConnectPageState extends State<ConnectPage> {
   }
 
   Future<void> _stopScan() async {
+    _scanGeneration++;
     _scanTimer?.cancel();
     _scanTimer = null;
     await _scanner.stop();
