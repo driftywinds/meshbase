@@ -197,6 +197,14 @@ class _AppTabState extends State<_AppTab> {
     final colors = MeshbaseAccentColors.of(accent);
     final selected = widget.model.accent == accent;
     final label = _accentLabel(accent);
+    final onSwatch = colors.accentFor(theme.brightness) == palette.accent
+        ? palette.onAccent
+        : ThemeData.estimateBrightnessForColor(
+                colors.accentFor(theme.brightness),
+              ) ==
+              Brightness.dark
+        ? MeshbasePalette.dark.onAccent
+        : MeshbasePalette.light.onAccent;
     return Semantics(
       button: true,
       selected: selected,
@@ -219,7 +227,7 @@ class _AppTabState extends State<_AppTab> {
               ),
             ),
             child: selected
-                ? Icon(Icons.check, size: 20, color: palette.onAccent)
+                ? Icon(Icons.check, size: 20, color: onSwatch)
                 : null,
           ),
         ),
@@ -715,7 +723,7 @@ class _ToolbarIconRow extends StatelessWidget {
                         Icons.drag_handle,
                         key: ValueKey<String>('toolbar-handle-${action.name}'),
                         semanticLabel: Strings.toolbarReorderHint,
-                        color: context.palette.onAccent,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),

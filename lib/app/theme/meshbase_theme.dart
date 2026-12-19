@@ -787,6 +787,29 @@ abstract final class MeshbaseTheme {
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
+      checkboxTheme: CheckboxThemeData(
+        checkColor: WidgetStatePropertyAll<Color>(p.onAccent),
+        fillColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? p.accent
+              : states.contains(WidgetState.disabled)
+              ? p.surfaceRaised
+              : p.surface,
+        ),
+        overlayColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? p.onAccent.withValues(alpha: 0.08)
+              : p.accent.withValues(alpha: 0.08),
+        ),
+        side: WidgetStateBorderSide.resolveWith(
+          (Set<WidgetState> states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? p.accent
+                : p.outlineStrong,
+            width: 2,
+          ),
+        ),
+      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: p.accent,
         linearTrackColor: p.surfaceRaised,
