@@ -1732,29 +1732,28 @@ class _MessageRow extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: failed ? onRetry : onRevealTimestamp,
                 onLongPress: onLongPress,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: MeshbaseTarget.minSize,
-                  ),
-                  child: _Bubble(
-                    message: message,
-                    isChannel: isChannel,
-                    isCli: isCli,
-                    firstInGroup: firstInGroup,
-                    lastInGroup: lastInGroup,
-                    chatTextSize: chatTextSize,
-                    deliveryStatusDisplay: deliveryStatusDisplay,
-                    showTime: showTime,
-                    card: card,
-                    onContactTap: out || card == null || onContactTap == null
-                        ? null
-                        : () {
-                            // The inner card gesture would otherwise consume
-                            // the tap before the bubble's reveal handler.
-                            if (!failed) onRevealTimestamp();
-                            onContactTap!(card!);
-                          },
-                  ),
+                // Paint and hit-test the natural bubble: the padded text sets
+                // its height, not the 48dp action minimum. A forced minimum
+                // here left blank space inside short in/out bubbles. Failed
+                // sends get their own 48dp Retry control below.
+                child: _Bubble(
+                  message: message,
+                  isChannel: isChannel,
+                  isCli: isCli,
+                  firstInGroup: firstInGroup,
+                  lastInGroup: lastInGroup,
+                  chatTextSize: chatTextSize,
+                  deliveryStatusDisplay: deliveryStatusDisplay,
+                  showTime: showTime,
+                  card: card,
+                  onContactTap: out || card == null || onContactTap == null
+                      ? null
+                      : () {
+                          // The inner card gesture would otherwise consume
+                          // the tap before the bubble's reveal handler.
+                          if (!failed) onRevealTimestamp();
+                          onContactTap!(card!);
+                        },
                 ),
               ),
               if (failed && onRetry != null)
