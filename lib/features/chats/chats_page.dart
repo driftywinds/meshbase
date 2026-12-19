@@ -60,6 +60,9 @@ class ChatsPage extends StatelessWidget {
             ],
           ),
           floatingActionButton: FloatingActionButton(
+            // The thread route's composer FAB uses the default tag too; a
+            // hero flight between them would animate two default-tagged heroes.
+            heroTag: null,
             tooltip: Strings.newChatTooltip,
             onPressed: () => _pickContact(context),
             child: const Icon(Icons.add),

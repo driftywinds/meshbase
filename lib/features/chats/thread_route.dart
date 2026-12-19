@@ -20,6 +20,111 @@ import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
 import 'chat_thread_page.dart';
 
+/// Reports route changes to the open thread so it knows when it is covered.
+///
+/// Only opaque routes count as covering the thread: a dialog or bottom sheet
+/// is a popup that leaves the conversation underneath, while a full page
+/// (search, settings…) hides it. Registered on the app's navigator in
+/// `MeshbaseApp`.
+final ThreadRouteObserver threadRouteObserver = ThreadRouteObserver();
+
+/// A [RouteAware] that hears whether the route pushed over it is opaque.
+///
+/// [RouteObserver] treats every push as covering; a transparent popup (dialog,
+/// bottom sheet, tooltip-free overlay) does not hide the route underneath.
+abstract mixin class ThreadCoverAware implements RouteAware {
+  /// Called when another route is pushed over this one. [covered] is true
+  /// only when that route is opaque and hides this route.
+  void didPushOver({required bool covered}) {}
+}
+
+/// A [RouteObserver] for [ThreadCoverAware] subscribers that also tells them
+/// whether the route pushed over theirs is opaque.
+///
+/// [ModalRoute.opaque] is false for popups (dialogs, sheets, menus), so a
+/// thread with one of those on top stays the active, visible thread.
+class ThreadRouteObserver extends NavigatorObserver {
+  final Map<ModalRoute<void>, Set<ThreadCoverAware>> _listeners =
+      <ModalRoute<void>, Set<ThreadCoverAware>>{};
+
+  /// Subscribes [aware] to [route]; it immediately receives `didPush`.
+  void subscribe(ThreadCoverAware aware, ModalRoute<void> route) {
+    final subscribers = _listeners.putIfAbsent(
+      route,
+      () => <ThreadCoverAware>{},
+    );
+    if (subscribers.add(aware)) aware.didPush();
+  }
+
+  void unsubscribe(ThreadCoverAware aware) {
+    for (final route in _listeners.keys.toList()) {
+      final subscribers = _listeners[route];
+      if (subscribers != null) {
+        subscribers.remove(aware);
+        if (subscribers.isEmpty) _listeners.remove(route);
+      }
+    }
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! ModalRoute<void>) return;
+    if (previousRoute is ModalRoute<void>) {
+      // A popup (dialog, bottom sheet, menu) never counts as covering the
+      // thread: [PopupRoute.opaque] is false for those, and a dialog's
+      // barrier only dims it. Only an opaque page route hides the thread.
+      final covered = route.opaque;
+      for (final aware
+          in _listeners[previousRoute]?.toList() ??
+              const <ThreadCoverAware>[]) {
+        aware.didPushOver(covered: covered);
+      }
+    }
+    for (final aware
+        in _listeners[route]?.toList() ?? const <ThreadCoverAware>[]) {
+      aware.didPush();
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! ModalRoute<void> || previousRoute is! ModalRoute<void>) {
+      return;
+    }
+    for (final aware
+        in _listeners[previousRoute]?.toList() ?? const <ThreadCoverAware>[]) {
+      aware.didPopNext();
+    }
+    for (final aware
+        in _listeners[route]?.toList() ?? const <ThreadCoverAware>[]) {
+      aware.didPop();
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! ModalRoute<void> || previousRoute is! ModalRoute<void>) {
+      return;
+    }
+    for (final aware
+        in _listeners[previousRoute]?.toList() ?? const <ThreadCoverAware>[]) {
+      aware.didPopNext();
+    }
+    for (final aware
+        in _listeners[route]?.toList() ?? const <ThreadCoverAware>[]) {
+      aware.didPop();
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute is ModalRoute<void> && oldRoute is ModalRoute<void>) {
+      final moved = _listeners.remove(oldRoute);
+      if (moved != null) _listeners[newRoute] = moved;
+    }
+  }
+}
+
 /// The pushed thread screen, kept in step with the live model while open, and
 /// the owner of the thread overflow actions.
 class ThreadRoute extends StatefulWidget {
@@ -38,9 +143,10 @@ class ThreadRoute extends StatefulWidget {
   State<ThreadRoute> createState() => _ThreadRouteState();
 }
 
-class _ThreadRouteState extends State<ThreadRoute> {
+class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
   int _unreadAtOpen = 0;
   String? _unreadFirstMessageId;
+  ModalRoute<void>? _route;
 
   @override
   void initState() {
@@ -53,8 +159,17 @@ class _ThreadRouteState extends State<ThreadRoute> {
     _unreadFirstMessageId = widget.model.unreadFirstMessageIdFor(
       widget.threadKey,
     );
-    widget.model.activeThread = widget.threadKey;
     unawaited(ChatNotifications.cancel(widget.threadKey));
+    // Whether this thread is the visible one is decided by the navigator
+    // (see [didPush] and [didPushOver]) rather than here, so a covered route
+    // cannot claim to be on screen. Without the app's observer, e.g. a bare
+    // MaterialApp in a test harness, the thread is active as soon as it is
+    // mounted, as before.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !_routeUsesObserver(route)) _markActive();
+    });
     // Clearing the unread badge notifies the list behind this route; defer it
     // to after the frame that mounts this route, so no builder is marked dirty
     // during a build.
@@ -65,10 +180,66 @@ class _ThreadRouteState extends State<ThreadRoute> {
   }
 
   @override
-  void dispose() {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _route) return;
+    if (_route != null) threadRouteObserver.unsubscribe(this);
+    _route = route;
+    if (route != null && _routeUsesObserver(route)) {
+      threadRouteObserver.subscribe(this, route);
+    } else {
+      _route = null;
+    }
+  }
+
+  /// Whether the navigator hosting [route] carries the app-wide
+  /// [threadRouteObserver]. A harness with its own [MaterialApp] does not,
+  /// so the observer must not be told about routes of a different navigator.
+  bool _routeUsesObserver(ModalRoute<void>? route) {
+    final observers = route?.navigator?.widget.observers;
+    return observers != null && observers.contains(threadRouteObserver);
+  }
+
+  void _markActive() {
+    if (widget.model.activeThread != widget.threadKey) {
+      widget.model.activeThread = widget.threadKey;
+    }
+  }
+
+  void _clearIfActive() {
     if (widget.model.activeThread == widget.threadKey) {
       widget.model.activeThread = null;
     }
+  }
+
+  /// This route is now on top of the navigator (first shown, or uncovered by a
+  /// pop).
+  @override
+  void didPush() => _markActive();
+
+  @override
+  void didPopNext() => _markActive();
+
+  /// Another route was pushed over this one. An opaque page (contact details,
+  /// another chat, settings) hides the conversation, so messages arriving for
+  /// it are unread and notify; dialogs and sheets keep it active, matching
+  /// the previous behaviour of those overlays.
+  @override
+  void didPushOver({required bool covered}) {
+    if (covered) _clearIfActive();
+  }
+
+  @override
+  void didPushNext() => _clearIfActive();
+
+  @override
+  void didPop() => _clearIfActive();
+
+  @override
+  void dispose() {
+    threadRouteObserver.unsubscribe(this);
+    _clearIfActive();
     super.dispose();
   }
 
