@@ -352,7 +352,7 @@ void main() {
               ),
               ChatMessageView(
                 id: 'matched-fallback',
-                text: 'No contact flag on preview',
+                text: 'Matched second message',
                 isOutbound: true,
                 status: MessageStatus.sent,
                 time: _todayAt(12, 43),
@@ -374,10 +374,10 @@ void main() {
       expect(find.text(Strings.messageInfoDirectProvenance), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      await tester.longPress(find.text('No contact flag on preview'));
+      await tester.longPress(find.text('Matched second message'));
       await tester.pumpAndSettle();
       expect(find.text(Strings.messageInfoToLabel), findsOneWidget);
-      expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+      expect(find.text(Strings.messageInfoDirectProvenance), findsOneWidget);
     });
 
     testWidgets('an unresolved recipient uses no contact or thread title', (
@@ -527,9 +527,10 @@ void main() {
             _app(
               ChatThreadPage(
                 key: ValueKey<String>(display.storageKey),
-                title: 'drifty',
+                title: 'Falroth',
                 isChannel: false,
                 deliveryStatusDisplay: display,
+                contactExists: true,
                 messages: <ChatMessageView>[message],
               ),
             ),
@@ -549,7 +550,7 @@ void main() {
           expect(find.text(Strings.messageInfoStatusLabel), findsOneWidget);
           expect(find.text(Strings.messageInfoAttemptLabel), findsNothing);
           expect(find.text('From'), findsOneWidget);
-          expect(find.text('drifty'), findsWidgets);
+          expect(find.text('Falroth'), findsWidgets);
           expect(find.text(Strings.messageInfoSnrLabel), findsOneWidget);
           expect(find.text(Strings.messageInfoSnrValue(4.0)), findsOneWidget);
           expect(find.text(Strings.messageInfoSnrProvenance), findsOneWidget);
@@ -586,6 +587,7 @@ void main() {
             ChatThreadPage(
               title: 'drifty',
               isChannel: false,
+              contactExists: true,
               messages: <ChatMessageView>[
                 ChatMessageView(
                   id: 'ack',
