@@ -98,6 +98,26 @@ void main() {
       },
     );
 
+    test('a malformed notification reports only its type and length', () async {
+      final transport = FakeTransport();
+      final session = MeshcoreSession(transport);
+      final error = session.errors.first;
+
+      // A 177-byte notification: one over the host-frame limit (176 bytes
+      // including the type byte).
+      transport.emit(<int>[0x8B, ...List<int>.filled(176, 0x5A)]);
+
+      final reported = await error;
+      expect(reported, isA<MalformedFrameException>());
+      final malformed = reported as MalformedFrameException;
+      expect(malformed.type, 0x8B);
+      expect(malformed.length, 177);
+      expect(malformed.message, contains('0x8b'));
+      expect(malformed.message, contains('177 bytes'));
+      expect(malformed.message, isNot(contains('5a')));
+      await session.close();
+    });
+
     test('rejects a request after close', () async {
       final transport = FakeTransport();
       final session = MeshcoreSession(transport);

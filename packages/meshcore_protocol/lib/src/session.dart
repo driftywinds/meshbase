@@ -48,6 +48,29 @@ final class MeshcoreUnexpectedResponse implements Exception {
       '${command < 0 ? ' between commands' : ' while waiting for command 0x${command.toRadixString(16)}'}';
 }
 
+/// A notification that could not be decoded as a frame.
+///
+/// Carries only the frame's type byte (null for an empty notification) and
+/// its byte count, never the payload. Reported on `MeshcoreSession.errors`.
+final class MalformedFrameException extends FormatException {
+  const MalformedFrameException({required this.type, required this.length});
+
+  /// The leading type byte, or null when the notification had no bytes.
+  final int? type;
+
+  /// Length of the notification in bytes.
+  final int length;
+
+  @override
+  String get message =>
+      'dropped malformed frame: type '
+      '${type == null ? '(none)' : '0x${type!.toRadixString(16)}'}, '
+      '$length bytes';
+
+  @override
+  String toString() => 'MalformedFrameException: $message';
+}
+
 final class _Waiter {
   _Waiter({required this.command, required this.expected});
 
@@ -77,9 +100,13 @@ final class MeshcoreSession {
     this.responseTimeout = const Duration(seconds: 5),
   }) {
     _subscription = transport.inbound.listen(
-      _onBytes,
+      (Uint8List bytes) => _onBytes(bytes),
       onDone: _onTransportDone,
-      onError: _errors.add,
+      onError: (Object error, StackTrace stack) {
+        // A transport may report an error with only a message and no frame
+        // bytes at all; drop it without inventing a type or length.
+        _errors.add(error);
+      },
     );
   }
 
@@ -193,16 +220,22 @@ final class MeshcoreSession {
       expected: expectedResponseTypes(frame.type),
     );
     _waiting.add(waiter);
+    final response = _awaitResponse(waiter);
     try {
+      // The response clock covers the write too: a transport whose send never
+      // completes is a radio that never answered, not a request that may hang
+      // forever. A send error still propagates unchanged.
       await transport.send(frame.encode());
     } on Object catch (error, stackTrace) {
       _waiting.remove(waiter);
       if (!waiter.completer.isCompleted) {
         waiter.completer.completeError(error, stackTrace);
       }
+      // The response future may already have failed; nobody awaits it now.
+      unawaited(response.then((_) {}, onError: (Object _) {}));
       rethrow;
     }
-    return _awaitResponse(waiter);
+    return response;
   }
 
   Future<Frame> _awaitResponse(_Waiter waiter) {
@@ -276,8 +309,15 @@ final class MeshcoreSession {
     final Frame frame;
     try {
       frame = Frame.decode(bytes);
-    } on FormatException catch (error) {
-      _errors.add(error);
+    } on FormatException {
+      // Only the malformed frame's type byte and byte count leave the
+      // session; the payload is never decoded, logged or copied.
+      _errors.add(
+        MalformedFrameException(
+          type: bytes.isEmpty ? null : bytes.first,
+          length: bytes.length,
+        ),
+      );
       return;
     }
 
