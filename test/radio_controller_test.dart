@@ -109,6 +109,37 @@ List<int> channelMessageFrame(String text) => <int>[
   ...text.codeUnits,
 ];
 
+/// A channel frame (`PUSH_CODE_CHANNEL_MSG_RECV`) carrying an arbitrary text
+/// type byte, for the peer-chosen `text_type` boundary.
+List<int> channelMessageFrameWithTextType(int textType, String text) => <int>[
+  0x08,
+  0,
+  0,
+  textType,
+  ...le32(1700000000),
+  ...text.codeUnits,
+];
+
+/// A contact frame for [pubkey] of the given type byte, named [name].
+List<int> contactFrameFor(
+  List<int> pubkey, {
+  int type = 3,
+  String name = 'room',
+  int lastmod = 7,
+}) => <int>[
+  0x03,
+  ...pubkey,
+  type,
+  0,
+  0xFF,
+  ...List<int>.filled(64, 0),
+  ...padded(name, 32),
+  ...le32(5),
+  ...le32(0),
+  ...le32(0),
+  ...le32(lastmod),
+];
+
 List<int> batteryFrame() => <int>[
   0x0C,
   0x36, 0x10, // 4150 mV
@@ -1515,19 +1546,7 @@ void main() {
 
     test('attach restores a room login from HAS_CONNECTION', () async {
       final pubkey = List<int>.generate(32, (int i) => i + 1);
-      final roomContact = <int>[
-        0x03,
-        ...pubkey,
-        3,
-        0,
-        0xFF,
-        ...List<int>.filled(64, 0),
-        ...padded('cabin', 32),
-        ...le32(5),
-        ...le32(0),
-        ...le32(0),
-        ...le32(5),
-      ];
+      final roomContact = contactFrameFor(pubkey, name: 'cabin', lastmod: 5);
       final model = AppModel();
       final controller = RadioController(model);
       final transport = scriptedTransport(contact: roomContact);
@@ -1542,7 +1561,14 @@ void main() {
       await controller.attach(transport);
 
       expect(model.contacts.single.type, ContactType.roomServer);
+      // Restored logins are keyed by the full 32-byte public key; the
+      // contact id/prefix is resolved to it, not trusted on its own.
+      final fullKey = hexOf(pubkey);
+      expect(controller.isLoggedIn(fullKey), isTrue);
       expect(controller.isLoggedIn('010203040506'), isTrue);
+      // A prefix that is not the start of the node's full key is not a login,
+      // even though its 6 bytes are.
+      expect(controller.isLoggedIn('0102030405ff'), isFalse);
 
       await controller.disconnect();
     });
@@ -1583,5 +1609,230 @@ void main() {
         await controller.disconnect();
       },
     );
+
+    /// A transport whose `CMD_GET_CONTACTS` answers [contacts] one CONTACT
+    /// frame per contact, framed by CONTACTS_START (0x04) and CONTACTS_END
+    /// (0x05), and which acknowledges contact writes and removals. Other
+    /// commands go to [scriptedTransport]. `HAS_CONNECTION` answers "yes"
+    /// while [hasConnection] returns true.
+    FakeTransport contactsTransport(
+      List<List<int>> contacts, {
+      bool Function()? hasConnection,
+    }) {
+      final transport = scriptedTransport();
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        switch (frame[0]) {
+          case Command.getContacts:
+            // CONTACTS_START 0x02 with the last-frame flag in its length byte,
+            // one CONTACT 0x03 frame each, then CONTACTS_END 0x04.
+            transport.emit(<int>[0x02, 0, 0]);
+            for (final contact in contacts) {
+              transport.emit(contact);
+            }
+            transport.emit(<int>[0x04]);
+          case Command.addUpdateContact:
+          case Command.removeContact:
+            transport.emit(<int>[0x00]);
+          case Command.hasConnection:
+            transport.emit(
+              (hasConnection?.call() ?? false)
+                  ? <int>[0x00]
+                  : <int>[0x01, ErrorCode.notFound],
+            );
+          default:
+            base(frame);
+        }
+      };
+      return transport;
+    }
+
+    test('a channel frame with a CLI text type stays plain channel history and '
+        'never enters a contact transcript', () async {
+      final pubkey = List<int>.generate(32, (int i) => i + 1);
+      final model = AppModel();
+      final controller = RadioController(model);
+      final transport = contactsTransport(<List<int>>[
+        contactFrameFor(pubkey, name: 'room server'),
+      ]);
+      await controller.attach(transport);
+      final contact = model.contacts.single;
+      expect(contact.type, ContactType.roomServer);
+      // Log in so the contact's CLI transcript is unlocked; the frame below
+      // must still not reach it.
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendLogin) {
+          transport.emit(<int>[0x06, 0, ...le32(0x55), ...le32(1000)]);
+          transport.emit(<int>[
+            PushCode.loginSuccess,
+            1,
+            ...pubkey.sublist(0, 6),
+            ...le32(0),
+            1,
+            1,
+          ]);
+        } else {
+          base(frame);
+        }
+      };
+      await controller.login(pubkey: pubkey, password: 'pw');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.isLoggedIn(contact.publicKeyHex), isTrue);
+
+      for (final textType in <int>[1, 3]) {
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) return;
+          step++;
+          if (step == 1) {
+            transport.emit(
+              channelMessageFrameWithTextType(
+                textType,
+                '${contact.name}: relay ${textType == 1 ? 'data' : 'cmd'}',
+              ),
+            );
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      final channel = model.messagesFor('channel:0');
+      // The handshake's own drained channel message plus the two above.
+      expect(channel, hasLength(3));
+      expect(channel.last, isNot(same(channel.first)));
+      expect(channel.every((ChatMessageView m) => m.txtType == 0), isTrue);
+      expect(channel.map((ChatMessageView m) => m.text).toList(), <String>[
+        'hello',
+        'relay data',
+        'relay cmd',
+      ]);
+      // The two peer-chosen types (CLI data 1, CLI command 3) are stored as
+      // plain channel text, not carried through as CLI semantics.
+      expect(channel[1].txtType, 0);
+      expect(channel[2].txtType, 0);
+      // Nothing was filed under the contact's CLI transcript or chat.
+      expect(model.messagesFor('cli:${contact.id}'), isEmpty);
+      expect(model.messagesFor(contact.key), isEmpty);
+      await controller.disconnect();
+    });
+
+    test('a login push marks only the contact whose full key starts with the '
+        'prefix', () async {
+      final keyA = List<int>.generate(32, (int i) => i + 1);
+      final keyB = <int>[
+        ...keyA.sublist(0, 6),
+        ...List<int>.generate(26, (int i) => 0x80 + i),
+      ];
+      final model = AppModel();
+      final controller = RadioController(model);
+      // A (type 3, room server) is asked for HAS_CONNECTION and says no; B
+      // is a plain chat contact, so no restore can make either logged in.
+      final transport = contactsTransport(<List<int>>[
+        contactFrameFor(keyA, name: 'room a'),
+        contactFrameFor(keyB, name: 'room b'),
+      ]);
+      await controller.attach(transport);
+      // Type A as a room server and B as a chat: contact type is not what is
+      // under test, only the full-key identity behind a 6-byte prefix.
+      final roster = model.contacts;
+      expect(roster, hasLength(2));
+      final base = transport.onSend!;
+      var pushLogin = false;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendLogin) {
+          transport.emit(<int>[0x06, 0, ...le32(0x55), ...le32(1000)]);
+          if (pushLogin) {
+            transport.emit(<int>[
+              PushCode.loginSuccess,
+              1,
+              ...frame.sublist(1, 7),
+              ...le32(0),
+              1,
+              1,
+            ]);
+          }
+        } else {
+          base(frame);
+        }
+      };
+      // Both contacts are in the model, sharing the 6-byte prefix. The room
+      // is type 3, so HAS_CONNECTION is asked for both and says no.
+      expect(model.contacts, hasLength(2));
+      expect(model.contacts.first.id, hexOf(keyA).substring(0, 12));
+      pushLogin = true;
+      await controller.login(pubkey: keyA, password: 'pw');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Two contacts share the 6-byte prefix: the radio's prefix-only push
+      // cannot identify one, so neither is marked logged in.
+      expect(controller.isLoggedIn(hexOf(keyA)), isFalse);
+      expect(controller.isLoggedIn(hexOf(keyB)), isFalse);
+      expect(controller.isLoggedIn(hexOf(keyA).substring(0, 12)), isFalse);
+
+      // Once one of the two is removed the radio's prefix no longer faces two
+      // candidates, and the same push is resolved to the remaining contact's
+      // full key; the removed contact's entry is gone.
+      await controller.removeContact(bytesFromHex(hexOf(keyA)));
+      // The fake radio's roster is fixed: its post-removal refresh still
+      // lists both, but the removed key's login entry is already dropped.
+      expect(controller.isLoggedIn(hexOf(keyA)), isFalse);
+      // The fake radio re-listed its fixed roster (both entries) during the
+      // post-removal refresh; the radio's own table no longer holds A. Put
+      // the model in the state the next contacts sync would bring it to.
+      expect(model.contacts, isNotEmpty);
+      model.replaceContacts(<ContactView>[
+        ContactView(
+          id: hexOf(keyB).substring(0, 12),
+          name: 'b',
+          type: ContactType.chat,
+          publicKeyHex: hexOf(keyB),
+        ),
+      ]);
+      expect(model.contacts.single.id, hexOf(keyB).substring(0, 12));
+      await controller.login(pubkey: keyA, password: 'pw');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.isLoggedIn(hexOf(keyB)), isTrue);
+      expect(controller.isLoggedIn(hexOf(keyB).substring(0, 12)), isTrue);
+      expect(controller.isLoggedIn(hexOf(keyA)), isFalse);
+
+      // A push whose prefix matches no contact marks nobody.
+      final unknown = List<int>.generate(32, (int i) => 0x40 + i);
+      pushLogin = true;
+      await controller.login(pubkey: unknown, password: 'pw');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.isLoggedIn(hexOf(unknown)), isFalse);
+      expect(controller.isLoggedIn(hexOf(keyB)), isTrue);
+      await controller.disconnect();
+    });
+
+    test('removing a contact drops its restored login', () async {
+      final pubkey = List<int>.generate(32, (int i) => i + 1);
+      final model = AppModel();
+      final controller = RadioController(model);
+      final transport = contactsTransport(<List<int>>[
+        contactFrameFor(pubkey, name: 'room'),
+      ]);
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.hasConnection) {
+          transport.emit(<int>[0x00]);
+        } else {
+          base(frame);
+        }
+      };
+      await controller.attach(transport);
+      final fullKey = hexOf(pubkey);
+      expect(controller.isLoggedIn(fullKey), isTrue);
+
+      await controller.removeContact(bytesFromHex(hexOf(pubkey)));
+      // The removed contact's login entry is dropped.
+      expect(controller.isLoggedIn(fullKey), isFalse);
+      expect(controller.isLoggedIn(hexOf(pubkey.sublist(0, 6))), isFalse);
+      await controller.disconnect();
+    });
   });
 }
