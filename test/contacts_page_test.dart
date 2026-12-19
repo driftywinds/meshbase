@@ -165,21 +165,37 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
 
-          // The test font can lay out the same labels on one row; allow that
-          // and wrapping. The wider case must keep them all on one.
-          final toolbar = find.byWidgetPredicate(
-            (Widget widget) =>
-                widget is Wrap &&
-                widget.children.whereType<TextButton>().isNotEmpty,
+          // Two deliberate rows: the labelled actions (Heard, Share me) sit
+          // together left-aligned on row 1; the count and the sort pair sit
+          // together on row 2. At 320dp/2x text labelled actions can grow to
+          // two full-width rows and the sort row remains below them; nothing
+          // overflows and the sort pair never splits.
+          final header = find.byKey(const ValueKey<String>('contacts-header'));
+          expect(header, findsOneWidget);
+          final actionsRow = find.byKey(
+            const ValueKey<String>('contacts-header-actions'),
           );
-          expect(toolbar, findsOneWidget);
+          final countRow = find.byKey(
+            const ValueKey<String>('contacts-header-sort'),
+          );
+          final sortPair = find.byKey(
+            const ValueKey<String>('contacts-header-sort-controls'),
+          );
+          expect(actionsRow, findsOneWidget);
+          expect(countRow, findsOneWidget);
+          expect(sortPair, findsOneWidget);
+          // Row 1 (the labelled actions) is always above the sort row.
+          expect(
+            tester.getTopLeft(countRow).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(actionsRow).dy),
+          );
           final count = find.text('2 contacts');
           final heard = find.text(Strings.heardAction);
           final heardAction = find.byKey(
             const ValueKey<String>('contacts-heard'),
           );
           final heardWidget = find.descendant(
-            of: toolbar,
+            of: actionsRow,
             matching: heardAction,
           );
           expect(heardWidget, findsOneWidget);
@@ -188,24 +204,53 @@ void main() {
             const ValueKey<String>('contacts-share-me'),
           );
           final shareWidget = find.descendant(
-            of: toolbar,
+            of: actionsRow,
             matching: shareAction,
           );
           expect(shareWidget, findsOneWidget);
           final sortAction = find.byKey(
             const ValueKey<String>('contacts-sort-menu'),
           );
-          final sortWidget = find.descendant(of: toolbar, matching: sortAction);
+          final sortWidget = find.descendant(
+            of: sortPair,
+            matching: sortAction,
+          );
           expect(sortWidget, findsOneWidget);
           final sort = find.byTooltip(Strings.contactSortTooltip);
           final direction = find.byKey(
             const ValueKey<String>('contacts-sort-direction'),
           );
           final directionWidget = find.descendant(
-            of: toolbar,
+            of: sortPair,
             matching: direction,
           );
           expect(directionWidget, findsOneWidget);
+          // All four controls stay on the two header rows (not in row 1 for
+          // sort, and actions never fall off their row into the sort row).
+          expect(
+            find.descendant(of: countRow, matching: heardAction),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: countRow, matching: shareAction),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: actionsRow, matching: sortAction),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: actionsRow, matching: direction),
+            findsNothing,
+          );
+          expect(
+            find.descendant(of: sortPair, matching: sortAction),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: countRow, matching: sortPair),
+            findsOneWidget,
+          );
           void expectDirection(String label, {required bool enabled}) {
             final node = tester.getSemantics(directionWidget);
             final description = node.getSemanticsData();
@@ -242,21 +287,74 @@ void main() {
           final shareActionRect = tester.getRect(shareWidget);
           final sortRect = tester.getRect(sortWidget);
           final directionRect = tester.getRect(directionWidget);
-          expect(heardActionRect.top, greaterThanOrEqualTo(countRect.bottom));
-          expect(
-            shareActionRect.top,
-            inInclusiveRange(heardActionRect.top, heardActionRect.bottom + 25),
-          );
-          expect(
-            shareActionRect.top == heardActionRect.top,
-            shareRect.top == heardRect.top,
-          );
-          expect(sortRect.top, greaterThanOrEqualTo(heardActionRect.top));
+          final pairRect = tester.getRect(sortPair);
+          final countRowRect = tester.getRect(countRow);
+          // The sort menu and direction arrow always form one atomic pair,
+          // side by side on the same line, with the arrow after the menu.
           expect(directionRect.top, closeTo(sortRect.top, 0.01));
-          expect(directionRect.left - sortRect.right, closeTo(8, 0.01));
-          if (width >= 480) {
-            expect(sortRect.top, closeTo(heardActionRect.top, 0.01));
+          expect(directionRect.left, greaterThanOrEqualTo(sortRect.right));
+          expect(directionRect.left - sortRect.right, lessThanOrEqualTo(12));
+          expect(pairRect.left, greaterThanOrEqualTo(0));
+          expect(pairRect.right, lessThanOrEqualTo(width));
+          expect(
+            pairRect.left,
+            lessThanOrEqualTo(sortRect.left),
+            reason:
+                'the sort menu sits inside the pair: pair=$pairRect '
+                'menu=$sortRect arrow=$directionRect',
+          );
+          expect(directionRect.right, lessThanOrEqualTo(pairRect.right));
+          expect(sortRect.bottom, lessThanOrEqualTo(pairRect.bottom));
+          expect(directionRect.bottom, lessThanOrEqualTo(pairRect.bottom));
+          // At the phone/tablet widths with default text, the two labelled
+          // actions share one left-aligned row, and the count + sort pair
+          // share the second row with the count on the left and the pair on
+          // the right, below the actions.
+          final defaultWidth = textScale == 1 && width >= 360;
+          if (defaultWidth) {
+            expect(heardActionRect.top, closeTo(shareActionRect.top, 0.01));
+            expect(heardRect.top, closeTo(shareRect.top, 0.01));
+            expect(heardActionRect.left, lessThan(shareActionRect.left));
+            expect(shareRect.left, greaterThanOrEqualTo(heardRect.right));
+            expect(
+              shareActionRect.left - heardActionRect.right,
+              lessThanOrEqualTo(MeshbaseSpace.sm + 0.01),
+            );
+            // In the test font "Heard" is a zero-width label, so only the
+            // buttons' left edges prove the row order.
+            expect(heardActionRect.left, lessThanOrEqualTo(countRect.left));
+            // Both sit on the same line in the count row, the pair after the
+            // count (the test font renders the count zero-width, so this is
+            // an ordering check on the real Ahem layout only).
+            expect(sortRect.top - countRect.top, inInclusiveRange(-24, 0));
+            expect(countRect.top, greaterThanOrEqualTo(countRowRect.top));
+            expect(countRect.bottom, lessThanOrEqualTo(countRowRect.bottom));
+            expect(pairRect.left, greaterThanOrEqualTo(countRect.right));
+            expect(pairRect.right, lessThanOrEqualTo(countRowRect.right - 4));
+            expect(pairRect.left, greaterThanOrEqualTo(countRowRect.left + 16));
+            expect(countRect.left, closeTo(16, 0.01));
+            expect(sortRect.top, greaterThanOrEqualTo(heardActionRect.bottom));
           }
+          if (textScale == 2) {
+            // At 200% text the labelled actions grow to two full-width rows;
+            // nothing runs past the edge and the sort row still holds the
+            // pair intact below them, with the count on its own line.
+            expect(heardActionRect.right, lessThanOrEqualTo(width));
+            expect(
+              shareActionRect.top,
+              greaterThanOrEqualTo(heardActionRect.bottom),
+            );
+            expect(shareActionRect.right, lessThanOrEqualTo(width));
+            expect(pairRect.left, greaterThanOrEqualTo(0));
+            expect(pairRect.right, lessThanOrEqualTo(width));
+            expect(pairRect.top, greaterThanOrEqualTo(shareActionRect.bottom));
+          }
+          // The count text stays inside the page width; it is a single
+          // ellipsized line that never overflows or crowds the sort pair.
+          expect(tester.getRect(count).left, greaterThanOrEqualTo(0));
+          expect(tester.getRect(count).right, lessThanOrEqualTo(width));
+          expect(tester.widget<Text>(count).overflow, TextOverflow.ellipsis);
+          expect(tester.widget<Text>(count).maxLines, 1);
 
           await tester.tap(sort);
           await tester.pumpAndSettle();

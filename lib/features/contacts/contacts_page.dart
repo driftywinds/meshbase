@@ -135,18 +135,18 @@ class _ContactsPageState extends State<ContactsPage> {
                   MeshbaseSpace.gutter,
                   MeshbaseSpace.sm,
                 ),
+                // Two deliberate rows: the labelled actions left-aligned
+                // together, then the count on the left with the sort field
+                // and direction toggle paired on the right. The sort row is a
+                // single Wrap so the pair moves to its own line together on
+                // very narrow or very large-type layouts instead of overflowing
+                // or separating; every control keeps a full 48dp target.
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  key: const ValueKey<String>('contacts-header'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Text(
-                      Strings.contactCount(all.length),
-                      style: Theme.of(context).textTheme.labelMedium
-                          ?.copyWith(color: context.palette.textSecondary),
-                    ),
-                    // Wrapping preserves the labels and each target's full
-                    // bounds at narrow widths and large type; no action is
-                    // icon-only.
                     Wrap(
+                      key: const ValueKey<String>('contacts-header-actions'),
                       spacing: MeshbaseSpace.sm,
                       runSpacing: MeshbaseSpace.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -167,58 +167,98 @@ class _ContactsPageState extends State<ContactsPage> {
                           icon: const Icon(Icons.qr_code_2, size: 18),
                           label: const Text(Strings.shareMeAction),
                         ),
-                        PopupMenuButton<ContactSortField>(
-                          key: const ValueKey<String>('contacts-sort-menu'),
-                          tooltip: Strings.contactSortTooltip,
-                          icon: const Icon(Icons.sort),
-                          // Clip the hover/selection ink to the menu's rounded
-                          // shape; Material defaults to Clip.none.
-                          clipBehavior: Clip.antiAlias,
-                          constraints: const BoxConstraints(
-                            minWidth: MeshbaseTarget.minSize,
-                            minHeight: MeshbaseTarget.minSize,
+                      ],
+                    ),
+                    Wrap(
+                      key: const ValueKey<String>('contacts-header-sort'),
+                      spacing: MeshbaseSpace.sm,
+                      runSpacing: MeshbaseSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                (MediaQuery.sizeOf(context).width -
+                                        2 * MeshbaseSpace.gutter -
+                                        2 * MeshbaseTarget.minSize -
+                                        4)
+                                    .clamp(0.0, double.infinity),
                           ),
-                          initialValue: _sort.field,
-                          onSelected: (ContactSortField field) => _setSort(
-                            ContactSort(
-                              field: field,
-                              ascending: field == ContactSortField.name,
-                            ),
+                          // Only the count takes the spare width; the sort
+                          // pair is atomic and moves together if it cannot fit.
+                          child: Text(
+                            Strings.contactCount(all.length),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: context.palette.textSecondary,
+                                ),
                           ),
-                          itemBuilder: (BuildContext context) =>
-                              <PopupMenuEntry<ContactSortField>>[
-                                const PopupMenuItem<ContactSortField>(
-                                  value: ContactSortField.lastHeard,
-                                  child: Text(Strings.contactSortLastHeard),
-                                ),
-                                const PopupMenuItem<ContactSortField>(
-                                  value: ContactSortField.name,
-                                  child: Text(Strings.contactSortName),
-                                ),
-                                const PopupMenuItem<ContactSortField>(
-                                  value: ContactSortField.lastModified,
-                                  child: Text(Strings.contactSortLastModified),
-                                ),
-                              ],
                         ),
-                        IconButton(
+                        Row(
                           key: const ValueKey<String>(
-                            'contacts-sort-direction',
+                            'contacts-header-sort-controls',
                           ),
-                          tooltip: _sort.ascending
-                              ? Strings.contactSortDescending
-                              : Strings.contactSortAscending,
-                          icon: Icon(
-                            _sort.ascending
-                                ? Icons.arrow_upward
-                                : Icons.arrow_downward,
-                          ),
-                          onPressed: () => _setSort(
-                            ContactSort(
-                              field: _sort.field,
-                              ascending: !_sort.ascending,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            PopupMenuButton<ContactSortField>(
+                              key: const ValueKey<String>('contacts-sort-menu'),
+                              tooltip: Strings.contactSortTooltip,
+                              icon: const Icon(Icons.sort),
+                              // Clip the hover/selection ink to the menu's
+                              // rounded shape; Material defaults to Clip.none.
+                              clipBehavior: Clip.antiAlias,
+                              constraints: const BoxConstraints(
+                                minWidth: MeshbaseTarget.minSize,
+                                minHeight: MeshbaseTarget.minSize,
+                              ),
+                              initialValue: _sort.field,
+                              onSelected: (ContactSortField field) => _setSort(
+                                ContactSort(
+                                  field: field,
+                                  ascending: field == ContactSortField.name,
+                                ),
+                              ),
+                              itemBuilder: (BuildContext context) =>
+                                  <PopupMenuEntry<ContactSortField>>[
+                                    const PopupMenuItem<ContactSortField>(
+                                      value: ContactSortField.lastHeard,
+                                      child: Text(Strings.contactSortLastHeard),
+                                    ),
+                                    const PopupMenuItem<ContactSortField>(
+                                      value: ContactSortField.name,
+                                      child: Text(Strings.contactSortName),
+                                    ),
+                                    const PopupMenuItem<ContactSortField>(
+                                      value: ContactSortField.lastModified,
+                                      child: Text(
+                                        Strings.contactSortLastModified,
+                                      ),
+                                    ),
+                                  ],
                             ),
-                          ),
+                            IconButton(
+                              key: const ValueKey<String>(
+                                'contacts-sort-direction',
+                              ),
+                              tooltip: _sort.ascending
+                                  ? Strings.contactSortDescending
+                                  : Strings.contactSortAscending,
+                              icon: Icon(
+                                _sort.ascending
+                                    ? Icons.arrow_upward
+                                    : Icons.arrow_downward,
+                              ),
+                              onPressed: () => _setSort(
+                                ContactSort(
+                                  field: _sort.field,
+                                  ascending: !_sort.ascending,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
