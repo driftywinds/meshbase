@@ -55,19 +55,23 @@ void main() {
           ),
         );
         await tester.pump();
-        final semantics = tester.ensureSemantics();
-
-        expect(find.text(Strings.queuedWaitingLabel), findsOneWidget);
+        expect(
+          find.text(Strings.queuedWaitingLabel),
+          display == DeliveryStatusDisplay.compact
+              ? findsOneWidget
+              : findsNWidgets(2),
+        );
         expect(find.text(Strings.queuedMessagesWaiting(1)), findsOneWidget);
         expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
         if (display == DeliveryStatusDisplay.compact) {
           expect(find.byIcon(Icons.schedule), findsOneWidget);
           expect(find.byIcon(Icons.hourglass_top), findsNothing);
-          expect(find.text(Strings.statusQueued), findsNothing);
+          // The always-visible caption already says Waiting to send.
+          expect(find.text(Strings.statusQueued), findsOneWidget);
         } else {
           expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
           expect(find.byIcon(Icons.schedule), findsNothing);
-          expect(find.text(Strings.statusQueued), findsOneWidget);
+          expect(find.text(Strings.statusQueued), findsNWidgets(2));
         }
         expect(find.byIcon(Icons.check), findsNothing);
         expect(find.byIcon(Icons.done_all), findsNothing);
@@ -76,9 +80,10 @@ void main() {
         expect(find.text(Strings.statusAcknowledged), findsNothing);
         expect(find.text('Delivered'), findsNothing);
         expect(find.text('Read'), findsNothing);
+        final semantics = tester.ensureSemantics();
         expect(
           find.bySemanticsLabel(Strings.statusQueuedSemantics),
-          findsOneWidget,
+          findsNWidgets(2),
         );
         semantics.dispose();
       }
@@ -125,6 +130,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final semantics = tester.ensureSemantics();
       expect(model.connection, RadioConnection.disconnected);
       expect(find.text(Strings.queuedWaitingLabel), findsOneWidget);
       expect(find.text(Strings.queuedMessagesWaiting(1)), findsOneWidget);
@@ -180,6 +186,7 @@ void main() {
       await tester.runAsync(() => controller.disconnect());
       await tester.pumpWidget(const SizedBox.shrink());
       await store.close();
+      semantics.dispose();
     },
   );
 }

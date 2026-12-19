@@ -365,7 +365,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final status = message.status;
     final statusValue = status == null
         ? Strings.notReported
-        : _statusLabel(status);
+        : deliveryStatusText(status);
     final String? statusProvenance;
     if (widget.isChannel) {
       statusProvenance = status == null
@@ -1493,19 +1493,16 @@ class _MessageRow extends StatelessWidget {
           );
           final queued = out && message.status == MessageStatus.queued;
           final waitingText = Text(
-            Strings.queuedWaitingLabel,
+            deliveryStatusText(MessageStatus.queued),
             style: theme.textTheme.bodySmall?.copyWith(
               color: context.palette.warning,
             ),
           );
-          final waiting =
-              deliveryStatusDisplay == DeliveryStatusDisplay.descriptive
-              ? ExcludeSemantics(child: waitingText)
-              : Semantics(
-                  container: true,
-                  label: Strings.statusQueuedSemantics,
-                  child: ExcludeSemantics(child: waitingText),
-                );
+          final waiting = Semantics(
+            container: true,
+            label: deliveryStatusSemantics(MessageStatus.queued),
+            child: ExcludeSemantics(child: waitingText),
+          );
           final column = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: out
@@ -1761,60 +1758,12 @@ class _Bubble extends StatelessWidget {
     // (queued, sent, failed) is still real and must be visible.
     final descriptive =
         deliveryStatusDisplay == DeliveryStatusDisplay.descriptive;
-    final statusIconColor = status == null
-        ? metaColor
-        : _statusIconColor(
-            status,
-            outbound: out,
-            metaColor: metaColor,
-            palette: context.palette,
-          );
-    final statusLabelColor = status == MessageStatus.failed
-        ? metaColor
-        : statusIconColor;
     final Widget? statusMark = status == null
         ? null
-        : Padding(
-            padding: const EdgeInsets.only(right: 3),
-            child: descriptive
-                ? Semantics(
-                    container: true,
-                    label: _statusSemantics(status),
-                    child: ExcludeSemantics(
-                      child: Tooltip(
-                        message: _statusLabel(status),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              _descriptiveStatusIcon(status),
-                              size: _descriptiveStatusIconSize,
-                              color: statusIconColor,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              _statusLabel(status),
-                              style: metaStyle.copyWith(
-                                color: statusLabelColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                : failed
-                ? Icon(Icons.close, size: 14, color: context.palette.danger)
-                : Tooltip(
-                    message: _statusLabel(status),
-                    child: Icon(
-                      _statusIcon(status),
-                      size: 14,
-                      color: status == MessageStatus.acknowledged
-                          ? context.palette.onOwnBubble
-                          : metaColor,
-                    ),
-                  ),
+        : Semantics(
+            container: true,
+            label: deliveryStatusSemantics(status),
+            child: ExcludeSemantics(child: _statusMark(context, status)),
           );
 
     final Widget? meta = statusMark == null && !showTime
@@ -1822,7 +1771,11 @@ class _Bubble extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              ?statusMark,
+              if (statusMark != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 3),
+                  child: statusMark,
+                ),
               if (showTime) Text(timeText, style: metaStyle),
             ],
           );
@@ -1920,6 +1873,57 @@ class _Bubble extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _statusMark(BuildContext context, MessageStatus status) {
+    final theme = Theme.of(context);
+    final out = message.isOutbound;
+    final failed = status == MessageStatus.failed;
+    final statusIconColor = _statusIconColor(
+      status,
+      outbound: out,
+      metaColor: failed
+          ? context.palette.onDangerContainer
+          : out
+          ? context.palette.onOwnBubbleMuted
+          : context.palette.textSecondary,
+      palette: context.palette,
+    );
+    final style = theme.textTheme.bodySmall!.copyWith(
+      color: statusIconColor,
+      fontSize: 11.5,
+      height: 1.2,
+    );
+    final descriptive =
+        deliveryStatusDisplay == DeliveryStatusDisplay.descriptive;
+    return descriptive
+        ? Tooltip(
+            message: deliveryStatusText(status),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  _descriptiveStatusIcon(status),
+                  size: _descriptiveStatusIconSize,
+                  color: statusIconColor,
+                ),
+                const SizedBox(width: 3),
+                Text(deliveryStatusText(status), style: style),
+              ],
+            ),
+          )
+        : failed
+        ? Icon(Icons.close, size: 14, color: context.palette.danger)
+        : Tooltip(
+            message: deliveryStatusText(status),
+            child: Icon(
+              _statusIcon(status),
+              size: 14,
+              color: status == MessageStatus.acknowledged
+                  ? context.palette.onOwnBubble
+                  : context.palette.onOwnBubbleMuted,
+            ),
+          );
   }
 }
 
@@ -2028,7 +2032,8 @@ class _BubbleContent extends StatelessWidget {
   }
 }
 
-String _statusLabel(MessageStatus status) {
+/// The visible (and tooltip) wording of the radio-reported send state.
+String deliveryStatusText(MessageStatus status) {
   return switch (status) {
     MessageStatus.queued => Strings.statusQueued,
     MessageStatus.sent => Strings.statusSent,
@@ -2050,7 +2055,7 @@ double _statusMetaWidth(
   if (!descriptive) return 17;
   final painter = TextPainter(
     text: TextSpan(
-      text: _statusLabel(status),
+      text: deliveryStatusText(status),
       style: DefaultTextStyle.of(context).style.merge(metaStyle),
     ),
     textDirection: Directionality.of(context),
@@ -2097,7 +2102,8 @@ Color _statusIconColor(
   };
 }
 
-String _statusSemantics(MessageStatus status) {
+/// Screen-reader wording, separate from the compact visible label.
+String deliveryStatusSemantics(MessageStatus status) {
   return switch (status) {
     MessageStatus.queued => Strings.statusQueuedSemantics,
     MessageStatus.sent => Strings.statusSentSemantics,
