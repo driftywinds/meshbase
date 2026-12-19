@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -215,6 +217,30 @@ void main() {
     },
   );
 
+  testWidgets(
+    'disabled location services offers Settings that opens location settings',
+    (tester) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService(
+        result: const DeviceLocationServiceDisabled(),
+      );
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+      );
+
+      await _tapKey(tester, 'location-use-current');
+
+      expect(find.text(Strings.locationServicesDisabled), findsOneWidget);
+      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
+      await tester.tap(find.text(Strings.locationSettingsAction));
+      await tester.pump();
+      expect(service.openLocationSettingsCalls, 1);
+      expect(service.openAppSettingsCalls, 0);
+    },
+  );
+
   for (final (DeviceLocationResult result, String message)
       in <(DeviceLocationResult, String)>[
         (
@@ -370,4 +396,63 @@ void main() {
     expect(results.single, isNull);
     expect(service.calls, 0);
   });
+
+  testWidgets(
+    'popping the picker while a fix is pending ignores the late result',
+    (tester) async {
+      _phoneSize(tester);
+      final pending = Completer<DeviceLocationResult>();
+      final service = FakeDeviceLocationService()..pending = pending;
+      final results = <LatLng?>[];
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (BuildContext context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  key: const ValueKey<String>('open-picker'),
+                  onPressed: () async {
+                    final result = await Navigator.of(context).push<LatLng>(
+                      MaterialPageRoute<LatLng>(
+                        builder: (BuildContext context) => LocationPickerPage(
+                          service: service,
+                          initialLocation: const LatLng(12.345678, 77.987654),
+                          tileProvider: FakeMapTileProvider(),
+                        ),
+                      ),
+                    );
+                    results.add(result);
+                  },
+                  child: const Text('Open picker'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _tapKey(tester, 'open-picker');
+
+      await tester.tap(_marker('location-use-current'));
+      await tester.pump();
+      expect(service.calls, 1);
+      expect(
+        find.descendant(
+          of: _marker('location-use-current'),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(results, <LatLng?>[null]);
+      expect(find.text(Strings.locationPickerTitle), findsNothing);
+
+      pending.complete(const DeviceLocationFix(48.85837, 2.29448));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(results, <LatLng?>[null]);
+    },
+  );
 }
