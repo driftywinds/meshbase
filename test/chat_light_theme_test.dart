@@ -36,11 +36,16 @@ void main() {
                 senderName: 'anna',
                 time: time,
               ),
+              // A channel message carries no per-recipient ACK, so the only
+              // firmware-possible outbound states are the local send states
+              // (queued, sent, failed). `sent` is the plausible one here; the
+              // old fixture used `acknowledged`, which the firmware never
+              // reports for a channel frame.
               ChatMessageView(
                 id: 'out',
                 text: 'reply light',
                 isOutbound: true,
-                status: MessageStatus.acknowledged,
+                status: MessageStatus.sent,
                 time: time.add(const Duration(minutes: 1)),
               ),
             ],
@@ -67,9 +72,13 @@ void main() {
       final shield = tester.widget<Icon>(find.byIcon(Icons.gpp_bad_outlined));
       expect(shield.color, light.danger);
       expect(shield.color, isNot(MeshbasePalette.dark.danger));
+      // A sent channel bubble shows the single-check send state, never the
+      // double-check ACK mark.
+      expect(find.byIcon(Icons.done_all), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.done_all)).color,
-        light.onOwnBubble,
+        tester.widget<Icon>(find.byIcon(Icons.check)).color,
+        light.onOwnBubbleMuted,
       );
       final bubbleBackgrounds = tester
           .widgetList<DecoratedBox>(
@@ -183,4 +192,78 @@ void main() {
       light.textSecondary,
     );
   });
+
+  testWidgets(
+    'a channel bubble never renders the ACK mark, even with an acknowledged '
+    'status on the row',
+    (tester) async {
+      final time = _todayAt(12, 0);
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: '# public',
+            isChannel: true,
+            subtitle: Strings.channelWarningShort,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'out-channel',
+                text: 'reply in the channel',
+                isOutbound: true,
+                status: MessageStatus.acknowledged,
+                time: time,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Channel/CLI threads have no per-recipient ACK; the bubble mapping
+      // drops the acknowledged mark and shows the plain sent check instead.
+      expect(find.byIcon(Icons.done_all), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+
+      // The same for a CLI transcript bubble.
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'room · CLI',
+            isChannel: false,
+            isCli: true,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'out-cli',
+                text: 'status',
+                isOutbound: true,
+                txtType: 3,
+                status: MessageStatus.acknowledged,
+                time: time,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.done_all), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+
+      // A direct chat keeps the double-check ACK mark for acknowledged sends.
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'MC C',
+            isChannel: false,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'out-direct',
+                text: 'reply in the DM',
+                isOutbound: true,
+                status: MessageStatus.acknowledged,
+                time: time,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.done_all), findsOneWidget);
+    },
+  );
 }

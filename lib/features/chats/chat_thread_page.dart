@@ -729,6 +729,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             _MessageRow(
               message: message,
               isChannel: widget.isChannel,
+              isCli: widget.isCli,
               firstInGroup: firstInGroup,
               lastInGroup: lastInGroup,
               senderLabel: message.senderName == null
@@ -1292,6 +1293,7 @@ class _MessageRow extends StatelessWidget {
   const _MessageRow({
     required this.message,
     required this.isChannel,
+    this.isCli = false,
     required this.firstInGroup,
     required this.lastInGroup,
     required this.chatTextSize,
@@ -1307,6 +1309,7 @@ class _MessageRow extends StatelessWidget {
 
   final ChatMessageView message;
   final bool isChannel;
+  final bool isCli;
   final bool firstInGroup;
   final bool lastInGroup;
   final ChatTextSize chatTextSize;
@@ -1413,6 +1416,7 @@ class _MessageRow extends StatelessWidget {
                   child: _Bubble(
                     message: message,
                     isChannel: isChannel,
+                    isCli: isCli,
                     firstInGroup: firstInGroup,
                     lastInGroup: lastInGroup,
                     chatTextSize: chatTextSize,
@@ -1557,6 +1561,7 @@ class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.message,
     required this.isChannel,
+    this.isCli = false,
     required this.firstInGroup,
     required this.lastInGroup,
     required this.chatTextSize,
@@ -1568,6 +1573,10 @@ class _Bubble extends StatelessWidget {
 
   final ChatMessageView message;
   final bool isChannel;
+
+  /// A CLI transcript bubble is an administrative reply, not a direct chat;
+  /// its status therefore never shows the direct-message ACK mark.
+  final bool isCli;
   final bool firstInGroup;
   final bool lastInGroup;
   final ChatTextSize chatTextSize;
@@ -1584,7 +1593,16 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final out = message.isOutbound;
-    final status = message.status;
+    // Group (channel) and CLI frames have no per-recipient delivery state
+    // the bubble can honestly show: the radio never reports an ACK for them.
+    // The bubble mapping ignores the ACK status for those threads, so an
+    // `acknowledged` value (a synthetic fixture, or a mailbox status mirrored
+    // onto a non-direct thread) never renders the double-check ACK mark.
+    final rawStatus = message.status;
+    final status =
+        rawStatus == MessageStatus.acknowledged && (isChannel || isCli)
+        ? MessageStatus.sent
+        : rawStatus;
     final failed = status == MessageStatus.failed;
 
     final Color background = failed
