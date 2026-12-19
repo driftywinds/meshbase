@@ -539,14 +539,19 @@ void main() {
       await tester.tap(find.text(Strings.deviceTimeRow));
       await tester.pumpAndSettle();
       expect(find.text(Strings.timeZeroLabel), findsOneWidget);
-      expect(find.text('1970-01-01 00:00:00'), findsNothing);
+      // The epoch formatted in the test machine's local zone: on a UTC CI
+      // runner the old code rendered exactly this string in the settings row.
+      final epochLabel = formatClock(DateTime.fromMillisecondsSinceEpoch(0));
+      expect(find.text(epochLabel), findsNothing);
       final action = tester.widget<TextButton>(
         find.widgetWithText(TextButton, Strings.setTimeToNowAction),
       );
       expect(action.onPressed, isNull);
       await tester.tap(find.text(Strings.cancelAction));
       await tester.pumpAndSettle();
-      expect(find.text('1970-01-01 00:00:00'), findsNothing);
+      expect(find.text(epochLabel), findsNothing);
+      // The row stays "not read" rather than showing the epoch as a date.
+      expect(find.text('—'), findsWidgets);
       expect(
         transport.sent.where((Uint8List f) => f[0] == Command.setDeviceTime),
         hasLength(setsBefore),
