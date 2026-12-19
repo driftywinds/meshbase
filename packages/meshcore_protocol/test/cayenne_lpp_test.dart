@@ -72,6 +72,26 @@ void main() {
       expect(entry.values[2], closeTo(12.34, 0.01));
     });
 
+    test('refuses a GPS entry outside geographic bounds', () {
+      // The exact frame from review-security-protocol.md: three signed 24-bit
+      // fields that LPPDataHelpers.h:277-289 would encode without bounds and
+      // readGPS (:195-200) would return as lat/lon -838.8608.
+      final bytes = Uint8List.fromList(<int>[
+        1,
+        CayenneLppType.gps,
+        0x80,
+        0x00,
+        0x00,
+        0x80,
+        0x00,
+        0x00,
+        0x7F,
+        0xFF,
+        0xFF,
+      ]);
+      expect(() => parseCayenneLpp(bytes), throwsFormatException);
+    });
+
     test('stops at channel 0 and reads multiple entries', () {
       final bytes = Uint8List.fromList(<int>[
         1,
