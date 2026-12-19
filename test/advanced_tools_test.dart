@@ -122,6 +122,50 @@ void main() {
     },
   );
 
+  testWidgets('raw packet won\'t submit a frame that has to be chunked', (
+    tester,
+  ) async {
+    final (controller, transport) = await _connected();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: AdvancedToolsPage(controller: controller),
+      ),
+    );
+    await tester.tap(find.text(Strings.rawPacketAction));
+    await tester.pumpAndSettle();
+    await _save(tester, '0');
+    // One byte over the full host frame once the priority byte is prepended.
+    final packet = List<String>.generate(
+      maxFrameSize - 3,
+      (_) => '03',
+    ).join(' ');
+    final over = '01 02 $packet';
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('raw-hex-field')),
+      over,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('raw-hex-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(Strings.hexNeedAtMost(maxFrameSize - 2, maxFrameSize - 1)),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey<String>('raw-hex-field')),
+          )
+          .controller!
+          .text,
+      over,
+    );
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.sendRawPacket),
+      isEmpty,
+    );
+  });
+
   testWidgets('sign data uses SIGN_START/DATA/FINISH and shows the result', (
     tester,
   ) async {
