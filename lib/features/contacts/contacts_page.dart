@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
@@ -203,13 +204,10 @@ class _ContactsPageState extends State<ContactsPage> {
                           ),
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            PopupMenuButton<ContactSortField>(
+                            MeshbasePopupMenuButton<ContactSortField>(
                               key: const ValueKey<String>('contacts-sort-menu'),
                               tooltip: Strings.contactSortTooltip,
                               icon: const Icon(Icons.sort),
-                              // Clip the hover/selection ink to the menu's
-                              // rounded shape; Material defaults to Clip.none.
-                              clipBehavior: Clip.antiAlias,
                               constraints: const BoxConstraints(
                                 minWidth: MeshbaseTarget.minSize,
                                 minHeight: MeshbaseTarget.minSize,
@@ -602,7 +600,7 @@ class _ContactRow extends StatelessWidget {
               ),
           ],
         ),
-        trailing: PopupMenuButton<_RowAction>(
+        trailing: MeshbasePopupMenuButton<_RowAction>(
           tooltip: Strings.moreTooltip,
           padding: EdgeInsets.zero,
           icon: const Icon(Icons.more_vert, size: 20),

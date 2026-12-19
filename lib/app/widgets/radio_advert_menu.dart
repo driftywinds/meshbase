@@ -7,6 +7,7 @@ import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../theme/meshbase_theme.dart';
+import 'meshbase_popup_menu_button.dart';
 
 enum RadioAdvertAction { zeroHop, flood, clipboard }
 
@@ -21,7 +22,7 @@ class RadioAdvertMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<RadioAdvertAction>(
+    return MeshbasePopupMenuButton<RadioAdvertAction>(
       tooltip: Strings.advertActionsTooltip,
       icon: const Icon(Icons.more_vert),
       onSelected: (RadioAdvertAction action) => _run(context, action),
