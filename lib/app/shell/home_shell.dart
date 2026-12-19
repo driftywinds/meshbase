@@ -10,6 +10,7 @@ import '../../features/contacts/contacts_page.dart';
 import '../../features/map/map_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../theme/meshbase_theme.dart';
+import '../widgets/unread_count_badge.dart';
 
 /// The four fixed destinations, in reference order: Chats, Contacts, Map,
 /// Settings. Pushed sub-routes hide the bar; the shell does not.
@@ -123,7 +124,9 @@ class _ChatsIcon extends StatelessWidget {
         }
         return Badge(
           isLabelVisible: unread > 0,
-          label: Text(unread > 99 ? '99+' : '$unread'),
+          // Same capped label, style and trimmed line height as the chat-list
+          // pill, so both badges agree on the digits and their weight.
+          label: UnreadCountLabel(count: unread),
           backgroundColor: context.palette.accent,
           textColor: context.palette.onAccent,
           child: Icon(icon),
