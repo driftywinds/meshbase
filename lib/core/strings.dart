@@ -897,6 +897,22 @@ abstract final class Strings {
       'applied. Check the radio settings before trying again.';
   static const locationRangeHint = 'Latitude ±90, longitude ±180 degrees';
   static const txPowerRangeError = 'TX power is outside the radio range';
+  static const txPowerUnit = 'dBm';
+  static const frequencyUnit = 'MHz';
+  static const bandwidthUnit = 'kHz';
+  static const spreadingFactorUnit = 'SF';
+  static const codingRateUnit = 'CR';
+  static const pathHashModeUnit = 'bytes';
+  static const frequencyRangeInUnit = '150.000 to 2500.000';
+  static const bandwidthRangeInUnit = '7.000 to 500.000';
+  static const spreadingFactorRangeInUnit = '5 to 12';
+  static const codingRateRangeInUnit = '5 to 8';
+  static const pathHashModeRangeInUnit = '1, 2 or 3 bytes';
+  static const locationCoordinatesHelper =
+      'Latitude, longitude in decimal degrees · e.g. 30.78838, -97.44500';
+  static const locationLatitudeHelper = 'Latitude · -90 to 90, e.g. 30.78838';
+  static const locationLongitudeHelper =
+      'Longitude · -180 to 180, e.g. -97.44500';
   static const advancedToolsTitle = 'Advanced tools';
   static const signDataAction = 'Sign data';
   static const signDataHint =

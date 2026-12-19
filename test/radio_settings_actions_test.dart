@@ -95,14 +95,16 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // TX power: out of range, then accepted.
+    // TX power: out of range keeps the prompt open with the error inline,
+    // then accepted.
     await tester.tap(find.text(Strings.txPowerLabel));
     await tester.pumpAndSettle();
     await _save(tester, '99');
-    expect(find.text(Strings.txPowerRangeError), findsOneWidget);
-    await _drainSnackbars(tester);
-    await tester.tap(find.text(Strings.txPowerLabel));
-    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).decoration!.errorText,
+      Strings.txPowerRangeError,
+    );
+    expect(find.byType(TextField), findsOneWidget);
     await _save(tester, '20');
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.setTxPower).single,
@@ -126,11 +128,15 @@ void main() {
     expect(find.text(Strings.timeSet), findsOneWidget);
     await _drainSnackbars(tester);
 
-    // Node name: empty is refused, a name is written.
+    // Node name: empty is refused inline and keeps the prompt open, a name
+    // is written.
     await tester.tap(find.text(Strings.nodeNameLabel));
     await tester.pumpAndSettle();
     await _save(tester, '');
     expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
     await _drainSnackbars(tester);
     await tester.tap(find.text(Strings.nodeNameLabel));
     await tester.pumpAndSettle();
@@ -142,6 +148,23 @@ void main() {
       Commands.setAdvertName('renamed').encode(),
     );
     await _drainSnackbars(tester);
+
+    // Frequency: the helper names MHz, the accepted range and the current
+    // value; out-of-range text stays in the prompt with the error inline.
+    await tester.tap(find.text(Strings.frequencyLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('MHz, 150.000 to 2500.000 · now 867.200'), findsOneWidget);
+    await _save(tester, '3000.000');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '3000.000',
+      reason: 'the rejected draft must not be thrown away',
+    );
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
 
     // Radio location: the row opens the map picker, whose manual dialog
     // rejects text that is not a coordinate pair and accepts a valid one.
@@ -166,6 +189,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(Strings.invalidValue), findsOneWidget);
     expect(find.text(Strings.locationManualTitle), findsOneWidget);
+    expect(find.text(Strings.locationCoordinatesHelper), findsOneWidget);
+    expect(find.text(Strings.locationLatitudeHelper), findsOneWidget);
+    expect(find.text(Strings.locationLongitudeHelper), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey<String>('location-manual-latitude')),
       '10.5',
@@ -201,17 +227,27 @@ void main() {
     expect(adverts[1].length, 1);
     expect(adverts.last, hasLength(2));
     expect(adverts.last[1], 1);
-    await _drainSnackbars(tester);
+    for (var i = 0; i < 3; i++) {
+      await _drainSnackbars(tester);
+    }
 
-    // Path hash mode: invalid then valid.
+    // Path hash mode: invalid input stays in the prompt with the error beside
+    // the field, then a valid value is written.
+    await tester.ensureVisible(find.text(Strings.pathHashModeLabel));
     await tester.tap(find.text(Strings.pathHashModeLabel));
     await tester.pumpAndSettle();
     await _save(tester, '9');
     expect(find.text(Strings.invalidValue), findsOneWidget);
-    await _drainSnackbars(tester);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).decoration!.helperText,
+      contains('bytes'),
+    );
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.pathHashModeLabel));
     await tester.pumpAndSettle();
-    await _save(tester, '1');
+    await _save(tester, '2');
     expect(
       transport.sent
           .where((Uint8List f) => f[0] == Command.setPathHashMode)
@@ -220,11 +256,14 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Default flood scope: invalid then a name+key pair.
+    // Default flood scope: invalid keeps the prompt open, then a name+key.
     await tester.tap(find.text(Strings.floodScopeRow));
     await tester.pumpAndSettle();
     await _save(tester, 'bad');
     expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
     await _drainSnackbars(tester);
     await tester.tap(find.text(Strings.floodScopeRow));
     await tester.pumpAndSettle();
@@ -260,6 +299,9 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester, 'bad');
     expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
     await _drainSnackbars(tester);
     await tester.tap(find.text(Strings.autoAddRow));
     await tester.pumpAndSettle();
