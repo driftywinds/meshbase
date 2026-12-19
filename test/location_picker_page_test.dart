@@ -286,7 +286,9 @@ void main() {
       expect(find.text(Strings.locationManualTitle), findsOneWidget);
       expect(_marker('location-manual-latitude'), findsOneWidget);
       expect(_marker('location-manual-longitude'), findsOneWidget);
-      expect(find.text(Strings.locationRangeHint), findsOneWidget);
+      expect(find.text(Strings.locationCoordinatesHelper), findsOneWidget);
+      expect(find.text(Strings.locationLatitudeHelper), findsOneWidget);
+      expect(find.text(Strings.locationLongitudeHelper), findsOneWidget);
 
       await tester.enterText(_marker('location-manual-latitude'), '90.00001');
       await tester.enterText(_marker('location-manual-longitude'), '0');

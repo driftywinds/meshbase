@@ -144,3 +144,36 @@ String hexOfBytes(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
 
 String hexOrDash(String hex) => hex.isEmpty ? '—' : hex;
+
+/// Builds a dialog validator from a rule that returns null when accepted:
+/// any refusal is shown as [Strings.invalidValue] beside the field and keeps
+/// the dialog open so the draft is not lost.
+String? Function(String value) fieldValidator(
+  String? Function(String value) rule,
+) =>
+    (String value) => rule(value) == null ? null : Strings.invalidValue;
+
+/// Range hint plus the value the radio currently holds, e.g.
+/// `MHz, 150.000–2500.000 · now 867.200`.
+String unitHelper({
+  required String unit,
+  required String range,
+  required String current,
+}) => '$unit, $range · now $current';
+
+/// MHz range exactly as the firmware bounds in `Commands.setRadioParams`
+/// (`MyMesh.cpp:1415-1450`): 150000..2500000 kHz.
+bool frequencyMhzInRange(double mhz) =>
+    mhz.isFinite && mhz >= 150 && mhz <= 2500;
+
+/// kHz range exactly as the firmware bounds in `Commands.setRadioParams`
+/// (`MyMesh.cpp:1415-1450`): 7000..500000 Hz.
+bool bandwidthKhzInRange(double khz) => khz.isFinite && khz >= 7 && khz <= 500;
+
+/// Rounds a validated MHz value to the kHz integer on the wire, the same
+/// conversion the old prompt used (`(mhz * 1000).round()`).
+int frequencyMhzToKhz(double mhz) => (mhz * 1000).round();
+
+/// Rounds a validated kHz value to the Hz integer on the wire (`Commands
+/// .setRadioParams` carries bandwidth in Hz).
+int bandwidthKhzToHz(double khz) => (khz * 1000).round();
