@@ -72,6 +72,71 @@ void main() {
       expect(entry.values[2], closeTo(12.34, 0.01));
     });
 
+    test('accepts GPS exactly on the geographic bounds', () {
+      // CayenneLPP GPS fields are signed degrees x 10000; the app's own
+      // geographic range [-90, 90] / [-180, 180] is inclusive.
+      List<int> gps(int lat, int lon) => <int>[
+        1,
+        CayenneLppType.gps,
+        (lat >> 16) & 0xFF,
+        (lat >> 8) & 0xFF,
+        lat & 0xFF,
+        (lon >> 16) & 0xFF,
+        (lon >> 8) & 0xFF,
+        lon & 0xFF,
+        0,
+        0,
+        0,
+      ];
+      for (final (lat, lon) in <(int, int)>[
+        (900000, 1800000),
+        (-900000, -1800000),
+        (900000, -1800000),
+        (-900000, 1800000),
+      ]) {
+        final entry = parseCayenneLpp(Uint8List.fromList(gps(lat, lon))).single;
+        expect(entry.kind, CayenneLppKind.gps);
+        expect(entry.values[0], lat / 10000, reason: 'lat $lat');
+        expect(entry.values[1], lon / 10000, reason: 'lon $lon');
+      }
+    });
+
+    test('refuses GPS one step beyond the geographic bounds', () {
+      // Smallest 24-bit steps past the inclusive bounds: lat 90.0001,
+      // -90.0001; lon 180.0001, -180.0001.
+      List<int> gps(int lat, int lon) => <int>[
+        1,
+        CayenneLppType.gps,
+        (lat >> 16) & 0xFF,
+        (lat >> 8) & 0xFF,
+        lat & 0xFF,
+        (lon >> 16) & 0xFF,
+        (lon >> 8) & 0xFF,
+        lon & 0xFF,
+        0,
+        0,
+        0,
+      ];
+      for (final (lat, lon) in <(int, int)>[
+        (900001, 0),
+        (-900001, 0),
+        (0, 1800001),
+        (0, -1800001),
+      ]) {
+        expect(
+          () => parseCayenneLpp(Uint8List.fromList(gps(lat, lon))),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('out of range'),
+            ),
+          ),
+          reason: 'lat $lat, lon $lon',
+        );
+      }
+    });
+
     test('refuses a GPS entry outside geographic bounds', () {
       // The exact frame from review-security-protocol.md: three signed 24-bit
       // fields that LPPDataHelpers.h:277-289 would encode without bounds and
