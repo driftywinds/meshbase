@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
+import '../../app/theme/meshbase_theme.dart';
 import '../../core/strings.dart';
 import 'map_markers.dart';
 
@@ -29,8 +30,19 @@ const double kMapClusterCellPixels = 64;
 /// Hitbox side of an individual map marker (including self) in `MapPage`.
 const double kMapMarkerHitboxPx = 40;
 
-/// Hitbox side of a low-zoom cluster marker in `MapPage`.
+/// Declutter overlap size of a low-zoom cluster marker in `MapPage`: self
+/// merges with a cluster when their centers are closer than its 20px
+/// half-hitbox plus this side's half. Geometry only; the painted/tappable
+/// cluster target is [kMapClusterTargetSize].
 const double kMapClusterHitboxPx = 46;
+
+/// Painted circle side of a low-zoom cluster marker in `MapPage`.
+const double kMapClusterCirclePx = 44;
+
+/// Tappable target side of a low-zoom cluster marker in `MapPage`. Follows
+/// the app's 48dp minimum touch target token, independent of the 46px
+/// declutter overlap geometry above.
+const double kMapClusterTargetSize = MeshbaseTarget.minSize;
 
 /// Hitbox side of a spatial overlap stack marker in `MapPage`.
 const double kMapStackHitboxPx = 48;
