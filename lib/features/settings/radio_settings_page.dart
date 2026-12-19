@@ -643,19 +643,18 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   }
 
   Future<void> _editLocation(RadioDevice device) async {
+    final current = _radioLocation(device);
     final selected = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute<LatLng>(
         builder: (BuildContext context) => LocationPickerPage(
           service: _deviceLocation,
-          initialLocation: _radioLocation(device),
+          initialLocation: current,
           tileProvider: widget.mapTileProvider,
+          coordinateEntry: _editCoordinates,
         ),
       ),
     );
     if (selected == null || !mounted) return;
-    // The same save path the typed-coordinates prompt used: the protocol
-    // command, its millionth-of-a-degree encoding and the read-back stay here
-    // untouched.
     await _run(() async {
       await _controller.setAdvertLatLon(
         latE6: (selected.latitude * 1e6).round(),
@@ -663,6 +662,17 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       );
       await _controller.refreshSelf();
     });
+  }
+
+  /// The manual coordinate dialog of the map picker. It stays empty (with a
+  /// dash placeholder) for the all-zero "not set" position instead of
+  /// pre-filling a fake `0.00000, 0.00000`, and validates each field inline.
+  Future<LatLng?> _editCoordinates(BuildContext context, LatLng? initial) {
+    return showDialog<LatLng>(
+      context: context,
+      builder: (BuildContext dialogContext) =>
+          _CoordinatesDialog(initial: initial),
+    );
   }
 
   Future<void> _editFloodScope() async {
@@ -860,6 +870,148 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Typed latitude/longitude dialog opened by the picker's "Enter manually".
+/// When the radio has no advertised position ([initial] is null) the fields
+/// start empty with a dash placeholder rather than pre-filling zeros.
+class _CoordinatesDialog extends StatefulWidget {
+  const _CoordinatesDialog({required this.initial});
+
+  final LatLng? initial;
+
+  @override
+  State<_CoordinatesDialog> createState() => _CoordinatesDialogState();
+}
+
+class _CoordinatesDialogState extends State<_CoordinatesDialog> {
+  static const String _placeholder = '—';
+
+  late final TextEditingController _latitude = TextEditingController(
+    text: widget.initial?.latitude.toStringAsFixed(5) ?? '',
+  );
+  late final TextEditingController _longitude = TextEditingController(
+    text: widget.initial?.longitude.toStringAsFixed(5) ?? '',
+  );
+  String? _latitudeError;
+  String? _longitudeError;
+
+  @override
+  void dispose() {
+    _latitude.dispose();
+    _longitude.dispose();
+    super.dispose();
+  }
+
+  void _clearErrors() {
+    if (_latitudeError == null && _longitudeError == null) return;
+    setState(() {
+      _latitudeError = null;
+      _longitudeError = null;
+    });
+  }
+
+  void _submit() {
+    final latitudeText = _latitude.text.trim();
+    final longitudeText = _longitude.text.trim();
+    // Typed coordinates are decimal degrees; parse the same trimmed number
+    // text as the previous manual dialog (`double.tryParse`).
+    final latitude = double.tryParse(latitudeText);
+    final longitude = double.tryParse(longitudeText);
+    final latitudeError =
+        latitude == null ||
+            !latitude.isFinite ||
+            latitude < -90 ||
+            latitude > 90
+        ? Strings.locationLatitudeHelper
+        : null;
+    final longitudeError =
+        longitude == null ||
+            !longitude.isFinite ||
+            longitude < -180 ||
+            longitude > 180
+        ? Strings.locationLongitudeHelper
+        : null;
+    if (latitudeError != null || longitudeError != null) {
+      setState(() {
+        _latitudeError = latitudeError;
+        _longitudeError = longitudeError;
+      });
+      return;
+    }
+    Navigator.of(context).pop<LatLng>(LatLng(latitude!, longitude!));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const coordinates = TextStyle(fontFamily: 'monospace');
+    return AlertDialog(
+      title: const Text(Strings.locationManualTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextField(
+              key: const ValueKey<String>('location-coordinates-latitude'),
+              controller: _latitude,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.next,
+              style: coordinates,
+              decoration: InputDecoration(
+                labelText: Strings.latitudeLabel,
+                hintText: widget.initial == null ? _placeholder : null,
+                helperText: Strings.locationLatitudeHelper,
+                errorText: _latitudeError,
+              ),
+              onChanged: (_) => _clearErrors(),
+            ),
+            const SizedBox(height: MeshbaseSpace.sm),
+            TextField(
+              key: const ValueKey<String>('location-coordinates-longitude'),
+              controller: _longitude,
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.done,
+              style: coordinates,
+              decoration: InputDecoration(
+                labelText: Strings.longitudeLabel,
+                hintText: widget.initial == null ? _placeholder : null,
+                helperText: Strings.locationLongitudeHelper,
+                errorText: _longitudeError,
+              ),
+              onChanged: (_) => _clearErrors(),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: MeshbaseSpace.sm),
+            Text(
+              Strings.locationCoordinatesHelper,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('location-coordinates-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(Strings.cancelAction),
+        ),
+        TextButton(
+          key: const ValueKey<String>('location-coordinates-apply'),
+          onPressed: _submit,
+          child: const Text(Strings.locationManualApplyAction),
+        ),
+      ],
     );
   }
 }

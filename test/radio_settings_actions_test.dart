@@ -184,7 +184,7 @@ void main() {
     expect(find.byType(TextField), findsNothing);
 
     // Radio location: the row opens the map picker, whose manual dialog
-    // rejects text that is not a coordinate pair and accepts a valid one.
+    // rejects a non-numeric latitude inline and accepts valid coordinates.
     await tester.tap(find.text(Strings.locationRow));
     await tester.pumpAndSettle();
     expect(find.text(Strings.locationPickerTitle), findsOneWidget);
@@ -192,30 +192,27 @@ void main() {
       find.byKey(const ValueKey<String>('location-enter-manually')),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('location-manual-latitude')),
-      'not-a-place',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('location-manual-longitude')),
-      '20.25',
-    );
-    await tester.tap(
-      find.byKey(const ValueKey<String>('location-manual-apply')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining(Strings.invalidValue), findsOneWidget);
     expect(find.text(Strings.locationManualTitle), findsOneWidget);
-    expect(find.text(Strings.locationCoordinatesHelper), findsOneWidget);
-    expect(find.text(Strings.locationLatitudeHelper), findsOneWidget);
-    expect(find.text(Strings.locationLongitudeHelper), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('location-manual-latitude')),
-      '10.5',
+    final manualLatitude = find.byKey(
+      const ValueKey<String>('location-coordinates-latitude'),
     );
-    await tester.tap(
-      find.byKey(const ValueKey<String>('location-manual-apply')),
+    final manualLongitude = find.byKey(
+      const ValueKey<String>('location-coordinates-longitude'),
     );
+    final manualApply = find.byKey(
+      const ValueKey<String>('location-coordinates-apply'),
+    );
+    await tester.enterText(manualLatitude, 'not-a-place');
+    await tester.enterText(manualLongitude, '20.25');
+    await tester.tap(manualApply);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.locationManualTitle), findsOneWidget);
+    expect(
+      tester.widget<TextField>(manualLatitude).decoration!.errorText,
+      Strings.locationLatitudeHelper,
+    );
+    await tester.enterText(manualLatitude, '10.5');
+    await tester.tap(manualApply);
     await tester.pumpAndSettle();
     expect(find.text('10.50000, 20.25000'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('location-set')));

@@ -26,6 +26,7 @@ class LocationPickerPage extends StatefulWidget {
     this.initialLocation,
     this.tileProvider,
     this.mapController,
+    this.coordinateEntry,
     super.key,
   });
 
@@ -43,6 +44,13 @@ class LocationPickerPage extends StatefulWidget {
 
   /// Test seam for reading the camera; the page owns one if omitted.
   final MapController? mapController;
+
+  /// Optional type-in entry opened by "Enter manually". The settings page
+  /// supplies its unit-aware dialog that starts empty when the radio has no
+  /// advertised location; without a seam the picker uses its own
+  /// centre-based manual dialog.
+  final Future<LatLng?> Function(BuildContext context, LatLng? initial)?
+  coordinateEntry;
 
   @override
   State<LocationPickerPage> createState() => _LocationPickerPageState();
@@ -170,11 +178,14 @@ class _LocationPickerPageState extends State<LocationPickerPage>
 
   Future<void> _enterManually() async {
     _stopMoving();
-    final picked = await showDialog<LatLng>(
-      context: context,
-      builder: (BuildContext dialogContext) =>
-          _ManualLocationDialog(initial: _center),
-    );
+    final entry = widget.coordinateEntry;
+    final picked = entry != null
+        ? await entry(context, widget.initialLocation)
+        : await showDialog<LatLng>(
+            context: context,
+            builder: (BuildContext dialogContext) =>
+                _ManualLocationDialog(initial: _center),
+          );
     if (picked == null || !mounted) return;
     _animateTo(picked, zoom: math.max(_zoom, kMapCentredZoom));
   }
@@ -248,7 +259,9 @@ class _LocationPickerPageState extends State<LocationPickerPage>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                Strings.locationRow,
+                widget.initialLocation == null
+                    ? '${Strings.locationRow} · ${Strings.locationNotAdvertised}'
+                    : Strings.locationRow,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: context.palette.accent,
                   letterSpacing: 0.6,

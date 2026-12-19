@@ -87,6 +87,7 @@ void main() {
     final service = FakeDeviceLocationService();
     await _pumpPicker(tester, service: service);
 
+    expect(find.textContaining(Strings.locationNotAdvertised), findsOneWidget);
     expect(find.text('0.00000, 0.00000'), findsOneWidget);
     expect(service.calls, 0);
   });
