@@ -6,10 +6,12 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:meshcore_protocol/testing.dart';
 
 import 'fake_device_location.dart';
 import 'map_helpers.dart';
 import 'menu_helpers.dart';
+import 'radio_controller_test.dart' show scriptedTransport;
 
 Widget _app(Widget home) =>
     MaterialApp(theme: MeshbaseTheme.dark(), home: home);
@@ -36,6 +38,10 @@ Future<void> _confirmParams(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey<String>('radio-params-confirm')));
   await tester.pumpAndSettle();
 }
+
+/// A second transport for the same scripted handshake, standing in for the
+/// radio after a reconnect. It answers no clock read at all.
+FakeTransport _handshakeTransport() => scriptedTransport();
 
 void main() {
   testWidgets('every radio setting row opens, validates and writes', (
@@ -76,29 +82,71 @@ void main() {
     await _drainSnackbars(tester);
 
     // Coding rate: the editor asks for the displayed fraction (6/5), not the
-    // stored integer; a wrong denominator stays in the prompt.
+    // stored integer; a wrong denominator stays in the prompt. Fractions with
+    // whitespace around the slash pass validation and must save the parsed
+    // integer rather than throwing after the prompt closed.
+    Future<void> expectCodingRateSaved(String draft, int stored) async {
+      await tester.pumpAndSettle();
+      // A draft that was refused stays in the still-open prompt.
+      if (find.byType(AlertDialog).evaluate().isEmpty) {
+        await tester.tap(find.text(Strings.codingRateLabel));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(TextField), findsOneWidget);
+      final wiresBefore = transport.sent
+          .where((Uint8List f) => f[0] == Command.setRadioParams)
+          .length;
+      await _save(tester, draft);
+      final confirm = find.byKey(
+        const ValueKey<String>('radio-params-confirm'),
+      );
+      if (confirm.evaluate().isNotEmpty) {
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(AlertDialog), findsNothing);
+      final current = controller.model.device!;
+      expect(
+        transport.sent.where((Uint8List f) => f[0] == Command.setRadioParams),
+        hasLength(wiresBefore + 1),
+        reason: 'accepted draft "$draft" must send exactly one SET',
+      );
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setRadioParams)
+            .last,
+        Commands.setRadioParams(
+          freqKhz: current.freqKhz,
+          bandwidthHz: current.bwHz,
+          spreadingFactor: current.sf,
+          codingRate: stored,
+          repeat: current.repeat,
+        ).encode(),
+      );
+      await _drainSnackbars(tester);
+    }
+
     await tester.tap(find.text(Strings.codingRateLabel));
     await tester.pumpAndSettle();
     expect(find.textContaining('now 5/5'), findsOneWidget);
-    await _save(tester, '6/6');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
-    await _save(tester, '6/5');
-    await _confirmParams(tester);
-    final current = controller.model.device!;
-    expect(
-      transport.sent
-          .where((Uint8List f) => f[0] == Command.setRadioParams)
-          .last,
-      Commands.setRadioParams(
-        freqKhz: current.freqKhz,
-        bandwidthHz: current.bwHz,
-        spreadingFactor: current.sf,
-        codingRate: 6,
-        repeat: current.repeat,
-      ).encode(),
-    );
-    await _drainSnackbars(tester);
+    for (final wrong in <String>['6/6', '4 / 5', '9/5', '6/5/5', '6 / 6']) {
+      await _save(tester, wrong);
+      expect(find.text(Strings.invalidValue), findsOneWidget, reason: wrong);
+      expect(find.byType(TextField), findsOneWidget, reason: wrong);
+    }
+    for (final (draft, stored) in <(String, int)>[
+      ('6 / 5', 6),
+      ('6/ 5', 6),
+      (' 6/5 ', 6),
+      ('6', 6),
+      (' 7 ', 7),
+      (' 8/5 ', 8),
+      ('8 / 5', 8),
+      ('5', 5),
+      (' 5 / 5 ', 5),
+    ]) {
+      await expectCodingRateSaved(draft, stored);
+    }
 
     // TX power: out of range keeps the prompt open with the error inline,
     // then accepted.
@@ -119,8 +167,7 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Device time: read the radio clock, set to phone time, then show a
-    // subsequent radio report (if any) so the row can reflect the result.
+    // Device time: read the radio clock, set to phone time, then read back.
     final timeBefore = transport.sent
         .where((Uint8List f) => f[0] == Command.setDeviceTime)
         .length;
@@ -132,17 +179,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.timeReadTitle), findsOneWidget);
     expect(find.text(formatClock(clock)), findsNWidgets(2));
+    final clockReadsBeforeWrite = transport.sent
+        .where((Uint8List f) => f[0] == Command.getDeviceTime)
+        .length;
     await tester.tap(find.text(Strings.setTimeToNowAction));
     await tester.pumpAndSettle();
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.setDeviceTime),
       hasLength(timeBefore + 1),
     );
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.getDeviceTime),
+      hasLength(clockReadsBeforeWrite + 1),
+    );
     expect(find.text(Strings.timeSet), findsOneWidget);
-    // The radio acknowledges the write; the settings row shows the clock
-    // that was acknowledged rather than the previously read value.
-    expect(find.text(formatClock(clock)), findsNothing);
-    expect(find.textContaining('${DateTime.now().year}-'), findsOneWidget);
+    // The fake radio keeps answering the original clock even after the set:
+    // the row shows that read-back, not the phone clock that was sent.
+    expect(find.text(formatClock(clock)), findsOneWidget);
+    expect(find.textContaining('${DateTime.now().year}-'), findsNothing);
     await _drainSnackbars(tester);
 
     // Node name: empty is refused inline and keeps the prompt open, a name
@@ -385,5 +439,190 @@ void main() {
         airtimeFactorMilli: 200,
       ).encode(),
     );
+  });
+
+  testWidgets('coding rate validation keeps the prompt open on bad input', (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    final (controller, transport) = await menuRadio();
+    await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+    await tester.pumpAndSettle();
+    final before = transport.sent
+        .where((Uint8List f) => f[0] == Command.setRadioParams)
+        .length;
+
+    await tester.tap(find.text(Strings.codingRateLabel));
+    await tester.pumpAndSettle();
+    for (final draft in <String>['6/6', '4/5', '9/5', '6/5/5', '6 / 6']) {
+      await _save(tester, draft);
+      expect(find.byType(TextField), findsOneWidget, reason: draft);
+      expect(find.text(Strings.invalidValue), findsOneWidget, reason: draft);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        draft,
+      );
+    }
+    expect(
+      transport.sent.where((Uint8List f) => f[0] == Command.setRadioParams),
+      hasLength(before),
+    );
+  });
+
+  group('radio clock state', () {
+    String formatClock(DateTime t) =>
+        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+
+    testWidgets('an acknowledged SET is not shown as a clock reading', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      var clockReads = 0;
+      var sets = 0;
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.getDeviceTime) {
+          clockReads++;
+          // Answer the first read only; the read-back after the SET is never
+          // answered, so the response timeout eventually fails it.
+          if (clockReads == 1) {
+            transport.emit(<int>[PacketCode.currentTime, ...le32(1700000000)]);
+          }
+          return;
+        }
+        if (frame[0] == Command.setDeviceTime) {
+          sets++;
+        }
+        base(frame);
+      };
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(Strings.deviceTimeRow));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.timeReadTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.setTimeToNowAction));
+      await tester.pump();
+      await tester.pump();
+      expect(sets, 1);
+      expect(clockReads, 2);
+      expect(find.text(Strings.timeSet), findsNothing);
+      // Let the unanswered read-back time out.
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.pump();
+      await tester.pump();
+
+      expect(clockReads, 2);
+      expect(find.text(Strings.timeReadTitle), findsNothing);
+      expect(find.text(Strings.timeNotReadLabel), findsOneWidget);
+      expect(find.text(Strings.timeSet), findsNothing);
+      expect(find.text(Strings.changeApplied), findsNothing);
+      expect(find.textContaining('${DateTime.now().year}-'), findsNothing);
+      await _drainSnackbars(tester);
+    });
+
+    testWidgets('a zero clock is labelled unset and offered no set action', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio(clockSeconds: 0);
+      final setsBefore = transport.sent
+          .where((Uint8List f) => f[0] == Command.setDeviceTime)
+          .length;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(Strings.deviceTimeRow));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.timeZeroLabel), findsOneWidget);
+      expect(find.text('1970-01-01 00:00:00'), findsNothing);
+      final action = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, Strings.setTimeToNowAction),
+      );
+      expect(action.onPressed, isNull);
+      await tester.tap(find.text(Strings.cancelAction));
+      await tester.pumpAndSettle();
+      expect(find.text('1970-01-01 00:00:00'), findsNothing);
+      expect(
+        transport.sent.where((Uint8List f) => f[0] == Command.setDeviceTime),
+        hasLength(setsBefore),
+      );
+    });
+
+    testWidgets('disconnect and reconnect clear the radio clock', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, _) = await menuRadio();
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      final clock = formatClock(
+        DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000),
+      );
+      await tester.tap(find.text(Strings.deviceTimeRow));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.timeReadTitle), findsOneWidget);
+      await tester.tap(find.text(Strings.cancelAction));
+      await tester.pumpAndSettle();
+      expect(find.text(clock), findsOneWidget);
+
+      await tester.runAsync(controller.disconnect);
+      await tester.pumpAndSettle();
+      expect(find.text(clock), findsNothing);
+
+      final next = _handshakeTransport();
+      await tester.runAsync(() => controller.attach(next));
+      await tester.pumpAndSettle();
+      expect(find.text(clock), findsNothing);
+      expect(controller.model.linkGeneration, greaterThan(0));
+      final row = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, Strings.deviceTimeRow),
+      );
+      expect(
+        find.descendant(of: find.byWidget(row), matching: find.text('—')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an in-flight GET reply is discarded after reconnect', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      final base = transport.onSend!;
+      var clockAsked = false;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.getDeviceTime) {
+          // Leave the GET unanswered: it is still in flight.
+          clockAsked = true;
+          return;
+        }
+        base(frame);
+      };
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(Strings.deviceTimeRow));
+      await tester.pump();
+      expect(clockAsked, isTrue);
+
+      final next = _handshakeTransport();
+      await tester.runAsync(() async {
+        await controller.disconnect();
+        await controller.attach(next);
+      });
+      await tester.pumpAndSettle();
+      final oldClock = formatClock(
+        DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000),
+      );
+      expect(find.text(oldClock), findsNothing);
+      expect(find.text(Strings.timeReadTitle), findsNothing);
+      expect(find.textContaining('${DateTime.now().year}-'), findsNothing);
+    });
   });
 }

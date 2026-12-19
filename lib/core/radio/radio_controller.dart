@@ -230,6 +230,7 @@ class RadioController implements RadioLink {
   Future<void> attach(MeshcoreTransport transport) async {
     final previous = _session;
     final gen = ++_linkGeneration;
+    model.setLinkGeneration(gen);
     _session = null;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
@@ -340,6 +341,7 @@ class RadioController implements RadioLink {
   Future<void> disconnect({bool notifyModel = true}) async {
     _manualDisconnect = true;
     _linkGeneration++;
+    model.setLinkGeneration(_linkGeneration);
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _reconnectCountdown?.cancel();
@@ -762,8 +764,17 @@ class RadioController implements RadioLink {
     }
   }
 
-  Future<int> getDeviceTime() => _requireClient().getDeviceTime();
+  /// Reads the clock of the attached radio. Unlike other reads, the result is
+  /// tagged with the link it came from: a UI render cannot tell whether a
+  /// late answer on a closing transport still belongs to this radio.
+  Future<({int linkGeneration, int unixSeconds})> getDeviceTime() async {
+    final generation = _linkGeneration;
+    final unixSeconds = await _requireClient().getDeviceTime();
+    return (linkGeneration: generation, unixSeconds: unixSeconds);
+  }
 
+  /// Writes the clock of the attached radio; the `OK` frame acknowledges the
+  /// write, not a later read-back (`MyMesh.cpp:1278-1287`).
   Future<void> setDeviceTime(int unixSeconds) =>
       _requireClient().setDeviceTime(unixSeconds);
 
@@ -1611,6 +1622,11 @@ class RadioController implements RadioLink {
         generation != _linkGeneration) {
       return;
     }
+    // The session has already failed its waiters. Retire this link now, before
+    // any await yields, so a clock read from the lost radio is never accepted
+    // even if the next reconnect reuses the same generation number.
+    _linkGeneration++;
+    model.setLinkGeneration(_linkGeneration);
     _session = null;
     _client = null;
     _transport = null;

@@ -80,17 +80,47 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   FloodScope? _scope;
   List<RepeatFrequencyRange>? _repeatRanges;
 
-  /// The last radio clock value returned by GET_DEVICE_TIME, or the phone
-  /// time written after the radio acknowledged SET_DEVICE_TIME. The reply is
-  /// the only confirmation the companion command provides after a write.
-  DateTime? _radioTime;
+  /// The radio clock from a `GET_DEVICE_TIME` reply on the current link.
+  /// `SET_DEVICE_TIME` only answers `OK` (`MyMesh.cpp:1278-1287`), so a set
+  /// is not a read-back; the clock is read again explicitly, and the row only
+  /// shows that read. Nothing here survives a link change.
+  ({int linkGeneration, DateTime time})? _radioTime;
+  int? _readingClockLink;
 
   RadioController get _controller => widget.controller;
 
   @override
   void initState() {
     super.initState();
+    _controller.model.addListener(_dropClockOnLinkChange);
     _loadExtras();
+  }
+
+  @override
+  void didUpdateWidget(covariant RadioSettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.model.removeListener(_dropClockOnLinkChange);
+      widget.controller.model.addListener(_dropClockOnLinkChange);
+      _dropClockOnLinkChange();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.model.removeListener(_dropClockOnLinkChange);
+    super.dispose();
+  }
+
+  void _dropClockOnLinkChange() {
+    final link = _controller.model.linkGeneration;
+    if ((_radioTime != null && _radioTime!.linkGeneration != link) ||
+        (_readingClockLink != null && _readingClockLink != link)) {
+      setState(() {
+        _radioTime = null;
+        if (_readingClockLink != link) _readingClockLink = null;
+      });
+    }
   }
 
   Future<void> _loadExtras() async {
@@ -98,6 +128,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     // Keep the rest of the page usable and leave just the missing row at '—'
     // instead of replacing the whole screen with an error because one optional
     // command was not understood.
+    final link = _controller.model.linkGeneration;
     AutoAddConfig? autoAdd;
     TuningParams? tuning;
     FloodScope? scope;
@@ -127,7 +158,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         // Left at null; the row shows '—'.
       }
     }
-    if (!mounted) return;
+    if (!mounted || _controller.model.linkGeneration != link) return;
     setState(() {
       _autoAdd = autoAdd;
       _tuning = tuning;
@@ -238,6 +269,26 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     String range,
     Future<void> Function(int value) onSave,
   ) async {
+    final codingRate = unit == Strings.codingRateUnit;
+    // Coding rate is stored 5..8 and shown as value/5 (e.g. 6/5) on the row;
+    // accept either the displayed fraction or the stored integer. The same
+    // parser both validates and produces the saved integer, so input like
+    // `6 / 5` (accepted by the validator) can never fail the later parse.
+    int? parse(String value) {
+      final text = value.trim();
+      if (!codingRate) return int.tryParse(text);
+      // ASCII digits only: `int.tryParse` also accepts some Unicode digits.
+      final parts = text.split('/');
+      if (parts.length > 2) return null;
+      if (parts.length == 2 && parts[1].trim() != '5') return null;
+      final whole = parts[0].trim();
+      if (!RegExp(r'^\d{1,2}$').hasMatch(whole)) return null;
+      final parsed = int.parse(whole);
+      return parsed >= 5 && parsed <= 8 ? parsed : null;
+    }
+
+    int? acceptedValue;
+    String? acceptedDraft;
     final text = await promptText(
       context,
       title: title,
@@ -245,19 +296,20 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       helper: unitHelper(unit: unit, range: range, current: initial),
       keyboardType: const TextInputType.numberWithOptions(signed: true),
       validator: fieldValidator((String value) {
-        if (unit == Strings.codingRateUnit) {
-          // Coding rate is stored 5..8 and shown as value/5 (e.g. 6/5) on the
-          // row; accept either the displayed fraction or the stored integer.
-          final parts = value.split('/');
-          if (parts.length == 2 && parts[1].trim() != '5') return '';
-          final parsed = int.tryParse(parts[0].trim());
-          return parsed == null || parsed < 5 || parsed > 8 ? '' : null;
-        }
-        return int.tryParse(value) == null ? '' : null;
+        final parsed = parse(value);
+        acceptedValue = parsed;
+        acceptedDraft = value;
+        return parsed == null ? '' : null;
       }),
     );
     if (text == null) return;
-    await onSave(int.parse(text.split('/')[0]));
+    // The prompt returns the draft the validator accepted (already trimmed).
+    // Save that integer. Re-parsing the returned text would corrupt the same
+    // accepted values: `6/ 5` would be split into the stored integer 5, and
+    // `6 / 5` could throw on its untrimmed half after the prompt had closed.
+    final value = text == acceptedDraft ? acceptedValue : parse(text);
+    if (value == null) return;
+    await onSave(value);
   }
 
   @override
@@ -339,7 +391,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                   ),
                   _row(
                     Strings.deviceTimeRow,
-                    _radioTime == null ? '' : _formatDateTime(_radioTime!),
+                    _radioTime == null
+                        ? (_readingClockLink == _controller.model.linkGeneration
+                              ? '…'
+                              : '—')
+                        : _formatDateTime(_radioTime!.time),
                     () => _showDeviceTime(),
                   ),
                 ],
@@ -566,38 +622,131 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     );
   }
 
+  /// Reads the radio clock and offers the write. A reply is shown only if it
+  /// was requested on the link that is still attached when it arrives.
   Future<void> _showDeviceTime() async {
+    final requestLink = _controller.model.linkGeneration;
+    if (_busy || _readingClockLink == requestLink) return;
+    setState(() => _readingClockLink = requestLink);
+    int? seconds;
+    Object? error;
+    var stale = false;
     try {
-      final seconds = await _controller.getDeviceTime();
-      if (!mounted) return;
-      final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-      setState(() => _radioTime = time);
-      final setNow = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.timeReadTitle),
-          content: Text(_formatDateTime(time)),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.setTimeToNowAction),
-            ),
-          ],
-        ),
-      );
-      if (setNow == true) {
-        final now = DateTime.now();
-        await _run(() async {
-          await _controller.setDeviceTime(now.millisecondsSinceEpoch ~/ 1000);
-          if (mounted) setState(() => _radioTime = now);
-        }, done: Strings.timeSet);
+      final reading = await _controller.getDeviceTime();
+      // The controller tags the reply with the link it was requested on; a
+      // reply can resolve after a disconnect, or after a new radio attached.
+      if (reading.linkGeneration == requestLink &&
+          _controller.model.linkGeneration == requestLink) {
+        seconds = reading.unixSeconds;
+      } else {
+        stale = true;
       }
-    } on Object catch (error) {
+    } on Object catch (failure) {
+      error = failure;
+    }
+    if (!mounted) return;
+    if (stale || _controller.model.linkGeneration != requestLink) {
+      // Discard the whole answer, including an error from the lost link.
+      if (_readingClockLink == requestLink) {
+        setState(() => _readingClockLink = null);
+      }
+      return;
+    }
+    setState(() {
+      _readingClockLink = null;
+      if (seconds != null) {
+        _radioTime = (
+          linkGeneration: requestLink,
+          time: DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
+        );
+      }
+    });
+    if (error != null) {
       _snack(describeError(error));
+      return;
+    }
+    if (seconds == null) return;
+    final zero = seconds == 0;
+    final setNow = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text(Strings.timeReadTitle),
+        content: Text(
+          zero
+              ? Strings.timeZeroLabel
+              : _formatDateTime(
+                  DateTime.fromMillisecondsSinceEpoch(seconds! * 1000),
+                ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(Strings.cancelAction),
+          ),
+          // `SET_DEVICE_TIME` refuses (ILLEGAL_ARG) zero or earlier time
+          // (`MyMesh.cpp:1278-1287`); there is nothing to set a zero clock to.
+          TextButton(
+            onPressed: zero
+                ? null
+                : () => Navigator.of(dialogContext).pop(true),
+            child: const Text(Strings.setTimeToNowAction),
+          ),
+        ],
+      ),
+    );
+    if (setNow != true || !mounted) return;
+    if (_controller.model.linkGeneration != requestLink) return;
+    await _setClockToNow(requestLink);
+  }
+
+  Future<void> _setClockToNow(int link) async {
+    if (_busy) return;
+    final now = DateTime.now();
+    ({int linkGeneration, DateTime time})? read;
+    var acknowledged = false;
+    await _run(() async {
+      await _controller.setDeviceTime(now.millisecondsSinceEpoch ~/ 1000);
+      acknowledged = true;
+      // `OK` acknowledges the frame; it is not a clock reading. Only after it
+      // does the app issue GET_DEVICE_TIME on the same link.
+      if (_controller.model.linkGeneration != link) return;
+      read = await _readDeviceTime(link);
+    }, done: Strings.timeSet);
+    if (!mounted || !acknowledged) return;
+    final linkNow = _controller.model.linkGeneration == link;
+    final result = read;
+    // The generic `_run` confirmation was wrong for an unanswered or stale
+    // read-back; replace it with the outcome the page actually has.
+    final feedback = !linkNow
+        ? Strings.timeSetClosedAck
+        : (result == null ? Strings.timeNotReadLabel : null);
+    if (feedback != null) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(feedback)));
+    }
+    if (!linkNow || result == null) return;
+    setState(() => _radioTime = result);
+  }
+
+  /// Reads the radio clock on [link]. Null means no clock was read back for
+  /// this link, or the radio reported its unset epoch value.
+  Future<({int linkGeneration, DateTime time})?> _readDeviceTime(
+    int link,
+  ) async {
+    try {
+      final reading = await _controller.getDeviceTime();
+      if (reading.linkGeneration != link ||
+          _controller.model.linkGeneration != link ||
+          reading.unixSeconds <= 0) {
+        return null;
+      }
+      return (
+        linkGeneration: link,
+        time: DateTime.fromMillisecondsSinceEpoch(reading.unixSeconds * 1000),
+      );
+    } on Object {
+      return null;
     }
   }
 
