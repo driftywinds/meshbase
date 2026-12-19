@@ -107,7 +107,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(Strings.contactCardOwnBody), findsOneWidget);
-    expect(find.text(Strings.advertSent), findsNothing);
+    expect(find.text(Strings.advertQueuedZeroHop), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 

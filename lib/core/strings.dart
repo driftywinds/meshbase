@@ -156,15 +156,18 @@ abstract final class Strings {
   static const advertZeroHopOption = 'Advert · Zero Hop';
   static const advertFloodRoutedOption = 'Advert · Flood Routed';
   static const advertToClipboardOption = 'Advert · To Clipboard';
-  static const advertSentZeroHopTitle = 'Advert Sent · Zero Hop';
-  static const advertSentZeroHopBody =
-      "Your contact details have been broadcast to nearby devices. "
-      "They won't be retransmitted by any repeaters.";
-  static const advertSentFloodTitle = 'Advert Sent · Flood Routed';
-  static const advertSentFloodBody =
-      'Your contact details have been broadcast to nearby devices. '
-      'They will also be retransmitted across the mesh by all repeaters '
-      'that receive the advert.';
+  static const advertQueuedZeroHop = 'Queued with radio — zero-hop';
+  static const advertQueuedZeroHopBody =
+      'The radio accepted the request into its outbound queue. '
+      'Nearby reception is not confirmed.';
+  static const advertFloodScope = 'default';
+  static String advertQueuedFlood(String scope) =>
+      'Queued with radio — flood (scope $scope)';
+  static const advertQueuedFloodBody =
+      'The radio accepted the request into its outbound queue. '
+      'Scope controls which repeaters forward the advert; reception is not '
+      'confirmed.';
+  static const advertActionsTooltip = 'Advert actions';
   static const clipboardSuccessTitle = 'Success';
   static const clipboardSuccessBody = 'Copied to Clipboard';
   static const jumpToLatestTooltip = 'Jump to latest';
@@ -644,6 +647,7 @@ abstract final class Strings {
   static const pathHashModeRow = 'Path hash mode';
   static const pathHashModeHint = '0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes';
   static const floodScopeRow = 'Default flood scope';
+  static const floodScopeNotReported = 'Not reported';
   static const floodScopeHint = 'Name,16-byte key in hex (empty clears)';
   static const autoAddRow = 'Auto-add config';
   static const autoAddHint =
@@ -720,7 +724,6 @@ abstract final class Strings {
   static const localNameSaved = 'Local name saved';
   static const loadFailed = 'Could not read that from the radio';
   static const notAvailableOnFirmware = 'Not available on this firmware';
-  static const advertSent = 'Advert sent';
   static const commandSent = 'Command sent';
   static const historyRecoveredNotice =
       'The history database could not be opened. A fresh one was started and '

@@ -228,10 +228,14 @@ void main() {
     // Both self-advert rows.
     await tester.tap(find.text(Strings.sendAdvertZeroHop));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.advertSent), findsOneWidget);
+    expect(find.text(Strings.advertQueuedZeroHop), findsOneWidget);
     await _drainSnackbars(tester);
     await tester.tap(find.text(Strings.sendAdvertFlood));
     await tester.pumpAndSettle();
+    expect(
+      find.text(Strings.advertQueuedFlood(Strings.advertFloodScope)),
+      findsOneWidget,
+    );
     final adverts = transport.sent
         .where((Uint8List f) => f[0] == Command.sendSelfAdvert)
         .toList();

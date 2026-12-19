@@ -363,7 +363,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     '',
                     () => _run(
                       () => _controller.sendSelfAdvert(flood: false),
-                      done: Strings.advertSent,
+                      done: Strings.advertQueuedZeroHop,
                     ),
                   ),
                   _row(
@@ -371,7 +371,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     '',
                     () => _run(
                       () => _controller.sendSelfAdvert(flood: true),
-                      done: Strings.advertSent,
+                      done: Strings.advertQueuedFlood(Strings.advertFloodScope),
                     ),
                   ),
                 ],
