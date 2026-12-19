@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/heard_node.dart';
+import 'package:meshbase/core/strings.dart';
 
 const String _radio =
     'abababababababababababababababababababababababababababababababab';
@@ -255,7 +256,7 @@ void main() {
       final synced = observed.copyWith(lastmod: 1500, advertTimestamp: 1400);
       expect(synced.lastHeard.seconds, 1000);
       expect(synced.lastHeard.source, HeardAgeSource.appObservation);
-      expect(synced.lastHeardSourceLabel, 'Observed by this phone');
+      expect(synced.lastHeardSourceLabel, Strings.heardObservedByPhone);
     });
 
     test('radio-retained rows use the labelled sender timestamp', () {

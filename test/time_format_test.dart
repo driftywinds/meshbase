@@ -81,8 +81,14 @@ void main() {
         formatShortAge(DateTime(2026, 12, 15, 14, 29, 40), now: now),
         'just now',
       );
-      expect(formatShortAge(DateTime(2026, 12, 14, 20), now: now), 'Yesterday');
+      expect(formatShortAge(DateTime(2026, 12, 14, 20), now: now), '14 Dec');
       expect(formatShortAge(DateTime(2026, 12, 8), now: now), '8 Dec');
+      expect(
+        formatShortAge(DateTime(2025, 12, 19, 12, 9), now: now),
+        '19 Dec 2025',
+      );
+      expect(formatShortAge(DateTime(2026, 11, 19, 12, 9), now: now), '19 Nov');
+      expect(formatShortAge(DateTime(2026, 12, 10, 12, 9), now: now), '10 Dec');
     });
   });
 }

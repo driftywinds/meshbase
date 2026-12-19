@@ -217,11 +217,17 @@ String formatAge(DateTime time, {DateTime? now}) {
   return formatListTimestamp(time, now: current);
 }
 
-/// The compact list-row age uses the same thresholds as [formatAge] but drops
-/// the trailing `ago` (`12m`, `3h`); `just now`, `Yesterday` and dates stay.
+/// The compact list-row age drops `ago` within the day (`12m`, `3h`).
+/// Beyond today it always gives an explicit date (`19 Dec 2026` or
+/// `19 Dec` in the current year), never an ambiguous weekday.
 String formatShortAge(DateTime time, {DateTime? now}) {
-  final age = formatAge(time, now: now);
-  return age.endsWith(' ago')
-      ? age.substring(0, age.length - ' ago'.length)
-      : age;
+  final current = now ?? DateTime.now();
+  final elapsed = current.difference(time);
+  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m';
+  if (elapsed.inHours < 24 && isSameDay(time, current)) {
+    return '${elapsed.inHours}h';
+  }
+  final base = '${time.day} ${_months[time.month - 1]}';
+  return time.year == current.year ? base : '$base ${time.year}';
 }

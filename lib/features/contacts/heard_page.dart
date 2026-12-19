@@ -48,7 +48,8 @@ class HeardPage extends StatelessWidget {
               : Column(
                   children: <Widget>[
                     const StatusBanner(
-                      text: Strings.heardScopeNote,
+                      text:
+                          '${Strings.heardScopeCaveat}. ${Strings.heardScopeNote}',
                       icon: Icons.info_outline,
                     ),
                     Expanded(
