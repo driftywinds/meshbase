@@ -14,6 +14,7 @@ import '../../core/contact_qr.dart';
 import '../../core/delivery_status_display.dart';
 import '../../core/mention_autocomplete.dart';
 import '../../core/strings.dart';
+import 'composer_drafts.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
@@ -48,8 +49,14 @@ class ChatThreadPage extends StatefulWidget {
     this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
     this.mentionContacts = const <String>[],
     this.localNodeName = '',
+    this.draftKey,
     super.key,
   });
+
+  /// Key for the in-memory unsent-draft store. Defaults to the conversation's
+  /// kind and display title, the identity this page has without the router's
+  /// thread key; callers that know the thread key may pass it explicitly.
+  final String? draftKey;
 
   final String title;
   final bool isChannel;
@@ -179,11 +186,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     setState(() => _revealedTimestampId = message.id);
   }
 
-  void _send(String text) {
+  /// Hands [text] to the parent. Returns false when no send handler is wired
+  /// (composer locked), so the composer keeps the draft instead of clearing it.
+  bool _send(String text) {
+    final handler = widget.onSend;
+    if (handler == null) return false;
     // The model owns the message and the parent rebuilds this page with it.
     // A local echo here used to create a second, clashing id.
-    widget.onSend?.call(text);
+    handler.call(text);
     _scrollToLatest();
+    return true;
   }
 
   /// Who has spoken in this channel, from the local history only. The host
@@ -649,6 +661,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             _Composer(
               title: widget.title,
               isChannel: widget.isChannel,
+              draftKey:
+                  widget.draftKey ??
+                  '${widget.isChannel ? 'channel' : 'direct'}:${widget.title}',
               onSend: _send,
               maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
               mentionsEnabled: widget.isChannel,
@@ -838,6 +853,7 @@ class _Composer extends StatefulWidget {
   const _Composer({
     required this.title,
     required this.isChannel,
+    required this.draftKey,
     required this.onSend,
     required this.maxBytes,
     required this.mentionsEnabled,
@@ -850,7 +866,12 @@ class _Composer extends StatefulWidget {
   /// stable semantic label.
   final String title;
   final bool isChannel;
-  final ValueChanged<String> onSend;
+
+  /// In-memory draft key; null disables draft persistence for this composer.
+  final String? draftKey;
+
+  /// Returns true when the parent accepted the message.
+  final bool Function(String) onSend;
   final int maxBytes;
 
   /// Only channel composers offer the local `@[Name] ` convention; direct and
@@ -879,8 +900,30 @@ class _ComposerState extends State<_Composer> {
   @override
   void initState() {
     super.initState();
+    final draft = widget.draftKey == null
+        ? null
+        : ComposerDrafts.read(widget.draftKey!);
+    if (draft != null) {
+      _controller.text = draft;
+      _controller.selection = TextSelection.collapsed(offset: draft.length);
+    }
     _controller.addListener(_onTextChanged);
     _focusNode.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Composer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.draftKey != widget.draftKey && widget.draftKey != null) {
+      // A different thread shares this state only in tests; reload its draft.
+      final draft = ComposerDrafts.read(widget.draftKey!) ?? '';
+      if (draft != _controller.text) {
+        _controller.value = TextEditingValue(
+          text: draft,
+          selection: TextSelection.collapsed(offset: draft.length),
+        );
+      }
+    }
   }
 
   @override
@@ -908,7 +951,11 @@ class _ComposerState extends State<_Composer> {
     return Strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
   }
 
-  void _onTextChanged() => setState(() {});
+  void _onTextChanged() {
+    final key = widget.draftKey;
+    if (key != null) ComposerDrafts.write(key, _controller.text);
+    setState(() {});
+  }
 
   /// The active `@` token at the caret, or null when the caret is not inside
   /// one (or mentions are off for this thread).
@@ -961,7 +1008,9 @@ class _ComposerState extends State<_Composer> {
   void _submit() {
     final text = _controller.text.trim();
     if (text.isEmpty || _tooLong) return;
-    widget.onSend(text);
+    if (!widget.onSend(text)) return;
+    final key = widget.draftKey;
+    if (key != null) ComposerDrafts.discard(key);
     _controller.clear();
   }
 

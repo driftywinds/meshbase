@@ -4,6 +4,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/chats/composer_drafts.dart';
 import 'package:meshbase/features/chats/thread_route.dart';
 
 import 'fixtures.dart';
@@ -23,6 +24,8 @@ Finder _suggestionText(int index, String name) =>
     find.descendant(of: _suggestion(index), matching: find.text(name));
 
 void main() {
+  setUp(ComposerDrafts.clearAll);
+
   testWidgets('a channel composer suggests recent senders then contacts', (
     tester,
   ) async {
