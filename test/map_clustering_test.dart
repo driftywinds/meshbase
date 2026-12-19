@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -271,6 +272,107 @@ void main() {
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsOneWidget);
     expect(mapMarkerLayerOf(tester).markers, hasLength(2));
   });
+
+  testWidgets(
+    'a cluster keeps its 44px circle in a 48dp tappable target that zooms in',
+    (tester) async {
+      _phone(tester);
+      final controller = _controller();
+      final model = AppModel(
+        contacts: <ContactView>[
+          _contact(
+            'a',
+            'A',
+            ContactType.chat,
+            latE6: 1000000,
+            lonE6: 2000000,
+            key: _hex('aa'),
+          ),
+          _contact(
+            'b',
+            'B',
+            ContactType.chat,
+            latE6: 1020000,
+            lonE6: 2020000,
+            key: _hex('bb'),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          MapPage(
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+            mapController: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _moveCamera(tester, controller, const LatLng(1.01, 2.01), 6.0);
+
+      // Declutter overlap geometry stays separate from the touch target.
+      expect(kMapClusterHitboxPx, 46);
+      expect(kMapClusterCirclePx, 44);
+      expect(kMapClusterTargetSize, 48);
+      final clusterKey = _clusterKey(const LatLng(1.0, 2.0), 6.0);
+      final circle = find.byKey(clusterKey);
+      expect(circle, findsOneWidget);
+      final hitbox = find
+          .ancestor(of: circle, matching: find.byType(GestureDetector))
+          .first;
+      final hitRect = tester.getRect(hitbox);
+      final circleRect = tester.getRect(circle);
+      expect(circleRect.size, const Size(44, 44));
+      expect(hitRect.size, const Size(48, 48));
+      expect(hitRect.center, circleRect.center);
+
+      // The cluster is its own button node labeled with the count.
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+        ),
+        isSemantics(
+          label: Strings.mapClusterSemantics(2),
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+
+      // The outer 2px ring of the 48dp target is hit-testable: the host
+      // hit-test at the hitbox margin (outside the 44px painted circle)
+      // reaches the cluster's own 48x48 tap region.
+      final binding = tester.binding;
+      final margin = hitRect.topLeft + const Offset(1, 1);
+      final result = HitTestResult();
+      binding.hitTestInView(
+        result,
+        margin,
+        binding.platformDispatcher.views.first.viewId,
+      );
+      // The target's 48x48 semantics/tap handler render object accepts the
+      // hit-test; its size is independent of the 44px painted circle.
+      RenderSemanticsGestureHandler? handler;
+      for (final entry in result.path) {
+        final target = entry.target;
+        if (target is RenderSemanticsGestureHandler) {
+          handler ??= target;
+          break;
+        }
+      }
+      expect(handler, isNotNull);
+      expect(handler!.size, const Size(48, 48));
+      expect(handler.localToGlobal(Offset.zero), hitRect.topLeft);
+      expect(handler.onTap, isNotNull);
+
+      // Boundary: still inside the 48dp target, outside the 44px circle.
+      await tester.tapAt(margin);
+      await tester.pumpAndSettle();
+      expect(controller.camera.zoom, greaterThan(12.5));
+      expect(circle, findsNothing);
+    },
+  );
 
   testWidgets('cluster tap caps at maxZoom 16 and coincident contacts stack', (
     tester,
