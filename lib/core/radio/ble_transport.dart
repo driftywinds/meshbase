@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -16,6 +17,21 @@ import 'link_rssi.dart';
 final Guid meshcoreServiceUuid = Guid('6E400001-B5A3-F393-E0A9-E50E24DCCA9E');
 final Guid meshcoreRxUuid = Guid('6E400002-B5A3-F393-E0A9-E50E24DCCA9E');
 final Guid meshcoreTxUuid = Guid('6E400003-B5A3-F393-E0A9-E50E24DCCA9E');
+
+/// App policy: a GATT write that never completes is treated as a dead link;
+/// not a firmware value. It is the session's response window
+/// (`MeshcoreSession.responseTimeout`, 5 s, which
+/// `docs/companion_protocol.md` "Command-Response Matching" describes as
+/// typical): a write still unanswered after it could not be followed by a
+/// timely reply on the same command slot. Kept equal to that default; the
+/// write timeout does not change the session's own response window.
+const Duration kBleWriteTimeout = Duration(seconds: 5);
+
+/// Test seam: the default builds a [BleMeshcoreTransport] over the real
+/// FlutterBluePlus GATT link. Tests replace it to drive the transport's
+/// streams and write future without Bluetooth hardware.
+Future<BleMeshcoreTransport> Function(BluetoothDevice device)
+bleTransportConnector = BleMeshcoreTransport.connect;
 
 /// A radio found while scanning.
 class DiscoveredRadio {
@@ -140,7 +156,7 @@ class BleRadioScanner implements RadioScanner {
 
   @override
   Future<MeshcoreTransport> connect(DiscoveredRadio radio) =>
-      BleMeshcoreTransport.connect(radio.device);
+      bleTransportConnector(radio.device);
 }
 
 /// Reads the connected device's RSSI through an already-granted Bluetooth
@@ -233,19 +249,29 @@ final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
 
       final opened = BleMeshcoreTransport._(device, rx);
       transport = opened;
-      opened._notifications = tx.onValueReceived.listen((List<int> value) {
-        if (!opened._inbound.isClosed) {
-          opened._inbound.add(Uint8List.fromList(value));
-        }
-      });
-      opened._connection = device.connectionState.listen((
-        BluetoothConnectionState state,
-      ) {
-        if (state == BluetoothConnectionState.disconnected &&
-            !opened._inbound.isClosed) {
-          opened._inbound.close();
-        }
-      });
+      opened._notifications = tx.onValueReceived.listen(
+        (List<int> value) {
+          if (!opened._inbound.isClosed) {
+            opened._inbound.add(Uint8List.fromList(value));
+          }
+        },
+        // A stack error (adapter turned off, permission revoked) means this
+        // GATT link can no longer carry notifications: close inbound so the
+        // session reports the link lost instead of a command hanging.
+        onError: (Object error, StackTrace stackTrace) => _linkFailed(opened),
+        cancelOnError: true,
+      );
+      opened._connection = device.connectionState.listen(
+        (BluetoothConnectionState state) {
+          if (state == BluetoothConnectionState.disconnected) {
+            _linkFailed(opened);
+          }
+        },
+        // A stack error on the connection-state stream also means the link is
+        // gone; close inbound so the session reports it.
+        onError: (Object error, StackTrace stackTrace) => _linkFailed(opened),
+        cancelOnError: true,
+      );
       await tx.setNotifyValue(true);
       return opened;
     } on Object {
@@ -263,9 +289,34 @@ final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
   @override
   Stream<Uint8List> get inbound => _inbound.stream;
 
+  /// Closes [opened]'s inbound stream once so its session sees the link lost.
+  static void _linkFailed(BleMeshcoreTransport opened) {
+    if (!opened._inbound.isClosed) opened._inbound.close();
+  }
+
   @override
-  Future<void> send(Uint8List frame) async {
-    await _rx.write(frame, withoutResponse: false);
+  Future<void> send(Uint8List frame) => sendWith(frame);
+
+  /// The write path of [send], with seams so tests can inject the GATT write
+  /// and its window. The app calls [send] and never sets [write] or [timeout].
+  ///
+  /// A write still unanswered after [timeout] is a dead link: close inbound
+  /// so the session reports the link lost instead of the command queue
+  /// hanging, then rethrow. A write error propagates unchanged.
+  @visibleForTesting
+  Future<void> sendWith(
+    Uint8List frame, {
+    Future<void> Function(Uint8List frame)? write,
+    Duration timeout = kBleWriteTimeout,
+  }) async {
+    final gattWrite =
+        write ?? (Uint8List bytes) => _rx.write(bytes, withoutResponse: false);
+    try {
+      await gattWrite(frame).timeout(timeout);
+    } on TimeoutException {
+      _linkFailed(this);
+      rethrow;
+    }
   }
 
   @override
