@@ -152,14 +152,29 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   /// Opens the thread a notification was posted for. A key whose contact or
   /// channel no longer exists is ignored rather than opening an empty screen.
+  ///
+  /// The raw key is untrusted: it comes from a notification extras bundle, or
+  /// from an exported launcher intent on Android. Only a key that resolves to
+  /// an existing channel, contact or CLI transcript navigates; anything else
+  /// (`channel:` with no such slot, `contact:` with no such contact, `cli:`
+  /// with no such contact, or any other string) is ignored, so the raw key
+  /// never ends up as a screen title.
+  bool _isKnownNotificationThread(String threadKey) {
+    if (threadKey.startsWith('channel:')) {
+      return _model.channelById(threadKey.substring('channel:'.length)) != null;
+    }
+    if (threadKey.startsWith('contact:')) {
+      return _model.contactById(threadKey.substring('contact:'.length)) != null;
+    }
+    if (threadKey.startsWith('cli:')) {
+      return _model.contactById(threadKey.substring('cli:'.length)) != null;
+    }
+    return false;
+  }
+
   void _openThreadFromNotification(String threadKey) {
-    if (!mounted) return;
-    final known = threadKey.startsWith('channel:')
-        ? _model.channelById(threadKey.substring('channel:'.length)) != null
-        : threadKey.startsWith('contact:')
-        ? _model.contactById(threadKey.substring('contact:'.length)) != null
-        : false;
-    if (!known) return;
+    // ignore: avoid_print
+    if (!_isKnownNotificationThread(threadKey)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _navigatorKey.currentState?.push(
         MaterialPageRoute<void>(
