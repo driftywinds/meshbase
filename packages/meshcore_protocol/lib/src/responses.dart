@@ -695,8 +695,9 @@ BinaryResponse parseBinaryResponse(Frame frame) {
 /// companion-v1.19.0 (`onTraceRecv`): type, reserved (1), path_len (2),
 /// flags (3), tag u32 (4-7), auth_code u32 (8-11), path hash bytes
 /// `path_len` (12..), per-hop SNRs `path_len >> (flags & 3)` bytes (each
-/// SNR x 4), final SNR byte (x 4). `flags & 3` indexes hash size
-/// (`src/Packet.h:79-81`); value 2 is reserved (`src/Packet.cpp:13-17`).
+/// SNR x 4), final SNR byte (x 4). `flags & 3` is a bit shift on the
+/// forwarded trace flags (`MyMesh.cpp:844-862`), not the packed
+/// `Packet::path_len` encoding.
 final class TraceData {
   const TraceData({
     required this.pathLength,
@@ -727,31 +728,30 @@ final class TraceData {
 
 TraceData parseTraceData(Frame frame) {
   final d = DocBytes(frame);
-  if (d.length < 13) {
-    throw FormatException('TRACE_DATA is ${d.length} bytes; needs 13');
-  }
-  // `flags & 0x03` is the path hash size minus one (`src/Packet.h:79-81`).
-  // Value 2 (4-byte hashes) is reserved and rejected by
-  // `Packet::isValidPathLen` (`src/Packet.cpp:13-17`), so the trace push never
-  // carries it (`examples/companion_radio/MyMesh.cpp:846-866`).
-  // A pushed trace always fits in the 176-byte `MAX_FRAME_SIZE`
-  // (`MyMesh.cpp:849-852`, `src/helpers/BaseSerialInterface.h:5`).
+  // The firmware forwards the trace flags as sent by the originator
+  // (`src/Mesh.cpp:49-57`) and shifts path_len by `flags & 0x03`
+  // (`examples/companion_radio/MyMesh.cpp:844-862`). All four shift values
+  // are accepted; value 2 is only reserved in `Packet::isValidPathLen`'s
+  // packed path byte (`src/Packet.cpp:13-17`).
   final pathLength = d.u8(2);
   final flags = d.u8(3);
-  if ((flags & 0x03) == 2) {
-    throw FormatException(
-      'TRACE_DATA flags 0x${flags.toRadixString(16)} '
-      'use the reserved 4-byte path hash size',
-    );
-  }
   final snrCount = pathLength >> (flags & 0x03);
   final expected = 12 + pathLength + snrCount + 1;
+  // `onTraceRecv` drops layouts over `sizeof(out_frame)` = MAX_FRAME_SIZE + 1
+  // = 177 bytes including the type byte, so the longest payload the firmware
+  // can emit is 176 bytes (`MyMesh.cpp:845-848`, `MyMesh.h:244`,
+  // `src/helpers/BaseSerialInterface.h:5`). A longer declaration is not an
+  // emitted trace.
   if (expected > maxFrameSize) {
     throw FormatException(
       'TRACE_DATA path of $pathLength bytes needs $expected bytes; '
-      'a host frame is at most $maxFrameSize',
+      'more than the $maxFrameSize byte payload the firmware can emit',
     );
   }
+  // Shorter than the 13-byte header (type + reserved + path_len + flags +
+  // tag + auth) or than the firmware's layout: 12 header bytes, `path_len`
+  // hashes, `path_len >> (flags & 3)` per-hop SNRs and the final SNR byte
+  // (`MyMesh.cpp:849-866`).
   if (d.length < expected) {
     throw FormatException(
       'TRACE_DATA is ${d.length} bytes; layout needs $expected',

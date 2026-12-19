@@ -397,131 +397,107 @@ void main() {
       expect(discovery.inPath, <int>[0xB1, 0xB2]);
     });
 
-    group('trace data validation', () {
-      // `PUSH_CODE_TRACE_DATA` payload (MyMesh.cpp:846-866): reserved,
-      // path_len, flags, tag u32, auth u32, hashes, one SNR byte per hop
-      // (SNR x 4), final SNR byte. `Frame` takes the payload only (the
-      // type byte 0x89 is supplied as the first argument to `Frame`).
+    group('trace data', () {
+      // `PUSH_CODE_TRACE_DATA` (0x89) payload
+      // (`examples/companion_radio/MyMesh.cpp:846-866` at companion-v1.19.0):
+      // reserved, path_len, flags, tag u32, auth u32, path_len hash bytes,
+      // `path_len >> (flags & 3)` SNR bytes (SNR x 4), final SNR byte.
+      // `flags` is forwarded as the originator sent it; `flags & 3` is a
+      // bit shift (`MyMesh.cpp:844-862`), not the packed path_len encoding.
       List<int> traceFrame({
+        int reserved = 0,
         required int pathLength,
         required int flags,
-        int hashBytes = 0,
-        int snrBytes = 0,
       }) {
         final bytes = <int>[
-          0,
+          reserved,
           pathLength,
           flags,
-          0xFE,
-          0xCA,
-          0,
-          0,
-          0xEF,
-          0xBE,
-          0,
-          0,
+          ...le32(0xCAFE),
+          ...le32(0xBEEF),
         ];
-        for (var i = 0; i < hashBytes; i++) {
+        for (var i = 0; i < pathLength; i++) {
           bytes.add(0xAA);
         }
-        for (var i = 0; i < snrBytes; i++) {
+        for (var i = 0; i < pathLength >> (flags & 0x03); i++) {
           bytes.add(0x08);
         }
         bytes.add(0x0C);
         return bytes;
       }
 
-      test('rejects the reserved 4-byte hash size code', () {
-        // `flags & 0x03` is hash size minus one (`src/Packet.h:79-81`);
-        // hash size 4 is reserved, rejected by Packet::isValidPathLen
-        // (`src/Packet.cpp:13-17`) so no trace push carries it.
-        for (final flags in <int>[0x02, 0x62, 0xFE]) {
-          expect(
-            () => parseTraceData(
-              Frame(
-                0x8E,
-                traceFrame(
-                  pathLength: 8,
-                  flags: flags,
-                  hashBytes: 8,
-                  snrBytes: 8,
-                ),
-              ),
-            ),
-            throwsFormatException,
-            reason: 'flags 0x${flags.toRadixString(16)}',
+      test('follows the firmware shift for every flags & 3 value', () {
+        // All four low-bit values are valid trace shifts; 2 is not the
+        // reserved packed path_len code (`src/Packet.cpp:13-17`).
+        for (final flags in <int>[0x00, 0x01, 0x02, 0x03]) {
+          final trace = parseTraceData(
+            Frame(0x89, traceFrame(pathLength: 8, flags: flags)),
           );
-        }
-        for (final flags in <int>[0x00, 0x01, 0x03]) {
-          expect(
-            () => parseTraceData(
-              Frame(
-                0x8E,
-                traceFrame(
-                  pathLength: 8,
-                  flags: flags,
-                  hashBytes: 8,
-                  snrBytes: 8 >> (flags & 3),
-                ),
-              ),
-            ),
-            returnsNormally,
-            reason: 'flags 0x${flags.toRadixString(16)}',
-          );
+          // `hashSize` and `hopCount` are the package's names for the
+          // shift, `1 << (flags & 3)` and `pathLength >> (flags & 3)`.
+          expect(trace.flags, flags);
+          expect(trace.pathLength, 8);
+          expect(trace.hopCount, 8 >> flags);
+          expect(trace.pathHashes, hasLength(8));
+          expect(trace.hopSnrs, hasLength(8 >> flags));
+          expect(trace.snrToNode, 3.0);
         }
       });
 
-      test('accepts 2-byte hashes up to the 64-byte MAX_PATH_SIZE', () {
-        // `src/MeshCore.h:22` MAX_PATH_SIZE 64; flags 1 = 2-byte hashes
-        // (`src/Packet.h:79-81`). 12 + 64 + 32 + 1 = 109 <= 176
-        // (`src/helpers/BaseSerialInterface.h:5`).
+      test('accepts a flags 0x66 trace returned by the tracer', () {
+        // `flags` is whatever the originator's trace packet carried
+        // (`src/Mesh.cpp:49-57`): 0x66 & 3 == 2, so the firmware shifts
+        // path_len by 2 (`MyMesh.cpp:844,862`). 8 hashes + 2 SNR bytes.
         final trace = parseTraceData(
-          Frame(
-            0x89,
-            traceFrame(
-              pathLength: 64,
-              flags: 0x01,
-              hashBytes: 64,
-              snrBytes: 32,
-            ),
-          ),
+          Frame(0x89, traceFrame(reserved: 0x5A, pathLength: 8, flags: 0x66)),
         );
-        expect(trace.pathLength, 64);
-        expect(trace.hashSize, 2);
-        expect(trace.hopCount, 32);
-        expect(trace.pathHashes, hasLength(64));
-        expect(trace.hopSnrs, hasLength(32));
+        expect(trace.flags, 0x66);
+        expect(trace.hashSize, 4);
+        expect(trace.hopCount, 2);
+        expect(trace.pathHashes, hasLength(8));
+        expect(trace.hopSnrs, hasLength(2));
         expect(trace.hopSnrs.first, 2.0);
         expect(trace.snrToNode, 3.0);
+        expect(trace.tag, 0xCAFE);
+        expect(trace.authCode, 0xBEEF);
       });
 
-      test('rejects layouts over the 176-byte host frame limit', () {
-        // flags 1 (2-byte hashes), path 100: layout needs
-        // 12 + 100 + 50 + 1 = 163 bytes, so the 176-byte frame can carry it
-        // and the parser's own frame-size guard must reject it before any
-        // read. Frame has 162 payload bytes.
-        final over = Frame(
-          0x89,
-          traceFrame(pathLength: 100, flags: 0x01, hashBytes: 70, snrBytes: 35),
+      test('parses the 175-byte payload the firmware can emit', () {
+        // `onTraceRecv` drops layouts over `sizeof(out_frame)` = MAX_FRAME_SIZE
+        // + 1 = 177 bytes including the type byte, i.e. 176 payload bytes
+        // (`MyMesh.cpp:845-848`, `MyMesh.h:244`,
+        // `src/helpers/BaseSerialInterface.h:5`). flags 0, path 162:
+        // 12 + 162 + 162 + 1 = 337 overflows the frame, so it never leaves
+        // the radio. flags 2, path 130: 12 + 130 + 32 + 1 = 175 payload
+        // bytes, 176 with the type byte: the largest path flags 2 can use.
+        final trace = parseTraceData(
+          Frame(0x89, traceFrame(pathLength: 130, flags: 0x02)),
         );
-        expect(() => parseTraceData(over), throwsFormatException);
-        // flags 3 -> 4-byte hashes: 12 + 100 + 25 + 1 = 138 <= 176 fits.
-        final fits = parseTraceData(
-          Frame(
-            0x89,
-            traceFrame(
-              pathLength: 100,
-              flags: 0x03,
-              hashBytes: 100,
-              snrBytes: 25,
+        expect(trace.pathLength, 130);
+        expect(trace.flags, 0x02);
+        expect(trace.hopCount, 32);
+        expect(trace.pathHashes, hasLength(130));
+        expect(trace.hopSnrs, hasLength(32));
+      });
+
+      test('rejects a trace whose layout runs past its payload', () {
+        // Type 0x89, flags 2, path_len 12: 12 header bytes, 12 hashes and
+        // floor(12 / 4) = 3 SNR bytes plus the final SNR = 28 bytes with the
+        // type byte (`MyMesh.cpp:850-866`). Only 24 payload bytes are given.
+        // `parseTraceData` throws before reading 12 bytes past the hashes.
+        final full = traceFrame(pathLength: 12, flags: 0x02);
+        expect(full, hasLength(27));
+        final truncated = Frame(0x89, full.sublist(0, 24));
+        expect(
+          () => parseTraceData(truncated),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('layout needs 28'),
             ),
           ),
         );
-        expect(fits.pathLength, 100);
-        expect(fits.flags, 0x03);
-        expect(fits.flags & 0x03, equals(3));
-        expect(fits.pathHashes, hasLength(100));
-        expect(fits.hopSnrs, isNotEmpty);
       });
     });
 
