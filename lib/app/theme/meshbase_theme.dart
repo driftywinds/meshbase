@@ -489,6 +489,12 @@ abstract final class MeshbaseRadius {
   static const double pill = 999;
 }
 
+/// Clip for popup menus: pressed, hover and splash ink must stay inside the
+/// rounded [PopupMenuThemeData.shape]. [PopupMenuButton] defaults to
+/// [Clip.none], and the popup menu theme has no clip property, so
+/// [MeshbasePopupMenuButton] passes this to every menu.
+const Clip kMenuClip = Clip.antiAlias;
+
 abstract final class MeshbaseTheme {
   /// The dark theme. With no arguments this is pixel-for-pixel the original
   /// hand-tuned dark appearance (ADR-0002, preserved by ADR-0007).
