@@ -57,15 +57,20 @@ const ColorFilter kMapDarkFilter = ColorFilter.matrix(<double>[
 
 /// The OpenStreetMap base layer, coloured for the active theme.
 ///
-/// [reset] and [onTileError] stay per-screen because the Map tab retries a
-/// failed tile and reports the error above its map, while the picker does not.
+/// [reset], [onTileError] and [onTilePending] stay per-screen because the Map
+/// tab and the location picker each report tile state in their own layout.
+///
+/// Pending tiles render as a hatched surface instead of transparent, so an
+/// in-flight square cannot be mistaken for dark land on the base map.
 Widget buildMapTileLayer(
   BuildContext context, {
   required TileProvider tileProvider,
   Stream<void>? reset,
   void Function(TileImage tile, Object error, StackTrace? stackTrace)?
   onTileError,
+  void Function(TileImage tile)? onTilePending,
 }) {
+  final palette = context.palette;
   final tiles = TileLayer(
     urlTemplate: kMapTileUrl,
     tileProvider: tileProvider,
@@ -73,6 +78,18 @@ Widget buildMapTileLayer(
     maxZoom: kMapMaxZoom,
     reset: reset,
     errorTileCallback: onTileError,
+    tileBuilder: (BuildContext context, Widget tileWidget, TileImage tile) {
+      onTilePending?.call(tile);
+      if (!tile.loadError && tile.imageInfo == null) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.surfaceHigh,
+            border: Border.all(color: palette.outline, width: 0.5),
+          ),
+        );
+      }
+      return tileWidget;
+    },
   );
   if (Theme.of(context).brightness == Brightness.dark) {
     return ColorFiltered(colorFilter: kMapDarkFilter, child: tiles);

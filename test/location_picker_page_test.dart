@@ -57,6 +57,25 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 Finder _marker(String key) => find.byKey(ValueKey<String>(key));
 
 void main() {
+  testWidgets('picker shows a hint when map tiles fail to load', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(
+      _app(
+        LocationPickerPage(
+          service: FakeDeviceLocationService(),
+          tileProvider: FakeMapTileProvider(fail: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.mapTileError), findsOneWidget);
+    // Choosing a point still works without the base map.
+    expect(_marker('location-set'), findsOneWidget);
+  });
+
   testWidgets(
     'picker opens on the radio coordinates and never asks by itself',
     (tester) async {

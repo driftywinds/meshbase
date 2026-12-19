@@ -412,6 +412,38 @@ void main() {
     expect(find.text(Strings.mapTileError), findsNothing);
   });
 
+  testWidgets('pending tiles show a loading indicator and a distinct surface', (
+    tester,
+  ) async {
+    final tiles = FakeMapTileProvider(pending: true);
+    await tester.pumpWidget(
+      _app(MapPage(model: testModel(), tileProvider: tiles)),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(Strings.mapTileLoading), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('map-tile-loading')), findsOne);
+    expect(find.text(Strings.mapTileError), findsNothing);
+    // Pending squares draw a hatched surface instead of transparent land.
+    final pendingSurfaces = find.byWidgetPredicate(
+      (Widget w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).color ==
+              MeshbasePalette.dark.surfaceHigh,
+    );
+    expect(pendingSurfaces, findsWidgets);
+
+    // Once the tiles resolve the indicator goes away.
+    tiles.resolvePending();
+    await tester.runAsync(tiles.finishPending);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text(Strings.mapTileLoading), findsNothing);
+  });
+
   testWidgets('tapping a contact marker opens its info card and closes it', (
     tester,
   ) async {

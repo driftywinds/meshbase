@@ -75,6 +75,7 @@ class _MapPageState extends State<MapPage> {
   late final bool _ownsMapController = widget.mapController == null;
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   bool _tileError = false;
+  bool _hasPendingTile = false;
   String? _selectedMarkerId;
   MapFilters _filters = const MapFilters();
   Timer? _saveTimer;
@@ -152,9 +153,44 @@ class _MapPageState extends State<MapPage> {
     setState(() => _tileError = true);
   }
 
+  /// Marks the loading indicator while at least one visible tile is pending.
+  ///
+  /// Each tile's [TileLayer.tileBuilder] reports on every build: a pending
+  /// square adds itself to [_pendingTileKeys]; once its image resolves it is
+  /// removed, and [_hasPendingTile] stays true until the last one finishes.
+  final Set<TileCoordinates> _pendingTileKeys = <TileCoordinates>{};
+  bool _tileReportScheduled = false;
+
+  void _onTilePending(TileImage tile) {
+    if (tile.loadError ||
+        tile.imageInfo != null ||
+        tile.loadFinishedAt != null) {
+      // Loaded or failed: flutter_map no longer draws this tile as pending.
+      _pendingTileKeys.remove(tile.coordinates);
+    } else {
+      _pendingTileKeys.add(tile.coordinates);
+    }
+    // Reports arrive during build, so apply the pending state after the frame.
+    if (_tileReportScheduled) return;
+    _tileReportScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tileReportScheduled = false;
+      if (!mounted) return;
+      final pending = _pendingTileKeys.isNotEmpty;
+      if (!pending) _pendingTileKeys.clear();
+      if (pending != _hasPendingTile) {
+        setState(() => _hasPendingTile = pending);
+      }
+    });
+  }
+
   void _retryTiles() {
     if (!mounted) return;
-    setState(() => _tileError = false);
+    setState(() {
+      _tileError = false;
+      _pendingTileKeys.clear();
+      _hasPendingTile = false;
+    });
     _tileReset.add(null);
   }
 
@@ -1223,6 +1259,80 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  Widget _buildTileErrorStrip() {
+    return Positioned(
+      top: MeshbaseSpace.md,
+      left: MeshbaseSpace.md,
+      right: MeshbaseSpace.md,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: ClipRRect(
+              key: const ValueKey<String>('map-tile-error'),
+              borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+              child: StatusBanner(
+                text: Strings.mapTileError,
+                icon: Icons.cloud_off_outlined,
+                tone: BannerTone.warning,
+                action: TextButton(
+                  onPressed: _retryTiles,
+                  child: const Text(Strings.mapRetryAction),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTileLoadingIndicator() {
+    final theme = Theme.of(context);
+    return Positioned(
+      top: MeshbaseSpace.md,
+      left: MeshbaseSpace.md,
+      right: MeshbaseSpace.md,
+      child: IgnorePointer(
+        child: Center(
+          child: Semantics(
+            key: const ValueKey<String>('map-tile-loading'),
+            liveRegion: true,
+            label: Strings.mapTileLoading,
+            child: Material(
+              color: context.palette.surface,
+              elevation: 4,
+              shadowColor: context.palette.shadow,
+              borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MeshbaseSpace.sm,
+                  vertical: MeshbaseSpace.xs,
+                ),
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.map_outlined,
+                        size: 14,
+                        color: context.palette.accent,
+                      ),
+                      const SizedBox(width: MeshbaseSpace.xs),
+                      Text(
+                        Strings.mapTileLoading,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSearchButton(BuildContext context, double top) {
     return Positioned(
       top: top,
@@ -1558,6 +1668,7 @@ class _MapPageState extends State<MapPage> {
                     tileProvider: _tileProvider,
                     reset: _tileReset.stream,
                     onTileError: _onTileError,
+                    onTilePending: _onTilePending,
                   ),
                   MarkerLayer(
                     key: const ValueKey<String>('map-marker-layer'),
@@ -1597,23 +1708,9 @@ class _MapPageState extends State<MapPage> {
                 ],
               ),
               if (_tileError)
-                Positioned(
-                  top: MeshbaseSpace.md,
-                  left: MeshbaseSpace.md,
-                  right: MeshbaseSpace.md,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-                    child: StatusBanner(
-                      text: Strings.mapTileError,
-                      icon: Icons.cloud_off_outlined,
-                      tone: BannerTone.warning,
-                      action: TextButton(
-                        onPressed: _retryTiles,
-                        child: const Text(Strings.mapRetryAction),
-                      ),
-                    ),
-                  ),
-                ),
+                _buildTileErrorStrip()
+              else if (_hasPendingTile)
+                _buildTileLoadingIndicator(),
               if (allMarkers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
