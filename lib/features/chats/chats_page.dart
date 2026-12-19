@@ -374,43 +374,66 @@ class _ThreadRow extends StatelessWidget {
               onPressed: () => model.retryMessage(key, message.id),
             )
           : hasUnread
-          ? _UnreadBadge(count: unread)
+          ? _UnreadBadge(
+              key: ValueKey<String>('unread-badge-$key'),
+              count: unread,
+            )
           : null,
     );
   }
 }
 
+/// The unread count is a compact, non-interactive Material 3-style pill.
+/// It is handed to the [ListTile] as `trailing`, a loose-height slot; nothing
+/// in here may expand to fill that slot. The row already announces this label
+/// in its own semantics node, so the count text is excluded from semantics.
 class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
+  const _UnreadBadge({super.key, required this.count});
+
+  /// Largest count drawn in full; larger counts collapse to `99+`, matching
+  /// the Chats destination badge in the navigation bar. This is a deliberate
+  /// app display cap (like Flutter's Badge.count default of 999+) so the pill
+  /// stays narrow; [Strings.unreadCountSemantics] still announces the true
+  /// count.
+  static const int _maxCount = 99;
 
   final int count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 24,
-      child: Center(
-        child: Semantics(
-          container: false,
-          label: Strings.unreadCountSemantics(count),
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              color: context.palette.accent,
-              borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: ExcludeSemantics(
-                child: Text(
-                  '$count',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: context.palette.onAccent,
-                    letterSpacing: 0,
-                  ),
-                ),
+    final label = count > _maxCount ? '$_maxCount+' : '$count';
+    return Material(
+      // Transparency avoids an extra opaque surface, but inherits the
+      // Material 3 default elevation tint; elevation 0 keeps the token colour.
+      type: MaterialType.transparency,
+      elevation: 0,
+      child: Semantics(
+        container: false,
+        label: Strings.unreadCountSemantics(count),
+        child: Container(
+          key: const ValueKey<String>('unread-badge-pill'),
+          height: 20,
+          constraints: const BoxConstraints(minWidth: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: context.palette.accent,
+            borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              textHeightBehavior: const TextHeightBehavior(
+                applyHeightToFirstAscent: false,
+                applyHeightToLastDescent: false,
+              ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: context.palette.onAccent,
+                fontSize: 11,
+                height: 1,
+                letterSpacing: 0,
               ),
             ),
           ),
