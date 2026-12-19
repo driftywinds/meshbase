@@ -1019,7 +1019,7 @@ class _ComposerState extends State<_Composer> {
     final theme = Theme.of(context);
     final suggestions = _mentionSuggestions();
     final remaining = widget.maxBytes - _byteCount;
-    final nearLimit = remaining <= _counterThreshold;
+    final nearLimit = remaining > 0 && remaining <= _counterThreshold;
     final counterColor = _tooLong
         ? context.palette.danger
         : remaining <= 40
@@ -1032,7 +1032,7 @@ class _ComposerState extends State<_Composer> {
         : Strings.messageByteCounter(_byteCount, widget.maxBytes);
     // The explanation is always reachable by tapping the counter; near or
     // over the limit it opens on its own so the number is never a mystery.
-    final showHelp = _showBudgetHelp || nearLimit;
+    final showHelp = _showBudgetHelp || nearLimit || _tooLong;
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
 
     return ColoredBox(

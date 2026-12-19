@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -105,4 +106,78 @@ void main() {
       expect(find.text('Uptime: 10s'), findsOneWidget);
     },
   );
+
+  testWidgets('CLI transcript enforces the UTF-8 160-byte budget', (
+    tester,
+  ) async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: CliTranscriptPage(
+          model: model,
+          contactId: '010203040506',
+          controller: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    transport.emit(<int>[
+      PushCode.loginSuccess,
+      1,
+      ...List<int>.generate(6, (int i) => i + 1),
+      ...le32(0),
+      1,
+      1,
+    ]);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    expect(field, findsOneWidget);
+
+    // A short command shows the compact byte budget.
+    await tester.enterText(field, 'ver');
+    await tester.pump();
+    expect(
+      find.text(Strings.messageByteCounter(3, maxTextLength)),
+      findsOneWidget,
+    );
+
+    // 157 ASCII + 🛰 (4 UTF-8 bytes) = 161 bytes: over budget, send disabled
+    // and the draft is left untouched rather than truncated.
+    final tooLong = '${'a' * 157}🛰';
+    await tester.enterText(field, tooLong);
+    await tester.pump();
+    expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.widgetWithText(TextButton, Strings.sendAction),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(model.messagesFor('cli:010203040506'), isEmpty);
+    expect(tester.widget<TextField>(field).controller!.text, tooLong);
+
+    // Exactly 160 UTF-8 bytes fit and are sent whole.
+    final fits = '${'a' * 156}🛰';
+    expect(utf8.encode(fits).length, maxTextLength);
+    await tester.enterText(field, fits);
+    await tester.pump();
+    expect(
+      find.text(Strings.messageByteCounter(maxTextLength, maxTextLength)),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextButton>(
+            find.widgetWithText(TextButton, Strings.sendAction),
+          )
+          .onPressed,
+      isNotNull,
+    );
+  });
 }
