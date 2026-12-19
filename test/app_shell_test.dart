@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/app.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/unread_count_badge.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/notifications.dart';
 import 'package:meshbase/core/strings.dart';
@@ -24,6 +25,71 @@ void main() {
       expect(find.byType(NavigationDestination), findsNWidgets(4));
       expect(find.text('Public'), findsOneWidget);
       expect(find.text('MC C'), findsOneWidget);
+    });
+
+    testWidgets('the Chats destination badge shares the capped unread label', (
+      tester,
+    ) async {
+      final model = testModel();
+      for (var i = 0; i < 150; i++) {
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'nav-unread-$i',
+            text: 'hello',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+          unread: true,
+        );
+      }
+      expect(model.unreadFor('contact:mc-c'), 150);
+      await tester.pumpWidget(MeshbaseApp(model: model));
+      await tester.pumpAndSettle();
+
+      final Finder navigation = find.byType(NavigationBar);
+      expect(navigation, findsOneWidget);
+      final Finder navLabel = find.descendant(
+        of: navigation,
+        matching: find.text('99+'),
+      );
+      expect(navLabel, findsOneWidget);
+      expect(
+        find.descendant(of: navigation, matching: find.text('150')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: navigation, matching: find.byType(Badge)),
+        findsOneWidget,
+      );
+
+      // The navigation badge and the chat-list pill render the same capped
+      // label through the same formatter and text style.
+      expect(formatUnreadCount(150), '99+');
+      final Text navText = tester.widget<Text>(navLabel);
+      final Finder listLabel = find.descendant(
+        of: find.byType(UnreadCountBadge),
+        matching: find.text('99+'),
+      );
+      expect(listLabel, findsOneWidget);
+      final Text listText = tester.widget<Text>(listLabel);
+      expect(navText.data, formatUnreadCount(150));
+      expect(navText.style, isNotNull);
+      expect(navText.style, listText.style);
+      expect(navText.style?.fontWeight, FontWeight.bold);
+      expect(navText.style?.height, 1.0);
+      expect(navText.textAlign, TextAlign.center);
+      expect(navText.textHeightBehavior?.applyHeightToFirstAscent, isFalse);
+      expect(navText.textHeightBehavior?.applyHeightToLastDescent, isFalse);
+      // The M3 badge centres the label's own glyph-height box.
+      final Finder navBadge = find.descendant(
+        of: navigation,
+        matching: find.byType(Badge),
+      );
+      expect(
+        tester.getSize(navLabel).height,
+        lessThan(tester.getSize(navBadge).height),
+      );
     });
 
     testWidgets('each destination swaps the body', (tester) async {
