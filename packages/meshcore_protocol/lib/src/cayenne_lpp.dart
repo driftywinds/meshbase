@@ -128,6 +128,11 @@ int cayenneLppDataSize(int type) => switch (type) {
 ///
 /// Channel 0 ends the stream (`LPPReader::readHeader`). A truncated entry or a
 /// variable-length polyline throws [FormatException] rather than guessing.
+/// A GPS entry with latitude outside [-90, 90] or longitude outside
+/// [-180, 180] degrees also throws [FormatException]; those are geographic
+/// bounds, not firmware limits, because the firmware's `writeGPS` trusts its
+/// caller and neither `readGPS` nor `getFloat` range-checks
+/// (`LPPDataHelpers.h:125-164, 195-200, 272-290`).
 List<CayenneLppEntry> parseCayenneLpp(Uint8List bytes) {
   final entries = <CayenneLppEntry>[];
   var offset = 0;
@@ -163,11 +168,15 @@ CayenneLppEntry _decodeEntry(int channel, int type, Uint8List data) {
   final values = <double>[];
   switch (type) {
     case CayenneLppType.gps:
-      values.addAll(<double>[
-        _readSigned(data, 0, 3) / 10000,
-        _readSigned(data, 3, 3) / 10000,
-        _readSigned(data, 6, 3) / 100,
-      ]);
+      final lat = _readSigned(data, 0, 3) / 10000;
+      final lon = _readSigned(data, 3, 3) / 10000;
+      if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        throw FormatException(
+          'CayenneLPP GPS on channel $channel is out of range: '
+          'lat $lat, lon $lon',
+        );
+      }
+      values.addAll(<double>[lat, lon, _readSigned(data, 6, 3) / 100]);
     case CayenneLppType.accelerometer || CayenneLppType.gyrometer:
       for (var i = 0; i < 3; i++) {
         values.add(_readNumber(data, i * 2, 2, signed) / multiplier);
