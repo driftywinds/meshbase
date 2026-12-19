@@ -137,11 +137,11 @@ class _ContactsPageState extends State<ContactsPage> {
                   MeshbaseSpace.sm,
                 ),
                 // Two deliberate rows: the labelled actions left-aligned
-                // together, then the count on the left with the sort field
-                // and direction toggle paired on the right. The sort row is a
-                // single Wrap so the pair moves to its own line together on
-                // very narrow or very large-type layouts instead of overflowing
-                // or separating; every control keeps a full 48dp target.
+                // together, then the count pinned left with the sort field
+                // and direction toggle pinned right. The sort row is a Row:
+                // the count takes the spare width and ellipsizes, so the two
+                // right-hand controls never move or lose their 48dp targets at
+                // narrow widths or large text scales.
                 child: Column(
                   key: const ValueKey<String>('contacts-header'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,23 +170,10 @@ class _ContactsPageState extends State<ContactsPage> {
                         ),
                       ],
                     ),
-                    Wrap(
+                    Row(
                       key: const ValueKey<String>('contacts-header-sort'),
-                      spacing: MeshbaseSpace.sm,
-                      runSpacing: MeshbaseSpace.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                (MediaQuery.sizeOf(context).width -
-                                        2 * MeshbaseSpace.gutter -
-                                        2 * MeshbaseTarget.minSize -
-                                        4)
-                                    .clamp(0.0, double.infinity),
-                          ),
-                          // Only the count takes the spare width; the sort
-                          // pair is atomic and moves together if it cannot fit.
+                        Expanded(
                           child: Text(
                             Strings.contactCount(all.length),
                             maxLines: 1,
@@ -198,6 +185,7 @@ class _ContactsPageState extends State<ContactsPage> {
                                 ),
                           ),
                         ),
+                        const SizedBox(width: MeshbaseSpace.xs),
                         Row(
                           key: const ValueKey<String>(
                             'contacts-header-sort-controls',
@@ -207,7 +195,11 @@ class _ContactsPageState extends State<ContactsPage> {
                             MeshbasePopupMenuButton<ContactSortField>(
                               key: const ValueKey<String>('contacts-sort-menu'),
                               tooltip: Strings.contactSortTooltip,
-                              icon: const Icon(Icons.sort),
+                              icon: Icon(
+                                Icons.sort,
+                                size: 24,
+                                color: context.palette.accent,
+                              ),
                               constraints: const BoxConstraints(
                                 minWidth: MeshbaseTarget.minSize,
                                 minHeight: MeshbaseTarget.minSize,
@@ -237,6 +229,10 @@ class _ContactsPageState extends State<ContactsPage> {
                                     ),
                                   ],
                             ),
+                            // Small gap between the two right-hand buttons; the
+                            // direction glyph is 20dp inside the default 48dp
+                            // IconButton target.
+                            const SizedBox(width: MeshbaseSpace.xs),
                             IconButton(
                               key: const ValueKey<String>(
                                 'contacts-sort-direction',
@@ -248,6 +244,8 @@ class _ContactsPageState extends State<ContactsPage> {
                                 _sort.ascending
                                     ? Icons.arrow_upward
                                     : Icons.arrow_downward,
+                                size: 20,
+                                color: context.palette.accent,
                               ),
                               onPressed: () => _setSort(
                                 ContactSort(
