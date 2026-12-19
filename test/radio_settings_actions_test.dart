@@ -125,7 +125,7 @@ void main() {
         .where((Uint8List f) => f[0] == Command.setDeviceTime)
         .length;
     final clock = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
-    final formatClock = (DateTime t) =>
+    String formatClock(DateTime t) =>
         '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
         '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
     await tester.tap(find.text(Strings.deviceTimeRow));
