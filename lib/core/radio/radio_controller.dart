@@ -191,17 +191,28 @@ class RadioController implements RadioLink {
 
   /// Runs the full connect handshake over [transport] and fills the model.
   ///
-  /// On any failure the session is closed, the model is left disconnected and
-  /// the error is rethrown so the UI can say what went wrong.
+  /// On any failure the session is closed, and if this attach is still the
+  /// current one the model is left with no radio link and disconnected, and
+  /// the error is rethrown so the UI can say what went wrong. A superseded
+  /// attach (a newer attach or a disconnect has bumped the generation) closes
+  /// its session and leaves the newer link's model state untouched.
   Future<void> attach(MeshcoreTransport transport) async {
+    final previous = _session;
+    final gen = ++_linkGeneration;
+    _session = null;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _reconnectCountdown?.cancel();
     _reconnectCountdown = null;
     model.setReconnectSeconds(null);
     _manualDisconnect = false;
-    _linkGeneration++;
-    final generation = _linkGeneration;
+    final generation = gen;
+    // The old session is detached before its close is awaited so a link-lost
+    // callback still queued for it can only ever run for `previous`.
+    _client = null;
+    _transport = null;
+    // Only clear the link once teardown below is done; a superseded attach
+    // must not blank the model of the link that replaced it.
     // A fresh link is a fresh scan context; do not carry a previous radio's
     // live answers or an in-flight window across the handshake.
     loraScan.reset();
@@ -216,15 +227,15 @@ class RadioController implements RadioLink {
     _timeouts.clear();
     _ackToMessage.clear();
     _loggedIn.clear();
-    final previous = _session;
-    _session = null;
-    _client = null;
-    _transport = null;
-    model.radioLink = null;
     if (previous != null) {
       unawaited(LinkService.stop());
       await previous.close();
     }
+    if (generation != _linkGeneration) {
+      await transport.close();
+      return;
+    }
+    model.radioLink = null;
     model.setConnection(RadioConnection.connecting);
     final session = MeshcoreSession(transport);
     final client = MeshcoreClient(session);
@@ -284,6 +295,7 @@ class RadioController implements RadioLink {
     } on Object {
       await session.close();
       if (generation != _linkGeneration) return;
+      model.radioLink = null;
       model.setConnection(RadioConnection.disconnected);
       rethrow;
     }
@@ -1528,11 +1540,18 @@ class RadioController implements RadioLink {
   }
 
   Future<void> _onLinkLost(MeshcoreSession session, int generation) async {
-    if (_session != session ||
+    // Only the session this controller currently holds may report the link
+    // lost. A callback from an earlier attach is inert even when it runs
+    // after a newer attach has begun and bumped the generation.
+    if (!identical(_session, session) ||
         _manualDisconnect ||
         generation != _linkGeneration) {
       return;
     }
+    _session = null;
+    _client = null;
+    _transport = null;
+    model.radioLink = null;
     await _pushSubscription?.cancel();
     _pushSubscription = null;
     for (final timer in _timeouts.values) {
@@ -1985,7 +2004,10 @@ class RadioController implements RadioLink {
   }
 
   Future<void> _onPush(Frame frame) async {
-    final client = _client;
+    await _handlePush(frame, _client);
+  }
+
+  Future<void> _handlePush(Frame frame, MeshcoreClient? client) async {
     if (client == null) return;
     switch (frame.type) {
       case PushCode.messagesWaiting:

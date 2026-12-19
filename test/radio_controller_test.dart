@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -174,6 +175,92 @@ FakeTransport scriptedTransport({
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 20));
 
+/// A link that goes quiet: after the handshake, `_failOn` never answers.
+/// With no `_failOn` the whole attach (including the battery query) succeeds.
+FakeTransport _silentTransport({int? failOn}) {
+  final transport = scriptedTransport();
+  final answer = transport.onSend!;
+  transport.onSend = (Uint8List frame) {
+    if (frame[0] == failOn) return;
+    answer(frame);
+  };
+  return transport;
+}
+
+void _registerAttachTests() {
+  test('a failed attach leaves no radioLink behind', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final transport = _silentTransport(failOn: Command.getBattery);
+    await expectLater(
+      controller.attach(transport),
+      throwsA(isA<MeshcoreTimeoutException>()),
+    );
+    expect(model.connection, RadioConnection.disconnected);
+    expect(model.radioLink, isNull);
+    expect(controller.session, isNull);
+  });
+
+  test('a failed attach that outlived a newer attach stays silent', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    // The first attach answers APP_START and then goes silent, so it is still
+    // inside the handshake when the second attach begins.
+    final lost = scriptedTransport();
+    final answerLost = lost.onSend!;
+    var answeredStart = false;
+    lost.onSend = (Uint8List frame) {
+      if (answeredStart) return;
+      if (frame[0] == Command.appStart) answeredStart = true;
+      answerLost(frame);
+    };
+    var settled = false;
+    final pending = controller
+        .attach(lost)
+        .then<void>((_) {}, onError: (Object error) {})
+        .whenComplete(() => settled = true);
+    await _settle();
+    expect(settled, isFalse, reason: 'first attach should still be pending');
+    final live = _silentTransport();
+    await controller.attach(live);
+    await pending;
+    // The stale attach's failure must not clear the newer link.
+    expect(model.connection, RadioConnection.connected);
+    expect(model.radioLink, same(controller));
+    expect(controller.session, isNotNull);
+    // The newer link is still usable.
+    live.emit(<int>[0x8B, 0, 1, 2, 3, 4, 5, 6]);
+    await _settle();
+    expect(controller.activity.last.label, contains('Telemetry'));
+    await controller.disconnect();
+  });
+
+  test(
+    'a stale link-lost callback does not disconnect a newer attach',
+    () async {
+      final model = AppModel();
+      final controller = RadioController(model);
+      final first = _silentTransport();
+      await controller.attach(first);
+      expect(model.connection, RadioConnection.connected);
+      // The old link dies and the user reconnects before its loss is handled.
+      unawaited(first.close());
+      final second = _silentTransport();
+      await controller.attach(second);
+      await _settle();
+      expect(model.connection, RadioConnection.connected);
+      expect(model.radioLink, same(controller));
+      // The new link is still usable and still delivers pushes.
+      second.emit(<int>[0x8B, 0, 1, 2, 3, 4, 5, 6]);
+      await _settle();
+      expect(controller.session?.transport, same(second));
+      expect(controller.activity.last.label, contains('Telemetry'));
+      await controller.disconnect();
+      expect(model.connection, RadioConnection.disconnected);
+    },
+  );
+}
+
 class FailingStore extends AppStore {
   FailingStore(super.db, {required this.failText});
 
@@ -225,6 +312,7 @@ class ClearingStore extends AppStore {
 }
 
 void main() {
+  group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {
       sqfliteFfiInit();
