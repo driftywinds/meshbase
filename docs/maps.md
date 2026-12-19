@@ -99,7 +99,9 @@ spatial spread/peek behaviour and never hides coincident contacts.
   other marker, and at low zoom it stays individual after unselected contacts
   when it overlaps nothing. At low zoom, if self's hitbox overlaps a rendered
   contact cluster or singleton in screen space (center distance below self's
-  20px half-hitbox plus the item's 20px single / 23px cluster half-hitbox),
+  20px half-hitbox plus the item's 20px single / 23px cluster half-hitbox,
+  where the 23px is half the 46px `kMapClusterHitboxPx` declutter geometry
+  side, not the cluster's 48dp touch target),
   Meshbase merges self and **all** overlapped rendered items into a stack keyed
   `map-stack-self`, drawn with the self `person_pin_circle` icon and listing
   every merged member. Any selected rendered singleton caught in that merge is

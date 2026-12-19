@@ -648,8 +648,8 @@ class _MapPageState extends State<MapPage> {
     final colliding = cluster.hasOverlapCollision;
     return Marker(
       point: cluster.point,
-      width: 46,
-      height: 46,
+      width: kMapClusterTargetSize,
+      height: kMapClusterTargetSize,
       child: Semantics(
         container: true,
         button: true,
@@ -658,59 +658,61 @@ class _MapPageState extends State<MapPage> {
           behavior: HitTestBehavior.opaque,
           onTap: () => _zoomToCluster(cluster),
           child: ExcludeSemantics(
-            child: Container(
-              key: ValueKey<String>('map-cluster-${cluster.cellKey}'),
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.palette.accentContainer,
-                border: Border.all(
-                  color: colliding
-                      ? context.palette.warning
-                      : context.palette.onAccentContainer,
-                  width: colliding ? 3.0 : 2.5,
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.7),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Stack(
+            child: Center(
+              child: Container(
+                key: ValueKey<String>('map-cluster-${cluster.cellKey}'),
+                width: kMapClusterCirclePx,
+                height: kMapClusterCirclePx,
                 alignment: Alignment.center,
-                children: <Widget>[
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '$count',
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: context.palette.onAccentContainer,
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                      ),
-                    ),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.palette.accentContainer,
+                  border: Border.all(
+                    color: colliding
+                        ? context.palette.warning
+                        : context.palette.onAccentContainer,
+                    width: colliding ? 3.0 : 2.5,
                   ),
-                  if (colliding)
-                    Positioned(
-                      top: 2,
-                      right: 2,
-                      child: _collisionBadge(
-                        ValueKey<String>(
-                          'map-collision-cluster-${cluster.cellKey}',
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: context.palette.shadow.withValues(alpha: 0.7),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$count',
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: context.palette.onAccentContainer,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
                         ),
                       ),
                     ),
-                ],
+                    if (colliding)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: _collisionBadge(
+                          ValueKey<String>(
+                            'map-collision-cluster-${cluster.cellKey}',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
