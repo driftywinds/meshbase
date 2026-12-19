@@ -447,6 +447,31 @@ void main() {
       },
     );
 
+    testWidgets('an old advert shows its full date, not just the weekday', (
+      tester,
+    ) async {
+      final model = AppModel(
+        contacts: <ContactView>[
+          ContactView(
+            id: 'old',
+            name: 'Old repeater',
+            type: ContactType.chat,
+            publicKeyHex: List<String>.filled(64, 'd').join(),
+            lastAdvert: DateTime.now().subtract(const Duration(days: 60)),
+            outPathLen: 0xFF,
+          ),
+        ],
+      );
+      await tester.pumpWidget(_app(model));
+      final old = model.contacts.single.lastAdvert!;
+      final expected = 'heard ${formatShortAge(old)}';
+      expect(
+        expected,
+        matches(RegExp(r'^heard \d{1,2} [A-Z][a-z]{2}( \d{4})?$')),
+      );
+      expect(find.text(expected), findsOneWidget);
+    });
+
     testWidgets(
       'contact rows and swipe backgrounds use the active light palette',
       (tester) async {

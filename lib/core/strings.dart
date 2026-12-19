@@ -1123,12 +1123,13 @@ abstract final class Strings {
       'undone.';
   static const heardClearConfirmAction = 'Clear heard';
   static const heardClearDone = 'Heard devices cleared';
-  static const heardAppObserved = 'App-observed';
-  static const heardRadioRetained = 'Radio-retained';
-  static const heardInContacts = 'In contacts';
+  static const heardAppObserved = 'Heard by this app';
+  static const heardRadioRetained = 'Cached by radio';
+  static const heardInContacts = 'In radio contacts';
   static const heardNotInContacts = 'Not in contacts';
   static const heardObservedByPhone = 'Observed by this phone';
   static const heardSenderClock = 'Sender clock';
+  static const heardScopeCaveat = 'Not a complete reception history';
   static const heardRecordedOnPhone = 'Recorded on this phone';
   static const heardNotRecorded = 'Not recorded';
   static const heardNotAdvertised = 'Not advertised';

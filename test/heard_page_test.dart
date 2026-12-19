@@ -210,7 +210,10 @@ void main() {
           find.text('Route: Flood (unknown) · Location: Not advertised'),
           findsOneWidget,
         );
-        expect(find.text(Strings.heardScopeNote), findsOneWidget);
+        expect(
+          find.text('${Strings.heardScopeCaveat}. ${Strings.heardScopeNote}'),
+          findsOneWidget,
+        );
         // No signal strength or completeness claim is shown.
         expect(find.textContaining('RSSI'), findsNothing);
         expect(find.textContaining('SNR'), findsNothing);
