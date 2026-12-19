@@ -167,7 +167,13 @@ class _ConnectPageState extends State<ConnectPage> {
         return;
       }
       await widget.controller.attach(transport);
-      if (generation != _connectGeneration) return;
+      if (generation != _connectGeneration) {
+        // Cancel was tapped while attach() was in flight: the handshake has
+        // finished, so the link this page no longer wants must be closed
+        // rather than left connected behind the list.
+        await widget.controller.disconnect();
+        return;
+      }
       await widget.controller.rememberRadio(id: radio.id, name: radio.name);
       if (!mounted) return;
       if (!widget.onboarding) {
