@@ -471,6 +471,11 @@ abstract final class MeshbaseSpace {
   static const double gutter = 16;
 }
 
+/// Minimum interactive size for app controls (Android Material touch target).
+abstract final class MeshbaseTarget {
+  static const double minSize = 48;
+}
+
 abstract final class MeshbaseRadius {
   static const double sm = 8;
   static const double md = 12;
