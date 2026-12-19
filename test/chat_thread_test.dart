@@ -180,6 +180,7 @@ void main() {
 
     testWidgets('tapping a failed message asks for a retry', (tester) async {
       final retried = <String>[];
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
@@ -202,6 +203,8 @@ void main() {
       await tester.tap(find.text('oops'));
       expect(retried, <String>['msg-1']);
       expect(find.text('14:00'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Not sent')), findsWidgets);
+      semantics.dispose();
     });
 
     testWidgets('a failed channel message can be retried', (tester) async {
@@ -336,7 +339,11 @@ void main() {
           Strings.statusAcknowledged,
           Strings.statusFailed,
         ]) {
-          expect(find.text(label), findsOneWidget);
+          expect(
+            find.text(label),
+            findsAtLeastNWidgets(1),
+            reason: 'status label $label remains visible',
+          );
         }
         expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
@@ -356,7 +363,7 @@ void main() {
         await tester.pump();
         expect(retried, <String>['failed']);
         expect(find.text('12:03'), findsNothing);
-        expect(find.text(Strings.statusFailed), findsOneWidget);
+        expect(find.text(Strings.statusFailed), findsWidgets);
         expect(find.byIcon(Icons.error_outline), findsOneWidget);
       },
     );
@@ -655,39 +662,71 @@ void main() {
       await tester.longPress(find.text('delivered text'));
       await tester.pumpAndSettle();
       expect(find.text(Strings.copyAction), findsOneWidget);
-      expect(find.text(Strings.retrySendAction), findsNothing);
+      expect(find.text(Strings.retryInlineAction), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
       await tester.longPress(find.text('failed text'));
       await tester.pumpAndSettle();
+      expect(find.text(Strings.retryInlineAction), findsOneWidget);
       expect(find.text(Strings.retrySendAction), findsOneWidget);
       await tester.tap(find.text(Strings.retrySendAction));
       await tester.pumpAndSettle();
       expect(retried, <String>['bad']);
     });
 
-    testWidgets('a failed message says how to retry', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          ChatThreadPage(
-            title: 'drifty',
-            isChannel: false,
-            messages: <ChatMessageView>[
-              ChatMessageView(
-                id: 'bad',
-                text: 'failed text',
-                isOutbound: true,
-                status: MessageStatus.failed,
-                time: _today(12),
-              ),
-            ],
+    testWidgets(
+      'the send button and failed send and retry rows are 48dp actions',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final retried = <String>[];
+        var sent = <String>[];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: 'drifty',
+              isChannel: false,
+              onSend: (String text) => sent.add(text),
+              onRetry: (ChatMessageView message) => retried.add(message.id),
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'bad',
+                  text: 'failed text',
+                  isOutbound: true,
+                  status: MessageStatus.failed,
+                  time: _today(12),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text(Strings.retryTooltip), findsOneWidget);
-    });
+        expect(find.text(Strings.statusFailed), findsOneWidget);
+        expect(find.text(Strings.retryInlineAction), findsOneWidget);
+        expect(
+          tester.getSize(find.byTooltip(Strings.sendTooltip)),
+          const Size.square(48),
+        );
+        final captionRow = find.byKey(
+          const ValueKey<String>('failed-message-retry'),
+        );
+        expect(tester.getSize(captionRow).height, greaterThanOrEqualTo(48));
+        final retryRect = tester.getRect(captionRow);
+        final bubble = find.byKey(const ValueKey<String>('message-body-bad'));
+        final body = tester.getRect(bubble);
+        expect(body.height, greaterThanOrEqualTo(48));
+        await tester.tapAt(retryRect.center);
+        expect(retried, <String>['bad']);
+        await tester.tapAt(body.center);
+        expect(retried, <String>['bad', 'bad']);
+        await tester.enterText(find.byType(TextField), 'draft');
+        await tester.pump();
+        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        await tester.pump();
+        expect(sent, <String>['draft']);
+        semantics.dispose();
+      },
+    );
 
     testWidgets('the overflow menu offers the right actions per thread kind', (
       tester,

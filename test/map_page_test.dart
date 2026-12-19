@@ -439,8 +439,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    final markerKey = find.byKey(const ValueKey<String>('map-marker-chat'));
+    final markerHitbox = tester.getRect(
+      find
+          .ancestor(of: markerKey, matching: find.byType(GestureDetector))
+          .first,
+    );
+    expect(tester.getRect(markerKey).size, const Size(36, 36));
+    expect(markerHitbox.size, const Size(48, 48));
+    expect(markerHitbox.center, tester.getRect(markerKey).center);
 
-    await tester.tap(find.byKey(const ValueKey<String>('map-marker-chat')));
+    await tester.tapAt(markerHitbox.topLeft + const Offset(2, 2));
     await tester.pumpAndSettle();
 
     // At the initial zoom 12 the selected contact's unconditional label is

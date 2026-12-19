@@ -350,6 +350,11 @@ void main() {
       expect(find.text(model.device!.name), findsWidgets);
       expect(find.text(model.device!.firmware), findsWidgets);
       expect(find.text(Strings.disconnectAction), findsOneWidget);
+      final disconnect = find.widgetWithText(
+        TextButton,
+        Strings.disconnectAction,
+      );
+      expect(tester.getSize(disconnect).height, greaterThanOrEqualTo(48));
 
       // The avatar and Disconnect button sit on the card's vertical centre,
       // and the node-first title stays on one line.
