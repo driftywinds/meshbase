@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../app/widgets/secret_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_text_size.dart';
@@ -682,7 +683,7 @@ class _ToolbarIconRow extends StatelessWidget {
     final moveUp = selected && index > 0;
     final moveDown = selected && index < selectedCount - 1;
     void move(int delta) => onMove(index + delta);
-    final menu = PopupMenuButton<int>(
+    final menu = MeshbasePopupMenuButton<int>(
       key: ValueKey<String>('toolbar-move-${action.name}'),
       tooltip: Strings.moreTooltip,
       padding: EdgeInsets.zero,

@@ -8,6 +8,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
@@ -732,7 +733,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               tooltip: Strings.participantsTooltip,
               onPressed: () => _showParticipants(context),
             ),
-          PopupMenuButton<String>(
+          MeshbasePopupMenuButton<String>(
             tooltip: Strings.moreTooltip,
             onSelected: widget.onMenuSelected,
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
