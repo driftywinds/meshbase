@@ -8,7 +8,10 @@ import 'packets.dart';
 
 /// A contact as the firmware reports it (`RESP_CODE_CONTACT`, 148 bytes).
 ///
-/// Layout: `MyMesh.cpp:171-192`, catalogue §2.1. Flags from
+/// Layout: `examples/companion_radio/MyMesh.cpp:171-192` at companion-v1.19.0
+/// (`RESP_CODE_CONTACT` = 0x03; `writeContactRespFrame`): type byte, pubkey
+/// 32, type 1, flags 1, out_path_len 1, out_path 64, name 32, last advert u32,
+/// latE6 i32, lonE6 i32, lastmod u32 = 148 bytes total. Flags from
 /// `src/helpers/ContactInfo.h:29-33`: bit 0 favourite, bit 1 telemetry base,
 /// bit 2 telemetry location, bit 3 telemetry environment, bit 4 remote CLI.
 final class Contact {
@@ -82,7 +85,11 @@ Contact parseContact(Frame frame) {
 
 /// What the radio says about itself, from `RESP_CODE_SELF_INFO` (0x05).
 ///
-/// Layout: `MyMesh.cpp:1073-1106` (catalogue §2). Sent in answer to
+/// Layout: `examples/companion_radio/MyMesh.cpp:1073-1106` at companion-v1.19.0
+/// (`RESP_CODE_SELF_INFO` = 0x05): type, advertType, tx_power_dbm,
+/// max_tx_power, pubkey 32, latE6 i32, lonE6 i32, multi_acks, advert_loc_policy,
+/// telemetry_mode (env<<4 | loc<<2 | base), manual_add_contacts, freq kHz u32,
+/// bw Hz u32, sf, cr, node name. Sent in answer to
 /// `CMD_APP_START`.
 final class SelfInfo {
   const SelfInfo({
@@ -191,8 +198,10 @@ SentInfo parseSentInfo(Frame frame) {
 
 /// A channel slot, from `RESP_CODE_CHANNEL_INFO` (0x12).
 ///
-/// Layout: `MyMesh.cpp:1743-1757`. The name field is a C string; bytes after
-/// the first NUL are not guaranteed to be zero.
+/// Layout: `examples/companion_radio/MyMesh.cpp:1743-1757` at
+/// companion-v1.19.0 (`CMD_GET_CHANNEL`): type, channel idx (1), name as a
+/// 32-byte C string (2-33), 16-byte PSK (34-49). The name is copied with
+/// `strcpy`; bytes after the first NUL are not guaranteed to be zero.
 final class ChannelInfo {
   const ChannelInfo({
     required this.index,
@@ -205,7 +214,7 @@ final class ChannelInfo {
   final Uint8List secret;
 
   /// The one-byte on-air channel hash: `SHA256(secret)[0]`
-  /// (`BaseChatMesh.cpp:936-942`).
+  /// (`src/helpers/BaseChatMesh.cpp:937,958-960` computes it into `channel.hash`).
   int get hash => sha256.convert(secret).bytes.first;
 }
 
@@ -281,7 +290,13 @@ int encodedPathByteLength(int encoded) {
 
 /// Radio statistics from `RESP_CODE_STATS` (0x18).
 ///
-/// Source: `examples/companion_radio/MyMesh.cpp:1905-1955` (catalogue §2).
+/// Source: `examples/companion_radio/MyMesh.cpp:1905-1955` at
+/// companion-v1.19.0 (`RESP_CODE_STATS` = 0x18): type, stats type, then
+/// either core (battery mV u16, uptime u32, err_flags u16, queue_len u8) at
+/// 1907-1918, radio link (noise floor i16, last RSSI i8, last SNR*4 i8, tx
+/// air s u32, rx air s u32) at 1919-1933, or packet counters (seven u32:
+/// recv, sent, sent flood, sent direct, recv flood, recv direct, recv
+/// errors) at 1934-1952.
 sealed class RadioStats {
   const RadioStats();
 }
@@ -461,6 +476,11 @@ FloodScope parseDefaultFloodScope(Frame frame) {
 }
 
 /// `RESP_CODE_ADVERT_PATH` (0x16): timestamp, encoded path length, path bytes.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:1895-1901` at
+/// companion-v1.19.0 (`CMD_GET_ADVERT_PATH` handler): type byte,
+/// `recv_timestamp` u32 (1-4), `path_len` (5), then the path bytes written
+/// by `mesh::Packet::writePath` (6..). `recv_timestamp` is the radio's RTC.
 final class AdvertPath {
   const AdvertPath({
     required this.receivedAt,
@@ -512,6 +532,11 @@ TuningParams parseTuningParams(Frame frame) {
 }
 
 /// `RESP_CODE_SIGN_START` (0x13): the maximum data the session accepts.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:1772-1777` at
+/// companion-v1.19.0 (`CMD_SIGN_START`): type, reserved 0 (1), then
+/// `MAX_SIGN_DATA_LEN` u32 (2-5). `MAX_SIGN_DATA_LEN` is 8 KiB
+/// (`MyMesh.cpp:142`).
 int parseSignStart(Frame frame) {
   final d = DocBytes(frame);
   if (d.length < 6) {
@@ -548,6 +573,12 @@ String parseCliReply(Frame frame) => utf8Decode(frame.payload);
 
 /// `PUSH_CODE_LOGIN_SUCCESS` (0x85). Legacy rooms send 8 bytes; current rooms
 /// send 14 with permissions and firmware level.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:686-703` at
+/// companion-v1.19.0 (`onContactResponse`): type, is_admin (1), pubkey
+/// prefix 6 (2-7). Legacy `OK` path (686-690) stops at 8 bytes. Current
+/// `RESP_SERVER_LOGIN_OK` path (691-703) adds server timestamp u32 (8-11),
+/// ACL permissions byte (12) and firmware level byte (13).
 final class LoginSuccess {
   const LoginSuccess({
     required this.pubkeyPrefix,
@@ -659,6 +690,13 @@ BinaryResponse parseBinaryResponse(Frame frame) {
 }
 
 /// `PUSH_CODE_TRACE_DATA` (0x89): path hashes, per-hop SNRs and the final SNR.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:842-863` at
+/// companion-v1.19.0 (`onTraceRecv`): type, reserved (1), path_len (2),
+/// flags (3), tag u32 (4-7), auth_code u32 (8-11), path hash bytes
+/// `path_len` (12..), per-hop SNRs `path_len >> (flags & 3)` bytes (each
+/// SNR x 4), final SNR byte (x 4). `flags & 3` indexes hash size
+/// (`src/Packet.h:79-81`); value 2 is reserved (`src/Packet.cpp:13-17`).
 final class TraceData {
   const TraceData({
     required this.pathLength,
@@ -734,6 +772,11 @@ TraceData parseTraceData(Frame frame) {
 }
 
 /// `PUSH_CODE_PATH_DISCOVERY_RESPONSE` (0x8D): out and in paths.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:774-788` at
+/// companion-v1.19.0 (`onContactPathRecv`): type, reserved (1), pubkey
+/// prefix 6 (2-7), out path length (8), out path bytes written by
+/// `mesh::Packet::writePath`, in path length, in path bytes.
 final class PathDiscoveryResponse {
   const PathDiscoveryResponse({
     required this.pubkeyPrefix,
@@ -772,6 +815,11 @@ PathDiscoveryResponse parsePathDiscoveryResponse(Frame frame) {
 }
 
 /// `PUSH_CODE_RAW_DATA` (0x84): SNR, RSSI and the raw payload.
+///
+/// Layout: `examples/companion_radio/MyMesh.cpp:820-833` at
+/// companion-v1.19.0 (`onRawDataRecv`): type, last SNR x 4 i8 (1), last
+/// RSSI i8 (2), reserved 0xFF (3), then the packet payload (4..). The pass
+/// only runs when `payload_len + 4 <= sizeof(out_frame)`.
 final class RawDataPush {
   const RawDataPush({
     required this.snr,
