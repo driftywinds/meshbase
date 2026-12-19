@@ -38,6 +38,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               chatTextSize: preset,
@@ -120,6 +121,11 @@ void main() {
                 key: ValueKey<String>(variant.name),
                 theme: theme,
                 home: ChatThreadPage(
+                  threadKey: variant.name == 'CLI'
+                      ? 'cli:north-repeater'
+                      : variant.isChannel
+                      ? 'channel:public'
+                      : 'contact:drifty',
                   title: variant.title,
                   isChannel: variant.isChannel,
                   chatTextSize: preset,
@@ -178,6 +184,7 @@ void main() {
           await tester.pumpWidget(
             _app(
               ChatThreadPage(
+                threadKey: 'contact:drifty',
                 title: 'drifty',
                 isChannel: false,
                 chatTextSize: preset,
@@ -250,6 +257,7 @@ void main() {
               key: ValueKey<String>(preset.storageKey),
               theme: MeshbaseTheme.dark(),
               home: ChatThreadPage(
+                threadKey: 'contact:drifty',
                 title: 'drifty',
                 isChannel: false,
                 chatTextSize: preset,
@@ -312,6 +320,7 @@ void main() {
               key: ValueKey<String>(preset.storageKey),
               theme: theme,
               home: ChatThreadPage(
+                threadKey: 'channel:public',
                 title: '# public',
                 isChannel: true,
                 subtitle: Strings.channelWarningShort,

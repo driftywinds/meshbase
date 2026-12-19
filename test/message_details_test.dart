@@ -298,6 +298,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: Strings.unknownNode,
               isChannel: false,
               contactExists: false,
@@ -340,6 +341,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'Falroth',
             isChannel: false,
             contactExists: true,
@@ -386,6 +388,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: Strings.unknownNode,
             isChannel: false,
             contactExists: false,
@@ -426,6 +429,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             messages: <ChatMessageView>[
@@ -474,6 +478,7 @@ void main() {
               child: child!,
             ),
             home: ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               messages: <ChatMessageView>[
@@ -527,6 +532,7 @@ void main() {
             _app(
               ChatThreadPage(
                 key: ValueKey<String>(display.storageKey),
+                threadKey: 'contact:drifty',
                 title: 'Falroth',
                 isChannel: false,
                 deliveryStatusDisplay: display,
@@ -585,6 +591,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               contactExists: true,
@@ -658,6 +665,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'channel:public',
               title: '# public',
               isChannel: true,
               messages: <ChatMessageView>[
@@ -707,6 +715,7 @@ void main() {
           _app(
             ChatThreadPage(
               key: const ValueKey<String>('channel-out'),
+              threadKey: 'channel:public',
               title: '# public',
               isChannel: true,
               messages: <ChatMessageView>[
@@ -745,6 +754,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'cli:north-repeater',
             title: 'North repeater · CLI',
             isChannel: false,
             isCli: true,
