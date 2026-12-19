@@ -278,11 +278,25 @@ class _AppTabState extends State<_AppTab> {
     ];
   }
 
+  /// Moves a selected row within the selected block.
+  ///
+  /// Drag reordering passes new indices after removing the dragged row;
+  /// [ReorderableListView] already subtracts one for downward moves. The row
+  /// menu and its custom semantics actions pass a destination index directly.
+  /// Unselected pool rows trail the selected rows, so clamp the destination
+  /// to the selected block: an out-of-block index would make [withOrder]
+  /// re-append the moved action instead of placing it where requested.
   void _reorderToolbar(int oldIndex, int newIndex) {
-    final order = _toolbarPool();
+    final config = widget.model.toolbarConfig;
+    final selectedCount = config.actions.length;
+    if (oldIndex < 0 || oldIndex >= selectedCount) return;
+    if (newIndex > selectedCount - 1) return;
+    final target = newIndex < 0 ? 0 : newIndex;
+    if (target == oldIndex) return;
+    final order = List<ToolbarAction>.of(config.actions);
     final moved = order.removeAt(oldIndex);
-    order.insert(newIndex, moved);
-    _applyToolbarConfig(widget.model.toolbarConfig.withOrder(order));
+    order.insert(target, moved);
+    _applyToolbarConfig(config.withOrder(order));
   }
 
   IconData _toolbarIcon(ToolbarAction action) => switch (action) {

@@ -1,3 +1,5 @@
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsAction, SemanticsOwner;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/shell/home_shell.dart';
@@ -80,6 +82,82 @@ Future<void> _waitForStoredConfig(
     }
   });
   expect(await store.loadToolbarConfig(), expected);
+}
+
+const List<ToolbarAction> _allActions = <ToolbarAction>[
+  ToolbarAction.bluetooth,
+  ToolbarAction.signalInfo,
+  ToolbarAction.loraScan,
+];
+
+ValueKey<String> _rowKey(ToolbarAction action) =>
+    ValueKey<String>('toolbar-row-${action.name}');
+
+ValueKey<String> _moveKey(ToolbarAction action) =>
+    ValueKey<String>('toolbar-move-${action.name}');
+
+Future<void> _moveViaMenu(
+  WidgetTester tester,
+  ToolbarAction action,
+  String label,
+  List<String> offered,
+) async {
+  final button = find.byKey(_moveKey(action));
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  final items = find.byWidgetPredicate(
+    (Widget widget) => widget is PopupMenuItem<int>,
+  );
+  final labels = <String>[
+    for (final item in tester.widgetList<PopupMenuItem<int>>(items))
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byWidget(item),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!,
+  ];
+  expect(labels, orderedEquals(offered));
+  await tester.tap(
+    find.descendant(of: items, matching: find.text(label)).first,
+  );
+  await tester.pumpAndSettle();
+}
+
+void _moveViaSemantics(
+  WidgetTester tester,
+  SemanticsOwner owner,
+  ToolbarAction action,
+  String label,
+) {
+  final row = tester.getSemantics(find.byKey(_rowKey(action)));
+  final id = CustomSemanticsAction.getIdentifier(
+    CustomSemanticsAction(label: label),
+  );
+  expect(
+    row.getSemanticsData().customSemanticsActionIds,
+    contains(id),
+    reason: '${action.name} exposes $label',
+  );
+  owner.performAction(row.id, SemanticsAction.customAction, id);
+}
+
+void _expectToolbarOrder(WidgetTester tester, List<ToolbarAction> expected) {
+  final expectedNames = expected.map((ToolbarAction a) => a.name).toList();
+  final actualNames = [
+    for (final action in expected) _rowPosition(tester, action),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  expect(actualNames.map((a) => a.$2).toList(), expectedNames);
+}
+
+(double, String) _rowPosition(WidgetTester tester, ToolbarAction action) {
+  final row = find.byKey(_rowKey(action));
+  expect(row, findsOneWidget);
+  return (tester.getRect(row).top, action.name);
 }
 
 void main() {
@@ -868,6 +946,189 @@ void main() {
       await store.close();
     });
 
+    testWidgets(
+      'dragging a selected icon handle exposes a 48dp drag target and menu',
+      (tester) async {
+        final model = testModel();
+        model.setToolbarConfig(
+          const ToolbarConfig(<ToolbarAction>[..._allActions]),
+        );
+        await _openAppSettings(tester, model);
+        for (final action in _allActions) {
+          final row = find.byKey(_rowKey(action));
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          final rowRect = tester.getRect(row);
+          final handleRect = tester.getRect(find.byKey(_handleKey(action)));
+          final menuRect = tester.getRect(find.byKey(_moveKey(action)));
+          expect(handleRect.width, greaterThanOrEqualTo(48));
+          expect(handleRect.height, greaterThanOrEqualTo(48));
+          expect(menuRect.width, greaterThanOrEqualTo(48));
+          expect(menuRect.height, greaterThanOrEqualTo(48));
+          expect(rowRect.contains(handleRect.center), isTrue);
+          expect(rowRect.contains(menuRect.center), isTrue);
+          expect(handleRect.overlaps(menuRect), isFalse);
+        }
+      },
+    );
+
+    testWidgets(
+      'Move down and Move up in a selected row menu reorder it and persist',
+      (tester) async {
+        final store = await _memoryStore();
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
+        model.setToolbarConfig(initial);
+        await store.saveToolbarConfig(initial);
+        await _openAppSettings(tester, model, controller: controller);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.bluetooth,
+          Strings.moveDownAction,
+          <String>[Strings.moveDownAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.signalInfo,
+          ToolbarAction.bluetooth,
+          ToolbarAction.loraScan,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.bluetooth,
+          Strings.moveDownAction,
+          <String>[Strings.moveDownAction, Strings.moveUpAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.signalInfo,
+          ToolbarAction.loraScan,
+          ToolbarAction.bluetooth,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.signalInfo,
+          Strings.moveDownAction,
+          <String>[Strings.moveDownAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.loraScan,
+          ToolbarAction.signalInfo,
+          ToolbarAction.bluetooth,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.bluetooth,
+          Strings.moveUpAction,
+          <String>[Strings.moveUpAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.loraScan,
+          ToolbarAction.bluetooth,
+          ToolbarAction.signalInfo,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.loraScan,
+          Strings.moveDownAction,
+          <String>[Strings.moveDownAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.bluetooth,
+          ToolbarAction.loraScan,
+          ToolbarAction.signalInfo,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await store.close();
+      },
+    );
+    testWidgets(
+      'custom semantics move actions reorder the first, middle and last icon and save',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final store = await _memoryStore();
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        final initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
+        model.setToolbarConfig(initial);
+        await store.saveToolbarConfig(initial);
+        await _openAppSettings(tester, model, controller: controller);
+        final owner = tester.binding.pipelineOwner.semanticsOwner!;
+        _moveViaSemantics(
+          tester,
+          owner,
+          ToolbarAction.bluetooth,
+          Strings.moveDownAction,
+        );
+        await tester.pumpAndSettle();
+        _expectToolbarOrder(tester, [
+          ToolbarAction.signalInfo,
+          ToolbarAction.bluetooth,
+          ToolbarAction.loraScan,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        _moveViaSemantics(
+          tester,
+          owner,
+          ToolbarAction.bluetooth,
+          Strings.moveUpAction,
+        );
+        await tester.pumpAndSettle();
+        _expectToolbarOrder(tester, _allActions);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        _moveViaSemantics(
+          tester,
+          owner,
+          ToolbarAction.loraScan,
+          Strings.moveUpAction,
+        );
+        await tester.pumpAndSettle();
+        _expectToolbarOrder(tester, [
+          ToolbarAction.bluetooth,
+          ToolbarAction.loraScan,
+          ToolbarAction.signalInfo,
+        ]);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        semantics.dispose();
+        await store.close();
+      },
+    );
+
+    testWidgets(
+      'moving one of two selected icons keeps the unselected row out',
+      (tester) async {
+        final store = await _memoryStore();
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        const initial = ToolbarConfig(<ToolbarAction>[
+          ToolbarAction.bluetooth,
+          ToolbarAction.signalInfo,
+        ]);
+        model.setToolbarConfig(initial);
+        await store.saveToolbarConfig(initial);
+        await _openAppSettings(tester, model, controller: controller);
+        await _moveViaMenu(
+          tester,
+          ToolbarAction.bluetooth,
+          Strings.moveDownAction,
+          <String>[Strings.moveDownAction],
+        );
+        _expectToolbarOrder(tester, [
+          ToolbarAction.signalInfo,
+          ToolbarAction.bluetooth,
+        ]);
+        expect(
+          model.toolbarConfig.actions,
+          isNot(contains(ToolbarAction.loraScan)),
+        );
+        expect(find.byKey(_handleKey(ToolbarAction.loraScan)), findsNothing);
+        await _waitForStoredConfig(tester, store, model.toolbarConfig);
+        await store.close();
+      },
+    );
     testWidgets('the toolbar configuration fits a 360 dp phone width', (
       tester,
     ) async {
