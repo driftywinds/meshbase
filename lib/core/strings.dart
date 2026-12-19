@@ -27,6 +27,7 @@ abstract final class Strings {
   static const mapCopyrightUrl = 'https://www.openstreetmap.org/copyright';
   static const mapTileError =
       'Map tiles could not load. Check your connection.';
+  static const mapTileLoading = 'Loading map…';
   static const mapRetryAction = 'Retry';
   static const mapEmptyTitle = 'No node locations yet';
   static const mapEmptyBody =
