@@ -426,6 +426,47 @@ class ClearingStore extends AppStore {
   }
 }
 
+/// A store whose first insert stays pending until a clear is under way: the
+/// drain is mid-insert when `clearAllHistory()` erases the history. The
+/// insert then resumes after the clear, the race that used to resurrect the
+/// messages in both model and store.
+class AwaitsClearStore extends AppStore {
+  AwaitsClearStore(super.db);
+
+  RadioController? controller;
+  Future<void>? clear;
+  int inserts = 0;
+  bool insertCalled = false;
+
+  @override
+  Future<bool> insertMessage(
+    String threadKey,
+    ChatMessageView message, {
+    int? ackTag,
+    DateTime? receivedAt,
+  }) async {
+    if (message.text == 'first') {
+      insertCalled = true;
+      final clearing = controller!.clearAllHistory();
+      clear = clearing;
+      await clearing;
+      return false;
+    }
+    // Only the handshake's own frame and this test's 'first' may reach the
+    // store: a scripted frame after the clear means the drain continued.
+    if (message.text != 'hello' && message.text != 'first') {
+      throw StateError('drain continued after the clear: ${message.text}');
+    }
+    inserts++;
+    return super.insertMessage(
+      threadKey,
+      message,
+      ackTag: ackTag,
+      receivedAt: receivedAt,
+    );
+  }
+}
+
 void main() {
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
@@ -492,6 +533,53 @@ void main() {
       },
     );
 
+    test(
+      'a clear during a pending insert drops the message and later frames',
+      () async {
+        sqfliteFfiInit();
+        final db = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AwaitsClearStore(db);
+        final model = testModel();
+        final controller = RadioController(model, store: store);
+        store.controller = controller;
+        final transport = scriptedTransport();
+        await controller.attach(transport);
+        model.activeThread = null;
+        var step = 0;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] != Command.syncNextMessage) return;
+          step++;
+          if (step == 1) {
+            transport.emit(channelMessageFrame('first'));
+          } else if (step == 2) {
+            transport.emit(channelMessageFrame('second'));
+          } else {
+            transport.emit(<int>[0x0A]);
+          }
+        };
+
+        transport.emit(<int>[PushCode.messagesWaiting]);
+        await _settle();
+        expect(store.clear, isNotNull);
+        await store.clear;
+        // Let the resumed drain run any follow-up continuation to rest.
+        await _settle();
+
+        expect(store.insertCalled, isTrue);
+        expect(store.inserts, 1);
+        expect(model.messagesFor('channel:0'), isEmpty);
+        expect(await store.loadThreads(), isEmpty);
+        expect(model.threadKeys, isEmpty);
+        await controller.disconnect();
+        await store.close();
+      },
+    );
     test(
       'clear all history cancels sent tracking and ignores a late ACK',
       () async {
