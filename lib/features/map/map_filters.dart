@@ -63,6 +63,21 @@ class MapFilters {
       (maxAgeHours > 0 ? 1 : 0) +
       (keyPrefixActive ? 1 : 0);
 
+  /// A compact applied-filter chip description: one per active condition.
+  /// Types removed from [visibleKinds] are active conditions; the last-seen
+  /// window and a valid key prefix are active when set. An invalid key prefix
+  /// is not applied, so it is not shown here (the sheet explains the error).
+  List<String> get appliedLabels => <String>[
+    for (final kind in kMapFilterKinds)
+      if (!visibleKinds.contains(kind)) mapMarkerKindLabel(kind),
+    if (maxAgeHours > 0) mapFilterAgeLabel(maxAgeHours),
+    if (keyPrefixActive) 'Key ${keyPrefix.trim()}',
+  ];
+
+  MapFilters clearMaxAge() => withMaxAgeHours(0);
+
+  MapFilters clearKeyPrefix() => withKeyPrefix(enabled: false, prefix: '');
+
   MapFilters toggleKind(MapMarkerKind kind, bool visible) {
     if (!kMapContactKinds.contains(kind)) return this;
     final next = Set<MapMarkerKind>.of(visibleKinds);
@@ -94,6 +109,15 @@ class MapFilters {
         keyPrefix: prefix,
       );
 }
+
+String mapFilterAgeLabel(int hours) => switch (hours) {
+  1 => '1 hour',
+  24 => '24 hours',
+  168 => '7 days',
+  720 => '30 days',
+  4380 => '6 months',
+  _ => '$hours h',
+};
 
 bool _validHexPrefix(String value) =>
     value.length >= 2 &&

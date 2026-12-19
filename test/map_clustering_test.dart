@@ -410,6 +410,70 @@ void main() {
     },
   );
 
+  testWidgets('chooser rows include name, type, age and source', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    final now = DateTime.now();
+    final model = AppModel(
+      contacts: <ContactView>[
+        ContactView(
+          id: 'a',
+          name: 'Alice',
+          type: ContactType.chat,
+          publicKeyHex: _hex('aa11'),
+          latE6: 1000000,
+          lonE6: 2000000,
+          lastAdvert: now.subtract(const Duration(hours: 3)),
+        ),
+        ContactView(
+          id: 'b',
+          name: 'Bob',
+          type: ContactType.repeater,
+          publicKeyHex: _hex('bb22'),
+          latE6: 1000000,
+          lonE6: 2000000,
+          outPathLen: 0,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _moveCamera(tester, controller, const LatLng(1, 2), 15.0);
+    await tester.tap(find.byKey(_stackKey('a')));
+    await tester.pumpAndSettle();
+
+    final alice = find.byKey(const ValueKey<String>('map-stack-member-a'));
+    expect(find.descendant(of: alice, matching: find.text('Alice')), findsOne);
+    // The row's identity line is one ellipsized subtitle so it stays bounded
+    // on narrow screens at large text scales.
+    String identityOf(Finder row) {
+      final texts = tester
+          .widgetList<Text>(
+            find.descendant(of: row, matching: find.byType(Text)),
+          )
+          .toList();
+      return texts.last.data!;
+    }
+
+    expect(identityOf(alice), contains('Chat'));
+    expect(identityOf(alice), contains('3h ago'));
+    expect(identityOf(alice), contains('Flood'));
+    expect(identityOf(alice), contains('·'));
+    final bob = find.byKey(const ValueKey<String>('map-stack-member-b'));
+    expect(identityOf(bob), contains('Repeater'));
+    expect(identityOf(bob), contains('Direct'));
+  });
+
   testWidgets(
     'coincident contacts form a stack whose chooser reaches every member',
     (tester) async {
@@ -495,8 +559,12 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.descendant(of: row, matching: find.text(listed.typeLabel)),
-            findsOneWidget,
+            tester
+                .widget<Text>(
+                  find.descendant(of: row, matching: find.byType(Text)).last,
+                )
+                .data,
+            contains(listed.typeLabel),
           );
           expect(
             find.descendant(of: row, matching: find.byIcon(listed.icon)),
