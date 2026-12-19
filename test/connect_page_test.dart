@@ -25,14 +25,23 @@ class FakeScanner implements RadioScanner {
   bool started = false;
   MeshcoreTransport? transport;
   Object? connectError;
+  Completer<void>? permissionsGate;
   Completer<void>? connectGate;
+  Completer<void>? bluetoothGate;
+  int startCount = 0;
 
   @override
-  Future<bool> requestPermissions() async => permissions;
+  Future<bool> requestPermissions() async {
+    final gate = permissionsGate;
+    if (gate != null) await gate.future;
+    return permissions;
+  }
 
   @override
   Future<bool> ensureBluetoothOn() async {
     ensureBluetoothCalled = true;
+    final gate = bluetoothGate;
+    if (gate != null) await gate.future;
     return bluetoothOn;
   }
 
@@ -42,6 +51,7 @@ class FakeScanner implements RadioScanner {
   @override
   Future<void> start() async {
     started = true;
+    startCount++;
   }
 
   @override
@@ -267,6 +277,63 @@ void main() {
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
   });
+
+  testWidgets('cancel during the permission prompt prevents scan start', (
+    tester,
+  ) async {
+    final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
+    final controller = RadioController(model);
+    final scanner = FakeScanner()..permissionsGate = Completer<void>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scanner,
+          scanDuration: const Duration(seconds: 10),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    expect(find.text(Strings.cancelAction), findsOneWidget);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pump();
+    scanner.permissionsGate!.complete();
+    await tester.pump();
+    expect(scanner.ensureBluetoothCalled, isFalse);
+    expect(scanner.startCount, 0);
+  });
+
+  testWidgets('cancel during the Bluetooth-on prompt prevents scan start', (
+    tester,
+  ) async {
+    final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
+    final controller = RadioController(model);
+    final scanner = FakeScanner()..bluetoothGate = Completer<void>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scanner,
+          scanDuration: const Duration(seconds: 10),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    expect(scanner.ensureBluetoothCalled, isTrue);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pump();
+    scanner.bluetoothGate!.complete();
+    await tester.pump();
+    expect(scanner.startCount, 0);
+    expect(scanner.started, isFalse);
+  });
+
   testWidgets('cancel while attach() is in flight disconnects the radio', (
     tester,
   ) async {
