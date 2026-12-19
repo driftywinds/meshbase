@@ -978,7 +978,7 @@ void main() {
         final store = await _memoryStore();
         final model = testModel();
         final controller = RadioController(model, store: store);
-        final initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
+        const initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
         model.setToolbarConfig(initial);
         await store.saveToolbarConfig(initial);
         await _openAppSettings(tester, model, controller: controller);
@@ -1052,11 +1052,11 @@ void main() {
         final store = await _memoryStore();
         final model = testModel();
         final controller = RadioController(model, store: store);
-        final initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
+        const initial = ToolbarConfig(<ToolbarAction>[..._allActions]);
         model.setToolbarConfig(initial);
         await store.saveToolbarConfig(initial);
         await _openAppSettings(tester, model, controller: controller);
-        final owner = tester.binding.pipelineOwner.semanticsOwner!;
+        final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
         _moveViaSemantics(
           tester,
           owner,
