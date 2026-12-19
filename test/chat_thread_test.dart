@@ -271,7 +271,10 @@ void main() {
       await tester.tap(find.text('oops'));
       expect(retried, <String>['msg-1']);
       expect(find.text('14:00'), findsNothing);
-      expect(find.bySemanticsLabel(Strings.statusFailedSemantics), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(Strings.statusFailedSemantics),
+        findsOneWidget,
+      );
       semantics.dispose();
     });
 
