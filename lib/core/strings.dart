@@ -292,6 +292,16 @@ abstract final class Strings {
   static const messageInfoSenderPrefixProvenance =
       'Four-byte prefix carried by the signed plaintext; the host frame '
       'exposes no signature.';
+  static const messageInfoUnknownSender = 'Unknown sender';
+  static const messageInfoUnknownRecipient = 'Unresolved recipient';
+  static const messageInfoFrameSenderProvenance =
+      'Peer public-key prefix carried by the received frame. It is not a '
+      'saved radio contact.';
+  static const messageInfoFrameSenderMissing =
+      'This message view has no received frame prefix available.';
+  static const messageInfoUnresolvedRecipientProvenance =
+      'No matching radio contact is present in this app. The recipient '
+      'cannot be identified from the thread title.';
   static const messageInfoSnrLabel = 'Received SNR';
   static const messageInfoSnrProvenance =
       'Measured by this radio on the received V3 or channel-data frame.';

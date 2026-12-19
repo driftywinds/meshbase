@@ -905,6 +905,7 @@ class AppModel extends ChangeNotifier {
     String threadKey,
     ChatMessageView message, {
     bool unread = false,
+    String? frameSenderPrefix,
   }) {
     // A live inbound message arrives now: whether or not the caller stamped
     // it (the radio controller does), this phone's receipt time is the instant
@@ -921,12 +922,21 @@ class AppModel extends ChangeNotifier {
             senderName: message.senderName,
             txtType: message.txtType,
             senderPrefix: message.senderPrefix,
+            frameSenderPrefix: message.frameSenderPrefix,
             attempt: message.attempt,
             snr: message.snr,
             pathLength: message.pathLength,
             ackTripTimeMs: message.ackTripTimeMs,
           );
-    (_threads[threadKey] ??= <ChatMessageView>[]).add(stamped);
+    final retained = frameSenderPrefix == null
+        ? stamped
+        : withFrameSenderPrefix(message, frameSenderPrefix);
+    (_threads[threadKey] ??= <ChatMessageView>[]).add(
+      retained.frameSenderPrefix == frameSenderPrefix ||
+              frameSenderPrefix == null
+          ? retained
+          : withFrameSenderPrefix(retained, frameSenderPrefix),
+    );
     if (unread && !(appActive && activeThread == threadKey)) {
       _unread[threadKey] = (_unread[threadKey] ?? 0) + 1;
       _unreadBoundaries.putIfAbsent(threadKey, () => message.id);
