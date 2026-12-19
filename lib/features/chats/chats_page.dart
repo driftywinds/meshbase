@@ -9,6 +9,7 @@ import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
+import 'chat_thread_page.dart' show deliveryStatusText;
 import 'message_search_page.dart';
 import 'thread_route.dart';
 
@@ -271,20 +272,31 @@ class _ThreadRow extends StatelessWidget {
         : null;
     final title = model.displayTitleFor(key);
     final unread = model.unreadFor(key);
+    final previewStatus = message != null && message.isOutbound
+        ? message.status
+        : null;
+    final ownPreview = message == null
+        ? Strings.noMessagesYet
+        : message.isOutbound
+        ? '${Strings.you}: ${message.text}'
+        : message.text;
     final preview = message == null
         ? Strings.noMessagesYet
         : isChannel && message.senderName != null && !message.isOutbound
         ? '${model.channelSenderLabel(message.senderName!)}: ${message.text}'
-        : message.isOutbound
-        ? '${Strings.you}: ${message.text}'
-        : message.text;
+        : previewStatus == null || previewStatus == MessageStatus.acknowledged
+        ? ownPreview
+        : '$ownPreview · ${deliveryStatusText(previewStatus)}${previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued ? ' · Waiting for ACK' : ''}';
 
     final hasUnread = unread > 0;
     final failed =
         message != null &&
         message.isOutbound &&
         message.status == MessageStatus.failed;
+    final linkedContact = contact;
+    final canRetry = failed && linkedContact?.type == ContactType.chat;
     return ListTile(
+      // One row announces the preview and the unread count together.
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -355,51 +367,55 @@ class _ThreadRow extends StatelessWidget {
           ],
         ],
       ),
-      trailing: hasUnread
-          ? SizedBox(
-              width: 24,
-              child: Center(
-                child: Semantics(
-                  label: '$unread unread',
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 18,
-                      minHeight: 18,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: context.palette.accent,
-                      borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        '$unread',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: context.palette.onAccent,
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ),
+      trailing: canRetry && !hasUnread
+          ? IconButton(
+              tooltip: Strings.unreadPreviewRetry,
+              icon: const Icon(Icons.refresh),
+              onPressed: () => model.retryMessage(key, message.id),
+            )
+          : hasUnread
+          ? _UnreadBadge(count: unread)
+          : null,
+    );
+  }
+}
+
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 24,
+      child: Center(
+        child: Semantics(
+          container: false,
+          label: Strings.unreadCountSemantics(count),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: context.palette.accent,
+              borderRadius: BorderRadius.circular(MeshbaseRadius.pill),
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: ExcludeSemantics(
+                child: Text(
+                  '$count',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: context.palette.onAccent,
+                    letterSpacing: 0,
                   ),
                 ),
               ),
-            )
-          : null,
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (BuildContext context) => ThreadRoute(
-              model: model,
-              threadKey: key,
-              controller: controller,
             ),
           ),
-        );
-      },
-      onLongPress: contact == null
-          ? null
-          : () => _toggleFavourite(context, contact),
+        ),
+      ),
     );
   }
 }
