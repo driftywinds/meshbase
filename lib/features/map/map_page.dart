@@ -613,33 +613,36 @@ class _MapPageState extends State<MapPage> {
                 alignment: Alignment.center,
                 children: <Widget>[
                   Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Icon(
-                          selfStack
-                              ? Icons.person_pin_circle
-                              : Icons.layers_outlined,
-                          size: 15,
-                          color: selfStack
-                              ? context.palette.accent
-                              : context.palette.warning,
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '$count',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: context.palette.textPrimary,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.0,
-                                ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            selfStack
+                                ? Icons.person_pin_circle
+                                : Icons.layers_outlined,
+                            size: 15,
+                            color: selfStack
+                                ? context.palette.accent
+                                : context.palette.warning,
                           ),
-                        ),
-                      ],
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$count',
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: context.palette.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.0,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (colliding)
@@ -831,56 +834,59 @@ class _MapPageState extends State<MapPage> {
             final members = _liveChooserMembers(live, originalMemberIds);
             final theme = Theme.of(context);
             return SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MeshbaseSpace.xl,
-                      0,
-                      MeshbaseSpace.xl,
-                      MeshbaseSpace.xs,
-                    ),
-                    child: Text(
-                      members.isEmpty
-                          ? Strings.mapStackChooserEmpty
-                          : Strings.mapStackChooserTitle(members.length),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  if (members.isNotEmpty) ...<Widget>[
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         MeshbaseSpace.xl,
                         0,
                         MeshbaseSpace.xl,
-                        MeshbaseSpace.sm,
+                        MeshbaseSpace.xs,
                       ),
                       child: Text(
-                        Strings.mapStackChooserHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: context.palette.textSecondary,
-                        ),
+                        members.isEmpty
+                            ? Strings.mapStackChooserEmpty
+                            : Strings.mapStackChooserTitle(members.length),
+                        style: theme.textTheme.titleMedium,
                       ),
                     ),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.5,
-                      ),
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.only(
-                          bottom: MeshbaseSpace.md,
+                    if (members.isNotEmpty) ...<Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          MeshbaseSpace.xl,
+                          0,
+                          MeshbaseSpace.xl,
+                          MeshbaseSpace.sm,
                         ),
-                        children: <Widget>[
-                          for (final marker in members)
-                            _buildStackMemberRow(sheetContext, marker),
-                        ],
+                        child: Text(
+                          Strings.mapStackChooserHint,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
                       ),
-                    ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight:
+                              MediaQuery.sizeOf(sheetContext).height * 0.5,
+                        ),
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.only(
+                            bottom: MeshbaseSpace.md,
+                          ),
+                          children: <Widget>[
+                            for (final marker in members)
+                              _buildStackMemberRow(sheetContext, marker),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             );
           },
@@ -999,12 +1005,7 @@ class _MapPageState extends State<MapPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text(
-                        marker.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      Text(marker.label, style: theme.textTheme.titleSmall),
                       Text(
                         marker.kindLabel,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -1069,18 +1070,25 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: MeshbaseSpace.xs),
             ],
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                TextButton.icon(
-                  onPressed: () => _centerOn(marker),
-                  icon: const Icon(Icons.my_location, size: 18),
-                  label: const Text(Strings.mapCenterAction),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: () => _centerOn(marker),
+                    icon: const Icon(Icons.my_location, size: 18),
+                    label: const Text(Strings.mapCenterAction),
+                  ),
                 ),
-                TextButton.icon(
-                  onPressed: () => _copyCoordinates(context, marker),
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text(Strings.copyAction),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: () => _copyCoordinates(context, marker),
+                    icon: const Icon(Icons.copy, size: 18),
+                    label: const Text(Strings.copyAction),
+                  ),
                 ),
               ],
             ),
@@ -1102,89 +1110,94 @@ class _MapPageState extends State<MapPage> {
     }
     final selfCount = counts[MapMarkerKind.self] ?? 0;
     final contactCount = visibleMarkers.length - selfCount;
-    return Positioned(
+    return Positioned.fill(
       top: top,
       left: MeshbaseSpace.md,
-      right: 116,
+      right: MeshbaseSpace.md + MeshbaseTarget.minSize * 2 + MeshbaseSpace.sm,
+      bottom: MediaQuery.sizeOf(context).height * 0.6,
       child: IgnorePointer(
-        child: Material(
-          color: context.palette.surface,
-          elevation: 4,
-          shadowColor: context.palette.shadow,
-          borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MeshbaseSpace.sm,
-              vertical: MeshbaseSpace.xs,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Row(
+        child: Scrollbar(
+          child: SingleChildScrollView(
+            key: const ValueKey<String>('map-legend-scroll'),
+            child: Material(
+              color: context.palette.surface,
+              elevation: 4,
+              shadowColor: context.palette.shadow,
+              borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MeshbaseSpace.sm,
+                  vertical: MeshbaseSpace.xs,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(
-                      Icons.layers_outlined,
-                      size: 16,
-                      color: context.palette.accent,
-                    ),
-                    const SizedBox(width: MeshbaseSpace.xs),
-                    Text(
-                      Strings.mapVisibleCount(visibleMarkers.length),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(width: MeshbaseSpace.sm),
-                    Expanded(
-                      child: Text(
-                        '${Strings.contactCount(contactCount)} · '
-                        '${Strings.mapSelfCount(selfCount)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: context.palette.textSecondary,
+                    Wrap(
+                      children: <Widget>[
+                        Icon(
+                          Icons.layers_outlined,
+                          size: 16,
+                          color: context.palette.accent,
                         ),
-                      ),
+                        const SizedBox(width: MeshbaseSpace.xs),
+                        MergeSemantics(
+                          child: Text(
+                            Strings.mapVisibleCount(visibleMarkers.length),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        Text(
+                          '${Strings.contactCount(contactCount)} · '
+                          '${Strings.mapSelfCount(selfCount)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
+                    if (counts.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: MeshbaseSpace.xs),
+                      Wrap(
+                        spacing: MeshbaseSpace.md,
+                        runSpacing: 2,
+                        children: <Widget>[
+                          for (final kind in kMapLegendOrder)
+                            if ((counts[kind] ?? 0) > 0)
+                              Semantics(
+                                label:
+                                    '${mapMarkerKindLabel(kind)}: ${counts[kind]}',
+                                child: ExcludeSemantics(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Icon(
+                                        _markerIcon(kind),
+                                        size: 14,
+                                        color: kind == MapMarkerKind.self
+                                            ? context.palette.accent
+                                            : _markerColor(kind),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          '${mapMarkerKindLabel(kind)} '
+                                          '${counts[kind]}',
+                                          softWrap: true,
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-                if (counts.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: MeshbaseSpace.xs),
-                  Wrap(
-                    spacing: MeshbaseSpace.md,
-                    runSpacing: 2,
-                    children: <Widget>[
-                      for (final kind in kMapLegendOrder)
-                        if ((counts[kind] ?? 0) > 0)
-                          Semantics(
-                            label:
-                                '${mapMarkerKindLabel(kind)}: ${counts[kind]}',
-                            child: ExcludeSemantics(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Icon(
-                                    _markerIcon(kind),
-                                    size: 14,
-                                    color: kind == MapMarkerKind.self
-                                        ? context.palette.accent
-                                        : _markerColor(kind),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${mapMarkerKindLabel(kind)} '
-                                    '${counts[kind]}',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                    ],
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -1650,11 +1663,39 @@ class _MapPageState extends State<MapPage> {
                   left: MeshbaseSpace.md,
                   right: MeshbaseSpace.md,
                   bottom: 52,
-                  child: _buildMarkerCard(context, selected, selectedContact),
+                  child: _buildBoundedOverlay(
+                    context,
+                    maxWidth: 560,
+                    semanticLabel: Strings.mapMarkerCardTitle,
+                    child: _buildMarkerCard(context, selected, selectedContact),
+                  ),
                 ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildBoundedOverlay(
+    BuildContext context, {
+    required double maxWidth,
+    required String semanticLabel,
+    required Widget child,
+  }) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+        ),
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: semanticLabel,
+          child: Scrollbar(child: SingleChildScrollView(child: child)),
+        ),
       ),
     );
   }
