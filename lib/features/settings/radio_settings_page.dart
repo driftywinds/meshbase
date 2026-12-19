@@ -557,7 +557,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         return null;
       },
     );
-    if (text == null) return;
+    if (text == null || !mounted) return;
     final confirmed = await confirmRadioParamsChange(context);
     if (!confirmed || !mounted) return;
     await _run(
