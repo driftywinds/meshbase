@@ -318,11 +318,17 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
         children: <Widget>[
           ValueRow(label: Strings.signalBleRssiRow, value: '$dbm dBm'),
           _BleStrength(rssi: dbm),
-          _CardNotes(<String>[
-            Strings.signalBleScope,
-            Strings.signalBleBarsNote,
-            if (time != null) Strings.signalBleCapturedAt(time),
-          ]),
+          _CardNotes(
+            group: 'BLE',
+            provenance: time == null
+                ? Strings.signalBleScope
+                : Strings.signalBleProvenance(time),
+            caveats: <String>[
+              Strings.signalBleScope,
+              Strings.signalBleBarsNote,
+              if (time != null) Strings.signalBleCapturedAt(time),
+            ],
+          ),
         ],
       );
     }
@@ -358,10 +364,14 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
             label: Strings.noiseFloorRow,
             value: '${stats.noiseFloor} dBm',
           ),
-          _CardNotes(<String>[
-            Strings.signalRfScope,
-            if (time != null) Strings.signalRfCapturedAt(time),
-          ]),
+          _CardNotes(
+            group: 'RF',
+            provenance: Strings.signalRfProvenance(time ?? ''),
+            caveats: <String>[
+              Strings.signalRfScope,
+              if (time != null) Strings.signalRfCapturedAt(time),
+            ],
+          ),
         ],
       );
     }
@@ -394,10 +404,14 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
     return MeshCard(
       children: <Widget>[
         ValueRow(label: Strings.signalBatteryRow, value: device.batteryLabel),
-        const _CardNotes(<String>[
-          Strings.signalBatteryScope,
-          Strings.signalBatteryFreshness,
-        ]),
+        const _CardNotes(
+          group: 'battery',
+          provenance: Strings.signalBatteryProvenance,
+          caveats: <String>[
+            Strings.signalBatteryScope,
+            Strings.signalBatteryFreshness,
+          ],
+        ),
       ],
     );
   }
@@ -461,19 +475,34 @@ class _BleStrength extends StatelessWidget {
   }
 }
 
-class _CardNotes extends StatelessWidget {
-  const _CardNotes(this.notes);
+class _CardNotes extends StatefulWidget {
+  const _CardNotes({
+    required this.group,
+    required this.provenance,
+    required this.caveats,
+  });
 
-  final List<String> notes;
+  final String group;
+  final String provenance;
+  final List<String> caveats;
+
+  @override
+  State<_CardNotes> createState() => _CardNotesState();
+}
+
+class _CardNotesState extends State<_CardNotes> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: context.palette.textSecondary);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: context.palette.textSecondary,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         MeshbaseSpace.lg,
-        MeshbaseSpace.sm,
+        MeshbaseSpace.xs,
         MeshbaseSpace.lg,
         MeshbaseSpace.md,
       ),
@@ -481,10 +510,39 @@ class _CardNotes extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          for (var index = 0; index < notes.length; index++) ...<Widget>[
-            if (index > 0) const SizedBox(height: MeshbaseSpace.xs),
-            Text(notes[index], style: style),
-          ],
+          Row(
+            children: <Widget>[
+              Expanded(child: Text(widget.provenance, style: style)),
+              IconButton(
+                key: ValueKey<String>('signal-caveats-${widget.group}'),
+                tooltip: Strings.signalCaveatsLabel(widget.group),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => setState(() => _open = !_open),
+                icon: Icon(_open ? Icons.expand_less : Icons.info_outline),
+              ),
+            ],
+          ),
+          if (_open)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (
+                  var index = 0;
+                  index < widget.caveats.length;
+                  index++
+                ) ...<Widget>[
+                  if (index > 0) const SizedBox(height: MeshbaseSpace.xs),
+                  Text(
+                    widget.caveats[index],
+                    style: style,
+                    key: ValueKey<String>(
+                      'signal-caveat-${widget.group}-$index',
+                    ),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );
