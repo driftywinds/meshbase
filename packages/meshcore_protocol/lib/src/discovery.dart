@@ -141,6 +141,9 @@ final class DiscoveryReply {
 /// Parses a `DISCOVER_RESP` control payload, throwing [FormatException] when
 /// [data] is not one or does not have one of the two specified key lengths
 /// (14 bytes with an 8-byte prefix, 38 bytes with the full 32-byte key).
+///
+/// Also throws for a node type above [AdvertType.sensor] and for an all-zero
+/// public key.
 DiscoveryReply parseDiscoveryReplyData(List<int> data) {
   if (data.isEmpty || (data[0] & 0xF0) != discoveryResponseFlags) {
     throw FormatException(
@@ -156,9 +159,33 @@ DiscoveryReply parseDiscoveryReplyData(List<int> data) {
   }
   final rawSnr = data[1];
   final snr = (rawSnr >= 128 ? rawSnr - 256 : rawSnr) / 4.0;
+  // `ADV_TYPE_NONE..ADV_TYPE_SENSOR` are the whole known range
+  // (`src/helpers/AdvertDataHelpers.h:7-12`: `//FUTURE: 5..15`). The firmware
+  // ors a known type into the low nibble
+  // (`examples/simple_repeater/MyMesh.cpp:944`), so anything else is a
+  // foreign control subtype (or corrupt), not a node.
+  final nodeType = data[0] & 0x0F;
+  if (nodeType > AdvertType.sensor) {
+    throw FormatException(
+      'DISCOVER_RESP node type $nodeType is outside '
+      '${AdvertType.none}..${AdvertType.sensor}',
+    );
+  }
+  // A key never sent by a MeshCore identity: the firmware fills the key from
+  // `self_id.pub_key` (`examples/simple_repeater/MyMesh.cpp:947`), never zero.
+  var allZeroKey = true;
+  for (var i = 6; i < data.length; i++) {
+    if (data[i] != 0) {
+      allZeroKey = false;
+      break;
+    }
+  }
+  if (allZeroKey) {
+    throw const FormatException('DISCOVER_RESP has an all-zero public key');
+  }
   final tag = data[2] | (data[3] << 8) | (data[4] << 16) | (data[5] << 24);
   return DiscoveryReply(
-    nodeType: data[0] & 0x0F,
+    nodeType: nodeType,
     remoteSnr: snr,
     tag: tag,
     pubkey: Uint8List.fromList(data.sublist(6)),
