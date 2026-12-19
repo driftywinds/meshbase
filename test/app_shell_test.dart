@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/app.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/strings.dart';
 
 import 'fixtures.dart';
@@ -83,6 +86,83 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(model.appActive, isTrue);
+    });
+
+    testWidgets(
+      'a thread covered by another page no longer counts as the open thread, '
+      'so new messages become unread',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 2200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final model = testModel();
+        await tester.pumpWidget(MeshbaseApp(model: model));
+
+        await tester.tap(find.text('MC C'));
+        await tester.pumpAndSettle();
+        expect(model.activeThread, 'contact:mc-c');
+        expect(model.unreadFor('contact:mc-c'), 0);
+
+        // Any opaque page pushed over the chat covers it. The overflow sheet
+        // on the thread cannot be used here (its previews lack a Navigator
+        // route), so push a plain page on the app's own navigator, the way
+        // contact details are pushed from the thread title.
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (BuildContext context) =>
+                  const Scaffold(body: Center(child: Text('covering page'))),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('covering page'), findsOneWidget);
+        expect(model.activeThread, isNull);
+
+        model.addMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'behind-1',
+            text: 'arrived behind contact details',
+            isOutbound: false,
+            time: DateTime.now(),
+          ),
+          unread: true,
+        );
+        await tester.pump();
+        expect(model.unreadFor('contact:mc-c'), 1);
+
+        // Popping the covering page uncovers the thread again.
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('covering page'), findsNothing);
+        expect(model.activeThread, 'contact:mc-c');
+      },
+    );
+
+    testWidgets('a dialog over the open thread leaves it the active thread', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final model = testModel();
+      await tester.pumpWidget(MeshbaseApp(model: model));
+
+      await tester.tap(find.text('MC C'));
+      await tester.pumpAndSettle();
+      expect(model.activeThread, 'contact:mc-c');
+
+      // The overflow menu is a non-opaque route; the thread stays visible.
+      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.pumpAndSettle();
+      expect(model.activeThread, 'contact:mc-c');
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(model.activeThread, 'contact:mc-c');
     });
   });
 }
