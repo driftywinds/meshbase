@@ -55,6 +55,7 @@ class RadioController implements RadioLink {
     this.reconnect,
     this.reconnectDelay,
     this.reconnectTimeout = const Duration(seconds: 25),
+    this.onSessionError,
     this.passwords = const SecureAdminPasswordStore(),
     Random? loraScanRandom,
     Duration loraScanDuration = loraScanSessionDuration,
@@ -92,6 +93,9 @@ class RadioController implements RadioLink {
   /// How long one reconnect attempt may take before the next backoff step.
   final Duration reconnectTimeout;
 
+  /// Test seam for rejected session frames. Null means [_onSessionError].
+  final void Function(Object error)? onSessionError;
+
   /// Test seam for local notifications. The app leaves it null and the
   /// default [ChatNotifications.show] channel is used.
   final void Function(String threadKey, String title, String body)?
@@ -101,6 +105,7 @@ class RadioController implements RadioLink {
   MeshcoreClient? _client;
   MeshcoreTransport? _transport;
   StreamSubscription<Frame>? _pushSubscription;
+  StreamSubscription<Object>? _errorSubscription;
   final StreamController<RadioEvent> _events =
       StreamController<RadioEvent>.broadcast();
   final Map<int, String> _ackToMessage = <int, String>{};
@@ -247,6 +252,8 @@ class RadioController implements RadioLink {
     // every reply would arrive twice.
     await _pushSubscription?.cancel();
     _pushSubscription = null;
+    await _errorSubscription?.cancel();
+    _errorSubscription = null;
     for (final timer in _timeouts.values) {
       timer.cancel();
     }
@@ -313,6 +320,9 @@ class RadioController implements RadioLink {
       _pushSubscription = session.pushes.listen((Frame frame) {
         unawaited(_onPush(frame));
       });
+      _errorSubscription = session.errors.listen(
+        onSessionError ?? _onSessionError,
+      );
       // The transport closing is the only signal that the BLE link died.
       unawaited(session.done.then((_) => _onLinkLost(session, generation)));
       model.setConnection(RadioConnection.connected);
@@ -338,6 +348,8 @@ class RadioController implements RadioLink {
     _reconnectAttempt = 0;
     await _pushSubscription?.cancel();
     _pushSubscription = null;
+    await _errorSubscription?.cancel();
+    _errorSubscription = null;
     for (final timer in _timeouts.values) {
       timer.cancel();
     }
@@ -1605,6 +1617,8 @@ class RadioController implements RadioLink {
     model.radioLink = null;
     await _pushSubscription?.cancel();
     _pushSubscription = null;
+    await _errorSubscription?.cancel();
+    _errorSubscription = null;
     for (final timer in _timeouts.values) {
       timer.cancel();
     }
@@ -2046,6 +2060,32 @@ class RadioController implements RadioLink {
   }
 
   DateTime _timeOf(int unixSeconds) => messageTimeFromUnix(unixSeconds);
+
+  /// Frames the session rejected never vanish silently. Log only type/length
+  /// fields from the exception, never the payload or arbitrary transport text.
+  void _onSessionError(Object error) {
+    developer.log(_describeSessionError(error), name: 'meshbase');
+  }
+
+  /// The log line for a rejected session event. Never includes payload bytes.
+  String describeSessionError(Object error) => _describeSessionError(error);
+
+  static String _describeSessionError(Object error) {
+    final message = switch (error) {
+      MalformedFrameException() =>
+        'malformed frame: type '
+            '${error.type == null ? '(none)' : '0x${error.type!.toRadixString(16)}'}, '
+            'length ${error.length}',
+      MeshcoreUnexpectedResponse() =>
+        'unexpected frame: type 0x${error.frameType.toRadixString(16)}, '
+            'command ${error.command < 0 ? '(none)' : '0x${error.command.toRadixString(16)}'}',
+      _ =>
+        // A transport error can carry arbitrary text; identify the error type
+        // but never echo its message.
+        'transport error: ${error.runtimeType}',
+    };
+    return message;
+  }
 
   /// A channel message arrives as `"<name>: <body>"`; the name is claimed, not
   /// authenticated (no sender field on the wire).
