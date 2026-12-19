@@ -471,6 +471,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     unawaited(_tryHaptic());
     final failed = message.status == MessageStatus.failed;
     final direct = !widget.isChannel && !widget.isCli;
+    final hasContact = direct && widget.contactExists == true;
+    final hasUnresolvedContact = direct && widget.contactExists == false;
     final status = message.status;
     final statusValue = status == null
         ? Strings.notReported
@@ -547,14 +549,34 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     : Strings.messageInfoClaimedSenderProvenance,
               )
           else ...<Widget>[
-            _MessageInfoRow(
-              label: message.isOutbound
-                  ? Strings.messageInfoToLabel
-                  : Strings.messageInfoFromLabel,
-              value: widget.title,
-              provenance: direct ? Strings.messageInfoDirectProvenance : null,
-            ),
-            if (message.senderPrefix != null)
+            if (hasContact)
+              _MessageInfoRow(
+                label: message.isOutbound
+                    ? Strings.messageInfoToLabel
+                    : Strings.messageInfoFromLabel,
+                value: widget.title,
+                provenance: widget.contactExists == true
+                    ? Strings.messageInfoDirectProvenance
+                    : null,
+              ),
+            if (hasUnresolvedContact)
+              message.isOutbound
+                  ? const _MessageInfoRow(
+                      label: Strings.messageInfoToLabel,
+                      value: Strings.messageInfoUnknownRecipient,
+                      provenance:
+                          Strings.messageInfoUnresolvedRecipientProvenance,
+                    )
+                  : _MessageInfoRow(
+                      label: Strings.messageInfoFromLabel,
+                      value: message.frameSenderPrefix == null
+                          ? Strings.messageInfoUnknownSender
+                          : message.frameSenderPrefix!,
+                      provenance: message.frameSenderPrefix == null
+                          ? Strings.messageInfoFrameSenderMissing
+                          : Strings.messageInfoFrameSenderProvenance,
+                    ),
+            if (message.senderPrefix != null && !hasUnresolvedContact)
               _MessageInfoRow(
                 label: Strings.messageInfoSenderPrefixLabel,
                 value: message.senderPrefix!,
@@ -1670,7 +1692,6 @@ class _MessageRow extends StatelessWidget {
                         ),
                       ))
         : null;
-
     return Padding(
       padding: EdgeInsets.fromLTRB(12, firstInGroup ? 6 : 2, 12, 0),
       child: LayoutBuilder(

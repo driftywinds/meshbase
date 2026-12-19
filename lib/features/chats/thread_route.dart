@@ -290,6 +290,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
           isCli: isCli,
+          contactExists: contact != null,
           subtitle: isChannel
               ? Strings.channelWarningShort
               : contact?.pathLabel,

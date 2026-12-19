@@ -2096,7 +2096,15 @@ class RadioController implements RadioLink {
             // This phone's receipt time orders the conversation in the chat
             // list; iew.time keeps the sender-supplied clock for display.
             final receivedAt = DateTime.now();
-            model.addMessage(threadKey, view, unread: true);
+            model.addMessage(
+              threadKey,
+              view,
+              unread: true,
+              frameSenderPrefix: switch (message) {
+                ContactMessage m => hexOf(m.pubkeyPrefix),
+                _ => null,
+              },
+            );
             final inserted = await store?.insertMessage(
               threadKey,
               view,
