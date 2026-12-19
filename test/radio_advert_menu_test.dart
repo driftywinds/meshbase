@@ -16,7 +16,7 @@ Future<void> _openTopBarMenu(WidgetTester tester) async {
   await tester.tap(
     find.descendant(
       of: find.byType(AppBar),
-      matching: find.byTooltip(Strings.moreTooltip),
+      matching: find.byTooltip(Strings.advertActionsTooltip),
     ),
   );
   await tester.pumpAndSettle();
@@ -74,10 +74,13 @@ void main() {
     expect(find.text(Strings.advertZeroHopOption), findsOneWidget);
     expect(find.text(Strings.advertFloodRoutedOption), findsOneWidget);
     expect(find.text(Strings.advertToClipboardOption), findsOneWidget);
+    expect(find.byTooltip(Strings.moreTooltip), findsNothing);
 
     await tester.tap(find.text(Strings.advertZeroHopOption));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.advertSentZeroHopTitle), findsOneWidget);
+    expect(find.text(Strings.advertQueuedZeroHop), findsOneWidget);
+    expect(find.text(Strings.advertQueuedZeroHopBody), findsOneWidget);
+    expect(find.textContaining('Advert Sent'), findsNothing);
     expect(
       transport.sent.lastWhere((frame) => frame[0] == Command.sendSelfAdvert),
       <int>[Command.sendSelfAdvert],
@@ -86,7 +89,11 @@ void main() {
     await _openTopBarMenu(tester);
     await tester.tap(find.text(Strings.advertFloodRoutedOption));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.advertSentFloodTitle), findsOneWidget);
+    expect(
+      find.text(Strings.advertQueuedFlood(Strings.advertFloodScope)),
+      findsOneWidget,
+    );
+    expect(find.text(Strings.advertQueuedFloodBody), findsOneWidget);
     final adverts = transport.sent
         .where((frame) => frame[0] == Command.sendSelfAdvert)
         .toList();
