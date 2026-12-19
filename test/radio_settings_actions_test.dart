@@ -119,13 +119,19 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Device time: read, then set to now.
+    // Device time: read the radio clock, set to phone time, then show a
+    // subsequent radio report (if any) so the row can reflect the result.
     final timeBefore = transport.sent
         .where((Uint8List f) => f[0] == Command.setDeviceTime)
         .length;
+    final clock = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
+    final formatClock = (DateTime t) =>
+        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
     await tester.tap(find.text(Strings.deviceTimeRow));
     await tester.pumpAndSettle();
     expect(find.text(Strings.timeReadTitle), findsOneWidget);
+    expect(find.text(formatClock(clock)), findsNWidgets(2));
     await tester.tap(find.text(Strings.setTimeToNowAction));
     await tester.pumpAndSettle();
     expect(
@@ -133,6 +139,10 @@ void main() {
       hasLength(timeBefore + 1),
     );
     expect(find.text(Strings.timeSet), findsOneWidget);
+    // The radio acknowledges the write; the settings row shows the clock
+    // that was acknowledged rather than the previously read value.
+    expect(find.text(formatClock(clock)), findsNothing);
+    expect(find.textContaining('${DateTime.now().year}-'), findsOneWidget);
     await _drainSnackbars(tester);
 
     // Node name: empty is refused inline and keeps the prompt open, a name
