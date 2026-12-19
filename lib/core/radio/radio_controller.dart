@@ -2142,16 +2142,22 @@ class RadioController implements RadioLink {
           developer.log('drain failed: $error', name: 'meshbase');
           break;
         }
-        // The radio has already removed every one of these frames. Persist
-        // and show each in its own try so one store error cannot drop the
-        // rest of the queue.
+        // The radio has already removed every one of these frames. A clear
+        // that finished while the drain was awaiting owns the visible reset:
+        // those frames are dropped, not persisted into erased history.
+        if (generation != _historyGeneration) break;
+        // Persist and show each in its own try so one store error cannot
+        // drop the rest of the queue.
         for (final message in messages) {
           if (generation != _historyGeneration) break;
           try {
             final (threadKey, view) = _toThreadMessage(message);
             // This phone's receipt time orders the conversation in the chat
-            // list; iew.time keeps the sender-supplied clock for display.
+            // list; view.time keeps the sender-supplied clock for display.
             final receivedAt = DateTime.now();
+            // A clear may have finished while an earlier frame in this loop
+            // awaited the store: never re-add a message it erased.
+            if (generation != _historyGeneration) break;
             model.addMessage(
               threadKey,
               view,
@@ -2166,6 +2172,8 @@ class RadioController implements RadioLink {
               view,
               receivedAt: receivedAt,
             );
+            // The clear may have finished while this insert was pending:
+            // never touch read state or notify for a cleared message.
             if (generation != _historyGeneration) break;
             if (inserted == false) {
               developer.log(
