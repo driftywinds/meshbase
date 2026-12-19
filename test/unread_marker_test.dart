@@ -469,6 +469,110 @@ void main() {
     },
   );
 
+  testWidgets('scrollback exposes End of history and a failed page can retry', (
+    tester,
+  ) async {
+    var calls = 0;
+    final messages = <ChatMessageView>[
+      for (var i = 0; i < 40; i++)
+        _msg('history-$i', 'history $i', out: false, time: _todayAt(9, i % 60)),
+    ];
+    await tester.pumpWidget(
+      _app(
+        ChatThreadPage(
+          title: 'drifty',
+          isChannel: false,
+          messages: messages,
+          onLoadOlder: () async {
+            calls++;
+            if (calls == 1) throw StateError('storage unavailable');
+            return 0;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    // The reversed lazy list builds older rows as the reader approaches them.
+    // Advance a viewport at a time; extent estimates alone can skip rows.
+    for (
+      var i = 0;
+      i < 20 && find.text(Strings.loadOlderMessages).evaluate().isEmpty;
+      i++
+    ) {
+      scrollable.position.jumpTo(
+        scrollable.position.pixels + scrollable.position.viewportDimension,
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.loadOlderMessages));
+    await tester.pump();
+    expect(find.text(Strings.olderMessagesFailed), findsOneWidget);
+    expect(find.text(Strings.endOfHistory), findsNothing);
+    await tester.tap(find.text(Strings.retryOlderAction));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.endOfHistory), findsOneWidget);
+    expect(find.text(Strings.loadOlderMessages), findsNothing);
+    expect(calls, 2);
+  });
+
+  testWidgets('Jump to unread scrolls back to the first unread boundary', (
+    tester,
+  ) async {
+    final messages = <ChatMessageView>[
+      _msg('old-1', 'old 1', out: false, time: _todayAt(10, 1)),
+      _msg('old-2', 'old 2', out: false, time: _todayAt(10, 2)),
+      _msg('old-3', 'old 3', out: false, time: _todayAt(10, 3)),
+      _msg('old-4', 'old 4', out: false, time: _todayAt(10, 4)),
+      _msg('old-5', 'old 5', out: false, time: _todayAt(10, 5)),
+      for (var i = 0; i < 90; i++)
+        _msg('new-$i', 'new $i', out: false, time: _todayAt(11, i)),
+    ];
+    await tester.pumpWidget(
+      _app(
+        ChatThreadPage(
+          title: 'drifty',
+          isChannel: false,
+          messages: messages,
+          unreadAtOpen: 1,
+          unreadFirstMessageId: 'old-5',
+        ),
+      ),
+    );
+    await tester.pump();
+    final scrollable = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    for (
+      var i = 0;
+      i < 20 &&
+          scrollable.position.pixels < scrollable.position.maxScrollExtent;
+      i++
+    ) {
+      scrollable.position.jumpTo(
+        scrollable.position.pixels + scrollable.position.viewportDimension,
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(scrollable.position.maxScrollExtent, greaterThan(0));
+    final viewport = tester.getRect(find.byType(ListView));
+    await tester.tap(find.byTooltip(Strings.jumpToUnreadTooltip));
+    await tester.pumpAndSettle();
+    // The lazy list estimate may equal max until older rows are built. The
+    // observable outcome is that the unread row and boundary pill are now on
+    // screen (rather than the page-edge unread anchor).
+    final afterTop = tester.getTopLeft(find.text('old 5')).dy;
+    expect(afterTop, inInclusiveRange(viewport.top, viewport.bottom));
+    expect(find.text(Strings.unreadAbovePage), findsNothing);
+    expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+  });
+
   test('the first unread inbound message is remembered as the in-memory '
       'boundary until read', () {
     final model = AppModel();

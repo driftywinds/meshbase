@@ -145,9 +145,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     widget.messages,
   );
   final ScrollController _scroll = ScrollController();
+  final Map<Key, GlobalKey> _messageKeys = <Key, GlobalKey>{};
+  final GlobalKey _unreadDividerKey = GlobalKey();
   bool _showJump = false;
+  bool _showUnreadJump = false;
   bool _loadingOlder = false;
   bool _noMoreOlder = false;
+  bool _olderFailed = false;
   String? _revealedTimestampId;
 
   @override
@@ -179,7 +183,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final show = _scroll.offset > 480;
-    if (show != _showJump) setState(() => _showJump = show);
+    final unread = _scroll.offset > 24;
+    if (show != _showJump || unread != _showUnreadJump) {
+      setState(() {
+        _showJump = show;
+        _showUnreadJump = unread;
+      });
+    }
   }
 
   void _scrollToLatest() {
@@ -191,6 +201,91 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         curve: Curves.easeOutCubic,
       ),
     );
+  }
+
+  /// Moves to the persisted first-unread boundary, or to the top of the loaded
+  /// page when that boundary is still in an older history page.
+  void _scrollToUnread() {
+    if (!_scroll.hasClients) return;
+    final unread = _unreadMarker();
+    final id = unread.firstUnreadId;
+    final key = id == null ? null : ValueKey<String>('message:$id');
+    if (!_messages.any((ChatMessageView message) => message.id == id)) {
+      // The stored boundary belongs to an older page; the page's explicit
+      // 'Unread messages above' marker is the visible destination today.
+      if (_scroll.position.pixels > 0.5) {
+        unawaited(
+          _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
+      return;
+    }
+    // A lazily built reversed list estimates the extent while loading older
+    // rows. For an anchor not currently built, a sequence of bounded moves
+    // reveals older rows until the unread bubble and its divider come
+    // into view. This is an app navigation policy, not a protocol timeout.
+    if (_messageKeys[key]?.currentContext == null) {
+      unawaited(_scrollToUnreadStep(key));
+      return;
+    }
+    unawaited(_scrollToUnreadStep(key));
+  }
+
+  Future<void> _scrollToUnreadStep(Key? anchorKey) async {
+    if (!mounted || !_scroll.hasClients) return;
+    final anchorContext = anchorKey == null
+        ? null
+        : _messageKeys[anchorKey]?.currentContext;
+    final anchor = anchorContext?.findRenderObject();
+    final position = _scroll.position;
+    if (anchor is RenderBox && anchor.hasSize) {
+      final viewport =
+          Scrollable.of(anchorContext!).context.findRenderObject()!
+              as RenderBox;
+      final topEdge =
+          (anchor.localToGlobal(Offset.zero) -
+                  viewport.localToGlobal(Offset.zero))
+              .dy;
+      final bottomEdge = topEdge + anchor.size.height;
+      final top = viewport.size.height * 0.15;
+      final bottom = viewport.size.height - 52;
+      double delta = 0;
+      if (topEdge < top) delta = topEdge - top;
+      if (bottomEdge > bottom) delta = math.min(delta, bottomEdge - bottom);
+      final divider = _unreadDividerKey.currentContext?.findRenderObject();
+      if (divider is RenderBox && divider.hasSize) {
+        final dividerTop =
+            (divider.localToGlobal(Offset.zero) -
+                    viewport.localToGlobal(Offset.zero))
+                .dy;
+        if (dividerTop < top) delta = math.max(delta, top - dividerTop);
+      }
+      if (delta.abs() < 0.5) return;
+      await position.animateTo(
+        (position.pixels + delta).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        ),
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+      );
+      if (mounted && _scroll.hasClients && delta.abs() >= 0.5) {
+        unawaited(_scrollToUnreadStep(anchorKey));
+      }
+      return;
+    }
+    const step = 240.0;
+    await position.animateTo(
+      math.min(position.pixels + step, position.maxScrollExtent),
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+    );
+    if (mounted && _scroll.hasClients)
+      unawaited(_scrollToUnreadStep(anchorKey));
   }
 
   /// Show the timestamp of one tapped bubble and hide any other. A failed
@@ -672,6 +767,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     onPressed: _scrollToLatest,
                   ),
                 ),
+                if (widget.unreadAtOpen > 0)
+                  Positioned(
+                    right: MeshbaseSpace.lg,
+                    bottom: 76,
+                    child: _JumpToLatest(
+                      visible: _showUnreadJump,
+                      label: Strings.jumpToUnreadTooltip,
+                      onPressed: _scrollToUnread,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -729,9 +834,24 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(top: MeshbaseSpace.sm, bottom: 12),
-      itemCount: count + (showOlder ? 1 : 0),
+      itemCount: count + 1,
       itemBuilder: (BuildContext context, int index) {
         if (index == count) {
+          if (!showOlder) return const _EndOfHistory();
+          if (_olderFailed) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Text(Strings.olderMessagesFailed),
+                  TextButton(
+                    onPressed: _loadOlder,
+                    child: const Text(Strings.retryOlderAction),
+                  ),
+                ],
+              ),
+            );
+          }
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(MeshbaseSpace.sm),
@@ -755,18 +875,26 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         final newer = i < count - 1 ? _messages[i + 1] : null;
         final firstInGroup = older == null || !_continues(older, message);
         final lastInGroup = newer == null || !_continues(message, newer);
+        final key = ValueKey<String>('message:${message.id}');
         return Column(
+          key: _messageKeys.putIfAbsent(key, GlobalKey.new),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (unread.abovePage && i == 0)
-              const _UnreadDivider(label: Strings.unreadAbovePage),
+              KeyedSubtree(
+                key: _unreadDividerKey,
+                child: const _UnreadDivider(label: Strings.unreadAbovePage),
+              ),
             if (older == null || !isSameDay(older.time, message.time))
               _DaySeparator(label: formatDayLabel(message.time, now: now))
             else if (message.time.difference(older.time) >= _groupGap)
               _TimeDivider(time: message.time),
             if (message.id == unread.firstUnreadId)
-              _UnreadDivider(
-                label: Strings.unreadMessages(widget.unreadAtOpen),
+              KeyedSubtree(
+                key: _unreadDividerKey,
+                child: _UnreadDivider(
+                  label: Strings.unreadMessages(widget.unreadAtOpen),
+                ),
               ),
             _MessageRow(
               message: message,
@@ -802,10 +930,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final load = widget.onLoadOlder;
     if (load == null || _loadingOlder) return;
     setState(() => _loadingOlder = true);
-    final added = await load();
+    int added;
+    try {
+      added = await load();
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _loadingOlder = false;
+        _olderFailed = true;
+      });
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _loadingOlder = false;
+      _olderFailed = false;
       _noMoreOlder = added == 0;
     });
   }
@@ -1270,10 +1409,15 @@ class _SendButton extends StatelessWidget {
 
 /// The round "back to the newest message" button.
 class _JumpToLatest extends StatelessWidget {
-  const _JumpToLatest({required this.visible, required this.onPressed});
+  const _JumpToLatest({
+    required this.visible,
+    required this.onPressed,
+    this.label = Strings.jumpToLatestTooltip,
+  });
 
   final bool visible;
   final VoidCallback onPressed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -1289,11 +1433,30 @@ class _JumpToLatest extends StatelessWidget {
             elevation: 3,
             shape: const CircleBorder(),
             child: IconButton(
-              tooltip: Strings.jumpToLatestTooltip,
+              tooltip: label,
               onPressed: onPressed,
               icon: const Icon(Icons.keyboard_arrow_down),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom of loaded scrollback, shown after older pages are exhausted,
+/// or when the thread loaded no older-page provider.
+class _EndOfHistory extends StatelessWidget {
+  const _EndOfHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(MeshbaseSpace.md),
+        child: Text(
+          Strings.endOfHistory,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
     );

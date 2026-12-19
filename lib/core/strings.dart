@@ -618,6 +618,11 @@ abstract final class Strings {
   static const radioNotConnectedState = 'Not connected';
   static String unreadCountSemantics(int count) =>
       count == 1 ? '1 unread message' : '$count unread messages';
+  static const jumpToUnreadTooltip = 'Jump to unread';
+  static const endOfHistory = 'End of history';
+  static const olderMessagesFailed = 'Could not load older messages.';
+  static const retryOlderAction = 'Retry';
+  static const unreadPreviewRetry = 'Retry';
 
   // Radio settings, tools and maintenance.
   static const sectionTools = 'Tools';
