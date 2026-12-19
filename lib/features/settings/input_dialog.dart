@@ -74,6 +74,10 @@ class _PromptDialogState extends State<_PromptDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
+      // The helper/error text under the field may wrap to several lines;
+      // scrolling keeps the prompt usable with the keyboard up or at large
+      // text scales instead of overflowing.
+      scrollable: true,
       content: TextField(
         controller: _field,
         autofocus: true,
@@ -90,6 +94,12 @@ class _PromptDialogState extends State<_PromptDialog> {
           hintText: widget.hint,
           helperText: widget.helper,
           errorText: _error,
+          // App display policy: these prompts show the whole range hint or
+          // validator message, wrapping up to six lines before ellipsis. The
+          // theme sets the same defaults; repeating them here keeps the shared
+          // prompt correct if it is ever shown without that theme.
+          helperMaxLines: 6,
+          errorMaxLines: 6,
         ),
       ),
       actions: <Widget>[
