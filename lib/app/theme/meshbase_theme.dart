@@ -686,6 +686,12 @@ abstract final class MeshbaseTheme {
         filled: true,
         fillColor: p.surfaceRaised,
         hintStyle: TextStyle(color: p.textSecondary),
+        // App display policy, not a radio limit: helper and error text wrap up
+        // to six lines so range hints and validation messages are shown in
+        // full at phone widths and large text scales instead of being
+        // ellipsized to a single line.
+        helperMaxLines: 6,
+        errorMaxLines: 6,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: MeshbaseSpace.lg,
           vertical: 14,
