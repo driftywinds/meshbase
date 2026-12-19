@@ -1033,7 +1033,8 @@ void main() {
     });
 
     testWidgets(
-      'the send button and failed send and retry rows are 48dp actions',
+      'short bubbles hug their text while the send button and Retry stay '
+      '48dp actions',
       (tester) async {
         final semantics = tester.ensureSemantics();
         final retried = <String>[];
@@ -1070,9 +1071,11 @@ void main() {
         );
         expect(tester.getSize(captionRow).height, greaterThanOrEqualTo(48));
         final retryRect = tester.getRect(captionRow);
+        // The whole painted bubble is the tap target, but it keeps the
+        // intrinsic height of its padded single line instead of 48dp.
         final bubble = find.byKey(const ValueKey<String>('message-body-bad'));
         final body = tester.getRect(bubble);
-        expect(body.height, greaterThanOrEqualTo(48));
+        expect(body.height, lessThan(48));
         await tester.tapAt(retryRect.center);
         expect(retried, <String>['bad']);
         await tester.tapAt(body.center);
@@ -1083,6 +1086,210 @@ void main() {
         await tester.pump();
         expect(sent, <String>['draft']);
         semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'short outgoing and incoming bubbles gain no empty minimum-height '
+      'space and long messages are unaffected',
+      (tester) async {
+        final time = _today(12);
+        const shortOut = 'Yep';
+        const shortIn = "that's right";
+        const longIn =
+            'A long incoming message that wraps over several lines '
+            'so the bubble is taller than a single touch target.';
+        Widget page(List<ChatMessageView> messages) => _app(
+          ChatThreadPage(
+            threadKey: 'contact:drifty',
+            title: 'drifty',
+            isChannel: false,
+            messages: messages,
+          ),
+        );
+        ChatMessageView message(
+          String id,
+          String text, {
+          required bool out,
+          Duration offset = Duration.zero,
+        }) => ChatMessageView(
+          id: id,
+          text: text,
+          isOutbound: out,
+          status: out ? MessageStatus.acknowledged : null,
+          time: time.add(offset),
+        );
+
+        // One outgoing bubble and two incoming bubbles, all laid out in the
+        // same viewport: the two incoming rows share a group and show the
+        // tight 2dp gap, with only the normal row spacing around the outgoing
+        // row. Incoming rows sit above the outgoing row in the reversed list.
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          page(<ChatMessageView>[
+            message('out', shortOut, out: true),
+            message('in', shortIn, out: false),
+            message('long-in', longIn, out: false),
+          ]),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final ids = <String>['in', 'long-in', 'out'];
+        final written = <(String, String)>[
+          ('in', shortIn),
+          ('long-in', longIn),
+          ('out', shortOut),
+        ];
+        // Height of the painted content as laid out without any surrounding
+        // minimum-height constraint, at the width each bubble actually gets.
+        double naturalPaintedHeight(Finder bubble) {
+          final contentFinder = find.descendant(
+            of: bubble,
+            matching: find.byWidgetPredicate(
+              (Widget widget) =>
+                  widget is Padding &&
+                  widget.child != null &&
+                  widget.padding.vertical == 14,
+            ),
+          );
+          expect(contentFinder, findsOneWidget, reason: '$bubble');
+          // The body text itself (the meta row's status/time also paints
+          // through a RichText); it is the first one laid out in the bubble.
+          final paragraph = tester.renderObject<RenderBox>(
+            find
+                .descendant(of: contentFinder, matching: find.byType(RichText))
+                .first,
+          );
+          final width = paragraph.size.width;
+          final intrinsic = paragraph.getMaxIntrinsicHeight(width);
+          // The single-line bubble is one intrinsic line with 8dp above and
+          // 6dp below it; a wrapped bubble is intrinsically several lines.
+          return intrinsic + 14;
+        }
+
+        final paintedRects = <String, Rect>{
+          for (final id in ids)
+            id: tester.getRect(
+              find.descendant(
+                of: find.byKey(ValueKey<String>('message-body-$id')),
+                matching: find.byType(DecoratedBox),
+              ),
+            ),
+        };
+        for (final (id, text) in written) {
+          final bubble = find.byKey(ValueKey<String>('message-body-$id'));
+          final painted = paintedRects[id]!;
+          final textRect = tester.getRect(find.text(text));
+          // The gesture surface is exactly the painted bubble (no invisible
+          // wrapper adding height).
+          expect(tester.getRect(bubble), painted, reason: id);
+          // Only the row rhythm separates consecutive bubbles: 2dp between
+          // two incoming bubbles in one group, 6dp when a group starts.
+          // Leftover forced bubble height would show up in this gap.
+          // Incoming rows sit above the outgoing row in the reversed list.
+          if (id == 'in') {
+            expect(
+              paintedRects['long-in']!.top - painted.bottom,
+              2,
+              reason: 'incoming in-group spacing',
+            );
+          }
+          // The painted bubble is exactly its unconstrained natural height.
+          expect(
+            painted.height,
+            closeTo(naturalPaintedHeight(bubble), 0.01),
+            reason: '$id has no forced minimum height',
+          );
+          // The painted padding is 8dp above and 6dp below the text on both
+          // sides of the conversation: nothing is pushed off-centre.
+          expect(textRect.top - painted.top, 8, reason: id);
+          expect(painted.bottom - textRect.bottom, 6, reason: id);
+          if (id == 'out' || id == 'in') {
+            expect(painted.height, lessThan(48), reason: id);
+            expect(textRect.height, lessThan(30), reason: '$id is one line');
+          } else {
+            expect(painted.height, greaterThan(48), reason: id);
+            expect(textRect.height, greaterThan(34), reason: '$id wraps');
+          }
+        }
+        // Neither direction gains extra height: the two short bubbles match
+        // and the long incoming bubble is taller than a touch target.
+        expect(paintedRects['out']!.height, paintedRects['in']!.height);
+        expect(paintedRects['long-in']!.height, greaterThan(48));
+        // Outbound also confirms the same with the delivery status marks that
+        // the direct chat shows next to the text (one check and two checks).
+        for (final status in <MessageStatus>[
+          MessageStatus.sent,
+          MessageStatus.acknowledged,
+        ]) {
+          await tester.pumpWidget(
+            page(<ChatMessageView>[
+              message('status', shortOut, out: true).copyWith(status: status),
+              message('status-in', shortIn, out: false),
+            ]),
+          );
+          expect(tester.takeException(), isNull);
+          for (final id in <String>['status', 'status-in']) {
+            final bubble = find.byKey(ValueKey<String>('message-body-$id'));
+            final painted = tester.getRect(
+              find.descendant(of: bubble, matching: find.byType(DecoratedBox)),
+            );
+            expect(painted.height, lessThan(48), reason: '${status.name} $id');
+            expect(
+              painted.height,
+              closeTo(naturalPaintedHeight(bubble), 0.01),
+              reason: '${status.name} $id',
+            );
+            expect(tester.getRect(bubble), painted, reason: status.name);
+          }
+        }
+
+        // The failed send keeps the failed caption and a separate 48dp Retry
+        // row below a natural-size failed bubble; the whole bubble remains
+        // a tap-to-retry target of its own natural size.
+        final retried = <String>[];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              threadKey: 'contact:drifty',
+              title: 'drifty',
+              isChannel: false,
+              onRetry: (ChatMessageView m) => retried.add(m.id),
+              messages: <ChatMessageView>[
+                message(
+                  'failed',
+                  'Yep',
+                  out: true,
+                ).copyWith(status: MessageStatus.failed),
+              ],
+            ),
+          ),
+        );
+        final failedBubble = find.byKey(
+          const ValueKey<String>('message-body-failed'),
+        );
+        final failedRect = tester.getRect(failedBubble);
+        expect(failedRect.height, lessThan(48));
+        expect(
+          failedRect.height,
+          closeTo(naturalPaintedHeight(failedBubble), 0.01),
+        );
+        expect(find.text(Strings.statusFailed), findsOneWidget);
+        final retry = find.byKey(
+          const ValueKey<String>('failed-message-retry'),
+        );
+        expect(tester.getRect(retry).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getRect(retry).top,
+          greaterThanOrEqualTo(failedRect.bottom),
+        );
+        await tester.tap(retry);
+        expect(retried, <String>['failed']);
+        await tester.tap(failedBubble);
+        expect(retried, <String>['failed', 'failed']);
       },
     );
 
