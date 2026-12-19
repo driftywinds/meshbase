@@ -269,6 +269,124 @@ void main() {
     },
   );
 
+  for (final (size, scale) in <(Size, double)>[
+    (const Size(320, 480), 2),
+    (const Size(640, 320), 2),
+  ]) {
+    testWidgets('legend and selected card keep controls clear and scroll at '
+        '${size.width.toInt()}x${size.height.toInt()}, ${scale}x text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final model = AppModel(
+        device: _selfDevice(latE6: 1000000, lonE6: 2000000),
+      );
+      final name =
+          'Very long repeater name on a narrow map with an important '
+          'description and route ${'repeater ' * 20}';
+      model.putContact(
+        ContactView(
+          id: 'long-marker',
+          name: name,
+          type: ContactType.repeater,
+          publicKeyHex: 'a2700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
+          latE6: 1000000,
+          lonE6: 2000000,
+          lastAdvert: DateTime(2026, 1, 1, 12, 34, 56),
+          outPathLen: 2,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: MapPage(model: model, tileProvider: FakeMapTileProvider()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final legend = find.ancestor(
+        of: find.text(Strings.mapVisibleCount(2)),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(legend, findsOneWidget);
+      expect(tester.getRect(legend).height, lessThanOrEqualTo(130));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final filter = find.byKey(const ValueKey<String>('map-filter-button'));
+      final search = find.byKey(const ValueKey<String>('map-search-button'));
+      final top = tester.getRect(legend);
+      expect(top.right, lessThanOrEqualTo(tester.getRect(filter).left));
+      expect(top.top, greaterThanOrEqualTo(56));
+      expect(top.bottom, lessThanOrEqualTo(size.height));
+      expect(top.overlaps(tester.getRect(search)), isFalse);
+      expect(
+        find.byKey(const ValueKey<String>('map-legend-scroll')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      final stack = mapMarkerLayerOf(tester).markers.single;
+      expect(
+        (stack.child as Semantics).properties.label,
+        Strings.mapStackSemantics(2),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('map-stack-long-marker')),
+      );
+      await tester.pumpAndSettle();
+      final chooser = find.byKey(
+        const ValueKey<String>('map-stack-member-long-marker'),
+      );
+      await tester.ensureVisible(chooser);
+      await tester.pumpAndSettle();
+      await tester.tap(chooser);
+      await tester.pumpAndSettle();
+      expect(find.byKey(mapMarkerCardKey), findsOneWidget);
+      final card = find.byKey(mapMarkerCardKey);
+      expect(
+        tester.getRect(find.text(name).first).height,
+        greaterThan(60),
+        reason: 'name wraps rather than truncating to two lines',
+      );
+      final scroll = find.ancestor(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (Widget w) => w is SingleChildScrollView,
+        ),
+      );
+      expect(scroll, findsOneWidget);
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: scroll, matching: find.byType(Scrollable)),
+          )
+          .position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      final bounds = tester.getRect(scroll);
+      expect(bounds.left, greaterThanOrEqualTo(MeshbaseSpace.md - 0.01));
+      expect(
+        bounds.right,
+        lessThanOrEqualTo(size.width - MeshbaseSpace.md + 0.01),
+      );
+      expect(
+        find.descendant(of: card, matching: find.text(name)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.byType(TextButton)),
+        findsWidgets,
+      );
+      await tester.drag(scroll, const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(0));
+    });
+  }
+
   testWidgets(
     'last-seen filter hides old and missing contacts, all-time restores',
     (tester) async {
