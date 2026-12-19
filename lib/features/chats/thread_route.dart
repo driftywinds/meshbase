@@ -15,6 +15,7 @@ import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
+import '../connect/connect_page.dart' show ConnectPage;
 import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
@@ -296,6 +297,19 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           unreadAtOpen: _unreadAtOpen,
           unreadFirstMessageId: _unreadFirstMessageId,
           connected: widget.model.connection == RadioConnection.connected,
+          reconnectSeconds: widget.model.reconnectSeconds,
+          onConnectNow: widget.controller == null
+              ? null
+              : widget.model.reconnectSeconds != null
+              ? () => unawaited(widget.controller!.reconnectNow())
+              : () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) =>
+                          ConnectPage(controller: widget.controller!),
+                    ),
+                  ),
+                ),
           queuedCount: widget.model.queuedCount,
           composerNotice: cliUnsupported
               ? Strings.firmwareUnsupported

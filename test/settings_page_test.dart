@@ -324,6 +324,40 @@ void main() {
       expect(find.text(Strings.deviceLabel), findsNothing);
     });
 
+    testWidgets(
+      'Settings confirms disconnect before changing the active link',
+      (tester) async {
+        final model = testModel();
+        final controller = RadioController(model);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: SettingsPage(model: model, controller: controller),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.meshCoreTab));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('connected-card-row')),
+            matching: find.text(Strings.disconnectAction),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(
+          find.textContaining('no ACK will not be retried'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-disconnect-cancel')),
+        );
+        await tester.pumpAndSettle();
+        expect(model.connection, RadioConnection.connected);
+      },
+    );
+
     testWidgets('a connected radio offers disconnect and shows its details', (
       tester,
     ) async {
