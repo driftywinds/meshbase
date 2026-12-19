@@ -1781,6 +1781,14 @@ class _MessageRow extends StatelessWidget {
                           label: const Text(Strings.retryInlineAction),
                         ),
                       ),
+                      Tooltip(
+                        message: Strings.retryTooltip,
+                        triggerMode: TooltipTriggerMode.manual,
+                        child: Semantics(
+                          tooltip: Strings.retryTooltip,
+                          child: const SizedBox.shrink(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
