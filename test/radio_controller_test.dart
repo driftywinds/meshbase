@@ -486,7 +486,10 @@ void main() {
           }
         };
 
-        model.sendThreadMessage('contact:010203040506', 'pending');
+        // `testModel` has no `010203040506` contact; the only contact is
+        // `0102030405` (pubkey 010203…20). A send for an unknown contact now
+        // fails without ever reaching the ACK map.
+        model.sendThreadMessage(model.contacts.single.key, 'pending');
         await _settle();
         expect(controller.pendingSendTrackingCountForTesting, 2);
 
@@ -520,7 +523,7 @@ void main() {
           // Hold the SENT reply until after the clear to exercise the race.
         };
 
-        model.sendThreadMessage('contact:010203040506', 'in flight');
+        model.sendThreadMessage(model.contacts.single.key, 'in flight');
         await _settle();
         await controller.clearAllHistory();
         expect(controller.pendingSendTrackingCountForTesting, 0);
@@ -1426,8 +1429,13 @@ void main() {
         final controller = RadioController(model);
         final transport = scriptedTransport();
         await controller.attach(transport);
+        // The handshake's channel-data frame takes the radio-derived inbound
+        // id (resets per attach); a contact frame keeps its wire id. This
+        // direct message must not reuse that id, or its SENT is dropped.
         transport.onSend = (Uint8List frame) {
-          if (frame[0] == Command.sendTextMessage) {
+          if (frame[0] == Command.sendChannelData) {
+            transport.emit(<int>[0x12, 0]);
+          } else if (frame[0] == Command.sendTextMessage) {
             transport.emit(<int>[0x06, 0, ...le32(0xCAFEBABE), ...le32(20)]);
           }
         };
