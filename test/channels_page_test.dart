@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +32,8 @@ void main() {
     transport.onSend = (Uint8List frame) {
       if (frame[0] == Command.setChannel) {
         lastIndex = frame[1];
-        lastName = String.fromCharCodes(
-          frame.sublist(2, 34).takeWhile((int b) => b != 0),
+        lastName = utf8.decode(
+          frame.sublist(2, 34).takeWhile((int b) => b != 0).toList(),
         );
         lastSecret = frame.sublist(34, 50);
         transport.emit(<int>[0x00]);
@@ -71,6 +72,30 @@ void main() {
 
     expect(lastName, 'Ops');
     expect(find.text('Ops'), findsOneWidget);
+
+    // UTF-8 name bytes are counted, not UTF-16 code units: 17 emoji are
+    // 34 UTF-8 bytes (17 code units) and are refused before any frame is
+    // sent; 16 emoji = 32 bytes stays at the CMD_SET_CHANNEL field limit.
+    final nameBefore = transport.sent
+        .where((Uint8List frame) => frame[0] == Command.setChannel)
+        .length;
+    await tester.tap(find.text('Ops'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '😀' * 17);
+    await tester.pump();
+    await tester.tap(find.text(Strings.saveAction));
+    await tester.pump();
+    expect(find.text(Strings.invalidChannelName), findsOneWidget);
+    expect(
+      transport.sent
+          .where((Uint8List frame) => frame[0] == Command.setChannel)
+          .length,
+      nameBefore,
+    );
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     // Add a new channel on the next free slot.
     await tester.tap(find.byTooltip(Strings.addChannelAction));
