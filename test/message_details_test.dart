@@ -194,6 +194,7 @@ void main() {
         final direct = model
             .messagesFor('contact:010203040506')
             .lastWhere((m) => m.text == 'v3 direct');
+        expect(direct.frameSenderPrefix, '010203040506');
         expect(direct.snr, 4.0);
         expect(direct.pathLength, 0x02);
         expect(direct.pathHopCount, 2);
@@ -290,6 +291,134 @@ void main() {
   });
 
   group('message info card', () {
+    testWidgets(
+      'an unmatched envelope prefix is shown as sender, without claiming a '
+      'radio contact',
+      (tester) async {
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              title: Strings.unknownNode,
+              isChannel: false,
+              contactExists: false,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'unmatched',
+                  text: 'Who sent this?',
+                  isOutbound: false,
+                  time: _todayAt(12, 42),
+                  frameSenderPrefix: 'aa11bb22cc33',
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.longPress(find.text('Who sent this?'));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.messageInfoFromLabel), findsOneWidget);
+        expect(find.text('aa11bb22cc33'), findsOneWidget);
+        expect(
+          find.text(Strings.messageInfoFrameSenderProvenance),
+          findsOneWidget,
+        );
+        expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(Strings.unknownNode),
+          ),
+          findsNothing,
+        );
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('a contact-backed thread labels its provenance and title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: 'Falroth',
+            isChannel: false,
+            contactExists: true,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'matched',
+                text: 'Known sender',
+                isOutbound: false,
+                time: _todayAt(12, 43),
+              ),
+              ChatMessageView(
+                id: 'matched-fallback',
+                text: 'No contact flag on preview',
+                isOutbound: true,
+                status: MessageStatus.sent,
+                time: _todayAt(12, 43),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.longPress(find.text('Known sender'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.messageInfoFromLabel), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Falroth'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.messageInfoDirectProvenance), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('No contact flag on preview'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.messageInfoToLabel), findsOneWidget);
+      expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+    });
+
+    testWidgets('an unresolved recipient uses no contact or thread title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            title: Strings.unknownNode,
+            isChannel: false,
+            contactExists: false,
+            messages: <ChatMessageView>[
+              ChatMessageView(
+                id: 'unmatched-out',
+                text: 'No recipient contact',
+                isOutbound: true,
+                status: MessageStatus.sent,
+                time: _todayAt(12, 44),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.longPress(find.text('No recipient contact'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.messageInfoToLabel), findsOneWidget);
+      expect(find.text(Strings.messageInfoUnknownRecipient), findsOneWidget);
+      expect(
+        find.text(Strings.messageInfoUnresolvedRecipientProvenance),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(Strings.unknownNode),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('direct-route 0xFF is reported and an inbound has no attempt', (
       tester,
     ) async {

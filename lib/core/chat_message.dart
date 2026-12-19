@@ -17,6 +17,7 @@ class ChatMessageView {
     this.senderName,
     this.txtType = 0,
     this.senderPrefix,
+    this.frameSenderPrefix,
     this.attempt = 0,
     this.snr,
     this.pathLength,
@@ -50,6 +51,10 @@ class ChatMessageView {
   /// received, as lowercase hex. It is all the host frame carries — no
   /// signature is exposed to the host.
   final String? senderPrefix;
+
+  /// Peer key prefix from the envelope of a direct frame, distinct from any
+  /// signed-plaintext [senderPrefix]. Stored in memory on the inbound view.
+  final String? frameSenderPrefix;
 
   /// The firmware's attempt byte (0–3 in the plaintext; higher values append
   /// an extra byte and lower the text limit to 158 bytes).
@@ -107,12 +112,35 @@ class ChatMessageView {
     senderName: senderName,
     txtType: txtType,
     senderPrefix: senderPrefix,
+    frameSenderPrefix: frameSenderPrefix,
     attempt: attempt ?? this.attempt,
     snr: snr ?? this.snr,
     pathLength: pathLength ?? this.pathLength,
     ackTripTimeMs: ackTripTimeMs ?? this.ackTripTimeMs,
   );
 }
+
+/// Retains the envelope peer key without altering persisted, signed sender
+/// metadata. [frameSenderPrefix] is an app-only runtime annotation for the
+/// already-received frame; it does not claim the prefix identifies a contact.
+ChatMessageView withFrameSenderPrefix(ChatMessageView message, String prefix) =>
+    message.frameSenderPrefix == prefix
+    ? message
+    : ChatMessageView(
+        id: message.id,
+        text: message.text,
+        isOutbound: message.isOutbound,
+        time: message.time,
+        status: message.status,
+        senderName: message.senderName,
+        txtType: message.txtType,
+        senderPrefix: message.senderPrefix,
+        frameSenderPrefix: prefix,
+        attempt: message.attempt,
+        snr: message.snr,
+        pathLength: message.pathLength,
+        ackTripTimeMs: message.ackTripTimeMs,
+      );
 
 /// Whether [encoded] is a valid receive path-length byte under the firmware's
 /// `Packet::isValidPathLen` rule: low six bits are the hop/hash count, the top
