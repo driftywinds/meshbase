@@ -476,6 +476,11 @@ abstract final class MeshbaseTarget {
   static const double minSize = 48;
 }
 
+/// Pure white for the QR tile in both themes. A scanner needs a clear
+/// luminance edge between the dark modules and their light background
+/// (ADR-0007); do not tint this with the appearance palette.
+const Color qrTileColor = Color(0xFFFFFFFF);
+
 abstract final class MeshbaseRadius {
   static const double sm = 8;
   static const double md = 12;

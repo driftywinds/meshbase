@@ -297,14 +297,14 @@ class ContactQrImage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(MeshbaseSpace.md),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        color: qrTileColor,
         borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
       ),
       child: QrImageView(
         data: data,
         version: QrVersions.auto,
         size: 240,
-        backgroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: qrTileColor,
         semanticsLabel: semanticsLabel,
       ),
     );
