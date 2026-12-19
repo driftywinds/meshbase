@@ -131,24 +131,49 @@ void main() {
         findsOneWidget,
       );
     }
+    expect(find.text(Strings.signalBleProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(Strings.signalBleScope), findsNothing);
+    expect(find.text(Strings.signalBleBarsNote), findsNothing);
+    await tester.tap(find.byKey(const ValueKey<String>('signal-caveats-BLE')));
+    await tester.pump();
     expect(find.text(Strings.signalBleScope), findsOneWidget);
     expect(find.text(Strings.signalBleBarsNote), findsOneWidget);
+    expect(find.text(Strings.signalBleCapturedAt('14:05:09')), findsOneWidget);
 
     // Radio-wide LoRa RF stats: last RSSI, last SNR and noise floor.
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('-3.00 dB'), findsOneWidget);
     expect(find.text('-16 dBm'), findsOneWidget);
+    expect(find.text(Strings.signalRfProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(Strings.signalRfScope), findsNothing);
+    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsNothing);
+    final rfInfo = find.byKey(const ValueKey<String>('signal-caveats-RF'));
+    await tester.ensureVisible(rfInfo);
+    await tester.pumpAndSettle();
+    await tester.tap(rfInfo);
+    await tester.pumpAndSettle();
     expect(find.text(Strings.signalRfScope), findsOneWidget);
+    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsOneWidget);
 
     // Radio battery: volts from the latest batteryMv, never a percentage.
     expect(find.text('4.15 V'), findsOneWidget);
+    expect(find.text(Strings.signalBatteryProvenance), findsOneWidget);
+    expect(find.text(Strings.signalBatteryScope), findsNothing);
+    expect(find.text(Strings.signalBatteryFreshness), findsNothing);
+    final batteryInfo = find.byKey(
+      const ValueKey<String>('signal-caveats-battery'),
+    );
+    await tester.ensureVisible(batteryInfo);
+    await tester.pumpAndSettle();
+    await tester.tap(batteryInfo);
+    await tester.pumpAndSettle();
     expect(find.text(Strings.signalBatteryScope), findsOneWidget);
     expect(find.text(Strings.signalBatteryFreshness), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
 
     // Each fresh capture carries its own timestamp and is not continuous.
-    expect(find.text(Strings.signalBleCapturedAt('14:05:09')), findsOneWidget);
-    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsOneWidget);
+    expect(find.text(Strings.signalBleProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(Strings.signalRfProvenance('14:05:09')), findsOneWidget);
 
     final semantics = tester.ensureSemantics();
     expect(
@@ -255,8 +280,8 @@ void main() {
     expect(find.text('-72 dBm'), findsOneWidget);
     expect(find.text('1.25 dB'), findsOneWidget);
     expect(find.text('-92 dBm'), findsOneWidget);
-    expect(find.text(Strings.signalBleCapturedAt('14:06:10')), findsOneWidget);
-    expect(find.text(Strings.signalRfCapturedAt('14:06:10')), findsOneWidget);
+    expect(find.text(Strings.signalBleProvenance('14:06:10')), findsOneWidget);
+    expect(find.text(Strings.signalRfProvenance('14:06:10')), findsOneWidget);
     expect(find.textContaining('14:05:09'), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
@@ -513,6 +538,20 @@ void main() {
     );
     final decoration = bars.decoration! as BoxDecoration;
     expect(decoration.color, MeshbasePalette.dark.accent);
+    expect(find.text(Strings.signalRfSection).hitTestable(), findsOneWidget);
+    expect(find.byTooltip(Strings.signalCaveatsLabel('BLE')), findsOneWidget);
+    final bleInfo = find.byKey(const ValueKey<String>('signal-caveats-BLE'));
+    await tester.tap(bleInfo);
+    await tester.pumpAndSettle();
+    final details = find.text(Strings.signalBleScope).hitTestable();
+    await tester.ensureVisible(details);
+    await tester.pumpAndSettle();
+    expect(details, findsOneWidget);
+    await tester.ensureVisible(bleInfo);
+    await tester.pumpAndSettle();
+    await tester.tap(bleInfo);
+    await tester.pump();
+    expect(details.hitTestable(), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
 }
