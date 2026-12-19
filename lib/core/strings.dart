@@ -28,6 +28,8 @@ abstract final class Strings {
   static const mapTileError =
       'Map tiles could not load. Check your connection.';
   static const mapTileLoading = 'Loading map…';
+  static const mapStateLoadError =
+      'Saved map view could not be loaded. Showing the default view.';
   static const mapRetryAction = 'Retry';
   static const mapEmptyTitle = 'No node locations yet';
   static const mapEmptyBody =
