@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -7,9 +9,13 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
+import '../../core/location/coordinates.dart';
+import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/node_tools.dart' show showFloodScopeDialog;
+import '../map/location_picker_page.dart';
+import '../map/map_markers.dart' show isPlausibleMapPosition;
 import 'input_dialog.dart';
 
 /// A radio-parameter write changes the radio's own RF settings immediately
@@ -45,15 +51,29 @@ Future<bool> confirmRadioParamsChange(BuildContext context) async {
 /// Edits the settings living on the radio: radio parameters, advert, network
 /// and tuning. Every value is read back from the radio after a write.
 class RadioSettingsPage extends StatefulWidget {
-  const RadioSettingsPage({required this.controller, super.key});
+  const RadioSettingsPage({
+    required this.controller,
+    this.deviceLocation,
+    this.mapTileProvider,
+    super.key,
+  });
 
   final RadioController controller;
+
+  /// Phone-location seam for the picker; production reads the phone through
+  /// `geolocator`. Tests inject a fake.
+  final DeviceLocationService? deviceLocation;
+
+  /// Test seam for the picker's map tiles; production uses OpenStreetMap.
+  final TileProvider? mapTileProvider;
 
   @override
   State<RadioSettingsPage> createState() => _RadioSettingsPageState();
 }
 
 class _RadioSettingsPageState extends State<RadioSettingsPage> {
+  late final DeviceLocationService _deviceLocation =
+      widget.deviceLocation ?? const GeolocatorDeviceLocationService();
   bool _busy = false;
   AutoAddConfig? _autoAdd;
   TuningParams? _tuning;
@@ -308,10 +328,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     () => _editNodeName(device.nodeName),
                   ),
                   _row(
-                    Strings.advertLocationRow,
-                    '${(device.latE6 / 1e6).toStringAsFixed(5)}, '
-                    '${(device.lonE6 / 1e6).toStringAsFixed(5)}',
+                    Strings.locationRow,
+                    _locationLabel(device),
                     () => _editLocation(device),
+                    monospace: true,
                   ),
                   _row(
                     Strings.sendAdvertZeroHop,
@@ -402,6 +422,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     String value,
     VoidCallback onTap, {
     bool enabled = true,
+    bool monospace = false,
   }) {
     return ListTile(
       title: Text(title),
@@ -415,7 +436,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 value,
                 textAlign: TextAlign.end,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: context.palette.textSecondary),
+                style: TextStyle(
+                  color: context.palette.textSecondary,
+                  fontFamily: monospace ? 'monospace' : null,
+                ),
               ),
             ),
           const SizedBox(width: MeshbaseSpace.xs),
@@ -544,32 +568,38 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     await _run(() => _controller.setAdvertName(text));
   }
 
+  /// The radio's advertised position, or null when it is the all-zero "not
+  /// set" value the map already treats as no fix.
+  LatLng? _radioLocation(RadioDevice device) =>
+      isPlausibleMapPosition(device.latE6, device.lonE6)
+      ? LatLng(device.latE6 / 1e6, device.lonE6 / 1e6)
+      : null;
+
+  String _locationLabel(RadioDevice device) {
+    final location = _radioLocation(device);
+    return location == null
+        ? Strings.locationNotSet
+        : formatCoordinates(location.latitude, location.longitude);
+  }
+
   Future<void> _editLocation(RadioDevice device) async {
-    final text = await promptText(
-      context,
-      title: Strings.advertLocationRow,
-      initial:
-          '${(device.latE6 / 1e6).toStringAsFixed(6)}, '
-          '${(device.lonE6 / 1e6).toStringAsFixed(6)}',
-      helper: Strings.advertLocationHint,
+    final selected = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute<LatLng>(
+        builder: (BuildContext context) => LocationPickerPage(
+          service: _deviceLocation,
+          initialLocation: _radioLocation(device),
+          tileProvider: widget.mapTileProvider,
+        ),
+      ),
     );
-    if (text == null) return;
-    final parts = text.split(',');
-    final lat = parts.length == 2 ? double.tryParse(parts[0].trim()) : null;
-    final lon = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
-    if (lat == null ||
-        lon == null ||
-        lat < -90 ||
-        lat > 90 ||
-        lon < -180 ||
-        lon > 180) {
-      _snack('${Strings.invalidValue}: ${Strings.locationRangeHint}');
-      return;
-    }
+    if (selected == null || !mounted) return;
+    // The same save path the typed-coordinates prompt used: the protocol
+    // command, its millionth-of-a-degree encoding and the read-back stay here
+    // untouched.
     await _run(() async {
       await _controller.setAdvertLatLon(
-        latE6: (lat * 1e6).round(),
-        lonE6: (lon * 1e6).round(),
+        latE6: (selected.latitude * 1e6).round(),
+        lonE6: (selected.longitude * 1e6).round(),
       );
       await _controller.refreshSelf();
     });

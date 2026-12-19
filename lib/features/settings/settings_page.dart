@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
@@ -10,6 +11,7 @@ import '../../core/app_model.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/delivery_status_display.dart';
 import '../../core/error_text.dart';
+import '../../core/location/device_location.dart';
 import '../../core/notifications.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
@@ -32,10 +34,22 @@ import 'radio_settings_page.dart';
 /// tab the user opened is stored in the app database, so reopening Settings
 /// returns to it; with no stored value the app starts on MeshCore.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({required this.model, this.controller, super.key});
+  const SettingsPage({
+    required this.model,
+    this.controller,
+    this.deviceLocation,
+    this.mapTileProvider,
+    super.key,
+  });
 
   final AppModel model;
   final RadioController? controller;
+
+  /// Phone-location seam handed to the radio settings location picker.
+  final DeviceLocationService? deviceLocation;
+
+  /// Test seam for the picker's map tiles.
+  final TileProvider? mapTileProvider;
 
   /// The release tag supplies this at build time; local builds show the
   /// current development version.
@@ -99,7 +113,12 @@ class _SettingsPageState extends State<SettingsPage>
       body: TabBarView(
         controller: _tabs,
         children: <Widget>[
-          _MeshCoreTab(model: widget.model, controller: widget.controller),
+          _MeshCoreTab(
+            model: widget.model,
+            controller: widget.controller,
+            deviceLocation: widget.deviceLocation,
+            mapTileProvider: widget.mapTileProvider,
+          ),
           _AppTab(model: widget.model, controller: widget.controller),
         ],
       ),
@@ -663,10 +682,17 @@ class _ToolbarIconRow extends StatelessWidget {
 }
 
 class _MeshCoreTab extends StatelessWidget {
-  const _MeshCoreTab({required this.model, this.controller});
+  const _MeshCoreTab({
+    required this.model,
+    this.controller,
+    this.deviceLocation,
+    this.mapTileProvider,
+  });
 
   final AppModel model;
   final RadioController? controller;
+  final DeviceLocationService? deviceLocation;
+  final TileProvider? mapTileProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -882,7 +908,11 @@ class _MeshCoreTab extends StatelessWidget {
                     enabled: connected,
                     onTap: () => _push(
                       context,
-                      RadioSettingsPage(controller: controller!),
+                      RadioSettingsPage(
+                        controller: controller!,
+                        deviceLocation: deviceLocation,
+                        mapTileProvider: mapTileProvider,
+                      ),
                     ),
                   ),
                   _ActionTile(
