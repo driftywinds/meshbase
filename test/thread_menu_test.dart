@@ -177,6 +177,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'MC C',
           isChannel: false,
           messages: <ChatMessageView>[message],

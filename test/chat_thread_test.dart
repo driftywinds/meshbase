@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
-import 'package:meshbase/core/app_model.dart' show RadioConnection;
+import 'package:meshbase/core/app_model.dart'
+    show AppModel, ContactView, RadioConnection;
 import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
@@ -9,12 +12,17 @@ import 'package:meshbase/features/chats/chat_thread_page.dart';
 import 'package:meshbase/features/chats/composer_drafts.dart';
 import 'package:meshbase/features/chats/thread_route.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
-    show maxDirectTextBytes;
+    show Command, maxDirectTextBytes;
 
 import 'fixtures.dart';
+import 'radio_controller_test.dart'
+    show namedContactFrame, channelInfoFrame, scriptedTransport;
 
-Widget _app(ChatThreadPage page) =>
+Widget _app(Widget page) =>
     MaterialApp(theme: MeshbaseTheme.dark(), home: page);
+
+String _draft(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
   setUp(ComposerDrafts.clearAll);
@@ -24,7 +32,7 @@ void main() {
         'are discarded after a successful send', (tester) async {
       final sent = <String>[];
       ChatThreadPage page(String title, String key) => ChatThreadPage(
-        draftKey: key,
+        threadKey: key,
         title: title,
         isChannel: false,
         onSend: sent.add,
@@ -71,7 +79,111 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         isEmpty,
       );
+      await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    testWidgets(
+      'ThreadRoute keeps a draft with its contact after rename and collision',
+      (tester) async {
+        final model = AppModel();
+        final radio = RadioController(model);
+        final transport = scriptedTransport();
+        final base = transport.onSend!;
+        transport.onSend = (Uint8List frame) {
+          if (frame[0] == Command.getContacts) {
+            transport.emit(<int>[0x02, 2, 0, 0, 0]);
+            transport.emit(namedContactFrame('MC C'));
+            final anneFrame = namedContactFrame('Anne');
+            anneFrame[4] = 0x42;
+            transport.emit(anneFrame);
+            transport.emit(<int>[0x04, 5, 0, 0, 0]);
+          } else if (frame[0] == Command.addUpdateContact) {
+            transport.emit(<int>[0x00]);
+          } else if (frame[0] == Command.getChannel) {
+            if (frame[1] == 0) {
+              transport.emit(
+                channelInfoFrame(0, 'Public', List<int>.filled(16, 0x11)),
+              );
+            } else {
+              transport.emit(<int>[0x01, 1]);
+            }
+          } else if (frame[0] == Command.syncNextMessage) {
+            transport.emit(<int>[0x0A]);
+          } else {
+            base(frame);
+          }
+        };
+        await tester.runAsync(() => radio.attach(transport));
+        Widget route(String key) => MaterialApp(
+          key: ValueKey<String>('thread:$key'),
+          theme: MeshbaseTheme.dark(),
+          home: ThreadRoute(model: model, threadKey: key),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ThreadRoute(model: model, threadKey: 'contact:010203040506'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // The route owns the real contact ID, not the editable display title.
+        expect(
+          model.contacts.map((ContactView c) => c.name),
+          containsAll(<String>['MC C', 'Anne']),
+        );
+        final first = model.contacts.singleWhere((c) => c.name == 'MC C');
+        final second = model.contacts.singleWhere((c) => c.name == 'Anne');
+        final firstKey = first.key;
+        final secondKey = second.key;
+        final ids = <String>[first.id, second.id];
+        await tester.pumpWidget(route(firstKey));
+        await tester.pumpAndSettle();
+        expect(model.connection, RadioConnection.connected);
+        expect(find.byType(ThreadRoute), findsOneWidget);
+        expect(
+          tester.widget<ChatThreadPage>(find.byType(ChatThreadPage)).threadKey,
+          firstKey,
+        );
+        await tester.enterText(find.byType(TextField), 'only for MC C');
+        await tester.pump();
+        expect(ComposerDrafts.read(firstKey), 'only for MC C');
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'only for MC C',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(route(secondKey));
+        await tester.pumpAndSettle();
+        // The radio rename and both local aliases change only display text.
+        await radio.updateContact(
+          radio.contactFrameFor(first, name: 'Renamed on the radio'),
+        );
+        model.putContact(
+          model.contactById(ids[0])!.copyWith(localName: 'Team'),
+        );
+        model.putContact(
+          model.contactById(ids[1])!.copyWith(localName: 'Team'),
+        );
+
+        expect(find.byType(ThreadRoute), findsOneWidget);
+        expect(
+          tester.widget<ChatThreadPage>(find.byType(ChatThreadPage)).threadKey,
+          secondKey,
+        );
+        expect(_draft(tester), isEmpty);
+        expect(ComposerDrafts.read(secondKey), isNull);
+        await tester.enterText(find.byType(TextField), 'only for Anne');
+        await tester.pump();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(route(firstKey));
+        await tester.pumpAndSettle();
+        expect(_draft(tester), 'only for MC C');
+        expect(ComposerDrafts.read(secondKey), 'only for Anne');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      },
+    );
     testWidgets('a channel thread names senders with the red claimed-name '
         'shield, warns the names are claimed, and shows no delivery ticks', (
       tester,
@@ -80,6 +192,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             subtitle: Strings.channelWarningShort,
@@ -144,6 +257,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'channel:public',
               title: 'Public',
               isChannel: true,
               senderLabelFor: (String name) =>
@@ -178,6 +292,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             subtitle: 'Path: Direct',
@@ -219,6 +334,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             messages: <ChatMessageView>[
@@ -252,6 +368,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             onRetry: (ChatMessageView message) => retried.add(message.id),
@@ -296,6 +413,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             onRetry: (ChatMessageView message) => retried.add(message.id),
@@ -325,6 +443,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               onRetry: (ChatMessageView message) => retried.add(message.id),
@@ -399,6 +518,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               deliveryStatusDisplay: DeliveryStatusDisplay.descriptive,
@@ -462,6 +582,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'channel:public',
               title: '# public',
               isChannel: true,
               onContactCardTap: (_) => addContactTaps++,
@@ -496,6 +617,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               messages: <ChatMessageView>[
@@ -526,7 +648,13 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(const ChatThreadPage(title: 'drifty', isChannel: false)),
+        _app(
+          const ChatThreadPage(
+            threadKey: 'contact:drifty',
+            title: 'drifty',
+            isChannel: false,
+          ),
+        ),
       );
 
       final field = find.byType(TextField);
@@ -573,7 +701,13 @@ void main() {
     ) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
-        _app(const ChatThreadPage(title: '# public', isChannel: true)),
+        _app(
+          const ChatThreadPage(
+            threadKey: 'channel:public',
+            title: '# public',
+            isChannel: true,
+          ),
+        ),
       );
 
       expect(find.text(Strings.messageShortPlaceholder), findsOneWidget);
@@ -590,6 +724,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             maxTextBytes: 5,
@@ -609,7 +744,13 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(const ChatThreadPage(title: 'drifty', isChannel: false)),
+        _app(
+          const ChatThreadPage(
+            threadKey: 'contact:drifty',
+            title: 'drifty',
+            isChannel: false,
+          ),
+        ),
       );
       await tester.enterText(find.byType(TextField), 'hello');
       await tester.pump();
@@ -638,7 +779,12 @@ void main() {
         final sent = <String>[];
         await tester.pumpWidget(
           _app(
-            ChatThreadPage(title: 'drifty', isChannel: false, onSend: sent.add),
+            ChatThreadPage(
+              threadKey: 'contact:drifty',
+              title: 'drifty',
+              isChannel: false,
+              onSend: sent.add,
+            ),
           ),
         );
 
@@ -662,7 +808,13 @@ void main() {
 
     testWidgets('an empty thread says so by name', (tester) async {
       await tester.pumpWidget(
-        _app(const ChatThreadPage(title: '# public', isChannel: true)),
+        _app(
+          const ChatThreadPage(
+            threadKey: 'channel:public',
+            title: '# public',
+            isChannel: true,
+          ),
+        ),
       );
 
       expect(find.text(Strings.threadEmpty('# public')), findsOneWidget);
@@ -674,6 +826,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             connected: false,
@@ -692,6 +845,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             connected: false,
@@ -704,6 +858,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             connected: false,
@@ -750,6 +905,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           const ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             connected: false,
@@ -767,6 +923,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             messages: <ChatMessageView>[
@@ -803,6 +960,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             messages: <ChatMessageView>[
@@ -834,6 +992,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             onRetry: (ChatMessageView message) => retried.add(message.id),
@@ -882,6 +1041,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               onSend: (String text) => sent.add(text),
@@ -933,6 +1093,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             onMenuSelected: selected.add,
@@ -951,6 +1112,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             onMenuSelected: selected.add,
@@ -980,6 +1142,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               onMenuSelected: selected.add,
@@ -1005,6 +1168,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               muted: true,
@@ -1042,6 +1206,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ChatThreadPage(
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               messages: messages,

@@ -37,6 +37,7 @@ void main() {
           _app(
             ChatThreadPage(
               key: ValueKey<String>(display.storageKey),
+              threadKey: 'contact:drifty',
               title: 'drifty',
               isChannel: false,
               connected: false,

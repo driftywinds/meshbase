@@ -59,6 +59,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'drifty',
           isChannel: false,
           unreadAtOpen: 2,
@@ -114,6 +115,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'drifty',
           isChannel: false,
           messages: <ChatMessageView>[
@@ -149,6 +151,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             unreadAtOpen: 4,
@@ -167,6 +170,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             unreadAtOpen: 4,
@@ -436,6 +440,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'drifty',
             isChannel: false,
             unreadAtOpen: 1,
@@ -480,6 +485,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'drifty',
           isChannel: false,
           messages: messages,
@@ -534,6 +540,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'drifty',
           isChannel: false,
           messages: messages,
