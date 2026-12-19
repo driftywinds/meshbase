@@ -473,6 +473,74 @@ void main() {
     },
   );
 
+  for (final (mode, dark) in <(AppThemeMode, bool)>[
+    (AppThemeMode.dark, true),
+    (AppThemeMode.light, false),
+  ]) {
+    for (final accent in MeshbaseAccent.values) {
+      testWidgets(
+        '${mode.name}/${accent.name} swatch tick, checkbox and reorder handles use the active tokens',
+        (tester) async {
+          tester.view.physicalSize = const Size(480, 1800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final model = testModel()
+            ..setThemeMode(mode)
+            ..setAccent(accent);
+          final theme = dark
+              ? MeshbaseTheme.dark(accent: accent)
+              : MeshbaseTheme.light(accent: accent);
+          final palette = MeshbasePalette.fromTheme(theme);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: SettingsPage(model: model),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(Strings.appTab));
+          await tester.pumpAndSettle();
+          final swatch = find.byKey(
+            ValueKey<String>('theme-accent-${accent.storageKey}'),
+          );
+          final tick = tester.widget<Icon>(
+            find.descendant(of: swatch, matching: find.byIcon(Icons.check)),
+          );
+          expect(tick.color, palette.onAccent);
+          expect(
+            _contrast(tick.color!, palette.accent),
+            greaterThanOrEqualTo(4.5),
+          );
+          final checkbox = tester.widget<Checkbox>(
+            find.byKey(const ValueKey<String>('toolbar-toggle-bluetooth')),
+          );
+          expect(checkbox.value, isTrue);
+          expect(
+            theme.checkboxTheme.fillColor?.resolve(<WidgetState>{
+              WidgetState.selected,
+            }),
+            palette.accent,
+          );
+          expect(
+            theme.checkboxTheme.checkColor?.resolve(<WidgetState>{
+              WidgetState.selected,
+            }),
+            palette.onAccent,
+          );
+          final handle = tester.widget<Icon>(
+            find.byKey(const ValueKey<String>('toolbar-handle-bluetooth')),
+          );
+          expect(handle.color, palette.accent);
+          expect(
+            _contrast(handle.color!, palette.surface),
+            greaterThanOrEqualTo(3),
+          );
+        },
+      );
+    }
+  }
+
   testWidgets('light theme renders shared widgets, dialog and QR tile', (
     tester,
   ) async {
