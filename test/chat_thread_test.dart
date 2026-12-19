@@ -446,37 +446,53 @@ void main() {
       );
 
       final field = find.byType(TextField);
+      // A short draft still shows the compact budget readout.
+      await tester.enterText(field, 'hello');
+      await tester.pump();
+      expect(
+        find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+        findsNothing,
+      );
+
       await tester.enterText(field, 'a' * maxDirectTextBytes);
       await tester.pump();
 
-      expect(find.text(Strings.bytesLeft(0)), findsOneWidget);
+      expect(find.text(Strings.bytesLeftShorten(0)), findsOneWidget);
       expect(_sendButton(tester).onPressed, isNotNull);
 
       await tester.enterText(field, 'a' * 160);
       await tester.pump();
-      expect(
-        find.text(Strings.messageTooLongFor(maxDirectTextBytes)),
-        findsOneWidget,
-      );
+      expect(find.text(Strings.bytesOverShorten(3)), findsOneWidget);
       expect(_sendButton(tester).onPressed, isNull);
 
-      // A multi-byte character counts for more than one byte.
+      // A multi-byte character counts for more than one byte, and the
+      // invalid draft is kept in the field.
       await tester.enterText(field, '${'a' * 159}é');
       await tester.pump();
 
-      expect(
-        find.text(Strings.messageTooLongFor(maxDirectTextBytes)),
-        findsOneWidget,
-      );
+      expect(find.text(Strings.bytesOverShorten(4)), findsOneWidget);
       expect(_sendButton(tester).onPressed, isNull);
+      expect(tester.widget<TextField>(field).controller!.text, '${'a' * 159}é');
     });
 
-    testWidgets('the placeholder names the conversation', (tester) async {
+    testWidgets('the placeholder is short and the field has a stable label', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
         _app(const ChatThreadPage(title: '# public', isChannel: true)),
       );
 
-      expect(find.text(Strings.messagePlaceholder('# public')), findsOneWidget);
+      expect(find.text(Strings.messageShortPlaceholder), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(Strings.messageFieldSemantics('# public')),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
     testWidgets('a channel budget accounts for the sender prefix', (
@@ -493,7 +509,38 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), '123456');
       await tester.pump();
-      expect(find.text(Strings.messageTooLongFor(5)), findsOneWidget);
+      expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+      expect(
+        find.text(Strings.channelBudgetExplanation(5, 155)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping the always-visible counter explains the budget', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(const ChatThreadPage(title: 'drifty', isChannel: false)),
+      );
+      await tester.enterText(find.byType(TextField), 'hello');
+      await tester.pump();
+      expect(
+        find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+        findsNothing,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('composer-byte-counter')),
+      );
+      await tester.pump();
+      expect(
+        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -516,8 +563,11 @@ void main() {
 
         expect(sent, <String>['first contact']);
         expect(find.text('first contact'), findsNothing);
-        // An empty composer reserves no counter row.
-        expect(find.text(Strings.bytesLeft(maxDirectTextBytes)), findsNothing);
+        // The byte budget readout stays visible for the empty draft.
+        expect(
+          find.text(Strings.messageByteCounter(0, maxDirectTextBytes)),
+          findsOneWidget,
+        );
       },
     );
 
