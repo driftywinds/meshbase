@@ -555,9 +555,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     ? Strings.messageInfoToLabel
                     : Strings.messageInfoFromLabel,
                 value: widget.title,
-                provenance: widget.contactExists == true
-                    ? Strings.messageInfoDirectProvenance
-                    : null,
+                provenance: Strings.messageInfoDirectProvenance,
               ),
             if (hasUnresolvedContact)
               message.isOutbound
