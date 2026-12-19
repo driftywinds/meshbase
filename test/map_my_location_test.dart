@@ -80,11 +80,14 @@ Future<void> _pumpMap(
         tileProvider: FakeMapTileProvider(),
         mapController: controller,
         deviceLocation: service,
+        now: () => _clock,
       ),
     ),
   );
   await tester.pumpAndSettle();
 }
+
+DateTime _clock = DateTime(2026, 12, 19, 12);
 
 Future<void> _tapMyLocation(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey<String>('map-my-location')));
@@ -93,6 +96,29 @@ Future<void> _tapMyLocation(WidgetTester tester) async {
 
 Finder get _myLocationButton =>
     find.byKey(const ValueKey<String>('map-my-location'));
+
+/// Drives the app through a real lifecycle state transition, including the
+/// intermediate states the platform sends.
+void _sendLifecycle(WidgetTester tester, AppLifecycleState target) {
+  final binding = tester.binding;
+  if (target == AppLifecycleState.resumed) {
+    for (final state in <AppLifecycleState>[
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      binding.handleAppLifecycleStateChanged(state);
+    }
+    return;
+  }
+  for (final state in <AppLifecycleState>[
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]) {
+    binding.handleAppLifecycleStateChanged(state);
+  }
+}
 
 void main() {
   testWidgets(
@@ -155,7 +181,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(Strings.mapPhoneLocationSemantics),
+        find.bySemanticsLabel(RegExp('^phone location · ')),
         findsOneWidget,
       );
       final layer = tester.widget<MarkerLayer>(
@@ -385,4 +411,114 @@ void main() {
       expect(find.byType(MapPage), findsNothing);
     },
   );
+
+  testWidgets(
+    'an older slow fix cannot overwrite a newer fix, and the marker shows its age',
+    (tester) async {
+      _phone(tester);
+      final semantics = tester.ensureSemantics();
+      final controller = _controller();
+      final service = _OverlappingLocationService();
+      await _pumpMap(
+        tester,
+        model: AppModel(device: _selfDevice()),
+        controller: controller,
+        service: service,
+      );
+
+      // First tap waits on the permission prompt; backgrounding while it is
+      // open clears the pending state and invalidates that request.
+      await tester.tap(_myLocationButton);
+      await tester.pump();
+      expect(service.calls, 1);
+      _sendLifecycle(tester, AppLifecycleState.paused);
+      _sendLifecycle(tester, AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.tap(_myLocationButton);
+      await tester.pump();
+      expect(service.calls, 2);
+      service.second.complete(const DeviceLocationFix(12.9716, 77.5946));
+      await tester.pumpAndSettle();
+
+      // The slow earlier request returns after the background and must be
+      // ignored.
+      service.first.complete(const DeviceLocationFix(1, 2));
+      await tester.pumpAndSettle();
+
+      final layer = tester.widget<MarkerLayer>(
+        find.byKey(const ValueKey<String>('map-phone-location-layer')),
+      );
+      expect(layer.markers.single.point.latitude, closeTo(12.9716, 1e-6));
+      expect(controller.camera.center.latitude, closeTo(12.9716, 1e-4));
+      expect(find.textContaining('phone location · just now'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('phone location · just now'),
+        findsOneWidget,
+      );
+
+      // The age ticks over without another location request.
+      // The age ticks over without another location request: the marker
+      // re-reads the clock on each minute timer.
+      _clock = _clock.add(const Duration(minutes: 3));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(minutes: 1));
+      }
+      expect(find.textContaining('phone location · 3 min ago'), findsOneWidget);
+      expect(service.calls, 2);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('backgrounding the app clears the phone marker and its timer', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    final service = FakeDeviceLocationService(
+      result: const DeviceLocationFix(12.9716, 77.5946),
+    );
+    await _pumpMap(
+      tester,
+      model: AppModel(device: _selfDevice()),
+      controller: controller,
+      service: service,
+    );
+    await _tapMyLocation(tester);
+    expect(
+      find.byKey(const ValueKey<String>('map-phone-location-marker')),
+      findsOneWidget,
+    );
+
+    _sendLifecycle(tester, AppLifecycleState.paused);
+    await tester.pump();
+    // Coming back to the foreground shows the map without the old fix.
+    _sendLifecycle(tester, AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('map-phone-location-marker')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('map-phone-location-age')),
+      findsNothing,
+    );
+    // No age timer remains after backgrounding: the map does not rebuild
+    // while idle and never shows a timer-driven repaint.
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+}
+
+/// A fake whose calls stay pending until the test completes them individually.
+class _OverlappingLocationService extends FakeDeviceLocationService {
+  final Completer<DeviceLocationResult> first =
+      Completer<DeviceLocationResult>();
+  final Completer<DeviceLocationResult> second =
+      Completer<DeviceLocationResult>();
+
+  @override
+  Future<DeviceLocationResult> current() {
+    calls++;
+    return calls == 1 ? first.future : second.future;
+  }
 }

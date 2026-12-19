@@ -34,9 +34,14 @@ class MapPage extends StatefulWidget {
     this.tileProvider,
     this.mapController,
     this.deviceLocation,
+    this.now,
     this.initialMarkerId,
     super.key,
   });
+
+  /// Clock used for the phone-location age label. Defaults to [DateTime.now];
+  /// tests inject a controllable clock.
+  final DateTime Function()? now;
 
   final AppModel model;
   final RadioController? controller;
@@ -86,7 +91,10 @@ class _MapPageState extends State<MapPage> {
   bool _applyingRestore = false;
   bool _searchOpen = false;
   bool _locatingPhone = false;
-  LatLng? _phoneLocation;
+  ({LatLng point, DateTime capturedAt})? _phoneLocation;
+  int _phoneLocationGeneration = 0;
+  Timer? _phoneLocationAgeTimer;
+  late final WidgetsBindingObserver _lifecycleObserver;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LatLng _initialCenter;
@@ -132,6 +140,11 @@ class _MapPageState extends State<MapPage> {
     }
     _zoomBucket = mapZoomBucket(_initialZoom);
     _showNodeLabels = mapLabelsVisibleAtZoom(_initialZoom);
+    _lifecycleObserver = _MapLifecycleObserver(
+      onHidden: _clearPhoneLocation,
+      onResumed: _repaintAfterResume,
+    );
+    WidgetsBinding.instance.addObserver(_lifecycleObserver);
     // A focused view starts from the marker, not the Map tab's saved camera
     // and filters. Leaving [_restored] false also stops it saving its camera.
     if (focused == null) unawaited(_loadMapState());
@@ -140,6 +153,8 @@ class _MapPageState extends State<MapPage> {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _phoneLocationAgeTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(_lifecycleObserver);
     unawaited(_flushSave());
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -394,15 +409,16 @@ class _MapPageState extends State<MapPage> {
   /// Asks the phone for its own position. The radio's advertised location is a
   /// different thing and is never changed from the Map tab.
   Future<void> _goToMyLocation() async {
-    if (_locatingPhone) return;
+    final generation = ++_phoneLocationGeneration;
     setState(() => _locatingPhone = true);
     final result = await _deviceLocation.current();
-    if (!mounted) return;
+    if (!mounted || generation != _phoneLocationGeneration) return;
     setState(() => _locatingPhone = false);
     switch (result) {
       case DeviceLocationFix(:final lat, :final lon):
         final point = LatLng(lat, lon);
-        setState(() => _phoneLocation = point);
+        setState(() => _phoneLocation = (point: point, capturedAt: _now()));
+        _armPhoneLocationAgeTimer();
         // Keep a closer zoom the user already chose; otherwise use the same
         // street-level zoom as the Map tab's other "center on a node" action.
         _mapController.move(
@@ -415,6 +431,41 @@ class _MapPageState extends State<MapPage> {
         showDeviceLocationFailure(context, result, _deviceLocation);
     }
   }
+
+  /// Keeps the marker's age current while the map is visible.
+  void _armPhoneLocationAgeTimer() {
+    _phoneLocationAgeTimer?.cancel();
+    _phoneLocationAgeTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted && _phoneLocation != null) {
+        setState(() {});
+      }
+    });
+  }
+
+  /// A phone fix is only shown while the app is in front; backgrounding the
+  /// app drops it and invalidates a call still in flight.
+  void _clearPhoneLocation() {
+    _phoneLocationGeneration++;
+    _phoneLocationAgeTimer?.cancel();
+    _phoneLocationAgeTimer = null;
+    if (!mounted || (_phoneLocation == null && !_locatingPhone)) return;
+    setState(() {
+      _phoneLocation = null;
+      _locatingPhone = false;
+    });
+  }
+
+  /// Frames are suppressed while paused; when the app resumes after a clear
+  /// the map is repainted so the dropped phone marker disappears.
+  void _repaintAfterResume() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  DateTime _now() => (widget.now ?? DateTime.now)();
+
+  String _phoneLocationLabel(DateTime capturedAt) =>
+      Strings.mapPhoneLocationAge(_mapPhoneAge(capturedAt, _now()));
 
   Color _markerColor(MapMarkerKind kind) => switch (kind) {
     MapMarkerKind.self => context.palette.surface,
@@ -493,35 +544,63 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  Marker _buildPhoneLocationMarker(LatLng point) {
+  Marker _buildPhoneLocationMarker(
+    LatLng point,
+    DateTime capturedAt,
+    String label,
+  ) {
     return Marker(
       point: point,
-      width: 32,
-      height: 32,
+      width: 160,
+      height: 48,
       child: Semantics(
         container: true,
-        label: Strings.mapPhoneLocationSemantics,
+        label: label,
         child: ExcludeSemantics(
           child: Center(
-            child: Container(
-              key: const ValueKey<String>('map-phone-location-marker'),
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.palette.accent,
-                border: Border.all(
-                  color: context.palette.textPrimary,
-                  width: 2.5,
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.7),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  key: const ValueKey<String>('map-phone-location-marker'),
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.palette.accent,
+                    border: Border.all(
+                      color: context.palette.textPrimary,
+                      width: 2.5,
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: context.palette.shadow.withValues(alpha: 0.7),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 2),
+                Container(
+                  key: const ValueKey<String>('map-phone-location-age'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.palette.surface,
+                    borderRadius: BorderRadius.circular(MeshbaseRadius.sm),
+                    border: Border.all(color: context.palette.outline),
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1701,7 +1780,11 @@ class _MapPageState extends State<MapPage> {
                     MarkerLayer(
                       key: const ValueKey<String>('map-phone-location-layer'),
                       markers: <Marker>[
-                        _buildPhoneLocationMarker(_phoneLocation!),
+                        _buildPhoneLocationMarker(
+                          _phoneLocation!.point,
+                          _phoneLocation!.capturedAt,
+                          _phoneLocationLabel(_phoneLocation!.capturedAt),
+                        ),
                       ],
                     ),
                   buildMapAttribution(context),
@@ -1796,6 +1879,37 @@ class _MapPageState extends State<MapPage> {
       ),
     );
   }
+}
+
+class _MapLifecycleObserver with WidgetsBindingObserver {
+  _MapLifecycleObserver({required this.onHidden, required this.onResumed});
+
+  final VoidCallback onHidden;
+  final VoidCallback onResumed;
+
+  bool _paused = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _paused = true;
+      onHidden();
+    } else if (state == AppLifecycleState.resumed && _paused) {
+      _paused = false;
+      onResumed();
+    }
+  }
+}
+
+/// How old a phone location fix is, in the map marker's own wording:
+/// `just now`, `3 min ago`, `2 h ago`, `3 d ago`.
+String _mapPhoneAge(DateTime capturedAt, DateTime now) {
+  final elapsed = now.difference(capturedAt);
+  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
+  if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
+  return '${elapsed.inDays} d ago';
 }
 
 class _MapInfoLine extends StatelessWidget {
