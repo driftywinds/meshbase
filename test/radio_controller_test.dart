@@ -188,6 +188,30 @@ FakeTransport _silentTransport({int? failOn}) {
 }
 
 void _registerAttachTests() {
+  test('a malformed push is dropped and later pushes still arrive', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final transport = _silentTransport();
+    await controller.attach(transport);
+    // One-byte PUSH_CODE_TELEMETRY_RESPONSE: decodable as a frame, but its
+    // payload is too short for the telemetry parser.
+    transport.emit(<int>[PushCode.telemetryResponse]);
+    await _settle();
+    expect(controller.activity, isEmpty);
+    // Later valid pushes on the same session are still handled.
+    transport.emit(<int>[0x8B, 0, 1, 2, 3, 4, 5, 6]);
+    await _settle();
+    expect(controller.activity.last.label, contains('Telemetry'));
+    // A single malformed raw notification (an empty frame) is logged by the
+    // session without stopping the link.
+    transport.emit(<int>[]);
+    transport.emit(<int>[0x8B, 0, 1, 2, 3, 4, 5, 6]);
+    await _settle();
+    expect(controller.activity.length, 2);
+    await controller.disconnect();
+    expect(model.connection, RadioConnection.disconnected);
+  });
+
   test('a failed attach leaves no radioLink behind', () async {
     final model = AppModel();
     final controller = RadioController(model);

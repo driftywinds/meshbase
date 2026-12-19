@@ -2004,11 +2004,22 @@ class RadioController implements RadioLink {
   }
 
   Future<void> _onPush(Frame frame) async {
-    await _handlePush(frame, _client);
+    final client = _client;
+    if (client == null) return;
+    try {
+      await _handlePush(frame, client);
+    } on FormatException catch (error) {
+      // One truncated or garbled push is dropped; it must not surface as an
+      // unhandled asynchronous error or stop the remaining pushes from being
+      // handled. Log only the frame type and length, never its payload.
+      developer.log(
+        'dropping malformed push: ${error.message}',
+        name: 'meshbase',
+      );
+    }
   }
 
-  Future<void> _handlePush(Frame frame, MeshcoreClient? client) async {
-    if (client == null) return;
+  Future<void> _handlePush(Frame frame, MeshcoreClient client) async {
     switch (frame.type) {
       case PushCode.messagesWaiting:
         final generation = _historyGeneration;
