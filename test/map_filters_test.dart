@@ -32,6 +32,35 @@ void main() {
     expect(prefixed.toggleKind(MapMarkerKind.chat, true).keyPrefix, 'ab12');
   });
 
+  test('applied filter labels list each active condition', () {
+    const initial = MapFilters();
+    expect(initial.appliedLabels, isEmpty);
+    final active = initial
+        .toggleKind(MapMarkerKind.repeater, false)
+        .withMaxAgeHours(24)
+        .withKeyPrefix(enabled: true, prefix: 'ab12');
+    expect(active.appliedLabels, <String>['Repeater', '24 hours', 'Key ab12']);
+    // An invalid prefix is not applied, so it is not listed.
+    final invalid = active.withKeyPrefix(enabled: true, prefix: 'zz');
+    expect(invalid.appliedLabels, <String>['Repeater', '24 hours']);
+    expect(active.clearMaxAge().appliedLabels, <String>[
+      'Repeater',
+      'Key ab12',
+    ]);
+    expect(active.clearKeyPrefix().appliedLabels, <String>[
+      'Repeater',
+      '24 hours',
+    ]);
+    expect(
+      active
+          .clearKeyPrefix()
+          .clearMaxAge()
+          .toggleKind(MapMarkerKind.repeater, true)
+          .isDefault,
+      isTrue,
+    );
+  });
+
   test('saved filter decoding rejects unknown kinds and keeps fallback', () {
     const saved = SavedMapState(
       lat: 1,

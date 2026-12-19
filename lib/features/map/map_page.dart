@@ -242,6 +242,27 @@ class _MapPageState extends State<MapPage> {
 
   void _clearFilters() => _setFilters(const MapFilters());
 
+  /// Removes one applied condition from the compact bar, leaving others.
+  void _removeFilterChip(String label) {
+    final trimmedKey = _filters.keyPrefix.trim();
+    if (label == 'Key $trimmedKey' && _filters.keyPrefixActive) {
+      _setFilters(_filters.clearKeyPrefix());
+      return;
+    }
+    if (label == mapFilterAgeLabel(_filters.maxAgeHours) &&
+        _filters.maxAgeHours > 0) {
+      _setFilters(_filters.clearMaxAge());
+      return;
+    }
+    for (final kind in kMapFilterKinds) {
+      if (mapMarkerKindLabel(kind) == label &&
+          !_filters.visibleKinds.contains(kind)) {
+        _setFilters(_filters.toggleKind(kind, true));
+        return;
+      }
+    }
+  }
+
   Future<void> _loadMapState() async {
     final saved = await widget.controller?.loadMapState();
     if (!mounted) {
@@ -909,11 +930,51 @@ class _MapPageState extends State<MapPage> {
     ];
   }
 
-  Widget _buildStackMemberRow(BuildContext sheetContext, MapMarker marker) {
+  /// The contact behind a plotted marker. The overlap chooser lists markers
+  /// keyed by label as well as markers keyed by contact id (the radio's self
+  /// marker has no contact), so fall back to the unique public key, then to
+  /// the unique contact with the same label at the same reported position.
+  ContactView? _contactForMarker(MapMarker? marker) {
+    if (marker == null || marker.isSelf) return null;
+    if (widget.model.contactById(marker.id) != null) {
+      return widget.model.contactById(marker.id);
+    }
+    if (marker.publicKeyHex.isNotEmpty) {
+      final byKey = widget.model.contactByPublicKey(marker.publicKeyHex);
+      if (byKey != null) return byKey;
+    }
+    ContactView? match;
+    for (final contact in widget.model.contacts) {
+      if ((contact.name == marker.label ||
+              contact.displayName == marker.label) &&
+          contact.latE6 == (marker.point.latitude * 1e6).round() &&
+          contact.lonE6 == (marker.point.longitude * 1e6).round()) {
+        if (match != null) return null;
+        match = contact;
+      }
+    }
+    return match;
+  }
+
+  Widget _buildStackMemberRow(
+    BuildContext sheetContext,
+    MapMarker marker,
+    ContactView? contact,
+  ) {
     final title = marker.isSelf ? Strings.mapSelfLabel : marker.label;
-    final subtitle = marker.isSelf
-        ? (marker.label.trim().isEmpty ? marker.kindLabel : marker.label)
+    final rawType = !marker.isSelf && contact != null
+        ? contact.typeLabel
         : marker.kindLabel;
+    final typeLabel = rawType == title ? '' : rawType;
+    final extras = <String>[
+      if (marker.isSelf &&
+          marker.label.trim().isNotEmpty &&
+          marker.label.trim() != title.trim())
+        marker.label.trim(),
+      if (contact?.lastAdvert != null) formatAge(contact!.lastAdvert!),
+      if (contact != null) contact.routeLabel,
+    ];
+    final style = Theme.of(sheetContext).textTheme.bodySmall;
     return ListTile(
       key: ValueKey<String>('map-stack-member-${marker.id}'),
       dense: true,
@@ -924,7 +985,14 @@ class _MapPageState extends State<MapPage> {
             : _markerColor(marker.kind),
       ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // A single ellipsized line keeps the row bounded at large text scales
+      // on narrow screens instead of overflowing the trailing separators.
+      subtitle: Text(
+        <String>[if (typeLabel.isNotEmpty) typeLabel, ...extras].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
       onTap: () => Navigator.of(sheetContext).pop(marker.id),
     );
   }
@@ -995,7 +1063,11 @@ class _MapPageState extends State<MapPage> {
                           ),
                           children: <Widget>[
                             for (final marker in members)
-                              _buildStackMemberRow(sheetContext, marker),
+                              _buildStackMemberRow(
+                                sheetContext,
+                                marker,
+                                _contactForMarker(marker),
+                              ),
                           ],
                         ),
                       ),
@@ -1208,6 +1280,56 @@ class _MapPageState extends State<MapPage> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// A compact row of applied filters above the legend. Each chip has its
+  /// own remove action; the bar disappears when no condition is applied.
+  Widget _buildAppliedFilterBar(BuildContext context, double top) {
+    final labels = _filters.appliedLabels;
+    if (labels.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Positioned(
+      top: top,
+      left: MeshbaseSpace.md,
+      right: MeshbaseSpace.md,
+      child: Material(
+        key: const ValueKey<String>('map-applied-filters'),
+        color: context.palette.surface,
+        elevation: 4,
+        shadowColor: context.palette.shadow,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: MeshbaseSpace.sm,
+            vertical: MeshbaseSpace.xs,
+          ),
+          child: Wrap(
+            spacing: MeshbaseSpace.xs,
+            runSpacing: MeshbaseSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                Strings.mapAppliedFiltersLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: context.palette.textSecondary,
+                ),
+              ),
+              for (final label in labels)
+                InputChip(
+                  key: ValueKey<String>('map-applied-filter-$label'),
+                  label: Text(label, maxLines: 1),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onDeleted: () => _removeFilterChip(label),
+                  deleteIcon: const Icon(Icons.close, size: 16),
+                  tooltip: Strings.mapFilterRemoveSemantics(label),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1720,9 +1842,7 @@ class _MapPageState extends State<MapPage> {
           for (final marker in markers) {
             if (marker.id == _selectedMarkerId) selected = marker;
           }
-          final selectedContact = selected == null || selected.isSelf
-              ? null
-              : widget.model.contactById(selected.id);
+          final selectedContact = _contactForMarker(selected);
           final selfMarker = _selfMarker(markers);
           final topOffset = _tileError ? 76.0 : MeshbaseSpace.md;
           return Stack(
@@ -1831,7 +1951,12 @@ class _MapPageState extends State<MapPage> {
                 ),
               if (allMarkers.isNotEmpty && markers.isEmpty)
                 _buildFilteredEmpty(context),
-              _buildLegend(context, markers, topOffset),
+              _buildAppliedFilterBar(context, topOffset),
+              _buildLegend(
+                context,
+                markers,
+                _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
+              ),
               _buildFilterButton(context, topOffset),
               _buildSearchButton(context, topOffset),
               if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
