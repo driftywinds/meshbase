@@ -131,6 +131,7 @@ void main() {
     for (final (width, textScale) in <(double, double)>[
       (320, 1),
       (360, 1),
+      (412, 1),
       (320, 2),
       (600, 1),
       (480, 1),
@@ -166,10 +167,11 @@ void main() {
           expect(tester.takeException(), isNull);
 
           // Two deliberate rows: the labelled actions (Heard, Share me) sit
-          // together left-aligned on row 1; the count and the sort pair sit
-          // together on row 2. At 320dp/2x text labelled actions can grow to
-          // two full-width rows and the sort row remains below them; nothing
-          // overflows and the sort pair never splits.
+          // together left-aligned on row 1; the count is pinned left on row 2
+          // with the sort menu + direction toggle pinned right. The sort row
+          // is a fixed Row at every width and text scale: the count ellipsizes
+          // inside its Expanded slot while both right-hand buttons keep their
+          // 48dp targets and never wrap below the count.
           final header = find.byKey(const ValueKey<String>('contacts-header'));
           expect(header, findsOneWidget);
           final actionsRow = find.byKey(
@@ -293,7 +295,11 @@ void main() {
           // side by side on the same line, with the arrow after the menu.
           expect(directionRect.top, closeTo(sortRect.top, 0.01));
           expect(directionRect.left, greaterThanOrEqualTo(sortRect.right));
-          expect(directionRect.left - sortRect.right, lessThanOrEqualTo(12));
+          expect(
+            directionRect.left - sortRect.right,
+            closeTo(MeshbaseSpace.xs, 0.01),
+            reason: 'the two right-hand buttons keep a small token gap',
+          );
           expect(pairRect.left, greaterThanOrEqualTo(0));
           expect(pairRect.right, lessThanOrEqualTo(width));
           expect(
@@ -306,12 +312,65 @@ void main() {
           expect(directionRect.right, lessThanOrEqualTo(pairRect.right));
           expect(sortRect.bottom, lessThanOrEqualTo(pairRect.bottom));
           expect(directionRect.bottom, lessThanOrEqualTo(pairRect.bottom));
-          // At the phone/tablet widths with default text, the two labelled
-          // actions share one left-aligned row, and the count + sort pair
-          // share the second row with the count on the left and the pair on
-          // the right, below the actions.
-          final defaultWidth = textScale == 1 && width >= 360;
-          if (defaultWidth) {
+
+          // At every width and text scale the count is pinned to the left of
+          // the sort row and the two right-hand buttons are pinned to its
+          // right edge (the list's horizontal gutter). The count only ever
+          // shrinks into its own Expanded slot; it never moves the controls.
+          expect(countRowRect.left, closeTo(MeshbaseSpace.gutter, 0.01));
+          expect(
+            countRowRect.right,
+            closeTo(width - MeshbaseSpace.gutter, 0.01),
+          );
+          expect(countRect.left, closeTo(countRowRect.left, 0.01));
+          expect(countRect.right, lessThanOrEqualTo(sortRect.left));
+          expect(pairRect.left, greaterThanOrEqualTo(countRect.right));
+          expect(directionRect.right, closeTo(countRowRect.right, 0.01));
+          expect(
+            width - directionRect.right,
+            closeTo(MeshbaseSpace.gutter, 1.0),
+          );
+          expect(sortRect.left, greaterThan(countRowRect.left));
+          expect(sortRect.left, greaterThan(countRect.left));
+          expect(countRect.center.dy, closeTo(countRowRect.center.dy, 0.01));
+          expect(countRect.top, greaterThanOrEqualTo(countRowRect.top));
+          expect(countRect.bottom, lessThanOrEqualTo(countRowRect.bottom));
+
+          // The count text stays inside the page width; it is a single
+          // ellipsized line that never overflows or crowds the sort pair.
+          expect(tester.getRect(count).left, greaterThanOrEqualTo(0));
+          expect(tester.getRect(count).right, lessThanOrEqualTo(width));
+          expect(tester.widget<Text>(count).overflow, TextOverflow.ellipsis);
+          expect(tester.widget<Text>(count).maxLines, 1);
+
+          // Both header icons use the accent token (the same tint as the
+          // action labels), with distinct glyph sizes (direction 20, sort 24)
+          // inside full 48dp tap targets.
+          final Icon sortIcon = tester.widget<Icon>(
+            find.descendant(of: sortWidget, matching: find.byIcon(Icons.sort)),
+          );
+          final Icon directionIcon = tester.widget<Icon>(
+            find.descendant(of: directionWidget, matching: find.byType(Icon)),
+          );
+          expect(sortIcon.color, MeshbasePalette.dark.accent);
+          expect(directionIcon.color, MeshbasePalette.dark.accent);
+          expect(sortIcon.size, 24);
+          expect(directionIcon.size, 20);
+          expect(directionIcon.size!, lessThan(sortIcon.size!));
+          expect(tester.getSize(sortWidget).width, greaterThanOrEqualTo(48));
+          expect(tester.getSize(sortWidget).height, greaterThanOrEqualTo(48));
+          expect(
+            tester.getSize(directionWidget).width,
+            greaterThanOrEqualTo(48),
+          );
+          expect(
+            tester.getSize(directionWidget).height,
+            greaterThanOrEqualTo(48),
+          );
+
+          // The labelled-actions row above still keeps Heard and Share me
+          // left-aligned together at default text on phone/tablet widths.
+          if (textScale == 1 && width >= 360) {
             expect(heardActionRect.top, closeTo(shareActionRect.top, 0.01));
             expect(heardRect.top, closeTo(shareRect.top, 0.01));
             expect(heardActionRect.left, lessThan(shareActionRect.left));
@@ -320,41 +379,8 @@ void main() {
               shareActionRect.left - heardActionRect.right,
               lessThanOrEqualTo(MeshbaseSpace.sm + 0.01),
             );
-            // In the test font "Heard" is a zero-width label, so only the
-            // buttons' left edges prove the row order.
-            expect(heardActionRect.left, lessThanOrEqualTo(countRect.left));
-            // Both sit on the same line in the count row, the pair after the
-            // count (the test font renders the count zero-width, so this is
-            // an ordering check on the real Ahem layout only).
-            expect(sortRect.top - countRect.top, inInclusiveRange(-24, 0));
-            expect(countRect.top, greaterThanOrEqualTo(countRowRect.top));
-            expect(countRect.bottom, lessThanOrEqualTo(countRowRect.bottom));
-            expect(pairRect.left, greaterThanOrEqualTo(countRect.right));
-            expect(pairRect.right, lessThanOrEqualTo(countRowRect.right - 4));
-            expect(pairRect.left, greaterThanOrEqualTo(countRowRect.left + 16));
-            expect(countRect.left, closeTo(16, 0.01));
-            expect(sortRect.top, greaterThanOrEqualTo(heardActionRect.bottom));
+            expect(heardActionRect.bottom, lessThanOrEqualTo(sortRect.top));
           }
-          if (textScale == 2) {
-            // At 200% text the labelled actions grow to two full-width rows;
-            // nothing runs past the edge and the sort row still holds the
-            // pair intact below them, with the count on its own line.
-            expect(heardActionRect.right, lessThanOrEqualTo(width));
-            expect(
-              shareActionRect.top,
-              greaterThanOrEqualTo(heardActionRect.bottom),
-            );
-            expect(shareActionRect.right, lessThanOrEqualTo(width));
-            expect(pairRect.left, greaterThanOrEqualTo(0));
-            expect(pairRect.right, lessThanOrEqualTo(width));
-            expect(pairRect.top, greaterThanOrEqualTo(shareActionRect.bottom));
-          }
-          // The count text stays inside the page width; it is a single
-          // ellipsized line that never overflows or crowds the sort pair.
-          expect(tester.getRect(count).left, greaterThanOrEqualTo(0));
-          expect(tester.getRect(count).right, lessThanOrEqualTo(width));
-          expect(tester.widget<Text>(count).overflow, TextOverflow.ellipsis);
-          expect(tester.widget<Text>(count).maxLines, 1);
 
           await tester.tap(sort);
           await tester.pumpAndSettle();
