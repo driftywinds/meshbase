@@ -275,6 +275,19 @@ void main() {
         find.bySemanticsLabel(Strings.statusFailedSemantics),
         findsOneWidget,
       );
+      expect(find.byTooltip(Strings.retryTooltip), findsOneWidget);
+      expect(
+        tester
+            .binding
+            .renderViews
+            .first
+            .owner!
+            .semanticsOwner!
+            .rootSemanticsNode!
+            .toStringDeep(),
+        contains('tooltip: "${Strings.retryTooltip}"'),
+      );
+      expect(retried, <String>['msg-1']);
       semantics.dispose();
     });
 

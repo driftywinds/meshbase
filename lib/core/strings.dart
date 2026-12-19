@@ -102,6 +102,7 @@ abstract final class Strings {
   static const moveDownAction = 'Move down';
   static const toolbarReorderHint = 'Drag to reorder';
   static const retryInlineAction = 'Retry';
+  static const retryTooltip = 'Not sent. Tap to retry.';
 
   static const comingSoon = 'Coming soon';
 
