@@ -932,6 +932,11 @@ abstract final class Strings {
       'shown only while a radio is connected.';
   static const signalBleSection = 'Phone ↔ radio BLE link RSSI';
   static const signalBleRssiRow = 'BLE link RSSI';
+  static String signalBleProvenance(String time) => 'BLE only · read $time';
+  static String signalRfProvenance(String time) =>
+      time.isEmpty ? 'Radio-wide · last packet' : 'Radio-wide · read $time';
+  static const signalBatteryProvenance = 'Radio-reported · last device info';
+  static String signalCaveatsLabel(String group) => '$group caveats';
   static const signalBleRssiUnavailable = 'BLE link RSSI unavailable';
   static const signalRssiUnsupported =
       'This connection type does not report Bluetooth link RSSI.';

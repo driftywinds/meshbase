@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
@@ -637,7 +638,9 @@ void main() {
       expect(find.text(Strings.publicKeyLabel), findsOneWidget);
       expect(
         find.text(
-          'a2700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
+          groupedHexForDisplay(
+            'a2700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8',
+          ),
         ),
         findsOneWidget,
       );

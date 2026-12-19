@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/contact_qr.dart';
@@ -397,8 +398,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.telemetryTitle), findsOneWidget);
-    await tester.tap(find.text(Strings.closeAction));
+    expect(find.byType(ResultSheet), findsOneWidget);
+    expect(find.textContaining(Strings.telemetryTitle), findsWidgets);
+    await tester.tap(find.byTooltip(Strings.closeAction));
     await tester.pumpAndSettle();
 
     await _openMenu(tester);
