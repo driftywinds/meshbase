@@ -188,6 +188,39 @@ FakeTransport _silentTransport({int? failOn}) {
 }
 
 void _registerAttachTests() {
+  test(
+    'a zero SENT timeout leaves the message sent until the link dies',
+    () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      await controller.attach(transport);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.sendTextMessage) {
+          // SENT with estimated timeout 0: the radio named no window.
+          transport.emit(<int>[0x06, 0, ...le32(0x12345678), ...le32(0)]);
+        }
+      };
+      model.sendThreadMessage('contact:010203040506', 'no local timer');
+      await _settle();
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.sent,
+      );
+      // Losing the link still settles the message as not sent.
+      await transport.close();
+      await _settle();
+      expect(
+        model.messagesFor('contact:010203040506').last.status,
+        MessageStatus.failed,
+      );
+      expect(
+        controller.activity.any((a) => a.label.contains('Not sent')),
+        isFalse,
+      );
+    },
+  );
+
   test('a malformed push is dropped and later pushes still arrive', () async {
     final model = AppModel();
     final controller = RadioController(model);
