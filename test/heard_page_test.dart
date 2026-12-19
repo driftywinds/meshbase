@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/heard_node.dart';
@@ -273,6 +274,8 @@ void main() {
             key: _snapshotKey,
             name: 'Falroth',
             type: ContactType.chat,
+            latE6: 1000,
+            lonE6: 2000,
             advertTimestamp: now - 200,
             lastmod: now - 180,
             appObserved: true,
@@ -288,7 +291,8 @@ void main() {
         expect(find.text(Strings.heardDetailsSection), findsOneWidget);
         expect(find.text(Strings.heardAdvertTimeLabel), findsOneWidget);
         expect(find.text(Strings.heardInboundPathUnknown), findsOneWidget);
-        expect(find.text(_snapshotKey), findsOneWidget);
+        expect(find.text(groupedHexForDisplay(_snapshotKey)), findsOneWidget);
+        expect(find.text(Strings.notReported), findsOneWidget);
         // No radio-contact tools for an unsaved node.
         expect(find.text(Strings.messageAction), findsNothing);
         expect(find.text(Strings.telemetryAction), findsNothing);
@@ -320,6 +324,22 @@ void main() {
         await tester.pump();
         expect(copied, _snapshotKey);
         expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+        copied = null;
+        for (final field in <(String, String?)>[
+          (Strings.publicKeyLabel, _snapshotKey),
+          (Strings.heardPositionLabel, '0.00100, 0.00200'),
+          (Strings.heardContactRouteLabel, Strings.heardRouteUnknown),
+          (Strings.heardInboundPathLabel, null),
+        ]) {
+          final finder = find.byTooltip(Strings.copyFieldValue(field.$1));
+          if (field.$2 == null) {
+            expect(finder, findsNothing, reason: field.$1);
+          } else {
+            await tester.tap(finder);
+            await tester.pump();
+            expect(copied, field.$2);
+          }
+        }
 
         await _scrollTo(tester, add);
         expect(add, findsOneWidget);
@@ -500,8 +520,6 @@ void main() {
             type: 1,
             lastAdvert: 700,
             lastmod: 1234,
-            latE6: 1000,
-            lonE6: 2000,
           ),
         );
         await tester.runAsync(

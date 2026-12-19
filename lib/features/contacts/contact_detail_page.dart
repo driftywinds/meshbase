@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
@@ -222,45 +222,30 @@ class ContactDetailPage extends StatelessWidget {
                     value: contact.pathLabel,
                   ),
                   if (!contact.pathUnknown) ...<Widget>[
-                    _InfoRow(
-                      label: Strings.pathHashSizeLabel,
-                      value: '${contact.pathHashSize} byte',
-                    ),
-                    _InfoRow(
+                    RawValueRow(
                       label: Strings.pathBytesLabel,
                       value: hexOrDash(contact.outPathHex),
                       monospace: true,
+                      caption: Strings.pathBytesCaption,
                     ),
                   ],
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.flagsLabel,
                     value: flagLabels.isEmpty ? '—' : flagLabels.join(', '),
+                    caption: Strings.flagsCaption,
                   ),
                   if (contact.latE6 != null && contact.lonE6 != null)
-                    _InfoRow(
+                    RawValueRow(
                       label: Strings.positionLabel,
                       value:
                           '${(contact.latE6! / 1e6).toStringAsFixed(5)}, '
                           '${(contact.lonE6! / 1e6).toStringAsFixed(5)}',
+                      caption: Strings.positionCaption,
                     ),
-                  _InfoRow(
+                  RawValueRow(
                     label: Strings.publicKeyLabel,
                     value: contact.publicKeyHex,
                     monospace: true,
-                    trailing: IconButton(
-                      icon: const Icon(Icons.copy, size: 18),
-                      tooltip: Strings.copiedToClipboard,
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(text: contact.publicKeyHex),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(Strings.copiedToClipboard),
-                          ),
-                        );
-                      },
-                    ),
                   ),
                 ],
               ),
@@ -869,17 +854,11 @@ class ContactDetailPage extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    this.trailing,
-    this.monospace = false,
-  });
+  const _InfoRow({required this.label, required this.value, this.trailing});
 
   final String label;
   final String value;
   final Widget? trailing;
-  final bool monospace;
 
   @override
   Widget build(BuildContext context) {
@@ -900,12 +879,10 @@ class _InfoRow extends StatelessWidget {
               children: <Widget>[
                 Text(label, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 2),
-                SelectableText(
+                Text(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: context.palette.textPrimary,
-                    fontFamily: monospace ? 'monospace' : null,
-                    fontSize: monospace ? 13 : null,
                   ),
                 ),
               ],

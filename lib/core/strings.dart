@@ -344,6 +344,8 @@ abstract final class Strings {
   static const copiedToClipboard = 'Copied';
   static const copiedClearsIn = 'Copied. Clipboard clears in 30 s.';
   static const copyAction = 'Copy';
+  static const copyFailed = 'Could not copy to clipboard';
+  static String copyFieldValue(String label) => 'Copy $label';
   static const closeAction = 'Close';
   static const revealAction = 'Reveal';
   static const hideAction = 'Hide';
@@ -821,7 +823,10 @@ abstract final class Strings {
   static const refreshContactAction = 'Refresh from radio';
   static const lastModifiedLabel = 'Last modified (radio clock)';
   static const pathBytesLabel = 'Path bytes';
+  static const pathBytesCaption = 'Radio-reported contact route';
   static const flagsLabel = 'Flags';
+  static const flagsCaption = 'App controls on this phone';
+  static const positionCaption = 'Most recent advert position';
   static const tracePathAction = 'Trace path';
   static const tracePathNeedsPath =
       'Set a known path on this contact before tracing it.';
@@ -1065,6 +1070,9 @@ abstract final class Strings {
   static const heardContactRouteLabel = 'Contact route (outbound)';
   static const heardInboundPathLabel = 'Inbound advert path';
   static const heardInboundPathUnknown = 'Not recorded by advert pushes';
+  static const heardPublicKeyCaption = 'Recorded advert identity';
+  static const heardPositionCaption = 'Advertised position';
+  static const heardRouteCaption = 'Radio contact table';
   static const heardCopyPubkeyAction = 'Copy public key';
   static const heardAddToContactsAction = 'Add to contacts';
   static const heardAddNeedsRadio =

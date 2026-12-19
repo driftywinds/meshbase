@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/app/widgets/mesh_widgets.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/strings.dart';
 
 Widget _app(Widget child) => MaterialApp(
@@ -129,5 +131,48 @@ void main() {
   testWidgets('LoadingView shows a progress indicator', (tester) async {
     await tester.pumpWidget(_app(const LoadingView()));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('RawValueRow groups hex for scanning and copies the raw value', (
+    tester,
+  ) async {
+    String? copied;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      _app(
+        const RawValueRow(
+          label: 'Path bytes',
+          value: 'aa11bb22ccdd',
+          caption: 'Radio-reported contact route',
+          monospace: true,
+        ),
+      ),
+    );
+    expect(find.text('aa11 bb22 ccdd'), findsOneWidget);
+    expect(find.text('Radio-reported contact route'), findsOneWidget);
+    final copy = find.byTooltip(Strings.copyFieldValue('Path bytes'));
+    expect(tester.getSize(copy), const Size(48, 48));
+    await tester.tap(copy);
+    await tester.pump();
+    expect(copied, 'aa11bb22ccdd');
+    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(const RawValueRow(label: 'Position', value: null)),
+    );
+    expect(find.text(Strings.notReported), findsOneWidget);
+    expect(find.byType(IconButton), findsNothing);
   });
 }
