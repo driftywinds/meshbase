@@ -223,6 +223,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
         return MaterialApp(
           title: Strings.appName,
           navigatorKey: _navigatorKey,
+          navigatorObservers: <NavigatorObserver>[threadRouteObserver],
           scaffoldMessengerKey: _messengerKey,
           debugShowCheckedModeBanner: false,
           theme: MeshbaseTheme.light(accent: _model.accent),
