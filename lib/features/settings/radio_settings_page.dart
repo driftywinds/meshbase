@@ -236,12 +236,20 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       initial: initial,
       helper: unitHelper(unit: unit, range: range, current: initial),
       keyboardType: const TextInputType.numberWithOptions(signed: true),
-      validator: fieldValidator(
-        (String value) => int.tryParse(value) == null ? '' : null,
-      ),
+      validator: fieldValidator((String value) {
+        if (unit == Strings.codingRateUnit) {
+          // Coding rate is stored 5..8 and shown as value/5 (e.g. 6/5) on the
+          // row; accept either the displayed fraction or the stored integer.
+          final parts = value.split('/');
+          if (parts.length == 2 && parts[1].trim() != '5') return '';
+          final parsed = int.tryParse(parts[0].trim());
+          return parsed == null || parsed < 5 || parsed > 8 ? '' : null;
+        }
+        return int.tryParse(value) == null ? '' : null;
+      }),
     );
     if (text == null) return;
-    await onSave(int.parse(text));
+    await onSave(int.parse(text.split('/')[0]));
   }
 
   @override
@@ -303,7 +311,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     '${device.cr}/5',
                     () => _editInt(
                       Strings.codingRateLabel,
-                      '${device.cr}',
+                      '${device.cr}/5',
                       Strings.codingRateUnit,
                       Strings.codingRateRangeInUnit,
                       (int v) => _setParams(cr: v),
@@ -450,16 +458,19 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     );
   }
 
+  /// The radio's path hash mode is the hash size minus one (`path_hash_mode`
+  /// 0..2 = 1, 2 or 3 bytes; `MyMesh.cpp:1495-1503`, `RadioPreset.pathHashMode`).
+  /// The editor therefore asks for bytes and converts back to the stored mode.
   Future<void> _editPathHashMode(RadioDevice device) async {
-    final current = device.pathHashMode;
+    final currentBytes = device.pathHashMode + 1;
     final text = await promptText(
       context,
       title: Strings.pathHashModeRow,
-      initial: '${current + 1}',
+      initial: '$currentBytes',
       helper: unitHelper(
-        unit: 'bytes (1–3, now ${current + 1})',
-        range: 'Path hash size',
-        current: '${current + 1} byte',
+        unit: Strings.pathHashModeUnit,
+        range: Strings.pathHashModeRangeInUnit,
+        current: '$currentBytes bytes',
       ),
       keyboardType: const TextInputType.numberWithOptions(signed: true),
       validator: fieldValidator((String value) {
@@ -468,10 +479,9 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       }),
     );
     if (text == null) return;
-    // The radio stores the path hash size minus one as its mode
-    // (`MyMesh.cpp:1495-1503`; `RadioPreset.pathHashMode`).
-    final size = int.parse(text);
-    await _run(() => _controller.setPathHashMode(size - 1));
+    final bytes = int.parse(text);
+    if (bytes == currentBytes) return;
+    await _run(() => _controller.setPathHashMode(bytes - 1));
   }
 
   Future<void> _editFrequency(RadioDevice device) async {
