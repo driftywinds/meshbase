@@ -345,6 +345,7 @@ abstract final class Strings {
   static const copiedClearsIn = 'Copied. Clipboard clears in 30 s.';
   static const copyAction = 'Copy';
   static const copyFailed = 'Could not copy to clipboard';
+  static const copyAllAction = 'Copy all';
   static String copyFieldValue(String label) => 'Copy $label';
   static const closeAction = 'Close';
   static const revealAction = 'Reveal';
@@ -897,6 +898,7 @@ abstract final class Strings {
       'Data bytes in hex (up to the radio signing limit)';
   static const signResultTitle = 'Signature';
   static const signatureLabel = 'Signature';
+  static const signatureCaption = 'Radio signing result';
   static const rawDataAction = 'Send raw data';
   static const rawPacketAction = 'Send raw packet';
   static const controlDataAction = 'Send control data';

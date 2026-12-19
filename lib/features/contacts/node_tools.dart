@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
@@ -217,27 +218,30 @@ Future<void> requestTelemetryAndShow(
     );
     if (!context.mounted) return;
     String body;
+    var fields = const <ResultField>[];
     try {
       final lines = telemetryLines(parseCayenneLpp(event.response.data));
       body = lines.isEmpty ? Strings.telemetryEmpty : lines.join('\n');
+      fields = <ResultField>[
+        for (final line in lines)
+          if (line.contains(':'))
+            ResultField(
+              label: line.split(':').first.trim(),
+              value: line.split(':').skip(1).join(':').trim(),
+            ),
+      ];
     } on FormatException {
       body = hexOrDash(hexOf(event.response.data));
     }
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(Strings.telemetryTitle),
-        content: SelectableText(
-          body,
-          style: const TextStyle(fontFamily: 'monospace'),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.closeAction),
-          ),
-        ],
-      ),
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    await showResultSheet(
+      context,
+      title:
+          '${contact.name} · ${Strings.telemetryTitle} · '
+          '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
+      transcript: body,
+      fields: fields,
     );
   } on TimeoutException {
     if (context.mounted) _snack(context, Strings.noResponse);
