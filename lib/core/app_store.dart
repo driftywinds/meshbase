@@ -28,6 +28,11 @@ class AppStore {
   /// test database.
   final String? databasePath;
 
+  /// Test seam for the directory that holds the live database and the archive
+  /// and recovery-backup files written beside it. Null uses sqflite's
+  /// [getDatabasesPath], the directory [open] and [archiveRadioData] write to.
+  static String? databaseDirectoryOverride;
+
   /// Where the unreadable database was moved when [open] had to start fresh.
   /// Null when the existing file opened normally.
   final String? recoveryBackupPath;
@@ -1369,14 +1374,87 @@ class AppStore {
     );
   }
 
-  /// Deletes all local messages and persisted read marks in one transaction.
+  /// Deletes all local messages and persisted read marks in one transaction,
+  /// then the plaintext history left in archive and recovery-backup files.
   /// Contacts, channels, settings and other meta remain untouched.
   Future<void> clearAllHistory() async {
     await _db.transaction((Transaction txn) async {
       await txn.delete('messages');
       await txn.delete('thread_state');
     });
+    await deleteArchives();
   }
+
+  /// File name prefixes of the copies [archiveRadioData] and [open]'s
+  /// recovery path write into the database directory. Both are plaintext
+  /// SQLite files holding message history.
+  static const String _archivePrefix = 'meshbase-radio-';
+  static const String _recoveryBackupPrefix = 'meshbase.db.bak-';
+
+  /// Deletes the archives and recovery backups in the database directory:
+  /// `meshbase-radio-*.db` written by [archiveRadioData] and
+  /// `meshbase.db.bak-*` written by [open] when the database was unreadable.
+  /// Only files matching those exact prefixes with a single path segment are
+  /// removed; backups are a user-recoverable copy the clear action must not
+  /// leave behind. A missing directory or file is not an error.
+  static Future<void> deleteArchives() async {
+    final String dirPath;
+    try {
+      dirPath = databaseDirectoryOverride ?? await getDatabasesPath();
+    } on Object {
+      // No database directory on this platform: there is nothing beside the
+      // live database to remove.
+      return;
+    }
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) return;
+    await for (final entity in dir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!_isHistoryFile(name)) continue;
+      try {
+        await entity.delete();
+      } on FileSystemException {
+        // Keep going: one locked or already-removed file must not stop the
+        // rest of the history from being erased.
+      }
+    }
+  }
+
+  /// Files this build has ever written beside the live database that hold
+  /// plaintext message history: the archive created on a radio swap, and the
+  /// copy kept when the database failed to open.
+  static bool _isHistoryFile(String name) =>
+      _isArchiveFile(name) || _isRecoveryBackupFile(name);
+
+  /// Whether [name] is an archive written by [archiveRadioData]:
+  /// `meshbase-radio-<key>-<millis>.db`, where `<key>` is the radio's
+  /// 12-digit public-key prefix (or `unknown`) and `<millis>` is the clock at
+  /// which the swap archived it.
+  static bool _isArchiveFile(String name) {
+    if (!name.startsWith(_archivePrefix) || !name.endsWith('.db')) {
+      return false;
+    }
+    final rest = name.substring(
+      _archivePrefix.length,
+      name.length - '.db'.length,
+    );
+    final dash = rest.lastIndexOf('-');
+    if (dash == -1) return false;
+    final key = rest.substring(0, dash);
+    final keyOk =
+        key == 'unknown' || RegExp(r'^[0-9a-fA-F]{12}$').hasMatch(key);
+    return keyOk && _isMillis(rest.substring(dash + 1));
+  }
+
+  /// [open]'s recovery backup: `<millis>` after `meshbase.db.bak-`, with no
+  /// key component.
+  static bool _isRecoveryBackupFile(String name) =>
+      name.startsWith(_recoveryBackupPrefix) &&
+      _isMillis(name.substring(_recoveryBackupPrefix.length));
+
+  static bool _isMillis(String value) =>
+      RegExp(r'^[0-9]{1,20}$').hasMatch(value);
 
   /// Substring search over message text. Android's system SQLite cannot be
   /// relied on to include FTS5 (verified on the owner's device: "no such

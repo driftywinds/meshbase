@@ -925,6 +925,77 @@ void main() {
     expect(raw.single['n'], 0);
   });
 
+  test(
+    'clear all history also deletes radio archives and recovery backups',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('meshbase_cleardata_');
+      final originalOverride = AppStore.databaseDirectoryOverride;
+      addTearDown(() async {
+        AppStore.databaseDirectoryOverride = originalOverride;
+        dir.deleteSync(recursive: true);
+      });
+      AppStore.databaseDirectoryOverride = dir.path;
+      final path = p.join(dir.path, 'meshbase.db');
+      final db = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final fileStore = AppStore(db, databasePath: path);
+      addTearDown(fileStore.close);
+      await fileStore.insertMessage(
+        'channel:0',
+        ChatMessageView(
+          id: 'live-1',
+          text: 'live history',
+          isOutbound: false,
+          time: _fixedTime,
+        ),
+      );
+
+      // A previous radio's archive, as written on a radio swap, and a recovery
+      // backup, as written when the database failed to open; both hold
+      // plaintext messages.
+      final archive = await fileStore.archiveRadioData('aa' * 32);
+      expect(archive, isNotNull);
+      expect(File(archive!).existsSync(), isTrue);
+      final backup = '$path.bak-${DateTime.now().millisecondsSinceEpoch}';
+      File(backup).writeAsStringSync('unreadable database backup');
+      // Another radio's archive: the 12-digit key prefix and the clock it
+      // was archived at.
+      File('${dir.path}${p.separator}meshbase-radio-bb0011223344-2.db')
+          .writeAsStringSync('another archive');
+      // Unrelated files in the same directory are not history and stay.
+      final keepDb = File('${dir.path}${p.separator}other.db')
+        ..writeAsStringSync('keep');
+      final keepText = File('${dir.path}${p.separator}meshbase-radio-note.txt')
+        ..writeAsStringSync('keep');
+      final keepBak = File('${dir.path}${p.separator}meshbase.db.bak')
+        ..writeAsStringSync('keep');
+      // A name in the same family but not a file the app writes.
+      final keepOdd = File('${dir.path}${p.separator}meshbase-radio-notes.db')
+        ..writeAsStringSync('keep');
+
+      await fileStore.clearAllHistory();
+
+      expect(await fileStore.loadThreads(), isEmpty);
+      expect(File(archive).existsSync(), isFalse);
+      expect(File(backup).existsSync(), isFalse);
+      expect(
+        File('${dir.path}${p.separator}meshbase-radio-bb0011223344-2.db')
+            .existsSync(),
+        isFalse,
+      );
+      expect(keepDb.existsSync(), isTrue);
+      expect(keepText.existsSync(), isTrue);
+      expect(keepBak.existsSync(), isTrue);
+      expect(keepOdd.existsSync(), isTrue);
+      expect(File(path).existsSync(), isTrue);
+    },
+  );
+
   test('corrupt or unsupported map state falls back to null', () async {
     Future<void> write(String value) => db.insert('meta', <String, Object?>{
       'key': 'mapState',
