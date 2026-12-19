@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart'
-    show Commands, maxFrameSize, parseCayenneLpp;
+    show Commands, Frame, maxFrameSize, parseCayenneLpp;
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -95,18 +95,17 @@ class AdvancedToolsPage extends StatelessWidget {
       hint: Strings.signDataHint,
       helper: 'Data bytes',
       minBytes: 1,
-      extraValidator: (clean) {
-        try {
-          Commands.signData(parseAnyHexBytes(clean) ?? const <int>[]);
-          return null;
-        } on ArgumentError catch (error) {
-          return '${error.message}';
-        }
-      },
+      extraValidator: (clean) =>
+          _encodedFrameError((bytes) => Commands.signData(bytes), clean),
     );
     if (text == null || !context.mounted) return;
     final data = parseAnyHexBytes(text);
-    if (data == null) {
+    if (data == null ||
+        _encodedFrameError(
+              (bytes) => Commands.signData(bytes),
+              cleanHexOf(text),
+            ) !=
+            null) {
       _snack(context, Strings.invalidValue);
       return;
     }
@@ -229,21 +228,20 @@ class AdvancedToolsPage extends StatelessWidget {
       helper: 'Packet bytes',
       minBytes: 2,
       maxBytes: maxFrameSize - 2,
-      extraValidator: (clean) {
-        try {
-          Commands.sendRawPacket(
-            priority: priority,
-            packet: parseAnyHexBytes(clean) ?? const <int>[],
-          );
-          return null;
-        } on ArgumentError catch (error) {
-          return '${error.message}';
-        }
-      },
+      extraValidator: (clean) => _encodedFrameError(
+        (bytes) => Commands.sendRawPacket(priority: priority, packet: bytes),
+        clean,
+      ),
     );
     if (packetText == null || !context.mounted) return;
     final packet = parseAnyHexBytes(packetText);
-    if (packet == null) {
+    if (packet == null ||
+        _encodedFrameError(
+              (bytes) =>
+                  Commands.sendRawPacket(priority: priority, packet: bytes),
+              cleanHexOf(packetText),
+            ) !=
+            null) {
       _snack(context, Strings.invalidValue);
       return;
     }
@@ -325,6 +323,29 @@ class AdvancedToolsPage extends StatelessWidget {
     } finally {
       unawaited(subscription.cancel());
     }
+  }
+}
+
+/// The final encoded-wire validation shared by the raw-packet prompts. It
+/// enforces `Frame`'s [maxFrameSize] limit after the builder's own checks.
+String? _encodedFrameError(
+  Frame Function(List<int> bytes) build,
+  String clean,
+) {
+  try {
+    final bytes = parseAnyHexBytes(clean) ?? const <int>[];
+    final frame = build(bytes);
+    if (frame.payload.length + 1 > maxFrameSize) {
+      throw ArgumentError(
+        'a host frame is at most $maxFrameSize bytes including the type byte',
+      );
+    }
+    frame.encode();
+    return null;
+  } on ArgumentError catch (error) {
+    return '${error.message}';
+  } on StateError catch (error) {
+    return error.message.toString();
   }
 }
 
