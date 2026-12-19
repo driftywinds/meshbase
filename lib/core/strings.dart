@@ -903,6 +903,7 @@ abstract final class Strings {
   static const locationLatitudeHelper = 'Latitude · -90 to 90, e.g. 30.78838';
   static const locationLongitudeHelper =
       'Longitude · -180 to 180, e.g. -97.44500';
+  static const locationNotAdvertised = 'Not advertised';
   static const advancedToolsTitle = 'Advanced tools';
   static const signDataAction = 'Sign data';
   static const signDataHint =
