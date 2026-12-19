@@ -101,7 +101,7 @@ void main() {
         ),
         (
           Strings.codingRateLabel,
-          '6',
+          '6/5',
           device.freqKhz,
           device.bwHz,
           device.sf,

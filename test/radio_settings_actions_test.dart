@@ -75,10 +75,15 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Coding rate.
+    // Coding rate: the editor asks for the displayed fraction (6/5), not the
+    // stored integer; a wrong denominator stays in the prompt.
     await tester.tap(find.text(Strings.codingRateLabel));
     await tester.pumpAndSettle();
-    await _save(tester, '6');
+    expect(find.textContaining('now 5/5'), findsOneWidget);
+    await _save(tester, '6/6');
+    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await _save(tester, '6/5');
     await _confirmParams(tester);
     final current = controller.model.device!;
     expect(
@@ -247,12 +252,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.pathHashModeLabel));
     await tester.pumpAndSettle();
-    await _save(tester, '2');
+    final beforeHash = transport.sent
+        .where((Uint8List f) => f[0] == Command.setPathHashMode)
+        .length;
+    final hashField = tester.widget<TextField>(find.byType(TextField));
+    final nowBytes = RegExp(r'now (\d+) bytes')
+        .firstMatch(hashField.decoration!.helperText!)!
+        .group(1)!;
+    expect(int.parse(hashField.controller!.text), int.parse(nowBytes));
+    final nextBytes = int.parse(nowBytes) == 3 ? 2 : int.parse(nowBytes) + 1;
+    await _save(tester, '$nextBytes');
     expect(
       transport.sent
           .where((Uint8List f) => f[0] == Command.setPathHashMode)
-          .single,
-      Commands.setPathHashMode(1).encode(),
+          .length,
+      beforeHash + 1,
+    );
+    expect(
+      transport.sent
+          .where((Uint8List f) => f[0] == Command.setPathHashMode)
+          .last,
+      // The row displays bytes, while firmware stores hash size - 1.
+      Commands.setPathHashMode(nextBytes - 1).encode(),
     );
     await _drainSnackbars(tester);
 
