@@ -37,9 +37,6 @@ class CliTranscriptPage extends StatefulWidget {
 class _CliTranscriptPageState extends State<CliTranscriptPage> {
   final TextEditingController _input = TextEditingController();
 
-  /// Show the byte counter once this few bytes remain.
-  static const int _counterThreshold = 60;
-
   String get _threadKey => widget.model.cliThreadKey(widget.contactId);
 
   @override
@@ -110,8 +107,6 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             ? Strings.cliNeedsLogin
             : null;
 
-        final remaining = maxTextLength - _byteCount;
-        final nearLimit = _tooLong || remaining <= _counterThreshold;
         return Scaffold(
           backgroundColor: context.palette.terminal,
           appBar: AppBar(
@@ -165,15 +160,8 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
                   canSend:
                       canSend && !_tooLong && _input.text.trim().isNotEmpty,
                   enabled: canSend,
+                  maxBytes: maxTextLength,
                   onSubmit: _send,
-                  footnote: nearLimit
-                      ? (_tooLong
-                            ? Strings.messageTooLong
-                            : Strings.bytesLeft(remaining))
-                      : null,
-                  footnoteColor: _tooLong
-                      ? context.palette.danger
-                      : context.palette.textSecondary,
                 ),
             ],
           ),

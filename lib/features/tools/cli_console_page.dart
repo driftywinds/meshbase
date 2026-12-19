@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart' show maxTextLength;
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/terminal_widgets.dart';
@@ -28,14 +31,28 @@ class _CliConsolePageState extends State<CliConsolePage> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _input.addListener(_onInputChanged);
+  }
+
+  @override
   void dispose() {
+    _input.removeListener(_onInputChanged);
     _input.dispose();
     super.dispose();
   }
 
+  void _onInputChanged() => setState(() {});
+
+  /// CLI commands share the 160-byte message-text budget
+  /// (`maxTextLength`, firmware `MAX_TEXT_LEN`). Over-budget commands are
+  /// refused with the draft kept, never truncated.
+  bool get _tooLong => utf8.encode(_input.text).length > maxTextLength;
+
   Future<void> _send() async {
     final text = _input.text.trim();
-    if (text.isEmpty || _busy) return;
+    if (text.isEmpty || _busy || _tooLong) return;
     final entry = _CliEntry(text);
     setState(() {
       _entries.add(entry);
@@ -83,6 +100,7 @@ class _CliConsolePageState extends State<CliConsolePage> {
             hint: Strings.cliHint,
             enabled: !_busy,
             canSend: !_busy,
+            maxBytes: maxTextLength,
             onSubmit: _send,
           ),
         ],

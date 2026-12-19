@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/strings.dart';
@@ -220,6 +222,7 @@ class TerminalInput extends StatelessWidget {
     this.enabled = true,
     this.footnote,
     this.footnoteColor,
+    this.maxBytes,
     super.key,
   });
 
@@ -231,9 +234,32 @@ class TerminalInput extends StatelessWidget {
   final String? footnote;
   final Color? footnoteColor;
 
+  /// UTF-8 byte budget for [controller]'s text (the CLI command limit). When
+  /// set, a compact `used / max B` counter is always shown, the near-limit
+  /// copy warns with `N B left — shorten to send` (or over), and the Send
+  /// action is disabled while the text is over budget. Text is never
+  /// truncated.
+  final int? maxBytes;
+
   @override
   Widget build(BuildContext context) {
     const none = InputBorder.none;
+    final maxBytes = this.maxBytes;
+    final usedBytes = maxBytes == null
+        ? 0
+        : utf8.encode(controller.text).length;
+    final tooLong = maxBytes != null && usedBytes > maxBytes;
+    final remaining = maxBytes == null ? 0 : maxBytes - usedBytes;
+    // Near-but-not-at the ceiling earns the shortened warning; exactly at
+    // the ceiling the compact readout still tells the whole budget.
+    final nearLimit = maxBytes != null && remaining > 0 && remaining <= 60;
+    final counterText = maxBytes == null
+        ? null
+        : tooLong
+        ? Strings.bytesOverShorten(-remaining)
+        : nearLimit
+        ? Strings.bytesLeftShorten(remaining)
+        : Strings.messageByteCounter(usedBytes, maxBytes);
     return ColoredBox(
       color: context.palette.surface,
       child: SafeArea(
@@ -293,7 +319,7 @@ class TerminalInput extends StatelessWidget {
                       foregroundColor: context.palette.accent,
                       disabledForegroundColor: context.palette.textSecondary,
                     ),
-                    onPressed: canSend ? onSubmit : null,
+                    onPressed: canSend && !tooLong ? onSubmit : null,
                     child: const Text(Strings.sendAction),
                   ),
                 ],
@@ -302,7 +328,7 @@ class TerminalInput extends StatelessWidget {
                 duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
-                child: footnote == null
+                child: (counterText == null && footnote == null)
                     ? const SizedBox(width: double.infinity)
                     : Align(
                         alignment: Alignment.centerLeft,
@@ -311,15 +337,38 @@ class TerminalInput extends StatelessWidget {
                             left: MeshbaseSpace.lg,
                             bottom: MeshbaseSpace.xs,
                           ),
-                          child: Text(
-                            footnote!,
-                            style: terminalStyle(
-                              context,
-                              color:
-                                  footnoteColor ??
-                                  context.palette.textSecondary,
-                              size: 11.5,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (counterText != null)
+                                Text(
+                                  counterText,
+                                  key: const ValueKey<String>(
+                                    'terminal-byte-counter',
+                                  ),
+                                  style: terminalStyle(
+                                    context,
+                                    color: tooLong
+                                        ? context.palette.danger
+                                        : nearLimit
+                                        ? context.palette.warning
+                                        : context.palette.textSecondary,
+                                    size: 11.5,
+                                  ),
+                                ),
+                              if (footnote != null)
+                                Text(
+                                  footnote!,
+                                  style: terminalStyle(
+                                    context,
+                                    color:
+                                        footnoteColor ??
+                                        context.palette.textSecondary,
+                                    size: 11.5,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),

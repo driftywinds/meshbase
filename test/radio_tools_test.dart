@@ -263,6 +263,57 @@ void main() {
       expect(find.textContaining('ver 1.19.0'), findsOneWidget);
     });
 
+    testWidgets('CLI console enforces the UTF-8 160-byte budget', (
+      tester,
+    ) async {
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(CliConsolePage(controller: controller)));
+      int cliFrames() => transport.sent
+          .where((Uint8List f) => f[0] == Command.runCliCommand)
+          .length;
+      final before = cliFrames();
+
+      // 160 ASCII bytes fit exactly and are sent whole.
+      final fits = 'a' * maxTextLength;
+      await tester.enterText(find.byType(TextField), fits);
+      await tester.pump();
+      expect(
+        find.text(Strings.messageByteCounter(maxTextLength, maxTextLength)),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(Strings.sendAction));
+      await tester.pump();
+      expect(cliFrames(), before + 1);
+      final frame = transport.sent.lastWhere(
+        (Uint8List f) => f[0] == Command.runCliCommand,
+      );
+      expect(frame.length - 1, maxTextLength);
+
+      // Multi-byte characters count by UTF-8 bytes: 157 ASCII + 🛰 (4 bytes)
+      // is 161 bytes, over budget. Send is disabled and the draft is kept.
+      final tooLong = '${'a' * 157}🛰';
+      await tester.enterText(find.byType(TextField), tooLong);
+      await tester.pump();
+      expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+      final send = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, Strings.sendAction),
+      );
+      expect(send.onPressed, isNull);
+      await tester.tap(find.text(Strings.sendAction), warnIfMissed: false);
+      await tester.pump();
+      expect(cliFrames(), before + 1);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        tooLong,
+      );
+
+      // Two bytes left gives the shortened warning with the unsent draft.
+      final near = '${'a' * 154}🛰';
+      await tester.enterText(find.byType(TextField), near);
+      await tester.pump();
+      expect(find.text(Strings.bytesLeftShorten(2)), findsOneWidget);
+    });
+
     testWidgets('statistics renders core, radio and packet values', (
       tester,
     ) async {
