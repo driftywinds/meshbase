@@ -8,37 +8,39 @@ import '../../core/strings.dart';
 /// Shows the one SnackBar the app uses for a failed phone-location request.
 ///
 /// Both the Radio settings picker and the Map tab call this so the wording,
-/// the permanently-denied Settings action and the service's settings hook stay
-/// identical. A [DeviceLocationFix] is not an error and shows nothing.
+/// the Settings actions and the service's settings hooks stay identical. A
+/// [DeviceLocationFix] is not an error and shows nothing.
 void showDeviceLocationFailure(
   BuildContext context,
   DeviceLocationResult result,
   DeviceLocationService service,
 ) {
   final String message;
-  var offersSettings = false;
+  Future<bool> Function()? settings;
   switch (result) {
     case DeviceLocationFix():
       return;
     case DeviceLocationPermissionDenied(:final permanently):
       message = Strings.locationPermissionDenied;
-      offersSettings = permanently;
+      if (permanently) settings = service.openAppSettings;
     case DeviceLocationServiceDisabled():
       message = Strings.locationServicesDisabled;
+      settings = service.openLocationSettings;
     case DeviceLocationUnavailable():
       message = Strings.locationUnavailable;
   }
+  final openSettings = settings;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(message),
-      action: offersSettings
-          ? SnackBarAction(
+      action: openSettings == null
+          ? null
+          : SnackBarAction(
               label: Strings.locationSettingsAction,
               onPressed: () {
-                unawaited(service.openAppSettings());
+                unawaited(openSettings());
               },
-            )
-          : null,
+            ),
     ),
   );
 }

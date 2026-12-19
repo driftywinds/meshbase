@@ -231,7 +231,9 @@ spatial spread/peek behaviour and never hides coincident contacts.
   "Your location (phone)", is not a contact or self node, is excluded from
   the summary and legend, and never enters clustering. Permission, disabled
   service and unavailable results show the shared SnackBars; permanently
-  denied offers Settings through the service.
+  denied offers Settings that opens app settings, while disabled location
+  services offer Settings that opens location settings — both through the
+  service.
 - **Radio location picker**: Radio settings → Location replaces typed
   coordinates with a full-screen map using the same tile layer, dark filter
   and attribution. The map centre, shown by a fixed crosshair, is the chosen

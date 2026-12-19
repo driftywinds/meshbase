@@ -15,6 +15,7 @@ class FakeDeviceLocationService implements DeviceLocationService {
   Completer<DeviceLocationResult>? pending;
   int calls = 0;
   int openAppSettingsCalls = 0;
+  int openLocationSettingsCalls = 0;
 
   @override
   Future<DeviceLocationResult> current() {
@@ -25,6 +26,12 @@ class FakeDeviceLocationService implements DeviceLocationService {
   @override
   Future<bool> openAppSettings() async {
     openAppSettingsCalls++;
+    return true;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    openLocationSettingsCalls++;
     return true;
   }
 }

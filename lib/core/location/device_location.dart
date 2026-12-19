@@ -51,6 +51,41 @@ abstract interface class DeviceLocationService {
   /// Opens the app's system settings page. Only useful after the permission
   /// was permanently denied.
   Future<bool> openAppSettings();
+
+  /// Opens the phone's system location settings page. Used when location
+  /// services are switched off.
+  Future<bool> openLocationSettings();
+}
+
+/// The thin, injectable seam over `geolocator`'s static calls.
+///
+/// Production uses the defaults. Tests replace individual function fields to
+/// prove the permission/service ordering without a platform channel.
+class GeolocatorLocationCalls {
+  const GeolocatorLocationCalls({
+    this.checkPermission = Geolocator.checkPermission,
+    this.requestPermission = Geolocator.requestPermission,
+    this.isLocationServiceEnabled = Geolocator.isLocationServiceEnabled,
+    this.currentPosition = _geolocatorCurrentPosition,
+    this.openAppSettings = Geolocator.openAppSettings,
+    this.openLocationSettings = Geolocator.openLocationSettings,
+  });
+
+  final Future<LocationPermission> Function() checkPermission;
+  final Future<LocationPermission> Function() requestPermission;
+  final Future<bool> Function() isLocationServiceEnabled;
+  final Future<DeviceLocationFix> Function(LocationSettings) currentPosition;
+  final Future<bool> Function() openAppSettings;
+  final Future<bool> Function() openLocationSettings;
+}
+
+Future<DeviceLocationFix> _geolocatorCurrentPosition(
+  LocationSettings settings,
+) async {
+  final position = await Geolocator.getCurrentPosition(
+    locationSettings: settings,
+  );
+  return DeviceLocationFix(position.latitude, position.longitude);
 }
 
 /// The production implementation, backed by the MIT-licensed `geolocator`
@@ -58,6 +93,7 @@ abstract interface class DeviceLocationService {
 class GeolocatorDeviceLocationService implements DeviceLocationService {
   const GeolocatorDeviceLocationService({
     this.timeLimit = const Duration(seconds: 15),
+    this.calls = const GeolocatorLocationCalls(),
   });
 
   /// How long a single foreground fix may take before it is reported as
@@ -65,18 +101,19 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
   /// button spinning forever.
   final Duration timeLimit;
 
+  /// The `geolocator` calls this service makes. Tests inject a fake seam.
+  final GeolocatorLocationCalls calls;
+
   @override
   Future<DeviceLocationResult> current() async {
+    final calls = this.calls;
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        return const DeviceLocationServiceDisabled();
-      }
-      var permission = await Geolocator.checkPermission();
+      var permission = await calls.checkPermission();
       if (permission == LocationPermission.denied) {
         // Requesting here is allowed: both callers only reach this method
         // after the user tapped "Use current location" or the map's
         // go-to-my-location button. Opening a screen never asks by itself.
-        permission = await Geolocator.requestPermission();
+        permission = await calls.requestPermission();
       }
       if (permission == LocationPermission.denied) {
         return const DeviceLocationPermissionDenied(permanently: false);
@@ -87,13 +124,15 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
       if (permission == LocationPermission.unableToDetermine) {
         return const DeviceLocationUnavailable('permission state unknown');
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: timeLimit,
-        ),
+      // Permission comes first: on first use the OS prompt must still be
+      // requested when location services are switched off. Only after access
+      // is granted does the service switch become the next blocker.
+      if (!await calls.isLocationServiceEnabled()) {
+        return const DeviceLocationServiceDisabled();
+      }
+      return await calls.currentPosition(
+        LocationSettings(accuracy: LocationAccuracy.high, timeLimit: timeLimit),
       );
-      return DeviceLocationFix(position.latitude, position.longitude);
     } on LocationServiceDisabledException {
       return const DeviceLocationServiceDisabled();
     } on PermissionDeniedException {
@@ -106,5 +145,8 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
   }
 
   @override
-  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+  Future<bool> openAppSettings() => calls.openAppSettings();
+
+  @override
+  Future<bool> openLocationSettings() => calls.openLocationSettings();
 }
