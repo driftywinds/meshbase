@@ -95,7 +95,52 @@ void main() {
       );
       await tester.pumpWidget(_app(model));
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.text('You: did not go out · No ACK'), findsOneWidget);
     });
+
+    testWidgets(
+      'own previews include radio acceptance and ACK, and a failed last '
+      'message offers retry when the radio is connected',
+      (tester) async {
+        final model = testModel();
+        await tester.pumpWidget(_app(model));
+        for (final (status, expected) in <(MessageStatus, String)>[
+          (MessageStatus.sent, 'You: Test · Sent to radio · Waiting for ACK'),
+          (MessageStatus.failed, 'You: Test · No ACK'),
+          (MessageStatus.acknowledged, 'You: Test'),
+        ]) {
+          if (status == MessageStatus.acknowledged) {
+            model.updateMessageStatus(
+              model.messagesFor('contact:mc-c').last.id,
+              status,
+            );
+          } else {
+            model.addMessage(
+              'contact:mc-c',
+              ChatMessageView(
+                id: 'preview-${status.name}',
+                text: 'Test',
+                isOutbound: true,
+                status: status,
+                time: DateTime.now(),
+              ),
+            );
+          }
+          await tester.pump();
+          expect(find.text(expected), findsOneWidget);
+          if (status == MessageStatus.failed) {
+            final retry = find.byTooltip(Strings.unreadPreviewRetry);
+            expect(retry, findsOneWidget);
+            await tester.tap(retry);
+            await tester.pump();
+            expect(
+              model.messagesFor('contact:mc-c').last.status,
+              MessageStatus.queued,
+            );
+          }
+        }
+      },
+    );
 
     testWidgets(
       'a repeater CLI thread gets a terminal avatar and compact badge',
@@ -292,7 +337,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
 
-        await tester.tap(find.text(Strings.disconnectAction));
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-disconnect-confirm')),
+        );
         await tester.pumpAndSettle();
         expect(model.connection, RadioConnection.disconnected);
         expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
