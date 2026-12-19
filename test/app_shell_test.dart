@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/app.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/notifications.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/thread_route.dart';
 
 import 'fixtures.dart';
 import 'map_helpers.dart';
@@ -164,5 +167,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(model.activeThread, 'contact:mc-c');
     });
+
+    testWidgets(
+      'a notification tap for a thread that does not exist is ignored',
+      (tester) async {
+        final model = testModel();
+        await tester.pumpWidget(MeshbaseApp(model: model));
+        await tester.pumpAndSettle();
+
+        // Keys an exported intent or a stale notification could carry: an
+        // unknown channel/contact key, a forged key, and other strings.
+        for (final bad in <String>[
+          'channel:no-such-slot',
+          'contact:not-a-contact',
+          'channel:',
+          'contact:',
+          'bogus:key',
+          'raw-key-text',
+          '',
+          'public',
+        ]) {
+          await _tapNotification(tester, bad);
+          // The app schedules the navigation for the next frame; run it and
+          // settle any transition so a wrong navigation would be visible.
+          tester.binding.scheduleFrame();
+          await tester.pump();
+          await tester.pumpAndSettle();
+          // Nothing navigated: the raw key is not a title, and no thread was
+          // opened for it.
+          expect(find.text('raw-key-text'), findsNothing);
+          expect(find.text('bogus:key'), findsNothing);
+          expect(find.text(bad), findsNothing);
+          expect(model.activeThread, isNull);
+          expect(find.byType(ThreadRoute), findsNothing);
+        }
+
+        // A tap for a thread that does exist still opens it.
+        await _tapNotification(tester, 'contact:mc-c');
+        tester.binding.scheduleFrame();
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(model.activeThread, 'contact:mc-c');
+        expect(find.text('MC C'), findsWidgets);
+      },
+    );
   });
+}
+
+/// Simulates the native `notificationTap` call on the notifications channel,
+/// the same path an Android notification tap takes.
+Future<void> _tapNotification(WidgetTester tester, String threadKey) async {
+  final binding = tester.binding;
+  await binding.defaultBinaryMessenger.handlePlatformMessage(
+    ChatNotifications.channel.name,
+    const StandardMethodCodec().encodeMethodCall(
+      MethodCall('notificationTap', <String, String>{'threadKey': threadKey}),
+    ),
+    (_) {},
+  );
 }
