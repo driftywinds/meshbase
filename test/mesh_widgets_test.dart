@@ -175,4 +175,44 @@ void main() {
     expect(find.text(Strings.notReported), findsOneWidget);
     expect(find.byType(IconButton), findsNothing);
   });
+
+  testWidgets('ResultSheet offers transcript, per-field and copy-all text', (
+    tester,
+  ) async {
+    final copied = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (
+      MethodCall call,
+    ) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      _app(
+        const ResultSheet(
+          title: 'Traced · Trace path · 14:05:09',
+          transcript: 'Hops: 2\\nSNR to node: 7.50 dB',
+          fields: <ResultField>[
+            ResultField(label: 'Hops', value: '2', caption: 'From trace'),
+            ResultField(label: 'SNR', value: '7.50 dB'),
+          ],
+        ),
+      ),
+    );
+    expect(find.byType(SelectableText), findsNWidgets(3));
+    expect(find.textContaining('Trace path'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('result-copy-Hops')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('result-copy-SNR')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('result-copy-all')));
+    await tester.pump();
+    expect(copied, <String>['2', '7.50 dB', 'Hops: 2\\nSNR to node: 7.50 dB']);
+  });
 }

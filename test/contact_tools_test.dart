@@ -295,7 +295,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('010203'), findsOneWidget);
-    await tester.tap(find.text(Strings.closeAction));
+    await tester.tap(find.byTooltip(Strings.closeAction));
     await tester.pumpAndSettle();
   });
 }

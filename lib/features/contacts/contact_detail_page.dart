@@ -540,13 +540,28 @@ class ContactDetailPage extends StatelessWidget {
       );
       if (!context.mounted) return;
       String body;
+      var fields = const <ResultField>[];
       try {
         final lines = telemetryLines(parseCayenneLpp(event.response.data));
         body = lines.isEmpty ? Strings.telemetryEmpty : lines.join('\n');
+        fields = <ResultField>[
+          for (final line in lines)
+            if (line.contains(':'))
+              ResultField(
+                label: line.split(':').first.trim(),
+                value: line.split(':').skip(1).join(':').trim(),
+              ),
+        ];
       } on FormatException {
         body = hexOrDash(hexOf(event.response.data));
       }
-      await _showText(context, Strings.telemetryTitle, body);
+      await _showResult(
+        context,
+        Strings.telemetryTitle,
+        body,
+        contact: contact,
+        fields: fields,
+      );
     });
   }
 
@@ -559,13 +574,14 @@ class ContactDetailPage extends StatelessWidget {
       final snrs = data.hopSnrs
           .map((double snr) => '${snr.toStringAsFixed(2)} dB')
           .join(', ');
-      await _showText(
+      await _showResult(
         context,
         Strings.tracePathAction,
         '${Strings.traceHopsLabel}: ${data.hopCount}\n'
         '${hexOrDash(hexOf(data.pathHashes))}\n'
         'SNR: ${snrs.isEmpty ? '—' : snrs}\n'
         '${Strings.traceFinalLabel}: ${data.snrToNode.toStringAsFixed(2)} dB',
+        contact: contact,
       );
     });
   }
@@ -621,11 +637,12 @@ class ContactDetailPage extends StatelessWidget {
         bytesFromHex(contact.publicKeyHex),
       );
       if (!context.mounted) return;
-      await _showText(
+      await _showResult(
         context,
         Strings.advertPathAction,
         '${Strings.advertPathReceivedLabel}: ${path.receivedAt}\n'
         '${hexOrDash(hexOf(path.path))}',
+        contact: contact,
       );
     });
   }
@@ -640,10 +657,11 @@ class ContactDetailPage extends StatelessWidget {
         (StatusReceived e) => hexOf(e.response.pubkeyPrefix) == prefix,
       );
       if (!context.mounted) return;
-      await _showText(
+      await _showResult(
         context,
         Strings.responseTitle,
         _asText(event.response.data),
+        contact: contact,
       );
     });
   }
@@ -697,10 +715,11 @@ class ContactDetailPage extends StatelessWidget {
         sent.estimatedTimeoutMs,
       );
       if (!context.mounted) return;
-      await _showText(
+      await _showResult(
         context,
         Strings.responseTitle,
         _asText(event.response.data),
+        contact: contact,
       );
     });
   }
@@ -732,10 +751,11 @@ class ContactDetailPage extends StatelessWidget {
         sent.estimatedTimeoutMs,
       );
       if (!context.mounted) return;
-      await _showText(
+      await _showResult(
         context,
         Strings.responseTitle,
         _asText(event.response.data),
+        contact: contact,
       );
     });
   }
@@ -755,10 +775,11 @@ class ContactDetailPage extends StatelessWidget {
         bytesFromHex(contact.publicKeyHex),
       );
       if (!context.mounted) return;
-      await _showText(
+      await _showResult(
         context,
         Strings.exportedContactTitle,
         hexOrDash(hexOf(packet)),
+        contact: contact,
       );
     });
   }
@@ -820,22 +841,22 @@ class ContactDetailPage extends StatelessWidget {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _showText(BuildContext context, String title, String body) {
-    return showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(title),
-        content: SelectableText(
-          body,
-          style: const TextStyle(fontFamily: 'monospace'),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.closeAction),
-          ),
-        ],
-      ),
+  Future<void> _showResult(
+    BuildContext context,
+    String action,
+    String body, {
+    required ContactView contact,
+    List<ResultField> fields = const <ResultField>[],
+  }) {
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return showResultSheet(
+      context,
+      title:
+          '${contact.name} · $action · '
+          '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
+      transcript: body,
+      fields: fields,
     );
   }
 

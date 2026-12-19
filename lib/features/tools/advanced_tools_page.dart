@@ -6,6 +6,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/result_sheet.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -102,23 +103,27 @@ class AdvancedToolsPage extends StatelessWidget {
     await _guard(context, () async {
       final signature = await controller.sign(data);
       if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.signResultTitle),
-          content: SelectableText(
-            '${Strings.signatureLabel}: ${hexOf(signature)}\n'
-            '${Strings.publicKeyLabel}: '
-            '${controller.model.device?.publicKeyHex ?? '—'}',
-            style: const TextStyle(fontFamily: 'monospace'),
+      final signatureHex = hexOf(signature);
+      final publicKey = controller.model.device?.publicKeyHex;
+      final now = DateTime.now();
+      String two(int value) => value.toString().padLeft(2, '0');
+      await showResultSheet(
+        context,
+        title:
+            '${Strings.signResultTitle} · '
+            '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
+        transcript:
+            '${Strings.signatureLabel}: $signatureHex\n'
+            '${Strings.publicKeyLabel}: ${publicKey ?? Strings.notReported}',
+        fields: <ResultField>[
+          ResultField(
+            label: Strings.signatureLabel,
+            value: signatureHex,
+            caption: Strings.signatureCaption,
           ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(Strings.cancelAction),
-            ),
-          ],
-        ),
+          if (publicKey != null)
+            ResultField(label: Strings.publicKeyLabel, value: publicKey),
+        ],
       );
     });
   }
@@ -260,21 +265,17 @@ class AdvancedToolsPage extends StatelessWidget {
       } on FormatException {
         body = hexOrDash(hexOf(event.response.data));
       }
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.selfTelemetryTitle),
-          content: SelectableText(
-            body,
-            style: const TextStyle(fontFamily: 'monospace'),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(Strings.cancelAction),
-            ),
-          ],
-        ),
+      final deviceName = device.name.trim().isEmpty
+          ? device.publicKeyPrefix
+          : device.name.trim();
+      final now = DateTime.now();
+      String two(int value) => value.toString().padLeft(2, '0');
+      await showResultSheet(
+        context,
+        title:
+            '$deviceName · ${Strings.selfTelemetryTitle} · '
+            '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
+        transcript: body,
       );
     } on TimeoutException {
       if (context.mounted) _snack(context, Strings.noResponse);

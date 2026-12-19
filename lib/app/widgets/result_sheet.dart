@@ -43,6 +43,7 @@ class RawValueRow extends StatelessWidget {
     required this.value,
     this.caption,
     this.monospace = false,
+    this.visibleLabel = true,
     super.key,
   });
 
@@ -50,6 +51,7 @@ class RawValueRow extends StatelessWidget {
   final String? value;
   final String? caption;
   final bool monospace;
+  final bool visibleLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -75,13 +77,15 @@ class RawValueRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.palette.textSecondary,
+                if (visibleLabel) ...<Widget>[
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: context.palette.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
+                  const SizedBox(height: 2),
+                ],
                 Semantics(
                   label: '$label: $display',
                   excludeSemantics: true,
@@ -116,6 +120,180 @@ class RawValueRow extends StatelessWidget {
               onPressed: () => copyRawValue(context, raw),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// One labelled raw result that can be copied independently of the transcript.
+@immutable
+class ResultField {
+  const ResultField({required this.label, required this.value, this.caption});
+
+  final String label;
+  final String value;
+  final String? caption;
+}
+
+/// Presents a tool reply as selectable text with an explicit copy all action
+/// and, when structured, copy buttons per field. Formatting for the sheet is
+/// display-only; every clipboard value is the transcript or raw field text.
+Future<void> showResultSheet(
+  BuildContext context, {
+  required String title,
+  required String transcript,
+  List<ResultField> fields = const <ResultField>[],
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (BuildContext sheetContext) =>
+        ResultSheet(title: title, transcript: transcript, fields: fields),
+  );
+}
+
+class ResultSheet extends StatelessWidget {
+  const ResultSheet({
+    required this.title,
+    required this.transcript,
+    this.fields = const <ResultField>[],
+    super.key,
+  });
+
+  final String title;
+  final String transcript;
+  final List<ResultField> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final copyAll = transcript.trim().isEmpty
+        ? Strings.notReported
+        : transcript;
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: context.palette.textSecondary,
+    );
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MeshbaseSpace.gutter,
+                MeshbaseSpace.md,
+                MeshbaseSpace.sm,
+                MeshbaseSpace.sm,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                  IconButton(
+                    tooltip: Strings.closeAction,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            if (fields.isNotEmpty)
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(
+                    MeshbaseSpace.gutter,
+                    0,
+                    MeshbaseSpace.gutter,
+                    MeshbaseSpace.sm,
+                  ),
+                  children: <Widget>[
+                    for (final field in fields)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: MeshbaseSpace.xs,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(field.label, style: secondary),
+                                ),
+                                TextButton.icon(
+                                  key: ValueKey<String>(
+                                    'result-copy-${field.label}',
+                                  ),
+                                  onPressed: () =>
+                                      copyRawValue(context, field.value),
+                                  icon: const Icon(Icons.copy, size: 16),
+                                  label: Text(
+                                    Strings.copyFieldValue(field.label),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            RawValueRow(
+                              label: field.label,
+                              value: field.value,
+                              caption: field.caption,
+                              visibleLabel: false,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  0,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.md,
+                ),
+                child: SelectableText(
+                  transcript.trim().isEmpty ? Strings.notReported : transcript,
+                  key: const ValueKey<String>('result-transcript'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MeshbaseSpace.gutter,
+                MeshbaseSpace.xs,
+                MeshbaseSpace.gutter,
+                MeshbaseSpace.md,
+              ),
+              child: Wrap(
+                spacing: MeshbaseSpace.sm,
+                runSpacing: MeshbaseSpace.xs,
+                alignment: WrapAlignment.end,
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('result-copy-all'),
+                    onPressed: () => copyRawValue(context, copyAll),
+                    icon: const Icon(Icons.copy),
+                    label: const Text(Strings.copyAllAction),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
