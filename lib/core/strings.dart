@@ -589,8 +589,6 @@ abstract final class Strings {
   static const cliErrorPrefix = 'Error: ';
   static const repeatRow = 'Client repeat';
   static const txPowerRow = 'TX power (dBm)';
-  static const advertLocationRow = 'Advert location';
-  static const advertLocationHint = 'Latitude, longitude in decimal degrees';
   static const locationRow = 'Location';
   static const locationNotSet = 'Not set';
   static const locationPickerTitle = 'Choose location';
