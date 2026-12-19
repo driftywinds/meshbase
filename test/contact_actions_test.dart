@@ -144,8 +144,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.telemetryTitle), findsOneWidget);
-      await tester.tap(find.text(Strings.closeAction));
+      expect(find.textContaining(Strings.telemetryTitle), findsWidgets);
+      expect(find.byType(ResultSheet), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('result-copy-all')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip(Strings.closeAction));
       await tester.pumpAndSettle();
 
       // Trace without a known path says why.
@@ -172,7 +177,7 @@ void main() {
         find.textContaining(Strings.advertPathReceivedLabel),
         findsOneWidget,
       );
-      await tester.tap(find.text(Strings.closeAction));
+      await tester.tap(find.byTooltip(Strings.closeAction));
       await tester.pumpAndSettle();
 
       // Binary and anonymous requests validate hex, then show the reply.
@@ -194,7 +199,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.pumpAndSettle();
         expect(find.textContaining('pong'), findsOneWidget);
-        await tester.tap(find.text(Strings.closeAction));
+        await tester.tap(find.byTooltip(Strings.closeAction));
         await tester.pumpAndSettle();
       }
 
@@ -211,8 +216,9 @@ void main() {
 
       await tester.tap(find.text(Strings.exportContactAction));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.exportedContactTitle), findsOneWidget);
-      await tester.tap(find.text(Strings.closeAction));
+      expect(find.textContaining(Strings.exportedContactTitle), findsOneWidget);
+      expect(find.byType(ResultSheet), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.closeAction));
       await tester.pumpAndSettle();
     },
   );
@@ -282,7 +288,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(find.textContaining('ok'), findsOneWidget);
-    await tester.tap(find.text(Strings.closeAction));
+    await tester.tap(find.byTooltip(Strings.closeAction));
     await tester.pumpAndSettle();
 
     // CLI transcript opens for an infrastructure node.

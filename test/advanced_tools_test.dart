@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
@@ -81,7 +82,10 @@ void main() {
     expect(ops, contains(Command.signStart));
     expect(ops, contains(Command.signData));
     expect(ops, contains(Command.signFinish));
-    expect(find.textContaining('ab' * 64), findsOneWidget);
+    expect(find.textContaining('ab' * 64), findsWidgets);
+    expect(find.byType(ResultSheet), findsOneWidget);
+    final copy = find.byKey(const ValueKey<String>('result-copy-all'));
+    expect(copy, findsOneWidget);
   });
 
   testWidgets('raw data validates the payload before sending', (tester) async {
