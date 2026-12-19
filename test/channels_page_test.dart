@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -10,6 +10,7 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/channels_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import 'menu_helpers.dart' show mockSecureDisplay;
 import 'radio_controller_test.dart'
     show channelInfoFrame, deviceInfoFrame, scriptedTransport;
 
@@ -63,15 +64,31 @@ void main() {
 
     expect(find.text('Public'), findsOneWidget);
 
-    // Edit channel 0's name.
+    // Edit channel 0's name; the editor starts with the key hidden and does
+    // not pre-fill the secret. Screen-lock confirmation is required.
+    final firstSecure = mockSecureDisplay();
     await tester.tap(find.text('Public'));
     await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('11' * 16), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('channel-key-field')),
+      findsNothing,
+    );
+    expect(find.text(Strings.channelKeyStoredHint), findsOneWidget);
+    expect(find.text(Strings.replaceChannelKeyAction), findsOneWidget);
+    expect(firstSecure.map((MethodCall c) => c.method), <String>[
+      'authenticate',
+      'protect',
+    ]);
     await tester.enterText(find.byType(TextField).first, 'Ops');
     await tester.tap(find.text(Strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(lastName, 'Ops');
     expect(find.text('Ops'), findsOneWidget);
+    expect(find.text('11' * 16), findsNothing);
+    expect(firstSecure.last.method, 'unprotect');
 
     // UTF-8 name bytes are counted, not UTF-16 code units: 17 emoji are
     // 34 UTF-8 bytes (17 code units) and are refused before any frame is
@@ -79,6 +96,7 @@ void main() {
     final nameBefore = transport.sent
         .where((Uint8List frame) => frame[0] == Command.setChannel)
         .length;
+    final secondSecure = mockSecureDisplay();
     await tester.tap(find.text('Ops'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '😀' * 17);
@@ -94,10 +112,12 @@ void main() {
     );
     await tester.tap(find.text(Strings.cancelAction));
     await tester.pumpAndSettle();
+    expect(secondSecure.last.method, 'unprotect');
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // Add a new channel on the next free slot.
+    // Add a new channel on the next free slot. No stored key exists, so no
+    // screen-lock confirmation is needed; the typed key is obscured.
     await tester.tap(find.byTooltip(Strings.addChannelAction));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Field');
@@ -111,6 +131,7 @@ void main() {
     expect(find.text('Field'), findsOneWidget);
 
     // A hashtag channel derives its key from the name.
+    mockSecureDisplay();
     await tester.tap(find.text('Field'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '#test');
@@ -143,4 +164,117 @@ void main() {
     expect(lastSecret, List<int>.filled(16, 0));
     expect(find.text('#test'), findsNothing);
   });
+
+  testWidgets(
+    'channel key editor starts blank, is obscured and requires the lock flow',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final model = AppModel();
+      final controller = RadioController(model);
+      final transport = scriptedTransport();
+      final base = transport.onSend!;
+      var secret = List<int>.filled(16, 0x11);
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.setChannel) {
+          secret = frame.sublist(34, 50);
+          transport.emit(<int>[0x00]);
+        } else if (frame[0] == Command.getChannel) {
+          transport.emit(channelInfoFrame(frame[1], 'Public', secret));
+        } else if (frame[0] == Command.deviceQuery) {
+          transport.emit(deviceInfoFrame(maxContactsRaw: 50, maxChannels: 8));
+        } else {
+          base(frame);
+        }
+      };
+      await controller.attach(transport);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChannelsPage(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A failed screen-lock check never opens the editor or shows the key.
+      final denied = mockSecureDisplay(authenticated: false);
+      await tester.tap(find.text('Public').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('11' * 16), findsNothing);
+      expect(find.text(Strings.screenLockFailed), findsOneWidget);
+      expect(denied.map((MethodCall c) => c.method), <String>['authenticate']);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Allowed: the dialog opens with the key hidden and no clear text in
+      // either the field or the widget tree. The typed replacement field is
+      // obscured and excluded from suggestions, autocorrect and autofill.
+      final secure = mockSecureDisplay();
+      await tester.tap(find.text('Public').first);
+      await tester.pumpAndSettle();
+      expect(secure.map((MethodCall c) => c.method), <String>[
+        'authenticate',
+        'protect',
+      ]);
+      expect(find.text('11' * 16), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('channel-key-field')),
+        findsNothing,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('channel-key-replace')),
+      );
+      await tester.pumpAndSettle();
+      final fieldFinder = find.byKey(
+        const ValueKey<String>('channel-key-field'),
+      );
+      final field = tester.widget<TextField>(fieldFinder);
+      expect(field.controller!.text, isEmpty);
+      expect(field.obscureText, isTrue);
+      expect(field.enableSuggestions, isFalse);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableIMEPersonalizedLearning, isFalse);
+      expect(field.autofillHints, isEmpty);
+      await tester.enterText(fieldFinder, '22' * 16);
+      await tester.tap(find.text(Strings.saveAction));
+      await tester.pumpAndSettle();
+      expect(secret, List<int>.filled(16, 0x22));
+      expect(secure.last.method, 'unprotect');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Stored key stays viewable only after another screen-lock check:
+      // protected, then the key is shown read-only and protection released.
+      final reveal = mockSecureDisplay();
+      await tester.tap(find.text('Public').first);
+      await tester.pumpAndSettle();
+      expect(reveal.map((MethodCall c) => c.method), <String>[
+        'authenticate',
+        'protect',
+      ]);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('channel-key-reveal')),
+      );
+      await tester.pumpAndSettle();
+      expect(reveal.map((MethodCall c) => c.method), <String>[
+        'authenticate',
+        'protect',
+        'authenticate',
+      ]);
+      expect(find.text('22222222 22222222 22222222 22222222'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('channel-key-field')),
+        findsNothing,
+      );
+      await tester.tap(find.text(Strings.cancelAction));
+      await tester.pumpAndSettle();
+      expect(reveal.last.method, 'unprotect');
+      expect(find.text('22222222 22222222 22222222 22222222'), findsNothing);
+      expect(secret, List<int>.filled(16, 0x22));
+    },
+  );
 }
