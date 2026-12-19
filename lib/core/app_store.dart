@@ -1133,13 +1133,19 @@ class AppStore {
   };
 
   /// Inserts [message] into [threadKey]. Returns false when the dedupe key
-  /// already exists, so a re-drained queue is a no-op.
+  /// already exists, so a re-drained queue is a no-op. [receivedAt] is this
+  /// phone's receipt time when the caller already recorded it (a live push);
+  /// otherwise the current clock. It is stored in `received_at` and never
+  /// taken from the sender's timestamp.
   Future<bool> insertMessage(
     String threadKey,
     ChatMessageView message, {
     int? ackTag,
+    DateTime? receivedAt,
   }) async {
     final seconds = message.time.millisecondsSinceEpoch ~/ 1000;
+    final receivedSeconds =
+        (receivedAt ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
     final dedupe = message.isOutbound
         ? 'out|${message.id}'
         : 'in|$threadKey|${message.id}';
@@ -1149,7 +1155,7 @@ class AppStore {
       'direction': message.isOutbound ? 1 : 0,
       'text': message.text,
       'sent_at': seconds,
-      'received_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      'received_at': receivedSeconds,
       'status': statusToInt(message.status),
       'ack_tag': ackTag,
       'sender_name': message.senderName,
@@ -1222,11 +1228,22 @@ class AppStore {
     return count > 0;
   }
 
+  /// The phone's own receipt time for a stored row. Legacy rows stamped by a
+  /// radio or peer with an unset clock were rewritten to `received_at` on
+  /// open (`onOpen`), and edges outside the plausible range fall back to the
+  /// display time rather than putting a conversation at 1970.
+  static DateTime? _receivedAtFromRow(Map<String, Object?> row) {
+    final receivedAt = row['received_at'];
+    if (receivedAt is! int || !isPlausibleUnixSeconds(receivedAt)) return null;
+    return DateTime.fromMillisecondsSinceEpoch(receivedAt * 1000);
+  }
+
   ChatMessageView _messageFromRow(Map<String, Object?> row) => ChatMessageView(
     id: row['client_id']! as String,
     text: row['text']! as String,
     isOutbound: (row['direction']! as int) == 1,
     time: storedMessageTime(row['sent_at']! as int, row['received_at']! as int),
+    receivedAt: _receivedAtFromRow(row),
     status: statusFromInt(row['status'] as int?),
     senderName: row['sender_name'] as String?,
     txtType: row['txt_type'] as int? ?? 0,

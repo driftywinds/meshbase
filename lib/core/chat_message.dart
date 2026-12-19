@@ -12,6 +12,7 @@ class ChatMessageView {
     required this.text,
     required this.isOutbound,
     required this.time,
+    this.receivedAt,
     this.status,
     this.senderName,
     this.txtType = 0,
@@ -26,6 +27,13 @@ class ChatMessageView {
   final String text;
   final bool isOutbound;
   final DateTime time;
+
+  /// When this phone received an inbound message, from the store's
+  /// `received_at` column. The sender-supplied [time] is unauthenticated and
+  /// may be wrong or deliberately in the future; the chat list orders by this
+  /// arrival time instead. Null for outbound messages and for rows that were
+  /// never stored.
+  final DateTime? receivedAt;
 
   /// Null for inbound messages and for channel messages, which have no
   /// per-recipient acknowledgement.
@@ -94,6 +102,7 @@ class ChatMessageView {
     text: text,
     isOutbound: isOutbound,
     time: time,
+    receivedAt: receivedAt,
     status: status ?? this.status,
     senderName: senderName,
     txtType: txtType,
