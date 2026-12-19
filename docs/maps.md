@@ -19,9 +19,12 @@ The implementation source of truth is `lib/features/map/`.
 - **Lazy loading**: `HomeShell` creates the map only when the Map tab is first
   opened, keeps it alive in the tab stack, and never loads tiles from the
   Chats, Contacts or Settings tabs.
-- **Network permission**: `android/app/src/main/AndroidManifest.xml` declares
-  `android.permission.INTERNET` for tile requests. The map adds no location
-  permission and uses no phone GPS.
+- **Permissions**: `android/app/src/main/AndroidManifest.xml` declares
+  `android.permission.INTERNET` for tile requests. `ACCESS_FINE_LOCATION` and
+  `ACCESS_COARSE_LOCATION` are foreground-only for the phone's own position
+  (Map → Go to my location and the Radio settings location picker); there is
+  no background location permission. Only an explicit user tap asks the OS
+  for permission.
 - **Tile errors**: failed tiles show a non-blocking banner with a Retry action
   that resets the tile layer. The empty state explains that no node has
   reported coordinates yet; only plausible radio/contact advert positions
@@ -33,8 +36,9 @@ The implementation source of truth is `lib/features/map/`.
 ## Markers
 
 - **Data source**: `ContactView.latE6`/`lonE6` for contacts and
-  `RadioDevice.latE6`/`lonE6` for the radio itself. No phone GPS, no guessed
-  positions, no online network layer.
+  `RadioDevice.latE6`/`lonE6` for the radio itself. No guessed positions and
+  no online network layer. The phone's own position is never a node: it is a
+  separate dot layer with no legend count and no clustering.
 - **Plausibility**: matches MeshCore Open's `isPlausibleLocation` check — both
   coordinates must be present, latitude within ±90, longitude within ±180,
   and not both within `1e-6` of zero. Invalid/missing points are not plotted.
@@ -218,6 +222,24 @@ spatial spread/peek behaviour and never hides coincident contacts.
   72 px padding, max zoom 16). Center-on-self uses zoom 14 or keeps a closer
   zoom. Adapted from MeshCore Open's map control rail (`map_screen.dart` at
   89c1fb8).
+- **Go to my location** (lower-right, above the attribution, while no marker
+  card is open): asks the phone, not the radio, for its position through
+  `DeviceLocationService`. While waiting the control shows a progress
+  indicator and is disabled. A fix moves the camera to
+  `max(current zoom, 14)` — 14 is Center-on-self's street-level zoom — and
+  draws a distinct accent dot in its own marker layer. The dot is labelled
+  "Your location (phone)", is not a contact or self node, is excluded from
+  the summary and legend, and never enters clustering. Permission, disabled
+  service and unavailable results show the shared SnackBars; permanently
+  denied offers Settings through the service.
+- **Radio location picker**: Radio settings → Location replaces typed
+  coordinates with a full-screen map using the same tile layer, dark filter
+  and attribution. The map centre, shown by a fixed crosshair, is the chosen
+  point; panning moves it and a tap recentres there. "Use current location"
+  uses the phone's position, "Enter manually" validates latitude ±90 and
+  longitude ±180, and "Set location" returns the point to the existing
+  `setAdvertLatLon` save path. Back cancels with no write. Opening the picker
+  never asks for permission.
 - **Legend** (upper-left, non-interactive): shows total shown, contact count
   and self count, plus a per-type legend count for each visible kind (chat,
   repeater, room server, sensor, unknown fallback, self). Counts update live
@@ -283,6 +305,5 @@ guessed locations from repeater paths, shared map pins and coordinate links,
 offline tile cache/downloads, path trace maps, line-of-sight analysis,
 telemetry-driven location refresh, GPX export and in-app pin deep links.
 
-Out of scope: phone GPS/Android location permission, keyed tile providers,
-firmware/protocol changes, and new map tile styles beyond the light/dark
-behaviour in ADR-0007.
+Out of scope: keyed tile providers, firmware/protocol changes, and new map tile
+styles beyond the light/dark behaviour in ADR-0007.

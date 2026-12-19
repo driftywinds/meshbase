@@ -2,6 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
+import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../../features/chats/chats_page.dart';
@@ -17,12 +18,14 @@ class HomeShell extends StatefulWidget {
     required this.model,
     this.controller,
     this.mapTileProvider,
+    this.deviceLocation,
     super.key,
   });
 
   final AppModel model;
   final RadioController? controller;
   final TileProvider? mapTileProvider;
+  final DeviceLocationService? deviceLocation;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -34,7 +37,12 @@ class _HomeShellState extends State<HomeShell> {
     ChatsPage(model: widget.model, controller: widget.controller),
     ContactsPage(model: widget.model, controller: widget.controller),
     const SizedBox.shrink(),
-    SettingsPage(model: widget.model, controller: widget.controller),
+    SettingsPage(
+      model: widget.model,
+      controller: widget.controller,
+      deviceLocation: widget.deviceLocation,
+      mapTileProvider: widget.mapTileProvider,
+    ),
   ];
   Widget? _mapPage;
 
@@ -46,6 +54,7 @@ class _HomeShellState extends State<HomeShell> {
           model: widget.model,
           controller: widget.controller,
           tileProvider: widget.mapTileProvider,
+          deviceLocation: widget.deviceLocation,
         );
       }
     });

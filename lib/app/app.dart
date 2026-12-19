@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_model.dart';
 import '../core/app_store.dart';
+import '../core/location/device_location.dart';
 import '../core/notifications.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
@@ -19,7 +20,13 @@ import 'theme/meshbase_theme.dart';
 /// The application shell. Theme mode and accent are app preferences
 /// (ADR-0007, superseding ADR-0002's dark-only decision).
 class MeshbaseApp extends StatefulWidget {
-  const MeshbaseApp({this.model, this.store, this.mapTileProvider, super.key});
+  const MeshbaseApp({
+    this.model,
+    this.store,
+    this.mapTileProvider,
+    this.deviceLocation,
+    super.key,
+  });
 
   /// Injected by tests; the app creates an empty model when omitted.
   final AppModel? model;
@@ -29,6 +36,9 @@ class MeshbaseApp extends StatefulWidget {
 
   /// Test seam for the Maps tab; production uses the network tile provider.
   final TileProvider? mapTileProvider;
+
+  /// Test seam for phone location; production uses `geolocator`.
+  final DeviceLocationService? deviceLocation;
 
   @override
   State<MeshbaseApp> createState() => _MeshbaseAppState();
@@ -237,6 +247,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
                       model: _model,
                       controller: _controller,
                       mapTileProvider: widget.mapTileProvider,
+                      deviceLocation: widget.deviceLocation,
                     );
                   },
                 ),

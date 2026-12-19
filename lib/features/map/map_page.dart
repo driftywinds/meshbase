@@ -1,6 +1,3 @@
-// Tile URL and dark tile filter adapted from zjs81/meshcore-open at
-// 89c1fb85791b48a80095213ea971cc8ff0299944.
-// Copyright (c) 2025 zjs81. MIT License; see third_party/meshcore-open/LICENSE.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -14,16 +11,19 @@ import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/location/device_location.dart';
 import '../../core/map_state.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
+import 'device_location_feedback.dart';
 import 'map_declutter.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
 import 'map_markers.dart';
 import 'map_search.dart';
+import 'map_tiles.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
 /// theme and the map's reported-location state.
@@ -33,6 +33,7 @@ class MapPage extends StatefulWidget {
     this.controller,
     this.tileProvider,
     this.mapController,
+    this.deviceLocation,
     this.initialMarkerId,
     super.key,
   });
@@ -52,50 +53,23 @@ class MapPage extends StatefulWidget {
   /// Test seam for programmatic map movements; the page owns one if omitted.
   final MapController? mapController;
 
-  static const String _userAgent =
-      'Meshbase (+https://github.com/driftywinds/meshbase)';
+  /// Phone-location seam. Production reads the phone's own position through
+  /// `geolocator`; tests inject a fake so no plugin channel is used.
+  final DeviceLocationService? deviceLocation;
 
   /// The production network provider with Meshbase's app-identifying
   /// User-Agent required by OpenStreetMap's tile policy.
-  static NetworkTileProvider defaultTileProvider() =>
-      NetworkTileProvider(headers: <String, String>{'User-Agent': _userAgent});
+  static NetworkTileProvider defaultTileProvider() => defaultMapTileProvider();
 
   @override
   State<MapPage> createState() => _MapPageState();
 }
 
 class _MapPageState extends State<MapPage> {
-  static const String _tileUrl =
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const double _minZoom = 2;
-  static const double _maxZoom = 19;
-
-  // Adapted from meshcore-open's dark map filter.
-  static const ColorFilter _darkMapFilter = ColorFilter.matrix(<double>[
-    -0.0850,
-    -0.2861,
-    -0.0289,
-    0,
-    120,
-    -0.0957,
-    -0.3218,
-    -0.0325,
-    0,
-    140,
-    -0.1169,
-    -0.3934,
-    -0.0397,
-    0,
-    170,
-    0,
-    0,
-    0,
-    1,
-    0,
-  ]);
-
   late final TileProvider _tileProvider =
       widget.tileProvider ?? MapPage.defaultTileProvider();
+  late final DeviceLocationService _deviceLocation =
+      widget.deviceLocation ?? const GeolocatorDeviceLocationService();
   late final MapController _mapController =
       widget.mapController ?? MapController();
   late final bool _ownsMapController = widget.mapController == null;
@@ -110,6 +84,8 @@ class _MapPageState extends State<MapPage> {
   bool _mapReady = false;
   bool _applyingRestore = false;
   bool _searchOpen = false;
+  bool _locatingPhone = false;
+  LatLng? _phoneLocation;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final LatLng _initialCenter;
@@ -340,14 +316,16 @@ class _MapPageState extends State<MapPage> {
 
   void _zoomBy(double delta) {
     final camera = _mapController.camera;
-    final zoom = (camera.zoom + delta).clamp(_minZoom, _maxZoom).toDouble();
+    final zoom = (camera.zoom + delta)
+        .clamp(kMapMinZoom, kMapMaxZoom)
+        .toDouble();
     _mapController.move(camera.center, zoom);
   }
 
   void _fitVisibleMarkers() {
     final markers = _visibleMarkers();
     if (markers.isEmpty) {
-      _mapController.move(const LatLng(0, 0), _minZoom);
+      _mapController.move(const LatLng(0, 0), kMapMinZoom);
       return;
     }
     if (markers.length == 1) {
@@ -371,7 +349,35 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _centerOnSelf(MapMarker self) {
-    _mapController.move(self.point, math.max(_mapController.camera.zoom, 14.0));
+    _mapController.move(
+      self.point,
+      math.max(_mapController.camera.zoom, kMapCentredZoom),
+    );
+  }
+
+  /// Asks the phone for its own position. The radio's advertised location is a
+  /// different thing and is never changed from the Map tab.
+  Future<void> _goToMyLocation() async {
+    if (_locatingPhone) return;
+    setState(() => _locatingPhone = true);
+    final result = await _deviceLocation.current();
+    if (!mounted) return;
+    setState(() => _locatingPhone = false);
+    switch (result) {
+      case DeviceLocationFix(:final lat, :final lon):
+        final point = LatLng(lat, lon);
+        setState(() => _phoneLocation = point);
+        // Keep a closer zoom the user already chose; otherwise use the same
+        // street-level zoom as the Map tab's other "center on a node" action.
+        _mapController.move(
+          point,
+          math.max(_mapController.camera.zoom, kMapCentredZoom),
+        );
+      case DeviceLocationPermissionDenied():
+      case DeviceLocationServiceDisabled():
+      case DeviceLocationUnavailable():
+        showDeviceLocationFailure(context, result, _deviceLocation);
+    }
   }
 
   Color _markerColor(MapMarkerKind kind) => switch (kind) {
@@ -441,6 +447,42 @@ class _MapPageState extends State<MapPage> {
                     ? context.palette.accent
                     : context.palette.textPrimary,
                 size: 19,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Marker _buildPhoneLocationMarker(LatLng point) {
+    return Marker(
+      point: point,
+      width: 32,
+      height: 32,
+      child: Semantics(
+        container: true,
+        label: Strings.mapPhoneLocationSemantics,
+        child: ExcludeSemantics(
+          child: Center(
+            child: Container(
+              key: const ValueKey<String>('map-phone-location-marker'),
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.palette.accent,
+                border: Border.all(
+                  color: context.palette.textPrimary,
+                  width: 2.5,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: context.palette.shadow.withValues(alpha: 0.7),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
             ),
           ),
@@ -860,7 +902,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _centerOn(MapMarker marker) {
-    final zoom = math.max(_mapController.camera.zoom, 14.0);
+    final zoom = math.max(_mapController.camera.zoom, kMapCentredZoom);
     _mapController.move(marker.point, zoom);
   }
 
@@ -1370,11 +1412,46 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  Widget _buildMyLocationButton(BuildContext context) {
+    return Positioned(
+      right: MeshbaseSpace.md,
+      bottom: 52,
+      child: Material(
+        color: context.palette.surface,
+        elevation: 4,
+        shadowColor: context.palette.shadow,
+        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(
+          container: true,
+          button: true,
+          enabled: !_locatingPhone,
+          label: Strings.mapGoToMyLocationTooltip,
+          child: ExcludeSemantics(
+            child: IconButton(
+              key: const ValueKey<String>('map-my-location'),
+              tooltip: Strings.mapGoToMyLocationTooltip,
+              onPressed: _locatingPhone ? null : _goToMyLocation,
+              icon: _locatingPhone
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFilteredEmpty(BuildContext context) {
     final theme = Theme.of(context);
     return Positioned(
       left: MeshbaseSpace.xl,
-      right: MeshbaseSpace.xl,
+      // Leave the bottom-right corner clear for the location control.
+      right: MeshbaseSpace.xl + 48,
       bottom: 68,
       child: Container(
         padding: const EdgeInsets.all(MeshbaseSpace.lg),
@@ -1455,35 +1532,18 @@ class _MapPageState extends State<MapPage> {
                   initialCameraFit: _initialCameraFit,
                   onMapReady: _onMapReady,
                   onPositionChanged: _onMapPositionChanged,
-                  minZoom: _minZoom,
-                  maxZoom: _maxZoom,
+                  minZoom: kMapMinZoom,
+                  maxZoom: kMapMaxZoom,
                   backgroundColor: context.palette.surface,
                   backgroundGridOptions: null,
                 ),
                 children: <Widget>[
-                  // The dark tile filter is tuned for the dark theme only.
-                  // Light mode shows the tiles in their own colours (ADR-0007).
-                  if (theme.brightness == Brightness.dark)
-                    ColorFiltered(
-                      colorFilter: _darkMapFilter,
-                      child: TileLayer(
-                        urlTemplate: _tileUrl,
-                        tileProvider: _tileProvider,
-                        userAgentPackageName: 'com.dw.meshbase',
-                        maxZoom: _maxZoom,
-                        reset: _tileReset.stream,
-                        errorTileCallback: _onTileError,
-                      ),
-                    )
-                  else
-                    TileLayer(
-                      urlTemplate: _tileUrl,
-                      tileProvider: _tileProvider,
-                      userAgentPackageName: 'com.dw.meshbase',
-                      maxZoom: _maxZoom,
-                      reset: _tileReset.stream,
-                      errorTileCallback: _onTileError,
-                    ),
+                  buildMapTileLayer(
+                    context,
+                    tileProvider: _tileProvider,
+                    reset: _tileReset.stream,
+                    onTileError: _onTileError,
+                  ),
                   MarkerLayer(
                     key: const ValueKey<String>('map-marker-layer'),
                     markers: <Marker>[
@@ -1508,30 +1568,17 @@ class _MapPageState extends State<MapPage> {
                           _buildLabelMarker(label),
                       ],
                     ),
-                  SimpleAttributionLayer(
-                    alignment: Alignment.bottomRight,
-                    backgroundColor: context.palette.surface,
-                    foregroundColor: context.palette.textSecondary,
-                    builder: (BuildContext context) => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: <Widget>[
-                        Text(
-                          Strings.mapAttribution,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: context.palette.textSecondary,
-                          ),
-                        ),
-                        Text(
-                          Strings.mapCopyrightUrl,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: context.palette.textSecondary,
-                            fontSize: 10,
-                          ),
-                        ),
+                  // The phone's own position is a separate layer: it is not a
+                  // MeshCore node, so it never joins declutter/clustering or
+                  // the "N shown / contact / self" legend.
+                  if (_phoneLocation != null)
+                    MarkerLayer(
+                      key: const ValueKey<String>('map-phone-location-layer'),
+                      markers: <Marker>[
+                        _buildPhoneLocationMarker(_phoneLocation!),
                       ],
                     ),
-                  ),
+                  buildMapAttribution(context),
                 ],
               ),
               if (_tileError)
@@ -1555,7 +1602,8 @@ class _MapPageState extends State<MapPage> {
               if (allMarkers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
-                  right: MeshbaseSpace.xl,
+                  // Leave the bottom-right corner clear for the location control.
+                  right: MeshbaseSpace.xl + 48,
                   bottom: 68,
                   child: IgnorePointer(
                     child: Container(
@@ -1594,6 +1642,7 @@ class _MapPageState extends State<MapPage> {
               if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
               if (selected == null && markers.isNotEmpty)
                 _buildControlRail(context, selfMarker),
+              if (selected == null) _buildMyLocationButton(context),
               if (selected != null)
                 Positioned(
                   left: MeshbaseSpace.md,
