@@ -98,7 +98,11 @@ void main() {
     await tester.pumpAndSettle();
     await _save(tester, '0');
     await _save(tester, '01');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    // The hex field keeps the draft open and names the exact problem.
+    expect(find.text(Strings.hexNeedAtLeast(2, 1)), findsOneWidget);
+    expect(find.text(Strings.invalidValue), findsNothing);
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pumpAndSettle();
     await _drainSnackbars(tester);
 
     await tester.tap(find.text(Strings.rawPacketAction));

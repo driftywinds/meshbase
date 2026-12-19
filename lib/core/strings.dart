@@ -956,6 +956,21 @@ abstract final class Strings {
   static const rawPacketHint = 'Serialised MESH packet bytes in hex';
   static const controlPayloadHint =
       'Payload bytes in hex; first byte must have bit 7 set';
+  static String hexByteNotHex(int byte) => 'Byte $byte is not hex';
+  static String hexBytesCount(int bytes) =>
+      bytes == 1 ? '1 byte' : '$bytes bytes';
+  static const hexNeedWholeBytes =
+      'Need whole bytes: an even number of hex digits';
+  static String hexNeedExactly(int bytes, int current) =>
+      'Need exactly $bytes bytes; currently $current';
+  static String hexNeedAtLeast(int bytes, int current) =>
+      'Need at least $bytes bytes; currently $current';
+  static String hexNeedAtMost(int bytes, int current) =>
+      'Need at most $bytes bytes; currently $current';
+  static const hexControlFirstByteBit7 =
+      'First byte must have bit 7 set (0x80–0xFF)';
+  static String hexPathNotMultiple(int pathBytes, int hashSize) =>
+      'Path bytes ($pathBytes) must be a multiple of the hash size ($hashSize)';
   static const selfTelemetryEmpty = 'No self telemetry arrived.';
   static const activityTitle = 'Radio activity';
   static const activityEmpty = 'No asynchronous radio events yet.';
