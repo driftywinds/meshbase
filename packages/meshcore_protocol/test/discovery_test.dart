@@ -175,17 +175,55 @@ void main() {
       );
     });
 
-    test('accepts any low-nibble node type and an all-ones tag', () {
-      final reply = parseDiscoveryReplyData(
-        _replyPayload(
-          flags: discoveryResponseFlags | 0x0F,
-          tag: 0xFFFFFFFF,
-          pubkey: const <int>[9, 8, 7, 6, 5, 4, 3, 2],
-        ),
-      );
-      expect(reply.nodeType, 0x0F);
-      expect(reply.tag, 0xFFFFFFFF);
-      expect(reply.pubkey, hasLength(8));
+    test('accepts every known AdvertType and an all-ones tag', () {
+      for (var type = AdvertType.none; type <= AdvertType.sensor; type++) {
+        final reply = parseDiscoveryReplyData(
+          _replyPayload(
+            flags: discoveryResponseFlags | type,
+            tag: 0xFFFFFFFF,
+            pubkey: const <int>[9, 8, 7, 6, 5, 4, 3, 2],
+          ),
+        );
+        expect(reply.nodeType, type);
+        expect(reply.tag, 0xFFFFFFFF);
+        expect(reply.pubkey, hasLength(8));
+      }
+    });
+
+    test('rejects node types above AdvertType.sensor (5..15)', () {
+      // `src/helpers/AdvertDataHelpers.h:7-12`: known types are 0..4 only.
+      for (var type = AdvertType.sensor + 1; type <= 0x0F; type++) {
+        final data = _replyPayload(flags: discoveryResponseFlags | type);
+        expect(
+          () => parseDiscoveryReplyData(data),
+          throwsFormatException,
+          reason: 'node type $type',
+        );
+        expect(tryParseDiscoveryReplyData(data), isNull);
+      }
+    });
+
+    test('rejects an all-zero public key of either length', () {
+      for (final keyLength in <int>[8, 32]) {
+        final data = _replyPayload(pubkey: List<int>.filled(keyLength, 0));
+        expect(
+          () => parseDiscoveryReplyData(data),
+          throwsFormatException,
+          reason: '$keyLength zero bytes',
+        );
+        expect(tryParseDiscoveryReplyData(data), isNull);
+      }
+    });
+
+    test('keeps a single non-zero key byte at any position', () {
+      for (final keyLength in <int>[8, 32]) {
+        for (var at = 0; at < keyLength; at++) {
+          final key = List<int>.filled(keyLength, 0)..[at] = 0x01;
+          final reply = parseDiscoveryReplyData(_replyPayload(pubkey: key));
+          expect(reply.pubkey, key);
+          expect(reply.pubkey[at], 0x01);
+        }
+      }
     });
 
     test('rejects non-discovery flags', () {
