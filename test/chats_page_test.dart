@@ -156,13 +156,9 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(16));
         expect(size.width, lessThan(40));
         final decoration =
-            tester.widget<Container>(badge).decoration! as BoxDecoration;
+            tester.widget<Container>(badge).decoration! as ShapeDecoration;
         expect(decoration.color, MeshbasePalette.dark.accent);
-        expect(decoration.borderRadius, isA<BorderRadius>());
-        expect(
-          (decoration.borderRadius! as BorderRadius).topLeft.x,
-          greaterThan(size.height / 2),
-        );
+        expect(decoration.shape, isA<StadiumBorder>());
         final text = tester.widget<Text>(find.text('2'));
         expect(text.style?.color, MeshbasePalette.dark.onAccent);
         expect(text.style?.fontSize, 11);
@@ -234,11 +230,11 @@ void main() {
         expect(size.width, lessThan(60), reason: '$n');
         final text = tester.renderObject<RenderParagraph>(find.text(expected));
         expect(text.didExceedMaxLines, isFalse);
-        // A single 11sp line fits the 20dp painted pill content slot; its
-        // layout box is stretched by the Container, so check the glyph line.
+        // The centred 11sp line keeps its own glyph-height box inside the
+        // 20dp pill instead of being stretched to the pill's height.
         expect(
-          text.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-          lessThan(20),
+          tester.getSize(find.text(expected)).height,
+          lessThan(size.height),
         );
         expect(text.size.width, lessThanOrEqualTo(size.width - 12));
         // Existing row-level semantics: exactly one announcement of the
