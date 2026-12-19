@@ -179,6 +179,17 @@ void main() {
       ),
     );
     expect(find.byType(QrImageView), findsOneWidget);
+    final qrImage = tester.widget<QrImageView>(find.byType(QrImageView));
+    expect(qrImage.backgroundColor, qrTileColor);
+    final tile = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(ContactQrImage),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((tile.decoration! as BoxDecoration).color, qrTileColor);
     expect(
       find.bySemanticsLabel(Strings.contactQrSemantics(device.nodeName)),
       findsOneWidget,

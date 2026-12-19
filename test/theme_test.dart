@@ -629,10 +629,8 @@ void main() {
           )
           .first,
     );
-    expect(
-      (qrTile.decoration! as BoxDecoration).color,
-      const Color(0xFFFFFFFF),
-    );
+    expect((qrTile.decoration! as BoxDecoration).color, qrTileColor);
+    expect(qrTileColor, const Color(0xFFFFFFFF));
 
     unawaited(
       showDialog<void>(
