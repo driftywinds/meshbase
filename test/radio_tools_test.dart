@@ -213,7 +213,13 @@ void main() {
       await tester.tap(find.text(Strings.saveAction));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining(Strings.freqRangeHint), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(
+        field.decoration!.helperText,
+        'MHz, 150.000 to 2500.000 · now 867.200',
+      );
+      expect(field.decoration!.errorText, Strings.invalidValue);
+      expect(field.controller!.text, '3000.000');
       expect(
         transport.sent
             .where((Uint8List f) => f[0] == Command.setRadioParams)

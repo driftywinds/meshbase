@@ -402,6 +402,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
               style: coordinates,
               decoration: const InputDecoration(
                 labelText: Strings.latitudeLabel,
+                helperText: Strings.locationLatitudeHelper,
               ),
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
@@ -419,6 +420,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
               style: coordinates,
               decoration: const InputDecoration(
                 labelText: Strings.longitudeLabel,
+                helperText: Strings.locationLongitudeHelper,
               ),
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
@@ -426,7 +428,10 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: MeshbaseSpace.sm),
-            Text(Strings.locationRangeHint, style: theme.textTheme.bodySmall),
+            Text(
+              Strings.locationCoordinatesHelper,
+              style: theme.textTheme.bodySmall,
+            ),
             if (_error != null) ...<Widget>[
               const SizedBox(height: MeshbaseSpace.xs),
               Text(
