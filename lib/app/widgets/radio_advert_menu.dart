@@ -22,7 +22,7 @@ class RadioAdvertMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<RadioAdvertAction>(
-      tooltip: Strings.moreTooltip,
+      tooltip: Strings.advertActionsTooltip,
       icon: const Icon(Icons.more_vert),
       onSelected: (RadioAdvertAction action) => _run(context, action),
       itemBuilder: (BuildContext context) =>
@@ -68,8 +68,10 @@ class RadioAdvertMenu extends StatelessWidget {
       if (!context.mounted) return;
       _showSuccess(
         context,
-        flood ? Strings.advertSentFloodTitle : Strings.advertSentZeroHopTitle,
-        flood ? Strings.advertSentFloodBody : Strings.advertSentZeroHopBody,
+        flood
+            ? Strings.advertQueuedFlood(Strings.advertFloodScope)
+            : Strings.advertQueuedZeroHop,
+        flood ? Strings.advertQueuedFloodBody : Strings.advertQueuedZeroHopBody,
       );
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
