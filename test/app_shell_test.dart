@@ -212,6 +212,85 @@ void main() {
       },
     );
   });
+
+  testWidgets(
+    'a thread is active again after popping a page only when the uncovered '
+    'thread is current and no dialog/sheet sits above it',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final model = testModel();
+      await tester.pumpWidget(MeshbaseApp(model: model));
+
+      // Open a thread T, then an opaque page P over it.
+      await tester.tap(find.text('MC C'));
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => Scaffold(
+              body: Center(
+                child: Builder(
+                  builder: (BuildContext pageContext) => TextButton(
+                    onPressed: () {
+                      showDialog<void>(
+                        context: pageContext,
+                        builder: (BuildContext dialogContext) =>
+                            const AlertDialog(content: Text('overlay dialog')),
+                      );
+                    },
+                    child: const Text('open dialog'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(model.activeThread, isNull);
+
+      // A non-opaque dialog D over P, then pop P while D is still presented:
+      // the didPopNext for T fires while D remains on top.
+      await tester.tap(find.text('open dialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('overlay dialog'), findsOneWidget);
+      final popped = navigator.maybePop();
+      // Let the pop transition finish on its first frame, before the dialog
+      // closes on the next route's animation: the thread's didPopNext fires
+      // while the dialog is still covering it.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(await popped, true);
+      expect(find.text('overlay dialog'), findsOneWidget);
+      expect(model.activeThread, isNull);
+      await tester.pumpAndSettle();
+      expect(find.text('overlay dialog'), findsNothing);
+
+      // An inbound message for T must count as unread and notify.
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'covered-1',
+          text: 'still covered by the dialog',
+          isOutbound: false,
+          time: DateTime.now(),
+        ),
+        unread: true,
+      );
+      await tester.pump();
+      expect(model.unreadFor('contact:mc-c'), 1);
+
+      // Closing D uncovers T, which becomes current and active again.
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('overlay dialog'), findsNothing);
+      expect(model.activeThread, 'contact:mc-c');
+    },
+  );
 }
 
 /// Simulates the native `notificationTap` call on the notifications channel,
