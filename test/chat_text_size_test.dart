@@ -328,7 +328,7 @@ void main() {
                     id: 'out',
                     text: 'hi mesh',
                     isOutbound: true,
-                    status: MessageStatus.acknowledged,
+                    status: MessageStatus.sent,
                     time: time.add(const Duration(minutes: 1)),
                   ),
                 ],
@@ -398,9 +398,13 @@ void main() {
           final outgoingTime = tester.widget<Text>(find.text('12:01')).style!;
           expect(outgoingTime.fontSize, 11.5);
           expect(outgoingTime.color, MeshbasePalette.dark.onOwnBubbleMuted);
-          final statusIcon = tester.widget<Icon>(find.byIcon(Icons.done_all));
+          // A channel frame carries no per-recipient ACK, so the old
+          // `acknowledged` fixture on this channel bubble is impossible
+          // firmware state. The bubble shows the plain sent check.
+          expect(find.byIcon(Icons.done_all), findsNothing);
+          final statusIcon = tester.widget<Icon>(find.byIcon(Icons.check));
           expect(statusIcon.size, 14);
-          expect(statusIcon.color, MeshbasePalette.dark.onOwnBubble);
+          expect(statusIcon.color, MeshbasePalette.dark.onOwnBubbleMuted);
         }
       },
     );
