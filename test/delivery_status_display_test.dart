@@ -22,6 +22,7 @@ DateTime _todayAt(int hour) {
 }
 
 ChatThreadPage _thread(DeliveryStatusDisplay display) => ChatThreadPage(
+  threadKey: 'contact:drifty',
   title: 'drifty',
   isChannel: false,
   deliveryStatusDisplay: display,

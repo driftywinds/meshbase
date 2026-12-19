@@ -25,6 +25,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             subtitle: Strings.channelWarningShort,
@@ -109,6 +110,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'drifty',
           isChannel: false,
           unreadAtOpen: 1,
@@ -201,6 +203,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
             subtitle: Strings.channelWarningShort,
@@ -226,6 +229,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'cli:north-repeater',
             title: 'room · CLI',
             isChannel: false,
             isCli: true,
@@ -249,6 +253,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
+            threadKey: 'contact:drifty',
             title: 'MC C',
             isChannel: false,
             messages: <ChatMessageView>[

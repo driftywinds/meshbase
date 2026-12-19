@@ -707,6 +707,7 @@ void main() {
         MaterialApp(
           theme: MeshbaseTheme.light(),
           home: ChatThreadPage(
+            threadKey: 'channel:public',
             title: 'Public',
             isChannel: true,
             messages: <ChatMessageView>[

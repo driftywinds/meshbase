@@ -122,6 +122,9 @@ abstract final class Strings {
   static String channelBudgetExplanation(int maxBytes, int prefixBytes) =>
       'Channel messages allow $maxBytes bytes because your node name and '
       'colon take $prefixBytes bytes of the 160-byte text limit.';
+  static String cliBudgetExplanation(int maxBytes) =>
+      'CLI commands allow $maxBytes bytes of their own text, sent with the '
+      'command type flag rather than as a direct message.';
   static const channelWarning = 'Names in channels are claimed, not verified.';
   static const channelWarningShort = 'Unverified names';
   static const channelInfoWarningTitle = 'Channel warning';

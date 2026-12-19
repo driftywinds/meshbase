@@ -292,6 +292,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
             ? maxTextLength
             : maxDirectTextBytes;
         return ChatThreadPage(
+          threadKey: key,
           title: widget.model.displayTitleFor(key),
           isChannel: isChannel,
           isCli: isCli,

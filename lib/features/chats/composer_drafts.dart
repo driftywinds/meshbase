@@ -1,9 +1,9 @@
-/// Unsent composer text, kept in memory per thread for this app session.
+/// Unsent composer text, kept in memory per stable thread key for this app
+/// session (`contact:<id>`, `channel:<id>` or `cli:<id>`).
 ///
-/// Drafts are deliberately not persisted: they live only as long as the
-/// process, keyed by the thread key (`contact:<id>`, `channel:<id>`, or
-/// `cli:<id>`), so leaving a conversation and coming back restores what was
-/// typed. A successful send discards the draft.
+/// Drafts are never keyed by display titles, which can be renamed or collide.
+/// They are deliberately not persisted; a successful send discards the draft,
+/// and leaving and reopening after a rename restores the same thread's text.
 abstract final class ComposerDrafts {
   static final Map<String, String> _drafts = <String, String>{};
 

@@ -7,10 +7,14 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/chat_thread_page.dart';
 import 'package:meshbase/features/chats/cli_transcript_page.dart';
+import 'package:meshbase/features/chats/thread_route.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import 'radio_controller_test.dart' show scriptedTransport;
+
+const _cliThread = 'cli:010203040506';
 
 List<int> le32(int value) => <int>[
   value & 0xFF,
@@ -137,7 +141,7 @@ void main() {
     final field = find.byType(TextField);
     expect(field, findsOneWidget);
 
-    // A short command shows the compact byte budget.
+    // The standalone CLI control enforces the 160-byte firmware text budget.
     await tester.enterText(field, 'ver');
     await tester.pump();
     expect(
@@ -180,4 +184,83 @@ void main() {
       isNotNull,
     );
   });
+
+  testWidgets(
+    'ThreadRoute CLI transcript uses its own 160-byte budget wording',
+    (tester) async {
+      final model = AppModel(
+        device: const RadioDevice(
+          name: 'Heltec V3',
+          firmware: 'v1.19.0',
+          nodeName: 'drifty',
+          publicKeyHex: 'e6700e82faa3b1c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7cc',
+          channelSlots: 1,
+          contactCap: 100,
+          freqKhz: 867200,
+          bwHz: 62500,
+          sf: 7,
+          cr: 5,
+          txPowerDbm: 22,
+          batteryMv: 4150,
+          storageUsedKb: 128,
+          storageTotalKb: 2048,
+          pathHashMode: 0,
+        ),
+        contacts: const <ContactView>[
+          ContactView(
+            id: '010203040506',
+            name: 'Repeater',
+            type: ContactType.repeater,
+            publicKeyHex: '0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20',
+          ),
+        ],
+      );
+      final radio = RadioController(model);
+      final transport = scriptedTransport();
+      await radio.attach(transport);
+      transport.emit(<int>[
+        PushCode.loginSuccess,
+        1,
+        ...List<int>.generate(6, (int i) => i + 1),
+        ...le32(0),
+        1,
+        1,
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ThreadRoute(
+            model: model,
+            threadKey: _cliThread,
+            controller: radio,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(
+        tester.widget<ChatThreadPage>(find.byType(ChatThreadPage)).isCli,
+        isTrue,
+      );
+      await tester.enterText(find.byType(TextField), 'ver');
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        find.text(Strings.messageByteCounter(3, maxTextLength)),
+        findsOneWidget,
+      );
+      final semantics = tester.ensureSemantics();
+      expect(tester.getSemantics(find.byType(EditableText)), isNotNull);
+      expect(
+        find.bySemanticsLabel(RegExp('CLI commands allow 160 bytes')),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Direct messages allow')),
+        findsNothing,
+      );
+      semantics.dispose();
+    },
+  );
 }

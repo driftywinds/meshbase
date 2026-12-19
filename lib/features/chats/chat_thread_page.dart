@@ -52,14 +52,14 @@ class ChatThreadPage extends StatefulWidget {
     this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
     this.mentionContacts = const <String>[],
     this.localNodeName = '',
-    this.draftKey,
+    required this.threadKey,
     super.key,
   });
 
-  /// Key for the in-memory unsent-draft store. Defaults to the conversation's
-  /// kind and display title, the identity this page has without the router's
-  /// thread key; callers that know the thread key may pass it explicitly.
-  final String? draftKey;
+  /// Stable route identity (`contact:<id>`, `channel:<id>` or `cli:<id>`).
+  /// Unsent drafts are keyed by it, never by the editable display title, so a
+  /// rename, advert change or duplicate title cannot move or disclose a draft.
+  final String threadKey;
 
   final String title;
   final bool isChannel;
@@ -171,6 +171,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   void didUpdateWidget(covariant ChatThreadPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.threadKey != widget.threadKey) {
+      _showJump = false;
+      _revealedTimestampId = null;
+    }
     if (!identical(oldWidget.messages, widget.messages)) {
       _messages
         ..clear()
@@ -809,20 +813,22 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               ),
             )
           else
-            _Composer(
-              title: widget.title,
-              isChannel: widget.isChannel,
-              draftKey:
-                  widget.draftKey ??
-                  '${widget.isChannel ? 'channel' : 'direct'}:${widget.title}',
-              onSend: _send,
-              maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
-              mentionsEnabled: widget.isChannel,
-              recentInboundSenders: widget.isChannel
-                  ? _recentInboundSenders()
-                  : const <String>[],
-              mentionContacts: widget.mentionContacts,
-              localNodeName: widget.localNodeName,
+            KeyedSubtree(
+              key: ValueKey<String>(widget.threadKey),
+              child: _Composer(
+                title: widget.title,
+                isChannel: widget.isChannel,
+                isCli: widget.isCli,
+                draftKey: widget.threadKey,
+                onSend: _send,
+                maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
+                mentionsEnabled: widget.isChannel,
+                recentInboundSenders: widget.isChannel
+                    ? _recentInboundSenders()
+                    : const <String>[],
+                mentionContacts: widget.mentionContacts,
+                localNodeName: widget.localNodeName,
+              ),
             ),
         ],
       ),
@@ -1038,6 +1044,7 @@ class _Composer extends StatefulWidget {
   const _Composer({
     required this.title,
     required this.isChannel,
+    required this.isCli,
     required this.draftKey,
     required this.onSend,
     required this.maxBytes,
@@ -1052,8 +1059,12 @@ class _Composer extends StatefulWidget {
   final String title;
   final bool isChannel;
 
-  /// In-memory draft key; null disables draft persistence for this composer.
-  final String? draftKey;
+  /// CLI transcript commands use their own firmware text budget, not the
+  /// direct-message BLE header allowance.
+  final bool isCli;
+
+  /// In-memory draft key: the route's stable thread key, never its title.
+  final String draftKey;
 
   /// Returns true when the parent accepted the message.
   final bool Function(String) onSend;
@@ -1085,9 +1096,7 @@ class _ComposerState extends State<_Composer> {
   @override
   void initState() {
     super.initState();
-    final draft = widget.draftKey == null
-        ? null
-        : ComposerDrafts.read(widget.draftKey!);
+    final draft = ComposerDrafts.read(widget.draftKey);
     if (draft != null) {
       _controller.text = draft;
       _controller.selection = TextSelection.collapsed(offset: draft.length);
@@ -1099,15 +1108,13 @@ class _ComposerState extends State<_Composer> {
   @override
   void didUpdateWidget(covariant _Composer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.draftKey != widget.draftKey && widget.draftKey != null) {
-      // A different thread shares this state only in tests; reload its draft.
-      final draft = ComposerDrafts.read(widget.draftKey!) ?? '';
-      if (draft != _controller.text) {
-        _controller.value = TextEditingValue(
-          text: draft,
-          selection: TextSelection.collapsed(offset: draft.length),
-        );
-      }
+    if (oldWidget.draftKey != widget.draftKey) {
+      _showBudgetHelp = false;
+      // A different thread must never inherit or overwrite this controller.
+      _controller.value = TextEditingValue(
+        text: ComposerDrafts.read(widget.draftKey) ?? '',
+        selection: const TextSelection.collapsed(offset: 0),
+      );
     }
   }
 
@@ -1127,18 +1134,21 @@ class _ComposerState extends State<_Composer> {
   }
 
   /// Per-thread budget explanation: direct threads use the 157-byte BLE-safe
-  /// text limit; channel threads lose the bytes of `node name: ` on air.
+  /// text limit; channels lose the bytes of `node name: ` on air; CLI commands
+  /// use the firmware's own text budget before the command type is added.
   String _budgetExplanation() {
-    if (!widget.isChannel) {
-      return Strings.directBudgetExplanation(widget.maxBytes);
+    if (widget.isChannel) {
+      final prefixBytes = math.max(0, maxTextLength - widget.maxBytes);
+      return Strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
     }
-    final prefixBytes = math.max(0, maxTextLength - widget.maxBytes);
-    return Strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
+    if (widget.isCli) {
+      return Strings.cliBudgetExplanation(widget.maxBytes);
+    }
+    return Strings.directBudgetExplanation(widget.maxBytes);
   }
 
   void _onTextChanged() {
-    final key = widget.draftKey;
-    if (key != null) ComposerDrafts.write(key, _controller.text);
+    ComposerDrafts.write(widget.draftKey, _controller.text);
     setState(() {});
   }
 
@@ -1194,8 +1204,7 @@ class _ComposerState extends State<_Composer> {
     final text = _controller.text.trim();
     if (text.isEmpty || _tooLong) return;
     if (!widget.onSend(text)) return;
-    final key = widget.draftKey;
-    if (key != null) ComposerDrafts.discard(key);
+    ComposerDrafts.discard(widget.draftKey);
     _controller.clear();
   }
 

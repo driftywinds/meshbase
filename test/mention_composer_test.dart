@@ -33,6 +33,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ChatThreadPage(
+          threadKey: 'channel:public',
           title: '# public',
           isChannel: true,
           maxTextBytes: 160,
@@ -115,6 +116,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const ChatThreadPage(
+          threadKey: 'channel:public',
           title: '# public',
           isChannel: true,
           maxTextBytes: 160,
@@ -168,6 +170,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const ChatThreadPage(
+          threadKey: 'contact:drifty',
           title: 'Alice',
           isChannel: false,
           mentionContacts: <String>['Alice', 'Bob'],
@@ -182,6 +185,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const ChatThreadPage(
+          threadKey: 'cli:north-repeater',
           title: 'Alice · CLI',
           isChannel: false,
           isCli: true,
@@ -200,6 +204,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const ChatThreadPage(
+          threadKey: 'channel:public',
           title: '# public',
           isChannel: true,
           maxTextBytes: 160,
@@ -229,6 +234,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         const ChatThreadPage(
+          threadKey: 'channel:public',
           title: '# public',
           isChannel: true,
           maxTextBytes: 11,
