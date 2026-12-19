@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
 import '../../core/contact_qr.dart';
 import '../../core/error_text.dart';
@@ -265,23 +266,10 @@ class _ContactQrPageState extends State<ContactQrPage>
             const SizedBox(height: MeshbaseSpace.lg),
             MeshCard(
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        Strings.publicKeyLabel,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: context.palette.textSecondary),
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      SelectableText(
-                        device.publicKeyHex,
-                        style: const TextStyle(fontFamily: 'monospace'),
-                      ),
-                    ],
-                  ),
+                RawValueRow(
+                  label: Strings.publicKeyLabel,
+                  value: device.publicKeyHex,
+                  monospace: true,
                 ),
               ],
             ),
@@ -370,15 +358,10 @@ class _ScannedContactCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: MeshbaseSpace.md),
-              Text(
-                Strings.publicKeyLabel,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: context.palette.textSecondary,
-                ),
-              ),
-              SelectableText(
-                data.publicKeyHex,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              RawValueRow(
+                label: Strings.publicKeyLabel,
+                value: data.publicKeyHex,
+                monospace: true,
               ),
               const SizedBox(height: MeshbaseSpace.md),
               Row(
