@@ -10,6 +10,28 @@ import '../../features/tools/signal_info.dart';
 import '../theme/meshbase_theme.dart';
 import 'radio_advert_menu.dart';
 
+/// One disconnect confirmation for the toolbar and Settings: disconnecting
+/// interrupts sends and leaves new messages waiting until the radio is back.
+Future<bool?> confirmRadioDisconnect(BuildContext context) => showDialog<bool>(
+  context: context,
+  builder: (BuildContext dialogContext) => AlertDialog(
+    title: const Text(Strings.disconnectConfirmTitle),
+    content: const Text(Strings.disconnectConfirmBody),
+    actions: <Widget>[
+      TextButton(
+        key: const ValueKey<String>('radio-disconnect-cancel'),
+        onPressed: () => Navigator.of(dialogContext).pop(false),
+        child: const Text(Strings.cancelAction),
+      ),
+      TextButton(
+        key: const ValueKey<String>('radio-disconnect-confirm'),
+        onPressed: () => Navigator.of(dialogContext).pop(true),
+        child: const Text(Strings.disconnectAction),
+      ),
+    ],
+  ),
+);
+
 /// Top-right actions shared by the four main tabs only: Chats, Contacts, Map
 /// and Settings.
 ///
@@ -43,8 +65,7 @@ class MainTabToolbar extends StatelessWidget {
       switch (action) {
         ToolbarAction.bluetooth => _BluetoothAction(
           key: const ValueKey<String>('toolbar-bluetooth'),
-          model: model,
-          controller: controller,
+          child: _BluetoothActionBody(model: model, controller: controller),
         ),
         ToolbarAction.signalInfo => SignalInfoAction(
           key: const ValueKey<String>('toolbar-signal-info'),
@@ -65,11 +86,16 @@ class MainTabToolbar extends StatelessWidget {
 /// when there is no radio; green when a real radio is connected. Tapping it
 /// asks to disconnect when connected, or opens the scan screen otherwise.
 class _BluetoothAction extends StatelessWidget {
-  const _BluetoothAction({
-    required this.model,
-    required this.controller,
-    super.key,
-  });
+  const _BluetoothAction({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class _BluetoothActionBody extends StatelessWidget {
+  const _BluetoothActionBody({required this.model, required this.controller});
 
   final AppModel model;
   final RadioController? controller;
@@ -80,38 +106,39 @@ class _BluetoothAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final connected = _radioConnected;
     final canTap = connected || controller != null;
-    return IconButton(
-      tooltip: connected
-          ? Strings.connectedTooltip
-          : Strings.notConnectedTooltip,
-      onPressed: canTap ? () => _onPressed(context) : null,
-      icon: Icon(
-        connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
-        size: 20,
-        color: connected ? context.palette.accent : context.palette.textPrimary,
+    final connecting = model.connection == RadioConnection.connecting;
+    final state = connected
+        ? Strings.radioConnectedState
+        : connecting
+        ? Strings.radioConnectingTooltip
+        : Strings.radioNotConnectedState;
+    // Keep one live semantics node for the icon and its current state. The
+    // IconButton's tooltip message supplies the explanatory text to TalkBack.
+    return Semantics(
+      container: true,
+      button: true,
+      label: state,
+      hint: '${Strings.radioConnectionTooltip} — $state',
+      child: ExcludeSemantics(
+        excluding: true,
+        child: IconButton(
+          tooltip: Strings.radioConnectionTooltip,
+          onPressed: canTap ? () => _onPressed(context) : null,
+          icon: Icon(
+            connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
+            size: 20,
+            color: connected
+                ? context.palette.accent
+                : context.palette.textPrimary,
+          ),
+        ),
       ),
     );
   }
 
   Future<void> _onPressed(BuildContext context) async {
     if (_radioConnected) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.disconnectConfirmTitle),
-          content: const Text(Strings.disconnectConfirmBody),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.disconnectAction),
-            ),
-          ],
-        ),
-      );
+      final confirmed = await confirmRadioDisconnect(context);
       if (confirmed == true) {
         await controller?.disconnect();
       }

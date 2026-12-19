@@ -368,6 +368,54 @@ void main() {
 
   group('toolbar actions', () {
     testWidgets(
+      'radio connection stays identified in every state and shares its '
+      'confirmation with Settings',
+      (tester) async {
+        final model = testModel();
+        final controller = RadioController(model);
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _app(MainTabToolbar(model: model, controller: controller)),
+        );
+        await tester.pump();
+        expect(find.byTooltip(Strings.radioConnectionTooltip), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp(Strings.radioConnectedState)),
+          findsOneWidget,
+        );
+        model.setConnection(RadioConnection.disconnected);
+        await tester.pump();
+        expect(
+          find.bySemanticsLabel(RegExp(Strings.radioNotConnectedState)),
+          findsOneWidget,
+        );
+        model.setConnection(RadioConnection.connecting);
+        await tester.pump();
+        expect(
+          find.bySemanticsLabel(
+            RegExp(Strings.radioConnectingTooltip.split(': ').last),
+          ),
+          findsOneWidget,
+        );
+        model.setConnection(RadioConnection.connected);
+        await tester.pump();
+        await tester.tap(find.byTooltip(Strings.radioConnectionTooltip));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(
+          find.textContaining('no ACK will not be retried'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-disconnect-confirm')),
+        );
+        await tester.pumpAndSettle();
+        expect(model.connection, RadioConnection.disconnected);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
       'Bluetooth keeps disconnect confirmation on Chats without a duplicate',
       (tester) async {
         final model = testModel();
@@ -391,7 +439,9 @@ void main() {
 
         await tester.tap(find.byKey(_bluetoothKey));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.disconnectAction));
+        await tester.tap(
+          find.byKey(const ValueKey<String>('radio-disconnect-confirm')),
+        );
         await tester.pumpAndSettle();
 
         expect(model.connection, RadioConnection.disconnected);
@@ -487,6 +537,7 @@ void main() {
           ]),
         );
         await tester.pumpWidget(_app(ChatsPage(model: model)));
+        final semantics = tester.ensureSemantics();
 
         final bluetooth = tester.widget<IconButton>(
           find.descendant(
@@ -495,13 +546,17 @@ void main() {
           ),
         );
         expect(bluetooth.onPressed, isNull);
-        expect(bluetooth.tooltip, Strings.notConnectedTooltip);
+        expect(
+          find.bySemanticsLabel(RegExp(Strings.radioNotConnectedState)),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(_scanKey));
         await tester.pumpAndSettle();
         expect(find.text(Strings.loraScanTitle), findsOneWidget);
         expect(find.text(Strings.loraScanDisconnected), findsOneWidget);
         expect(find.byType(MainTabToolbar), findsNothing);
+        semantics.dispose();
       },
     );
   });

@@ -285,6 +285,20 @@ class _ThreadRow extends StatelessWidget {
         message.isOutbound &&
         message.status == MessageStatus.failed;
     return ListTile(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => ThreadRoute(
+              model: model,
+              threadKey: key,
+              controller: controller,
+            ),
+          ),
+        );
+      },
+      onLongPress: contact == null
+          ? null
+          : () => _toggleFavourite(context, contact),
       leading: MeshAvatar(seed: title, icon: avatarIcon),
       title: Row(
         children: <Widget>[
