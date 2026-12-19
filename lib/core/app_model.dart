@@ -308,6 +308,16 @@ class AppModel extends ChangeNotifier {
   /// Set once a radio is connected; null while disconnected.
   RadioLink? radioLink;
 
+  /// Changes on every attach, disconnect and dropped link. Screens use it to
+  /// drop answers and readings that belong to an earlier radio link.
+  int linkGeneration = 0;
+
+  void setLinkGeneration(int value) {
+    if (linkGeneration == value) return;
+    linkGeneration = value;
+    notifyListeners();
+  }
+
   /// The thread currently on screen, so an incoming message into it is not
   /// counted as unread.
   String? activeThread;

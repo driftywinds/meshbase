@@ -64,11 +64,14 @@ Future<(RadioController, FakeTransport)> menuRadio({
   AppStore? store,
   int firmwareCode = 14,
   int maxChannels = 1,
+  int clockSeconds = 1700000000,
+  Future<MeshcoreTransport> Function(String radioId)? reconnect,
 }) async {
   final controller = RadioController(
     AppModel(),
     store: store,
     passwords: passwords ?? MemoryAdminPasswordStore(),
+    reconnect: reconnect,
   );
   final transport = scriptedTransport(
     firmwareCode: firmwareCode,
@@ -103,7 +106,7 @@ Future<(RadioController, FakeTransport)> menuRadio({
       case Command.sendControlData:
         transport.emit(<int>[0x00]);
       case Command.getDeviceTime:
-        transport.emit(<int>[PacketCode.currentTime, ...le32(1700000000)]);
+        transport.emit(<int>[PacketCode.currentTime, ...le32(clockSeconds)]);
       case Command.getAutoAddConfig:
         transport.emit(<int>[PacketCode.autoAddConfig, 0x1F, 3]);
       case Command.getTuningParams:

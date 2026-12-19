@@ -932,7 +932,14 @@ abstract final class Strings {
   static const deviceTimeRow = 'Device time';
   static const setTimeToNowAction = 'Set to phone time';
   static const timeReadTitle = 'Radio clock';
+  static const timeZeroLabel =
+      'The radio reported 1970-01-01 00:00:00 (not set).';
+  static const timeNotReadLabel =
+      'The radio acknowledged the set, but no clock was read back.';
   static const timeSet = 'Radio clock set';
+  static const timeSetClosedAck =
+      'The radio acknowledged the set, but the link closed before the clock '
+      'could be read back.';
   static const repeatNeedsAllowedFrequency =
       'Repeat is only allowed on an allowed repeat frequency.';
   // Bounds from the firmware's CMD_SET_RADIO_PARAMS / TX power handlers.
