@@ -1,0 +1,373 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/location/coordinates.dart';
+import 'package:meshbase/core/location/device_location.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/map/location_picker_page.dart';
+
+import 'fake_device_location.dart';
+import 'map_helpers.dart';
+
+Widget _app(Widget home, {Brightness brightness = Brightness.dark}) =>
+    MaterialApp(
+      theme: brightness == Brightness.dark
+          ? MeshbaseTheme.dark()
+          : MeshbaseTheme.light(),
+      home: home,
+    );
+
+void _phoneSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _pumpPicker(
+  WidgetTester tester, {
+  required FakeDeviceLocationService service,
+  LatLng? initial,
+  MapController? mapController,
+  Brightness brightness = Brightness.dark,
+}) async {
+  await tester.pumpWidget(
+    _app(
+      LocationPickerPage(
+        service: service,
+        initialLocation: initial,
+        tileProvider: FakeMapTileProvider(),
+        mapController: mapController,
+      ),
+      brightness: brightness,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(ValueKey<String>(key)));
+  await tester.pumpAndSettle();
+}
+
+Finder _marker(String key) => find.byKey(ValueKey<String>(key));
+
+void main() {
+  testWidgets(
+    'picker opens on the radio coordinates and never asks by itself',
+    (tester) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService();
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+      );
+
+      expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+      expect(find.text('12.34000, 77.56000'), findsOneWidget);
+      expect(_marker('location-picker-crosshair'), findsOneWidget);
+      expect(_marker('location-use-current'), findsOneWidget);
+      expect(_marker('location-enter-manually'), findsOneWidget);
+      expect(_marker('location-set'), findsOneWidget);
+      expect(find.text(Strings.mapAttribution), findsOneWidget);
+      // Opening the screen is not a user request for the phone's position.
+      expect(service.calls, 0);
+    },
+  );
+
+  testWidgets('picker without radio coordinates uses the map world default', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    final service = FakeDeviceLocationService();
+    await _pumpPicker(tester, service: service);
+
+    expect(find.text('0.00000, 0.00000'), findsOneWidget);
+    expect(service.calls, 0);
+  });
+
+  testWidgets('picker panel follows the light palette tokens', (tester) async {
+    _phoneSize(tester);
+    await _pumpPicker(
+      tester,
+      service: FakeDeviceLocationService(),
+      initial: const LatLng(12.34, 77.56),
+      brightness: Brightness.light,
+    );
+
+    final panel = tester.widget<Material>(
+      find.byKey(const ValueKey<String>('location-picker-panel')),
+    );
+    expect(panel.color, MeshbasePalette.light.surface);
+    expect(find.text('12.34000, 77.56000'), findsOneWidget);
+  });
+
+  testWidgets('Use current location moves and centres the map on the fix', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    final controller = MapController();
+    addTearDown(controller.dispose);
+    final service = FakeDeviceLocationService(
+      result: const DeviceLocationFix(48.85837, 2.29448),
+    );
+    await _pumpPicker(
+      tester,
+      service: service,
+      initial: const LatLng(12.34, 77.56),
+      mapController: controller,
+    );
+
+    await _tapKey(tester, 'location-use-current');
+
+    expect(service.calls, 1);
+    expect(find.text('48.85837, 2.29448'), findsOneWidget);
+    expect(controller.camera.center.latitude, closeTo(48.85837, 1e-4));
+    expect(controller.camera.center.longitude, closeTo(2.29448, 1e-4));
+    expect(controller.camera.zoom, closeTo(14, 1e-6));
+  });
+
+  testWidgets('panning and tapping the map move the chosen point', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    final controller = MapController();
+    addTearDown(controller.dispose);
+    final service = FakeDeviceLocationService();
+    await _pumpPicker(
+      tester,
+      service: service,
+      initial: const LatLng(12.34, 77.56),
+      mapController: controller,
+    );
+
+    await tester.drag(find.byType(FlutterMap), const Offset(-80, 0));
+    await tester.pumpAndSettle();
+
+    final panned = controller.camera.center;
+    expect(panned.longitude, greaterThan(77.56));
+    expect(
+      find.text(formatCoordinates(panned.latitude, panned.longitude)),
+      findsOneWidget,
+    );
+
+    final map = tester.getRect(find.byType(FlutterMap));
+    await tester.tapAt(map.center + const Offset(60, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    final tapped = controller.camera.center;
+    final moved =
+        (tapped.latitude - panned.latitude).abs() +
+        (tapped.longitude - panned.longitude).abs();
+    expect(moved, greaterThan(1e-4));
+    expect(
+      find.text(formatCoordinates(tapped.latitude, tapped.longitude)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'permanently denied permission offers the service Settings action',
+    (tester) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService(
+        result: const DeviceLocationPermissionDenied(permanently: true),
+      );
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+      );
+
+      await _tapKey(tester, 'location-use-current');
+
+      expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
+      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
+      expect(find.text('12.34000, 77.56000'), findsOneWidget);
+      await tester.tap(find.text(Strings.locationSettingsAction));
+      await tester.pump();
+      expect(service.openAppSettingsCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'denied permission shows the SnackBar without a Settings action',
+    (tester) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService(
+        result: const DeviceLocationPermissionDenied(permanently: false),
+      );
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+      );
+
+      await _tapKey(tester, 'location-use-current');
+
+      expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
+      expect(find.text(Strings.locationSettingsAction), findsNothing);
+      expect(service.openAppSettingsCalls, 0);
+    },
+  );
+
+  for (final (DeviceLocationResult result, String message)
+      in <(DeviceLocationResult, String)>[
+        (
+          const DeviceLocationServiceDisabled(),
+          Strings.locationServicesDisabled,
+        ),
+        (
+          const DeviceLocationUnavailable('timed out'),
+          Strings.locationUnavailable,
+        ),
+      ]) {
+    testWidgets('a failed fix shows "$message"', (tester) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService(result: result);
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+      );
+
+      await _tapKey(tester, 'location-use-current');
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('12.34000, 77.56000'), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'manual entry rejects out-of-range values and accepts valid ones',
+    (tester) async {
+      _phoneSize(tester);
+      final controller = MapController();
+      addTearDown(controller.dispose);
+      final service = FakeDeviceLocationService();
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.5, 77.25),
+        mapController: controller,
+      );
+
+      await _tapKey(tester, 'location-enter-manually');
+      expect(find.text(Strings.locationManualTitle), findsOneWidget);
+      expect(_marker('location-manual-latitude'), findsOneWidget);
+      expect(_marker('location-manual-longitude'), findsOneWidget);
+      expect(find.text(Strings.locationRangeHint), findsOneWidget);
+
+      await tester.enterText(_marker('location-manual-latitude'), '90.00001');
+      await tester.enterText(_marker('location-manual-longitude'), '0');
+      await _tapKey(tester, 'location-manual-apply');
+
+      expect(_marker('location-manual-error'), findsOneWidget);
+      expect(find.textContaining(Strings.invalidValue), findsOneWidget);
+      expect(_marker('location-manual-apply'), findsOneWidget);
+      expect(find.text('12.50000, 77.25000'), findsOneWidget);
+
+      await tester.enterText(_marker('location-manual-latitude'), '10.5');
+      await tester.enterText(_marker('location-manual-longitude'), '180.5');
+      await _tapKey(tester, 'location-manual-apply');
+
+      expect(_marker('location-manual-error'), findsOneWidget);
+      expect(find.textContaining(Strings.invalidValue), findsOneWidget);
+      expect(find.text('12.50000, 77.25000'), findsOneWidget);
+
+      await tester.enterText(_marker('location-manual-longitude'), '20.25');
+      await _tapKey(tester, 'location-manual-apply');
+
+      expect(find.text(Strings.locationManualTitle), findsNothing);
+      expect(find.text('10.50000, 20.25000'), findsOneWidget);
+      expect(controller.camera.center.latitude, closeTo(10.5, 1e-4));
+      expect(controller.camera.center.longitude, closeTo(20.25, 1e-4));
+    },
+  );
+
+  testWidgets('Set location pops the chosen map centre', (tester) async {
+    _phoneSize(tester);
+    final service = FakeDeviceLocationService();
+    final results = <LatLng?>[];
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey<String>('open-picker'),
+                onPressed: () async {
+                  final result = await Navigator.of(context).push<LatLng>(
+                    MaterialPageRoute<LatLng>(
+                      builder: (BuildContext context) => LocationPickerPage(
+                        service: service,
+                        initialLocation: const LatLng(12.345678, 77.987654),
+                        tileProvider: FakeMapTileProvider(),
+                      ),
+                    ),
+                  );
+                  results.add(result);
+                },
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _tapKey(tester, 'open-picker');
+    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+
+    await _tapKey(tester, 'location-set');
+
+    expect(results, hasLength(1));
+    expect(results.single, isNotNull);
+    expect(results.single!.latitude, closeTo(12.345678, 1e-6));
+    expect(results.single!.longitude, closeTo(77.987654, 1e-6));
+  });
+
+  testWidgets('AppBar back cancels the picker with no value', (tester) async {
+    _phoneSize(tester);
+    final service = FakeDeviceLocationService();
+    final results = <LatLng?>[];
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey<String>('open-picker'),
+                onPressed: () async {
+                  final result = await Navigator.of(context).push<LatLng>(
+                    MaterialPageRoute<LatLng>(
+                      builder: (BuildContext context) => LocationPickerPage(
+                        service: service,
+                        initialLocation: const LatLng(12.345678, 77.987654),
+                        tileProvider: FakeMapTileProvider(),
+                      ),
+                    ),
+                  );
+                  results.add(result);
+                },
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _tapKey(tester, 'open-picker');
+    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(results, hasLength(1));
+    expect(results.single, isNull);
+    expect(service.calls, 0);
+  });
+}

@@ -7,6 +7,8 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import 'fake_device_location.dart';
+import 'map_helpers.dart';
 import 'menu_helpers.dart';
 
 Widget _app(Widget home) =>
@@ -41,8 +43,17 @@ void main() {
   ) async {
     _bigScreen(tester);
     final (controller, transport) = await menuRadio();
+    final deviceLocation = FakeDeviceLocationService();
     final device = controller.model.device!;
-    await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+    await tester.pumpWidget(
+      _app(
+        RadioSettingsPage(
+          controller: controller,
+          deviceLocation: deviceLocation,
+          mapTileProvider: FakeMapTileProvider(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Bandwidth.
@@ -132,15 +143,40 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Advert location: invalid text, then a valid pair.
-    await tester.tap(find.text(Strings.advertLocationRow));
+    // Radio location: the row opens the map picker, whose manual dialog
+    // rejects text that is not a coordinate pair and accepts a valid one.
+    await tester.tap(find.text(Strings.locationRow));
     await tester.pumpAndSettle();
-    await _save(tester, 'not-a-place');
+    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('location-enter-manually')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('location-manual-latitude')),
+      'not-a-place',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('location-manual-longitude')),
+      '20.25',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('location-manual-apply')),
+    );
+    await tester.pumpAndSettle();
     expect(find.textContaining(Strings.invalidValue), findsOneWidget);
-    await _drainSnackbars(tester);
-    await tester.tap(find.text(Strings.advertLocationRow));
+    expect(find.text(Strings.locationManualTitle), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('location-manual-latitude')),
+      '10.5',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('location-manual-apply')),
+    );
     await tester.pumpAndSettle();
-    await _save(tester, '10.5, 20.25');
+    expect(find.text('10.50000, 20.25000'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('location-set')));
+    await tester.pumpAndSettle();
     expect(
       transport.sent
           .where((Uint8List f) => f[0] == Command.setAdvertLatLon)

@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
 import '../../core/app_model.dart';
+import '../../core/location/coordinates.dart';
 import '../../core/strings.dart';
 
 enum MapMarkerKind { self, chat, repeater, roomServer, sensor, unknown }
@@ -66,8 +67,7 @@ MapMarkerKind _kindFor(ContactType type) => switch (type) {
 MapMarkerKind mapMarkerKindForContact(ContactType type) => _kindFor(type);
 
 String formatMapCoordinates(LatLng point) =>
-    '${point.latitude.toStringAsFixed(5)}, '
-    '${point.longitude.toStringAsFixed(5)}';
+    formatCoordinates(point.latitude, point.longitude);
 
 /// Plots contacts with a plausible advertised position, then the radio's own
 /// plausible advertised position last so it draws on top.
