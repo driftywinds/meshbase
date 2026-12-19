@@ -70,7 +70,12 @@ abstract final class Strings {
   static const mapSearchHint = 'Search name or public-key prefix';
   static const mapSearchNoResults = 'No matching contacts';
   static const mapSearchNoLocation = 'No reported position';
+  static const mapSearchNoLocationContext =
+      'No reported position · node is in contacts';
   static const mapSearchHiddenByFilters = 'Hidden by filters';
+  static const mapAppliedFiltersLabel = 'Applied filters';
+  static String mapFilterRemoveSemantics(String label) =>
+      'Remove filter $label';
   static String mapClusterSemantics(int count) =>
       '$count nodes in this area. Tap to zoom in.';
   static String mapStackSemantics(int count) =>

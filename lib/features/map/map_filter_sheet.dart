@@ -157,6 +157,10 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 key: const ValueKey<String>('map-filter-keyprefix-field'),
                 controller: _keyPrefix,
                 enabled: _filters.keyPrefixEnabled,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.search,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: Strings.mapFilterKeyPrefixHint,

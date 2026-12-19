@@ -632,6 +632,133 @@ void main() {
     expect(find.text(Strings.mapOpenChatAction), findsNothing);
   });
 
+  testWidgets(
+    'applied-filter bar lists active filters and removes one at a time',
+    (tester) async {
+      _phone(tester);
+      final controller = _controller();
+      final model = AppModel(
+        contacts: <ContactView>[
+          _contact(
+            'Alice',
+            ContactType.chat,
+            latE6: 1000000,
+            lonE6: 2000000,
+            name: 'Alice',
+            key: 'aa11${'0' * 60}',
+            lastAdvert: DateTime.now().subtract(const Duration(minutes: 10)),
+          ),
+          _contact(
+            'Bob',
+            ContactType.repeater,
+            latE6: 3000000,
+            lonE6: 4000000,
+            name: 'Bob',
+            key: 'bb22${'0' * 60}',
+            lastAdvert: DateTime.now().subtract(const Duration(minutes: 10)),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          MapPage(
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+            mapController: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('map-applied-filters')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('map-filter-type-repeater')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('map-filter-age-24')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('map-applied-filters')),
+        findsOneWidget,
+      );
+      expect(find.text(Strings.mapAppliedFiltersLabel), findsOneWidget);
+      final repeaterChip = find.byKey(
+        const ValueKey<String>('map-applied-filter-Repeater'),
+      );
+      final ageChip = find.byKey(
+        const ValueKey<String>('map-applied-filter-24 hours'),
+      );
+      expect(repeaterChip, findsOneWidget);
+      expect(ageChip, findsOneWidget);
+
+      // Remove only the disabled type; the age window stays applied.
+      await tester.tap(
+        find.descendant(of: repeaterChip, matching: find.byIcon(Icons.close)),
+      );
+      await tester.pumpAndSettle();
+      // Removing the Repeater filter brings its nodes back; the age window
+      // still hides nothing else since both advertised recently.
+      expect(repeaterChip, findsNothing);
+      expect(ageChip, findsOneWidget);
+      expect(find.text('2 shown'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(of: ageChip, matching: find.byIcon(Icons.close)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('map-applied-filters')),
+        findsNothing,
+      );
+      expect(find.text('2 shown'), findsOneWidget);
+    },
+  );
+
+  testWidgets('key-prefix field requests a search action on the keyboard', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: AppModel(
+            contacts: <ContactView>[
+              _contact(
+                'Alice',
+                ContactType.chat,
+                latE6: 1000000,
+                lonE6: 2000000,
+              ),
+            ],
+          ),
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('map-filter-keyprefix-enabled')),
+    );
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
+    );
+    expect(field.textInputAction, TextInputAction.search);
+    expect(field.autocorrect, isFalse);
+  });
+
   testWidgets('key-prefix filter validates, filters, counts and clears', (
     tester,
   ) async {
