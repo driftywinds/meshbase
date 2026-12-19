@@ -1022,9 +1022,13 @@ class RadioController implements RadioLink {
         flags: flags,
         path: bytesFromHex(contact.outPathHex),
       );
-      final timeout = sent.estimatedTimeoutMs > 0
-          ? sent.estimatedTimeoutMs
-          : 5000;
+      // The radio suggested this timeout in its SENT response; the app does
+      // not invent one. A radio that reports none (0) gets no local timer:
+      // wait for the trace push or the link closing, never an invented limit.
+      final timeout = sent.estimatedTimeoutMs;
+      if (timeout <= 0) {
+        return await completer.future;
+      }
       return await completer.future.timeout(Duration(milliseconds: timeout));
     } finally {
       unawaited(subscription.cancel());
@@ -2390,18 +2394,20 @@ class RadioController implements RadioLink {
         _timeouts.remove(messageId)?.cancel();
         // The radio suggested this timeout in its SENT response; the app does
         // not invent one.
-        final timeoutMs = sent.estimatedTimeoutMs > 0
-            ? sent.estimatedTimeoutMs
-            : 5000;
-        _timeouts[messageId] = Timer(Duration(milliseconds: timeoutMs), () {
-          if (_ackToMessage[sent.expectedAck] == messageId) {
-            model.updateMessageStatus(messageId, MessageStatus.failed);
-            unawaited(
-              store?.updateMessageStatus(messageId, MessageStatus.failed),
-            );
-          }
-          _timeouts.remove(messageId);
-        });
+        // A radio that reports 0 (no timeout) gets no local failure timer:
+        // the message stays sent until an ACK arrives or the link is lost.
+        final timeoutMs = sent.estimatedTimeoutMs;
+        if (timeoutMs > 0) {
+          _timeouts[messageId] = Timer(Duration(milliseconds: timeoutMs), () {
+            if (_ackToMessage[sent.expectedAck] == messageId) {
+              model.updateMessageStatus(messageId, MessageStatus.failed);
+              unawaited(
+                store?.updateMessageStatus(messageId, MessageStatus.failed),
+              );
+            }
+            _timeouts.remove(messageId);
+          });
+        }
       }
     } on Object {
       if (!_isCurrentSend(generation, messageId)) return;
