@@ -203,6 +203,11 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
   }
 
   void _markActive() {
+    // A pop of an opaque page above this thread can fire didPopNext while a
+    // non-opaque dialog or sheet still covers it. Only mark active when the
+    // thread's route is actually the navigator's current, active route.
+    final route = _route;
+    if (route != null && (!route.isCurrent || !route.isActive)) return;
     if (widget.model.activeThread != widget.threadKey) {
       widget.model.activeThread = widget.threadKey;
     }
