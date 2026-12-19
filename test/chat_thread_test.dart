@@ -516,7 +516,12 @@ void main() {
       await tester.enterText(field, 'a' * maxDirectTextBytes);
       await tester.pump();
 
-      expect(find.text(Strings.bytesLeftShorten(0)), findsOneWidget);
+      expect(
+        find.text(
+          Strings.messageByteCounter(maxDirectTextBytes, maxDirectTextBytes),
+        ),
+        findsOneWidget,
+      );
       expect(_sendButton(tester).onPressed, isNotNull);
 
       await tester.enterText(field, 'a' * 160);
