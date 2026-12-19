@@ -58,6 +58,43 @@ class _FailingRadioController extends RadioController {
     paramWrites++;
     throw failure;
   }
+
+  @override
+  Future<void> setTxPower(int dbm) async => throw failure;
+
+  @override
+  Future<void> setAdvertName(String name) async => throw failure;
+
+  @override
+  Future<void> setAdvertLatLon({
+    required int latE6,
+    required int lonE6,
+  }) async => throw failure;
+
+  @override
+  Future<void> setPathHashMode(int mode) async => throw failure;
+
+  @override
+  Future<void> setDefaultFloodScope({String? name, List<int>? key}) async =>
+      throw failure;
+
+  @override
+  Future<void> setAutoAddConfig(int configMask, int maxHops) async =>
+      throw failure;
+
+  @override
+  Future<void> setOtherParams({
+    required bool manualAddContacts,
+    int? telemetryMode,
+    int? advertLocationPolicy,
+    int? multiAcks,
+  }) async => throw failure;
+
+  @override
+  Future<void> setTuningParams({
+    required int rxDelayMilli,
+    required int airtimeFactorMilli,
+  }) async => throw failure;
 }
 
 void main() {
@@ -108,6 +145,34 @@ void main() {
           6,
         ),
       ];
+      // TX power goes through the same RF warning before the first frame.
+      await tester.ensureVisible(find.text(Strings.txPowerLabel));
+      await tester.pumpAndSettle();
+      await _openAndSave(tester, Strings.txPowerLabel, '21');
+      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('radio-params-cancel')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        transport.sent.where((Uint8List f) => f[0] == Command.setTxPower),
+        isEmpty,
+      );
+      await _openAndSave(tester, Strings.txPowerLabel, '21');
+      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('radio-params-confirm')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setTxPower)
+            .single,
+        Commands.setTxPower(21).encode(),
+      );
+      await _drainSnackbars(tester);
+      await tester.ensureVisible(find.text(Strings.frequencyLabel));
+      await tester.pumpAndSettle();
       for (final (label, input, freq, bw, sf, cr) in cases) {
         final before = paramFrames();
 
@@ -207,6 +272,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.paramWrites, 1);
   });
+
+  testWidgets(
+    'every radio setting write reports an unknown outcome instead of try again',
+    (tester) async {
+      _bigScreen(tester);
+      final cases = <(String, String, String?)>[
+        (Strings.txPowerLabel, '20', 'radio-params-confirm'),
+        (Strings.nodeNameLabel, 'renamed', null),
+        (Strings.floodScopeRow, 'region,${'11' * 16}', null),
+        (Strings.autoAddRow, '7,2', null),
+        (Strings.otherParamsRow, '1,3,0,2', null),
+        (Strings.tuningRow, '100,200', null),
+        (Strings.locationRow, '', null),
+      ];
+      for (final (row, value, confirmKey) in cases) {
+        final model = testModel();
+        final controller = _FailingRadioController(
+          model,
+          StateError('radio rejected the write'),
+        );
+        await tester.pumpWidget(
+          _app(RadioSettingsPage(controller: controller)),
+        );
+        await tester.pumpAndSettle();
+
+        if (row == Strings.locationRow) {
+          await tester.tap(find.text(Strings.locationRow));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey<String>('location-set')));
+          await tester.pumpAndSettle();
+        } else {
+          await tester.drag(find.byType(ListView), const Offset(0, -4800));
+          await tester.pumpAndSettle();
+          await _openAndSave(tester, row, value);
+          if (confirmKey != null) {
+            await tester.tap(find.byKey(ValueKey<String>(confirmKey)));
+            await tester.pumpAndSettle();
+          }
+        }
+
+        expect(
+          find.text(Strings.radioParamsUnconfirmed),
+          findsOneWidget,
+          reason: row,
+        );
+        expect(find.text(Strings.changeApplied), findsNothing, reason: row);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   test('parameter error wording never claims a rollback or blind retry', () {
     expect(

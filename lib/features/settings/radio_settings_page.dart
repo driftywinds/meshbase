@@ -148,7 +148,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       await action();
       _snack(done ?? Strings.changeApplied);
     } on Object catch (error) {
-      _snack(errorText?.call(error) ?? describeError(error));
+      // Radio-parameter writes apply without rollback: any failure after the
+      // frame leaves the device's state unknown, unless a local check already
+      // refused the value (those never reach `_run`).
+      _snack(errorText?.call(error) ?? describeRadioParamsError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -546,7 +549,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       },
     );
     if (text == null) return;
-    await _run(() => _controller.setTxPower(int.parse(text)));
+    final confirmed = await confirmRadioParamsChange(context);
+    if (!confirmed || !mounted) return;
+    await _run(
+      () => _controller.setTxPower(int.parse(text)),
+      errorText: describeRadioParamsError,
+    );
   }
 
   Future<void> _showDeviceTime() async {
