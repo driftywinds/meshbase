@@ -126,6 +126,127 @@ void main() {
     },
   );
 
+  testWidgets(
+    'unset advert location opens typed entry empty and applies only after confirm',
+    (tester) async {
+      _bigScreen(tester);
+      final (controller, transport) = await menuRadio();
+      controller.model.updateDevice(_device(latE6: 0, lonE6: 0));
+      await _pumpSettings(tester, controller, FakeDeviceLocationService());
+      expect(find.text(Strings.locationNotSet), findsOneWidget);
+      expect(find.text('0.00000, 0.00000'), findsNothing);
+
+      // SELF_INFO reports the advertised position; keep its scripted reply in
+      // sync with setAdvertLatLon the way firmware does.
+      var advertisedLatE6 = 0;
+      var advertisedLonE6 = 0;
+      final base = transport.onSend!;
+      transport.onSend = (Uint8List frame) {
+        if (frame[0] == Command.setAdvertLatLon) {
+          final d = ByteData.sublistView(frame);
+          advertisedLatE6 = d.getInt32(1, Endian.little);
+          advertisedLonE6 = d.getInt32(5, Endian.little);
+        }
+        base(frame);
+      };
+      await _pumpSettings(tester, controller, FakeDeviceLocationService());
+      // A refreshed self record uses the new radio position.
+      controller.model.updateDevice(
+        _device(latE6: advertisedLatE6, lonE6: advertisedLonE6),
+      );
+
+      await tester.tap(find.text(Strings.locationRow));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('location-enter-manually')),
+      );
+      await tester.pumpAndSettle();
+
+      final latitude = tester.widget<TextField>(
+        find.byKey(const ValueKey<String>('location-coordinates-latitude')),
+      );
+      final longitude = tester.widget<TextField>(
+        find.byKey(const ValueKey<String>('location-coordinates-longitude')),
+      );
+      expect(latitude.controller!.text, isEmpty);
+      expect(longitude.controller!.text, isEmpty);
+      expect(latitude.decoration!.hintText, '—');
+      expect(longitude.decoration!.hintText, '—');
+      expect(latitude.decoration!.errorText, isNull);
+      expect(longitude.decoration!.errorText, isNull);
+
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('location-coordinates-latitude')),
+        '95',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('location-coordinates-longitude')),
+        '20',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('location-coordinates-apply')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(
+                const ValueKey<String>('location-coordinates-latitude'),
+              ),
+            )
+            .decoration!
+            .errorText,
+        Strings.locationLatitudeHelper,
+      );
+      expect(
+        find.text(Strings.locationManualTitle),
+        findsOneWidget,
+        reason: 'an invalid coordinate stays in the dialog',
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('location-coordinates-latitude')),
+        '10.5',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('location-coordinates-longitude')),
+        '20.25',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('location-coordinates-apply')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('10.50000, 20.25000'), findsWidgets);
+      expect(
+        transport.sent.where((Uint8List f) => f[0] == Command.setAdvertLatLon),
+        isEmpty,
+        reason: 'the picker still awaits the explicit Set location action',
+      );
+      await tester.tap(find.byKey(const ValueKey<String>('location-set')));
+      await tester.pumpAndSettle();
+      expect(
+        transport.sent
+            .where((Uint8List f) => f[0] == Command.setAdvertLatLon)
+            .single,
+        Commands.setAdvertLatLon(latE6: 10500000, lonE6: 20250000).encode(),
+      );
+      expect(find.text(Strings.locationNotSet), findsNothing);
+      expect(find.text(Strings.locationPickerTitle), findsNothing);
+      // The row reflects SELF_INFO after a refresh; model the refreshed
+      // advertised position the radio now reports.
+      controller.model.updateDevice(
+        _device(latE6: advertisedLatE6, lonE6: advertisedLonE6),
+      );
+      await tester.pump();
+      expect(advertisedLatE6, 10500000);
+      expect(advertisedLonE6, 20250000);
+      expect(find.text('10.50000, 20.25000'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('cancelling the picker sends no location command', (
     tester,
   ) async {
