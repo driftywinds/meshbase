@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -301,7 +302,10 @@ class _ChannelDialogState extends State<_ChannelDialog> {
   void _save() {
     final name = _name.text.trim();
     final key = parseHexBytes(_secret.text, length: 16);
-    if (name.isEmpty || name.codeUnits.length > 31) {
+    // CMD_SET_CHANNEL pads a 32-byte UTF-8 name field (Commands.setChannel;
+    // same byte check as setAdvertName's 31-byte field), so count UTF-8 bytes
+    // rather than UTF-16 code units.
+    if (name.isEmpty || utf8.encode(name).length > 32) {
       setState(() => _error = Strings.invalidChannelName);
       return;
     }
