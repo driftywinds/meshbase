@@ -25,6 +25,7 @@ class FakeScanner implements RadioScanner {
   bool started = false;
   MeshcoreTransport? transport;
   Object? connectError;
+  Completer<void>? connectGate;
 
   @override
   Future<bool> requestPermissions() async => permissions;
@@ -50,6 +51,8 @@ class FakeScanner implements RadioScanner {
 
   @override
   Future<MeshcoreTransport> connect(DiscoveredRadio radio) async {
+    final gate = connectGate;
+    if (gate != null) await gate.future;
     final error = connectError;
     if (error != null) throw error;
     return transport!;
@@ -263,5 +266,45 @@ void main() {
     expect(find.text(Strings.scanWhileConnected), findsOneWidget);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
+  });
+  testWidgets('cancel while attach() is in flight disconnects the radio', (
+    tester,
+  ) async {
+    final model = testModel();
+    model.setConnection(RadioConnection.disconnected);
+    final controller = RadioController(model);
+    final scan = FakeScanner()..transport = scriptedTransport();
+    scan.connectGate = Completer<void>();
+    final device = BluetoothDevice.fromId('AA:BB:CC:DD:EE:FF');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ConnectPage(
+          controller: controller,
+          scanner: scan,
+          scanDuration: const Duration(seconds: 10),
+        ),
+      ),
+    );
+    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.pump();
+    scan.emit(<DiscoveredRadio>[
+      DiscoveredRadio(
+        id: 'AA:BB:CC:DD:EE:FF',
+        name: 'Heltec V3',
+        device: device,
+      ),
+    ]);
+    await tester.pump();
+    await tester.tap(find.text('Heltec V3'));
+    await tester.pump();
+    // Cancel before the transport connect completes.
+    await tester.tap(find.text(Strings.cancelAction));
+    await tester.pump();
+    scan.connectGate!.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(model.connection, RadioConnection.disconnected);
+    expect(model.radioLink, isNull);
   });
 }
