@@ -113,7 +113,8 @@ spatial spread/peek behaviour and never hides coincident contacts.
   input order; the first unassigned marker is the group anchor and later
   unassigned markers whose Euclidean Web Mercator center distance is **strictly
   less than 40px** join that anchor's group. There is no chaining, so grouping
-  is deterministic; the 40px threshold matches the 40px individual-marker
+  is deterministic; the 40px threshold matches the 40px declutter distance,
+  independent of the 48px touch hitbox around the painted marker,
   hitbox side, and the longitude delta wraps across the antimeridian. A group
   of one stays an individual marker; two or more become a `MapOverlapStack`
   keyed by the anchor marker id (`map-stack-<anchorId>`) at the arithmetic

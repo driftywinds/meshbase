@@ -87,6 +87,10 @@ abstract final class Strings {
   static const contactSortLastModified = 'Last modified';
   static const contactSortAscending = 'Ascending';
   static const contactSortDescending = 'Descending';
+  static const moveUpAction = 'Move up';
+  static const moveDownAction = 'Move down';
+  static const toolbarReorderHint = 'Drag to reorder';
+  static const retryInlineAction = 'Retry';
 
   static const comingSoon = 'Coming soon';
 
@@ -111,7 +115,6 @@ abstract final class Strings {
       'exposes no signature or other proof that the sender is verified, so '
       'Meshbase never shows a green verified shield.';
   static const sendTooltip = 'Send';
-  static const retryTooltip = 'Not sent. Tap to retry.';
   static const radioDisconnectedBar =
       'Radio not connected; messages will queue.';
   static String queuedMessagesWaiting(int count) => count == 1
@@ -141,10 +144,10 @@ abstract final class Strings {
   static const clipboardSuccessTitle = 'Success';
   static const clipboardSuccessBody = 'Copied to Clipboard';
   static const jumpToLatestTooltip = 'Jump to latest';
+  static const retrySendAction = 'Retry sending';
   static String unreadMessages(int count) =>
       count == 1 ? '1 unread message' : '$count unread messages';
   static const unreadAbovePage = 'Unread messages above';
-  static const retrySendAction = 'Retry sending';
   static const threadEmptyHint = 'Send the first message below.';
   static const loadOlderMessages = 'Load older messages';
 

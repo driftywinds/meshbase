@@ -410,8 +410,8 @@ class _MapPageState extends State<MapPage> {
         : context.palette.textPrimary;
     return Marker(
       point: marker.point,
-      width: 40,
-      height: 40,
+      width: MeshbaseTarget.minSize,
+      height: MeshbaseTarget.minSize,
       child: Semantics(
         container: true,
         button: true,
@@ -421,32 +421,34 @@ class _MapPageState extends State<MapPage> {
           behavior: HitTestBehavior.opaque,
           onTap: () => _selectMarker(marker.id),
           child: ExcludeSemantics(
-            child: Container(
-              key: ValueKey<String>('map-marker-${marker.id}'),
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _markerColor(marker.kind),
-                border: Border.all(
-                  color: borderColor,
-                  width: overlapPrefix != null ? 3.5 : 2.5,
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.7),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+            child: Center(
+              child: Container(
+                key: ValueKey<String>('map-marker-${marker.id}'),
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _markerColor(marker.kind),
+                  border: Border.all(
+                    color: borderColor,
+                    width: overlapPrefix != null ? 3.5 : 2.5,
                   ),
-                ],
-              ),
-              child: Icon(
-                _markerIcon(marker.kind),
-                color: marker.isSelf
-                    ? context.palette.accent
-                    : context.palette.textPrimary,
-                size: 19,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: context.palette.shadow.withValues(alpha: 0.7),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  _markerIcon(marker.kind),
+                  color: marker.isSelf
+                      ? context.palette.accent
+                      : context.palette.textPrimary,
+                  size: 19,
+                ),
               ),
             ),
           ),

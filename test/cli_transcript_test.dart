@@ -79,6 +79,11 @@ void main() {
       ]);
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
+      final send = find.widgetWithText(TextButton, Strings.sendAction);
+      expect(tester.getSize(send).height, greaterThanOrEqualTo(48));
+      await tester.tapAt(tester.getRect(send).bottomLeft + const Offset(2, 2));
+      await tester.pump();
+      expect(model.messagesFor('cli:010203040506'), isEmpty);
 
       await tester.enterText(find.byType(TextField), 'ver');
       await tester.pump();

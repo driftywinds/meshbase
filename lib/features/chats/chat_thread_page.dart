@@ -1073,28 +1073,31 @@ class _MentionSuggestions extends StatelessWidget {
               return InkWell(
                 key: ValueKey<String>('mention-suggestion-$index'),
                 onTap: () => onSelected(name),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: MeshbaseTarget.minSize,
+                    minHeight: MeshbaseTarget.minSize,
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.alternate_email,
-                        size: 18,
-                        color: palette.textSecondary,
-                      ),
-                      const SizedBox(width: MeshbaseSpace.sm),
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.alternate_email,
+                          size: 18,
+                          color: palette.textSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: MeshbaseSpace.sm),
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -1118,7 +1121,7 @@ class _SendButton extends StatelessWidget {
       tooltip: Strings.sendTooltip,
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
-        fixedSize: const Size(46, 46),
+        fixedSize: const Size.square(MeshbaseTarget.minSize),
         backgroundColor: context.palette.accent,
         foregroundColor: context.palette.onAccent,
         disabledBackgroundColor: context.palette.surfaceRaised,
@@ -1399,40 +1402,68 @@ class _MessageRow extends StatelessWidget {
             children: <Widget>[
               ?header,
               GestureDetector(
+                key: ValueKey<String>('message-body-${message.id}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: failed ? onRetry : onRevealTimestamp,
                 onLongPress: onLongPress,
-                child: _Bubble(
-                  message: message,
-                  isChannel: isChannel,
-                  firstInGroup: firstInGroup,
-                  lastInGroup: lastInGroup,
-                  chatTextSize: chatTextSize,
-                  deliveryStatusDisplay: deliveryStatusDisplay,
-                  showTime: showTime,
-                  card: card,
-                  onContactTap: out || card == null || onContactTap == null
-                      ? null
-                      : () {
-                          // The inner card gesture would otherwise consume
-                          // the tap before the bubble's reveal handler.
-                          if (!failed) onRevealTimestamp();
-                          onContactTap!(card!);
-                        },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: MeshbaseTarget.minSize,
+                  ),
+                  child: _Bubble(
+                    message: message,
+                    isChannel: isChannel,
+                    firstInGroup: firstInGroup,
+                    lastInGroup: lastInGroup,
+                    chatTextSize: chatTextSize,
+                    deliveryStatusDisplay: deliveryStatusDisplay,
+                    showTime: showTime,
+                    card: card,
+                    onContactTap: out || card == null || onContactTap == null
+                        ? null
+                        : () {
+                            // The inner card gesture would otherwise consume
+                            // the tap before the bubble's reveal handler.
+                            if (!failed) onRevealTimestamp();
+                            onContactTap!(card!);
+                          },
+                  ),
                 ),
               ),
-              if (failed)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onRetry,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 3, right: 4),
-                    child: Text(
-                      Strings.retryTooltip,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: context.palette.danger,
+              if (failed && onRetry != null)
+                Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3, right: 4),
+                        child: Text(
+                          Strings.statusFailed,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: context.palette.onDangerContainer,
+                          ),
+                        ),
                       ),
-                    ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: MeshbaseTarget.minSize,
+                          minHeight: MeshbaseTarget.minSize,
+                        ),
+                        child: TextButton.icon(
+                          key: const ValueKey<String>('failed-message-retry'),
+                          onPressed: onRetry,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            alignment: AlignmentDirectional.centerStart,
+                            foregroundColor: context.palette.danger,
+                          ),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text(Strings.retryInlineAction),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               if (queued)
