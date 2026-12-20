@@ -9,16 +9,23 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/channel_qr.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/secure_display.dart';
 import '../../core/strings.dart';
+import '../contacts/contact_qr_page.dart';
 import 'input_dialog.dart';
 
 /// Manages the radio's channel slots: edit name + 16-byte key, add, clear and
 /// send a channel data datagram.
 class ChannelsPage extends StatefulWidget {
-  const ChannelsPage({required this.controller, super.key});
+  const ChannelsPage({
+    required this.controller,
+    this.scannerBuilder,
+    super.key,
+  });
+  final Widget Function(BuildContext, ValueChanged<String>)? scannerBuilder;
 
   final RadioController controller;
 
@@ -35,6 +42,125 @@ class _ChannelsPageState extends State<ChannelsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _scanChannel() async {
+    if (_busy) return;
+    final session = _controller.session;
+    if (session == null) {
+      _snack(Strings.disconnected);
+      return;
+    }
+    try {
+      var handled = false;
+      final imported = await Navigator.of(context).push<ChannelQr>(
+        MaterialPageRoute(
+          builder: (page) {
+            void detected(String raw) {
+              if (handled ||
+                  !page.mounted ||
+                  ModalRoute.of(page)?.isCurrent != true)
+                return;
+              handled = true;
+              final result = ChannelQr.parse(raw);
+              Navigator.of(page).pop(result);
+              if (result == null) _snack(Strings.channelQrInvalid);
+            }
+
+            return Scaffold(
+              appBar: AppBar(title: const Text(Strings.scanChannelQr)),
+              body: SafeArea(
+                child:
+                    widget.scannerBuilder?.call(page, detected) ??
+                    MeshQrCamera(onDetected: detected),
+              ),
+            );
+          },
+        ),
+      );
+      if (imported == null || !mounted) return;
+      if (!identical(session, _controller.session)) {
+        _snack(Strings.disconnected);
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text(Strings.addChannelAction),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                imported.name,
+                style: Theme.of(dialog).textTheme.titleMedium,
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+              const Text(Strings.channelQrConfirm),
+              if (imported.regionScope?.isNotEmpty == true) ...[
+                const SizedBox(height: MeshbaseSpace.sm),
+                Text(Strings.channelQrScope(imported.regionScope!)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text(Strings.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text(Strings.addChannelAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      if (!identical(session, _controller.session)) {
+        _snack(Strings.disconnected);
+        return;
+      }
+      setState(() => _busy = true);
+      final slots = await _controller.readChannelSlots();
+      if (!mounted) return;
+      if (!identical(session, _controller.session)) {
+        _snack(Strings.disconnected);
+        return;
+      }
+      if (slots.any(
+        (s) =>
+            s != null &&
+            s.name.isNotEmpty &&
+            (s.name == imported.name ||
+                hexOfBytes(s.secret) == imported.secretHex),
+      )) {
+        _snack(Strings.channelQrDuplicate);
+        return;
+      }
+      final index = slots.indexWhere(
+        (slot) => slot != null && slot.name.isEmpty,
+      );
+      if (index < 0) {
+        _snack(
+          slots.contains(null)
+              ? Strings.channelQrUnread
+              : Strings.noFreeChannel,
+        );
+        return;
+      }
+      await _controller.saveChannel(
+        index: index,
+        name: imported.name,
+        secret: parseHexBytes(imported.secretHex, length: 16)!,
+        onlyIfEmpty: true,
+      );
+      _snack(Strings.changeApplied);
+    } on Object catch (error) {
+      _snack(describeError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _edit({ChatChannelView? channel}) async {
@@ -216,6 +342,11 @@ class _ChannelsPageState extends State<ChannelsPage> {
       appBar: AppBar(
         title: const Text(Strings.channelsTitle),
         actions: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: Strings.scanChannelQr,
+            onPressed: _busy ? null : _scanChannel,
+          ),
           if (_busy)
             const Padding(
               padding: EdgeInsets.all(14),
@@ -340,6 +471,73 @@ class _ChannelDialogState extends State<_ChannelDialog> {
     _name.dispose();
     _secret.dispose();
     super.dispose();
+  }
+
+  Future<void> _showQr() async {
+    if (_busy || widget.onRevealSecret == null) return;
+    setState(() => _busy = true);
+    try {
+      final secret = await widget.onRevealSecret!();
+      if (!mounted) return;
+      final qr = secret == null
+          ? null
+          : ChannelQr.fromFields(widget.name, secret);
+      if (qr == null) {
+        setState(
+          () => _keyError = secret == null
+              ? Strings.screenLockFailed
+              : Strings.invalidChannelKey,
+        );
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => Dialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: MeshbaseSpace.xl,
+            vertical: MeshbaseSpace.lg,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(MeshbaseSpace.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.name,
+                    style: Theme.of(dialog).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: MeshbaseSpace.md),
+                  SizedBox(
+                    width: 264,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ContactQrImage(
+                        data: qr.encode(),
+                        semanticsLabel: Strings.shareChannelQr,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: MeshbaseSpace.md),
+                  const Text(
+                    Strings.channelQrWarning,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: MeshbaseSpace.sm),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: const Text(Strings.closeAction),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _startReplacing() {
@@ -523,6 +721,12 @@ class _ChannelDialogState extends State<_ChannelDialog> {
             Wrap(
               alignment: WrapAlignment.end,
               children: <Widget>[
+                if (widget.hasStoredSecret && !_replacingKey)
+                  TextButton.icon(
+                    onPressed: _busy ? null : _showQr,
+                    icon: const Icon(Icons.qr_code),
+                    label: const Text(Strings.shareChannelQr),
+                  ),
                 if (widget.hasStoredSecret && !_replacingKey)
                   TextButton(
                     key: const ValueKey<String>('channel-key-replace'),

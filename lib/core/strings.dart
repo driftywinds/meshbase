@@ -847,7 +847,21 @@ abstract final class Strings {
   static const cameraTryAgainAction = 'Try again';
   static const qrNotContact = 'That QR code is not a MeshCore contact code.';
   static const qrChannelNotSupported =
-      'That is a channel QR code. This scanner adds contacts only.';
+      'To add this channel, open Channels and tap Scan channel QR.';
+  static const scanChannelQr = 'Scan channel QR';
+  static const shareChannelQr = 'Show saved channel QR';
+  static const channelQrInvalid =
+      'This isn’t a valid MeshCore channel QR code.';
+  static const channelQrConfirm =
+      'Add this channel to an empty slot on the connected radio?';
+  static const channelQrWarning =
+      'Anyone who scans this code can read and send channel messages. Share it only with people you trust.';
+  static const channelQrDuplicate =
+      'This channel name or key is already on the radio.';
+  static const channelQrUnread =
+      'Couldn’t verify an empty channel slot. Refresh and try again.';
+  static String channelQrScope(String scope) =>
+      'Region scope: $scope. Adding this channel leaves the radio’s flood scope unchanged.';
   static const qrMissingField =
       'That contact QR code is missing a name, public key or type.';
   static const qrNameTooLong =
