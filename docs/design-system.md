@@ -252,3 +252,8 @@ universal Bluetooth action.
 Status actions move below their notice when text scaling leaves little room.
 Empty states use the active accent pair. Failed reads use the danger pair
 and retain a retry action. The loading spinner has a spoken label.
+
+The Settings connection card keeps the Bluetooth avatar, connected name
+and Disconnect icon in one row. The name wraps as needed. The icon retains
+a 48 dp target, tooltip and confirmation. Board and firmware details appear
+once in the Device section.
