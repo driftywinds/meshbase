@@ -239,6 +239,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
       expect(
+        tester.widget<ChatThreadPage>(find.byType(ChatThreadPage)).onRetry,
+        isNull,
+      );
+      expect(
         tester.widget<ChatThreadPage>(find.byType(ChatThreadPage)).isCli,
         isTrue,
       );

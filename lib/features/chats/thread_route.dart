@@ -283,6 +283,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
             !loggedIn;
         final canSend =
             !plainCliOnly && !roomLocked && !cliLocked && !cliUnsupported;
+        final canRetry = canSend && !isCli;
         final channelPrefix = widget.model.device?.nodeName.trim() ?? '';
         final channelBudget =
             maxTextLength - utf8.encode('$channelPrefix: ').length;
@@ -341,7 +342,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           onSend: canSend
               ? (text) => widget.model.sendThreadMessage(key, text)
               : null,
-          onRetry: canSend
+          onRetry: canRetry
               ? (ChatMessageView message) =>
                     widget.model.retryMessage(key, message.id)
               : null,
