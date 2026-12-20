@@ -37,7 +37,7 @@ It ships Dark (default), Light and System themes with six curated accents
   direct-message ACK, not a read receipt) and **Not sent**. Tap a failed message
   to retry; an offline direct message waits and is sent after connecting.
   Compact and Descriptive display modes explain those states.
-- **Reading and composing** — Per-thread drafts, a live UTF-8 byte-budget counter,
+- **Reading and composing** — Per-thread in-session drafts, a live UTF-8 byte-budget counter,
   four chat text-size presets, retained scrollback with older-message paging,
   unread counts and a jump-to-unread divider. Channel bubbles label sender names
   as claimed and offer `@[Name]` autocomplete; a channel can notify for mentions
