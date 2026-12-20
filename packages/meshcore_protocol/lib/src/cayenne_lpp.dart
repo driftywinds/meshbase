@@ -28,7 +28,7 @@ final class CayenneLppEntry {
 
   /// Decoded values in the order named by [kind]: a single number for scalar
   /// kinds, `[x, y, z]` for accelerometer/gyrometer, `[r, g, b]` for colour and
-  /// `[lat, lon, alt]` for GPS. Empty for [CayenneLppKind.unknown].
+  /// `[lat, lon, alt]` for GPS. Polyline values are alternating latitude and longitude pairs. Empty for [CayenneLppKind.unknown].
   final List<double> values;
 
   /// The exact type+data bytes of this entry (without channel/type).
@@ -62,6 +62,7 @@ enum CayenneLppKind {
   colour,
   gps,
   switchInput,
+  polyline,
   unknown,
 }
 
@@ -126,7 +127,7 @@ int cayenneLppDataSize(int type) => switch (type) {
 
 /// Decodes a CayenneLPP telemetry payload into entries.
 ///
-/// Channel 0 ends the stream (`LPPReader::readHeader`). A truncated entry or a
+/// Channel 0 ends the stream (`LPPReader::readHeader`). A truncated entry or an invalid
 /// variable-length polyline throws [FormatException] rather than guessing.
 /// A GPS entry with latitude outside [-90, 90] or longitude outside
 /// [-180, 180] degrees also throws [FormatException]; those are geographic
@@ -140,13 +141,13 @@ List<CayenneLppEntry> parseCayenneLpp(Uint8List bytes) {
     final channel = bytes[offset];
     if (channel == 0) break;
     final type = bytes[offset + 1];
+    var size = cayenneLppDataSize(type);
     if (type == CayenneLppType.polyline) {
-      throw const FormatException(
-        'CayenneLPP polyline entries have no fixed length in the firmware '
-        'reader and are not decoded',
-      );
+      if (offset + 2 >= bytes.length || bytes[offset + 2] < size) {
+        throw const FormatException('Invalid CayenneLPP polyline length');
+      }
+      size = bytes[offset + 2];
     }
-    final size = cayenneLppDataSize(type);
     final end = offset + 2 + size;
     if (end > bytes.length) {
       throw FormatException(
@@ -167,6 +168,50 @@ CayenneLppEntry _decodeEntry(int channel, int type, Uint8List data) {
   final signed = _isSigned(type);
   final values = <double>[];
   switch (type) {
+    case CayenneLppType.polyline:
+      // companion-v1.19.0 platformio.ini pins electroniccats/CayenneLPP
+      // 1.6.1. src/CayenneLPPPolyline.cpp: getFactor, s_valueMap,
+      // decode and DeltaCoord. MeshCore LPPDataHelpers.h records only the
+      // eight-byte minimum. Arduino builds may omit polyline generation.
+      const factors = [
+        1,
+        2,
+        5,
+        10,
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2000,
+        5000,
+        10000,
+      ];
+      final code = data[1];
+      final factor = switch (code) {
+        > 0 && < 200 => code,
+        >= 227 && <= 239 => factors[code - 227],
+        _ => throw const FormatException('Unsupported polyline precision'),
+      };
+      var lat = _readSigned(data, 2, 3);
+      var lon = _readSigned(data, 5, 3);
+      void addPoint() {
+        final y = lat * factor / 10000;
+        final x = lon * factor / 10000;
+        if (y.abs() > 90 || x.abs() > 180) {
+          throw const FormatException('Invalid polyline coordinates');
+        }
+        values
+          ..add(y)
+          ..add(x);
+      }
+      addPoint();
+      for (final delta in data.skip(8)) {
+        lat += delta.toSigned(4);
+        lon += (delta >> 4).toSigned(4);
+        addPoint();
+      }
     case CayenneLppType.gps:
       final lat = _readSigned(data, 0, 3) / 10000;
       final lon = _readSigned(data, 3, 3) / 10000;
@@ -252,6 +297,7 @@ CayenneLppKind _kindFor(int type) => switch (type) {
   CayenneLppType.colour => CayenneLppKind.colour,
   CayenneLppType.gps => CayenneLppKind.gps,
   CayenneLppType.switchInput => CayenneLppKind.switchInput,
+  CayenneLppType.polyline => CayenneLppKind.polyline,
   _ => CayenneLppKind.unknown,
 };
 

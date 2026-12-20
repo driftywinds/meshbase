@@ -183,7 +183,57 @@ void main() {
       expect(() => parseCayenneLpp(bytes), throwsFormatException);
     });
 
-    test('refuses variable-length polyline entries', () {
+    // MeshCore companion-v1.19.0 platformio.ini pins electroniccats/CayenneLPP
+    // 1.6.1. CayenneLPPPolyline.cpp: size includes the header, code 228
+    // scales by 2. DeltaCoord packs signed latitude low, longitude high.
+    test('polyline deltas preserve signs, scale and the next field', () {
+      final data = Uint8List.fromList([
+        1,
+        240,
+        10,
+        228,
+        0xff,
+        0xff,
+        0xff,
+        0,
+        0,
+        1,
+        0x1f,
+        0xf1,
+        1,
+        103,
+        0xff,
+        0xce,
+      ]);
+      final entries = parseCayenneLpp(data);
+      expect(entries.first.values, [
+        -0.0002,
+        0.0002,
+        -0.0004,
+        0.0004,
+        -0.0002,
+        0.0002,
+      ]);
+      expect(entries.last.values, [-5.0]);
+      data[3] = 2;
+      expect(parseCayenneLpp(data).first.values, entries.first.values);
+    });
+    test('polyline rejects invalid size, factor and out-of-range latitude', () {
+      for (final body in [
+        <int>[],
+        [7, 1, 0, 0, 0, 0, 0, 0],
+        [9, 1, 0, 0, 0, 0, 0, 0],
+        [8, 0, 0, 0, 0, 0, 0, 0],
+        [8, 224, 0, 0, 0, 0, 0, 0],
+        [8, 239, 0, 0, 91, 0, 0, 0],
+      ]) {
+        expect(
+          () => parseCayenneLpp(Uint8List.fromList([1, 240, ...body])),
+          throwsFormatException,
+        );
+      }
+    });
+    test('refuses empty polyline entries', () {
       final bytes = Uint8List.fromList(<int>[1, CayenneLppType.polyline, 0]);
       expect(() => parseCayenneLpp(bytes), throwsFormatException);
     });

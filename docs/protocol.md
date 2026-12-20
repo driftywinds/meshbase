@@ -123,8 +123,9 @@ The contact iterator holds the link exclusively from `CONTACTS_START` to
 - Contact and channel messages in both the legacy and V3 layouts, including
   the V3 SNR byte and the signed-type 4-byte sender prefix.
 - CayenneLPP telemetry decoding (`lib/src/cayenne_lpp.dart`) with the scaling in
-  `src/helpers/sensors/LPPDataHelpers.h`; variable-length polyline entries are
-  refused rather than guessed.
+  `src/helpers/sensors/LPPDataHelpers.h`; type 240 polylines follow the variable length,
+  signed deltas and factor table in the pinned CayenneLPP 1.6.1
+  src/CayenneLPPPolyline.cpp. Arduino builds can omit the encoder.
 - `hashtagChannelKey()`, the documented client convention first 16 bytes of
   `SHA256("#name")` (`docs/companion_protocol.md` "Channel Types").
 
