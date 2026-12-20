@@ -698,7 +698,25 @@ class AppModel extends ChangeNotifier {
 
   /// Removes every message of one thread from the visible model. The store
   /// side is cleared by the radio controller.
-  void clearThread(String threadKey) {
+  void clearThread(String threadKey, {Set<String>? removed}) {
+    final list = _threads[threadKey];
+    if (removed != null && list != null) {
+      list.removeWhere((message) => removed.contains(message.id));
+      if (list.isNotEmpty) {
+        // New arrivals during the store transaction survive the clear.
+        final incoming = list.where((message) => !message.isOutbound).toList();
+        final count = unreadFor(threadKey).clamp(0, incoming.length);
+        if (count > 0) {
+          _unread[threadKey] = count;
+          _unreadBoundaries[threadKey] = incoming[incoming.length - count].id;
+        } else {
+          _unread.remove(threadKey);
+          _unreadBoundaries.remove(threadKey);
+        }
+        notifyListeners();
+        return;
+      }
+    }
     _threads.remove(threadKey);
     _unread.remove(threadKey);
     _unreadBoundaries.remove(threadKey);

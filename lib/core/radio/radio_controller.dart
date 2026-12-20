@@ -1260,9 +1260,15 @@ class RadioController implements RadioLink {
   /// Clears one conversation's history from the model and the store. The
   /// radio holds no history, so there is nothing to tell it.
   Future<void> clearThread(String threadKey) async {
-    model.clearThread(threadKey);
+    final removed = model.messagesFor(threadKey).map((m) => m.id).toSet();
     await store?.clearThread(threadKey);
-    unawaited(ChatNotifications.cancel(threadKey));
+    for (final id in removed) {
+      _timeouts.remove(id)?.cancel();
+    }
+    _ackToMessage.removeWhere((_, id) => removed.contains(id));
+    model.clearThread(threadKey, removed: removed);
+    if (model.unreadFor(threadKey) == 0)
+      unawaited(ChatNotifications.cancel(threadKey));
   }
 
   /// Clears all message history locally and invalidates timers, ACK mappings
