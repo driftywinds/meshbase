@@ -39,6 +39,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onConnectNow,
     this.queuedCount = 0,
     this.onSend,
+    this.onAccept,
     this.onRetry,
     this.onContactCardTap,
     this.onMenuSelected,
@@ -94,6 +95,7 @@ class ChatThreadPage extends StatefulWidget {
   final int queuedCount;
 
   final ValueChanged<String>? onSend;
+  final Future<bool> Function(String)? onAccept;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
@@ -302,7 +304,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   /// Hands [text] to the parent. Returns false when no send handler is wired
   /// (composer locked), so the composer keeps the draft instead of clearing it.
-  bool _send(String text) {
+  FutureOr<bool> _send(String text) {
+    final accept = widget.onAccept;
+    if (accept != null)
+      return accept(text).then((saved) {
+        if (saved && mounted) _scrollToLatest();
+        return saved;
+      });
     final handler = widget.onSend;
     if (handler == null) return false;
     // The model owns the message and the parent rebuilds this page with it.
@@ -1068,7 +1076,7 @@ class _Composer extends StatefulWidget {
   final String draftKey;
 
   /// Returns true when the parent accepted the message.
-  final bool Function(String) onSend;
+  final FutureOr<bool> Function(String) onSend;
   final int maxBytes;
 
   /// Only channel composers offer the local `@[Name] ` convention; direct and
@@ -1199,12 +1207,25 @@ class _ComposerState extends State<_Composer> {
 
   bool get _tooLong => _byteCount > widget.maxBytes;
 
-  bool get _canSend => _controller.text.trim().isNotEmpty && !_tooLong;
+  bool _pending = false;
+  bool get _canSend =>
+      !_pending && _controller.text.trim().isNotEmpty && !_tooLong;
 
-  void _submit() {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _tooLong) return;
-    if (!widget.onSend(text)) return;
+  Future<void> _submit() async {
+    if (!_canSend) return;
+    final original = _controller.text;
+    final key = widget.draftKey;
+    final result = widget.onSend(original.trim());
+    if (result is Future<bool>) {
+      setState(() => _pending = true);
+      final saved = await result;
+      if (mounted) setState(() => _pending = false);
+      if (!saved || ComposerDrafts.read(key) != original) return;
+      ComposerDrafts.discard(key);
+      if (!mounted || widget.draftKey != key || _controller.text != original)
+        return;
+    } else if (!result)
+      return;
     ComposerDrafts.discard(widget.draftKey);
     _controller.clear();
   }

@@ -468,6 +468,25 @@ class AwaitsClearStore extends AppStore {
 }
 
 void main() {
+  test('failed local acceptance never publishes a queued message', () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = FailingStore(db, failText: 'unsaved');
+    addTearDown(store.close);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    await expectLater(
+      Future.sync(() => controller.enqueueMessage('channel:0', 'unsaved')),
+      throwsStateError,
+    );
+    expect(model.queuedCount, 0);
+  });
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {

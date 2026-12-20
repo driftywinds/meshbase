@@ -105,8 +105,11 @@ void main() {
       final store = AppStore(db);
       final model = AppModel();
       final controller = RadioController(model, store: store);
-      controller.enqueueMessage('contact:010203040506', 'offline hello');
       await tester.runAsync(() async {
+        await controller.enqueueMessage(
+          'contact:010203040506',
+          'offline hello',
+        );
         for (
           var attempt = 0;
           attempt < 50 &&
