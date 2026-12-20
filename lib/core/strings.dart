@@ -280,6 +280,9 @@ abstract final class Strings {
 
   // Message info card (long press).
   static const notReported = 'Not reported';
+  static const readParts = 'Read together';
+  static const partsHint =
+      'Grouped by numbering and sender details. The original messages are still in the chat.';
   static const messageInfoTimeLabel = 'Time';
   static const messageInfoStatusLabel = 'Status';
   static const messageInfoAttemptLabel = 'Attempt';
