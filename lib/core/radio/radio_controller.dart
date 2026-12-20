@@ -225,6 +225,10 @@ class RadioController implements RadioLink {
       passwords.delete(publicKeyHex);
 
   bool get manualLink => _transport is FramedTransport;
+  bool get usbLink => switch (_transport) {
+    FramedTransport(usb: true) => true,
+    _ => false,
+  };
 
   bool ownsTransport(MeshcoreTransport transport) =>
       identical(transport, _transport);

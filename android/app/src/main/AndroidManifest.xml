@@ -2,7 +2,8 @@
     <!-- MeshCore radio link over Bluetooth LE. Android 12+ names the
          permissions BLUETOOTH_SCAN / BLUETOOTH_CONNECT; older releases need
          the legacy pair plus location for scanning. -->
-    <!-- Map tiles are fetched from OpenStreetMap over HTTPS. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- Map tiles and optional user-selected TCP companion links. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
