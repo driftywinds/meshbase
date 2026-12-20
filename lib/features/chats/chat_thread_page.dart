@@ -1331,7 +1331,12 @@ class _ComposerState extends State<_Composer> {
                     key: const ValueKey<String>('composer-byte-counter'),
                     onTap: () =>
                         setState(() => _showBudgetHelp = !_showBudgetHelp),
-                    child: Padding(
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: MeshbaseTarget.minSize,
+                        minWidth: MeshbaseTarget.minSize,
+                      ),
+                      alignment: AlignmentDirectional.centerStart,
                       padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
                       child: ExcludeSemantics(
                         child: Column(

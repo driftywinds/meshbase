@@ -763,8 +763,12 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('composer-byte-counter')),
+      final counter = find.byKey(
+        const ValueKey<String>('composer-byte-counter'),
+      );
+      expect(tester.getSize(counter).height, greaterThanOrEqualTo(48));
+      await tester.tapAt(
+        tester.getRect(counter).bottomCenter - const Offset(0, 2),
       );
       await tester.pump();
       expect(
