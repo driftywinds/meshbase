@@ -1305,6 +1305,54 @@ class RadioController implements RadioLink {
     return message;
   }
 
+  /// Persist the whole draft before handing numbered parts to the radio.
+  /// Each is a normal message with its own ACK, timeout and retry state.
+  Future<void> enqueueMultipart(String threadKey, List<String> parts) async {
+    if (parts.length < 2 ||
+        !(threadKey.startsWith('contact:') ||
+            threadKey.startsWith('channel:'))) {
+      throw ArgumentError('Expected multiple chat messages');
+    }
+    final history = _historyGeneration;
+    final batch = DateTime.now().microsecondsSinceEpoch;
+    final messages = [
+      for (var i = 0; i < parts.length; i++)
+        model.composeMessage(threadKey, parts[i], id: 'local-$batch-$i'),
+    ];
+    await store?.insertMultipart(threadKey, messages);
+    if (history != _historyGeneration) return;
+    final pending = messages
+        .where((m) => model.messageById(m.id) == null)
+        .toList();
+    if (pending.isEmpty) return;
+    model.publishParts(threadKey, pending);
+    if (model.connection == RadioConnection.connected) {
+      unawaited(_sendParts(threadKey, pending, _linkGeneration, history));
+    }
+  }
+
+  Future<void> _sendParts(
+    String threadKey,
+    List<ChatMessageView> messages,
+    int link,
+    int history,
+  ) async {
+    for (final message in messages) {
+      // Reconnect owns the remaining outbox after a link change.
+      if (link != _linkGeneration ||
+          history != _historyGeneration ||
+          _client == null)
+        return;
+      if (model.messageById(message.id)?.status != MessageStatus.queued)
+        continue;
+      await send(
+        threadKey: threadKey,
+        text: message.text,
+        messageId: message.id,
+      );
+    }
+  }
+
   /// Clears one conversation's history from the model and the store. The
   /// radio holds no history, so there is nothing to tell it.
   Future<void> clearThread(String threadKey) async {

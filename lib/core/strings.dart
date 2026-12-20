@@ -111,6 +111,11 @@ abstract final class Strings {
   static String messagePlaceholder(String title) => 'Message $title...';
   static const messageShortPlaceholder = 'Message…';
   static String messageFieldSemantics(String title) => 'Message for $title';
+  static String multipartHint(int parts) =>
+      'Too long for one message. Will split into $parts parts.';
+  static String multipartAccepted(int parts) =>
+      'Long message split into $parts numbered parts. Each sends separately.';
+  static String partBytesLeft(int left) => '$left B left in one message';
   static String messageByteCounter(int used, int max) => '$used / $max B';
   static String messageByteCounterSemantics(int used, int max) =>
       '$used of $max bytes used';

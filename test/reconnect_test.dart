@@ -20,6 +20,77 @@ List<int> le32(int value) => <int>[
 
 void main() {
   sqfliteFfiInit();
+  test('multipart persists once in order, then drains on reconnect', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion,
+        onCreate: (Database db, int version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = AppStore(db);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    addTearDown(store.close);
+    addTearDown(() => controller.disconnect());
+    const key = 'channel:0';
+    const parts = ['[1/2] first', '[2/2] second'];
+    await controller.enqueueMultipart(key, parts);
+    final saved = (await store.loadThreads())[key]!;
+    expect(saved.map((m) => m.text), parts);
+    expect(saved.map((m) => m.id).toSet(), hasLength(2));
+    expect(saved.every((m) => m.status == MessageStatus.queued), isTrue);
+    final transport = scriptedTransport();
+    final base = transport.onSend!;
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendChannelTextMessage) {
+        transport.emit(<int>[0]);
+      } else {
+        base(frame);
+      }
+    };
+    await controller.attach(transport);
+    final frames = transport.sent.where(
+      (f) => f[0] == Command.sendChannelTextMessage,
+    );
+    expect(frames, hasLength(2));
+    expect(frames.map((f) => String.fromCharCodes(f).split(']').last), [
+      ' first',
+      ' second',
+    ]);
+    expect(
+      (await store.loadThreads())[key]!
+          .where((m) => parts.contains(m.text))
+          .map((m) => m.status),
+      [MessageStatus.sent, MessageStatus.sent],
+    );
+  });
+
+  test('failure writing a later part rolls back the entire draft', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion,
+        onCreate: (db, _) => AppStore.createSchema(db),
+      ),
+    );
+    final store = AppStore(db);
+    addTearDown(store.close);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    await db.execute(
+      "CREATE TRIGGER stop_second BEFORE INSERT ON messages WHEN NEW.text = '[2/2] two' BEGIN SELECT RAISE(ABORT,'full'); END",
+    );
+    await expectLater(
+      controller.enqueueMultipart('contact:010203040506', [
+        '[1/2] one',
+        '[2/2] two',
+      ]),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await store.loadThreads(), isEmpty);
+    expect(model.queuedCount, 0);
+  });
 
   test('a dropped link reconnects and becomes connected again', () async {
     final model = AppModel();

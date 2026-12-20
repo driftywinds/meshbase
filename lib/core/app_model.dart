@@ -679,9 +679,9 @@ class AppModel extends ChangeNotifier {
     return message;
   }
 
-  ChatMessageView composeMessage(String threadKey, String text) =>
+  ChatMessageView composeMessage(String threadKey, String text, {String? id}) =>
       ChatMessageView(
-        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+        id: id ?? 'local-${DateTime.now().microsecondsSinceEpoch}',
         text: text,
         isOutbound: true,
         time: DateTime.now(),
@@ -689,7 +689,11 @@ class AppModel extends ChangeNotifier {
         txtType: threadKey.startsWith('cli:') ? 3 : 0,
       );
   void publishMessage(String threadKey, ChatMessageView message) {
-    (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
+    publishParts(threadKey, [message]);
+  }
+
+  void publishParts(String threadKey, Iterable<ChatMessageView> messages) {
+    (_threads[threadKey] ??= <ChatMessageView>[]).addAll(messages);
     notifyListeners();
   }
 

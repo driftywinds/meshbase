@@ -1225,6 +1225,31 @@ class AppStore {
     ChatMessageView message, {
     int? ackTag,
     DateTime? receivedAt,
+  }) => _insertMessage(
+    _db,
+    threadKey,
+    message,
+    ackTag: ackTag,
+    receivedAt: receivedAt,
+  );
+
+  /// Treat an offline multipart send as one user action. A failed insert
+  /// must leave no partial queue behind when the composer retains the text.
+  Future<void> insertMultipart(String threadKey, List<ChatMessageView> parts) =>
+      _db.transaction((txn) async {
+        for (final part in parts) {
+          if (!await _insertMessage(txn, threadKey, part)) {
+            throw StateError('Message part was not saved');
+          }
+        }
+      });
+
+  Future<bool> _insertMessage(
+    DatabaseExecutor db,
+    String threadKey,
+    ChatMessageView message, {
+    int? ackTag,
+    DateTime? receivedAt,
   }) async {
     final seconds = message.time.millisecondsSinceEpoch ~/ 1000;
     final receivedSeconds =
@@ -1232,7 +1257,7 @@ class AppStore {
     final dedupe = message.isOutbound
         ? 'out|${message.id}'
         : 'in|$threadKey|${message.id}';
-    final id = await _db.insert('messages', <String, Object?>{
+    final id = await db.insert('messages', <String, Object?>{
       'client_id': message.id,
       'thread_key': threadKey,
       'direction': message.isOutbound ? 1 : 0,

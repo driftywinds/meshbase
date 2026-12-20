@@ -382,9 +382,13 @@ model and updates without reopening.
 - The unread divider is derived from the persisted read mark and its earliest
   unread inbound row id, not from timestamp display order; it never guesses a
   read position or keeps a stale count when none was persisted.
-- A live UTF-8 **byte counter** (`N bytes left`) turns into the explicit error at
-  zero: the direct delivery budget is 157 bytes and an emoji is four of them.
-  An over-limit message is not silently split.
+- The UTF-8 byte counter previews automatic splitting for long direct and
+  channel texts. Send queues all numbered parts together or leaves the draft
+  intact. A notice confirms the split. Each part uses ordinary chat text
+  with the upstream `[1/3] ` convention and has independent delivery and
+  retry state. Recipients see the numbered parts on any client. There is no
+  multipart ID, so incoming messages are never merged by guessing. Commands
+  stay single-frame and over-limit commands remain blocked.
 - Colour comes from theme tokens (`context.palette.ownBubble` etc.), which
   resolve to the active light or dark palette; never raw literals.
 
