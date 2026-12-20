@@ -485,6 +485,63 @@ class PausedTagStore extends AppStore {
 }
 
 void main() {
+  test(
+    'waiting push keeps frames received before a later queue error',
+    () async {
+      final model = testModel();
+      final controller = RadioController(model);
+      final radio = scriptedTransport();
+      await controller.attach(radio);
+      addTearDown(controller.disconnect);
+      var sent = false;
+      radio.onSend = (frame) {
+        radio.emit(
+          sent
+              ? [PacketCode.error, ErrorCode.illegalArgument]
+              : channelMessageFrame('received'),
+        );
+        sent = true;
+      };
+      await controller.refreshMessages();
+      expect(model.messagesFor('channel:0').last.text, 'received');
+    },
+  );
+  test('waiting push burst shares a drain and checks once more', () async {
+    final model = testModel();
+    final controller = RadioController(model);
+    final radio = scriptedTransport();
+    await controller.attach(radio);
+    addTearDown(controller.disconnect);
+    var requests = 0;
+    radio.onSend = (frame) {
+      expect(frame.first, Command.syncNextMessage);
+      requests++;
+      if (requests > 1) radio.emit([PacketCode.noMoreMsgs]);
+    };
+    for (var i = 0; i < 8; i++) {
+      radio.emit([PushCode.messagesWaiting]);
+    }
+    await _settle();
+    radio.emit([PacketCode.noMoreMsgs]);
+    await _settle();
+    expect(requests, 2);
+  });
+  test('foreground reconciliation drains messages without a push', () async {
+    final model = testModel();
+    final controller = RadioController(model);
+    final radio = scriptedTransport();
+    await controller.attach(radio);
+    addTearDown(controller.disconnect);
+    var sent = false;
+    radio.onSend = (frame) {
+      radio.emit(
+        sent ? [PacketCode.noMoreMsgs] : channelMessageFrame('missed'),
+      );
+      sent = true;
+    };
+    await controller.refreshMessages();
+    expect(model.messagesFor('channel:0').last.text, 'missed');
+  });
   test('waiting push during battery read survives the handshake', () async {
     final model = testModel();
     final controller = RadioController(model);

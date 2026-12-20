@@ -237,6 +237,13 @@ final class MeshcoreClient {
   /// them.
   Future<List<ReceivedMessage>> drainMessages() async {
     final messages = <ReceivedMessage>[];
+    await drainInto(messages);
+    return messages;
+  }
+
+  /// A caller that owns this list retains already dequeued frames if a
+  /// later request fails. The failure still propagates to the caller.
+  Future<void> drainInto(List<ReceivedMessage> messages) async {
     while (true) {
       final frame = await session.request(Commands.syncNextMessage());
       _throwIfError(frame);
@@ -261,7 +268,6 @@ final class MeshcoreClient {
         );
       }
     }
-    return messages;
   }
 
   Future<String> runCliCommand(String command) async {

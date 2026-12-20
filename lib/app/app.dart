@@ -85,6 +85,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     final active = state == AppLifecycleState.resumed;
     _model.setAppActive(active);
     if (active) {
+      unawaited(_controller.refreshMessages());
       final threadKey = _model.activeThread;
       if (threadKey != null) {
         _model.markRead(threadKey);
