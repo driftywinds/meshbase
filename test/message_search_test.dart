@@ -58,6 +58,42 @@ Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
 
 void main() {
   sqfliteFfiInit();
+  testWidgets(
+    'an older hit opens at the exact message, back preserves search and a deleted hit is explained',
+    (tester) async {
+      final store = await _memoryStore();
+      for (var i = 0; i < 202; i++) {
+        await store.insertMessage(
+          'contact:mc-c',
+          ChatMessageView(
+            id: 'item-$i',
+            text: i == 0 || i == 201 ? 'match $i' : 'context $i',
+            isOutbound: false,
+            time: DateTime(2026),
+          ),
+        );
+      }
+      await tester.pumpWidget(_app(store: store, model: testModel()));
+      await tester.enterText(find.byType(TextField), 'match');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('match 0'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('search-hit-item-0')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text('context 1'), findsOneWidget);
+      expect(find.text('match 201'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('match'), findsOneWidget);
+      await store.clearThread('contact:mc-c');
+      await tester.tap(find.text('match 201'));
+      await tester.pumpAndSettle();
+      expect(find.text('This message is no longer available.'), findsOneWidget);
+    },
+  );
 
   testWidgets('search finds stored history and opens its conversation', (
     tester,
