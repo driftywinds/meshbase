@@ -69,8 +69,14 @@ jobs:
             echo "::error::'$raw' is not a release tag of the form vMAJOR.MINOR.PATCH"
             exit 1
           fi
+          # One monotonic versionCode for every artifact in the release, APKs
+          # and AAB alike. It must clear the highest code already published: the
+          # v1.5.2 --split-per-abi build added AGP's per-ABI offsets to run 61
+          # and shipped armeabi-v7a 1061, arm64-v8a 2061 and x86_64 4061.
+          # Do not drop the +10000 base or go back to the raw run number.
+          echo "build_number=$((10000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Releasing $version, build ${{ github.run_number }}"
+          echo "Releasing $version, build $((10000 + ${{ github.run_number }}))"
 
       - name: Install dependencies
         run: flutter pub get
@@ -119,8 +125,8 @@ jobs:
       - name: Build the APKs
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
           ABIS: ${{ inputs.abis }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           abis="${ABIS:-arm64-v8a}"
@@ -159,10 +165,14 @@ jobs:
               cp build/app/outputs/flutter-apk/app-release.apk "dist/meshbase-${VERSION}-universal.apk"
               ;;
             all)
-              build --split-per-abi
-              for abi in arm64-v8a armeabi-v7a x86_64; do
-                cp "build/app/outputs/flutter-apk/app-${abi}-release.apk" \
-                  "dist/meshbase-${VERSION}-${abi}.apk"
+              # A separate single-target build per ABI: --split-per-abi adds
+              # AGP's per-ABI versionCode offsets, so the artifacts would ship
+              # with codes different from each other and from the AAB.
+              for target in android-arm64:arm64-v8a android-armv7:armeabi-v7a android-x64:x86_64; do
+                platform="${target%%:*}"
+                abi="${target#*:}"
+                build --target-platform "$platform"
+                cp build/app/outputs/flutter-apk/app-release.apk "dist/meshbase-${VERSION}-${abi}.apk"
               done
               ;;
             *)
@@ -179,7 +189,7 @@ jobs:
         if: ${{ inputs.aab == true || inputs.aab == 'true' }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_number }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
         run: |
           set -euo pipefail
           retry() {

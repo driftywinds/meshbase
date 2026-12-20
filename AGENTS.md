@@ -196,8 +196,11 @@ One agent may hold several roles. The lead always owns the final answer.
 ## Release
 
 - Trigger: pushing a tag `vX.Y.Z`, or `workflow_dispatch` with a tag input.
-- `versionName` comes from the tag, `versionCode` from the run number, and the
-  tag is compiled into the app as `--dart-define=MESHBASE_BUILD=<version>`.
+- `versionName` comes from the tag, and the tag is compiled into the app as
+  `--dart-define=MESHBASE_BUILD=<version>`. `versionCode` is `10000` plus the
+  workflow run number: one code for every artifact (all APKs and the AAB), above
+  the legacy ABI-offset codes. `abis: all` builds each ABI as its own
+  single-target build, never `--split-per-abi`, so AGP adds no ABI offsets.
 - Default artifact is a single **arm64-v8a** APK. Manual dispatch additionally
   offers `armeabi-v7a`, `x86_64`, a universal APK and an AAB.
 - Every release is published as a **prerelease** with `SHA256SUMS`.

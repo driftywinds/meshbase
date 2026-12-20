@@ -184,18 +184,21 @@ Versions follow `vMAJOR.MINOR.PATCH` (with an optional suffix), for example
 
 - `tag` is the version to build, e.g. `v1.5.2`.
 - `abis` chooses `arm64-v8a` (default), `armeabi-v7a`, `x86_64`, `universal`
-  or `all`. `all` builds all three ABI-specific APKs, not a universal APK.
+  or `all`. `all` builds all three ABI-specific APKs one at a time, not a
+  universal APK or a `--split-per-abi` build.
 - `aab` is an optional boolean, off by default, to also build an App Bundle.
 
 The workflow builds signed APKs (and the AAB when requested), writes
 `SHA256SUMS`, and publishes a GitHub Release. The version is compiled into the
-app; `versionCode` is the run number. The workflow always creates the release as
-a **prerelease**. To publish a stable release, promote the verified prerelease
-on GitHub by unchecking **Set as a prerelease** and ticking **Set as the latest
-release**, then **Update release**. Signing material comes only from GitHub
-Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`). A missing keystore fails the
-release build.
+app; `versionCode` is `10000` plus the workflow run number (starting at 10001),
+and every artifact of a release — each APK and the AAB — gets that same code,
+so any newer release installs over any older one. The workflow always creates
+the release as a **prerelease**. To publish a stable release, promote the
+verified prerelease on GitHub by unchecking **Set as a prerelease** and ticking
+**Set as the latest release**, then **Update release**. Signing material comes
+only from GitHub Actions secrets (`ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`).
+A missing keystore fails the release build.
 
 ## Documentation
 
