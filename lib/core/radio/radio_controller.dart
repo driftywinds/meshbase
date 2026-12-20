@@ -111,7 +111,18 @@ class RadioController implements RadioLink {
   StreamSubscription<Object>? _errorSubscription;
   final StreamController<RadioEvent> _events =
       StreamController<RadioEvent>.broadcast();
-  final Map<int, String> _ackToMessage = <int, String>{};
+  // SEND_CONFIRMED carries the tag, never a local message id. Keep every
+  // owner until its slot retires so a collision cannot acknowledge the last
+  // writer or prevent the preceding owner's timeout.
+  final _ackByMessage = <String, int>{};
+  final _ambiguousTags = <int>{};
+
+  void _forgetAck(String id) {
+    final tag = _ackByMessage.remove(id);
+    if (tag != null && !_ackByMessage.containsValue(tag))
+      _ambiguousTags.remove(tag);
+  }
+
   final Map<String, Timer> _timeouts = <String, Timer>{};
   int _historyGeneration = 0;
   final Set<String> _loggedIn = <String>{};
@@ -273,7 +284,8 @@ class RadioController implements RadioLink {
       timer.cancel();
     }
     _timeouts.clear();
-    _ackToMessage.clear();
+    _ackByMessage.clear();
+    _ambiguousTags.clear();
     _resetOutbox();
     _loggedIn.clear();
     if (previous != null) {
@@ -404,7 +416,8 @@ class RadioController implements RadioLink {
       timer.cancel();
     }
     _timeouts.clear();
-    _ackToMessage.clear();
+    _ackByMessage.clear();
+    _ambiguousTags.clear();
     _resetOutbox();
     _loggedIn.clear();
     loraScan.abort(Strings.loraScanInterrupted);
@@ -1355,7 +1368,9 @@ class RadioController implements RadioLink {
     for (final id in removed) {
       _timeouts.remove(id)?.cancel();
     }
-    _ackToMessage.removeWhere((_, id) => removed.contains(id));
+    for (final id in removed) {
+      _forgetAck(id);
+    }
     model.clearThread(threadKey, removed: removed);
     _outbox.removeWhere((key, _) => removed.contains(key));
     unawaited(_pumpOutbox());
@@ -1376,7 +1391,8 @@ class RadioController implements RadioLink {
       timer.cancel();
     }
     _timeouts.clear();
-    _ackToMessage.clear();
+    _ackByMessage.clear();
+    _ambiguousTags.clear();
     _resetOutbox();
     model.clearAllHistory();
     for (final key in keys) {
@@ -1396,7 +1412,7 @@ class RadioController implements RadioLink {
 
   /// Visible for tests: confirms no timer or ACK map survived a clear.
   int get pendingSendTrackingCountForTesting =>
-      _timeouts.length + _ackToMessage.length;
+      _timeouts.length + _ackByMessage.length;
 
   Future<void> setThreadMuted(String threadKey, bool muted) async {
     model.setMuted(threadKey, muted);
@@ -1758,7 +1774,8 @@ class RadioController implements RadioLink {
       timer.cancel();
     }
     _timeouts.clear();
-    _ackToMessage.clear();
+    _ackByMessage.clear();
+    _ambiguousTags.clear();
     _resetOutbox();
     _loggedIn.clear();
     loraScan.abort(Strings.loraScanInterrupted);
@@ -2337,11 +2354,15 @@ class RadioController implements RadioLink {
         await refreshMessages();
       case PushCode.sendConfirmed:
         final confirmed = parseSendConfirmed(frame);
-        final messageId = _ackToMessage[confirmed.ack];
+        if (_ambiguousTags.contains(confirmed.ack)) break;
+        final messageId = _ackByMessage.entries
+            .where((entry) => entry.value == confirmed.ack)
+            .firstOrNull
+            ?.key;
         if (messageId != null) {
-          _ackToMessage.remove(confirmed.ack);
+          _forgetAck(messageId);
           _timeouts.remove(messageId)?.cancel();
-          // Only a direct send is entered into `_ackToMessage`, so this trip
+          // Only a direct send is entered into `_ackByMessage`, so this trip
           // time is stored only for a direct ACK matched by the radio.
           model.acknowledgeMessage(messageId, tripTimeMs: confirmed.tripTimeMs);
           unawaited(_pumpOutbox());
@@ -2618,7 +2639,7 @@ class RadioController implements RadioLink {
     // A timed-out attempt can still receive a late ACK until its slot is
     // overwritten. A retry of the same message supersedes the old attempt.
     final expired = _ackSlots[_nextAck];
-    if (expired != null) _ackToMessage.removeWhere((_, id) => id == expired);
+    if (expired != null) _forgetAck(expired);
     final prior = _ackSlots.indexOf(messageId);
     if (prior >= 0) _ackSlots[prior] = null;
     _ackSlots[_nextAck] = messageId;
@@ -2765,27 +2786,29 @@ class RadioController implements RadioLink {
         if (!_isCurrentSend(generation, messageId)) return;
         // A retry replaces this message's attempt, so an old ACK for an
         // earlier attempt must not mark the new one acknowledged.
-        _ackToMessage.removeWhere((_, String id) => id == messageId);
+        _forgetAck(messageId);
         if (sent.expectedAck == 0) {
           model.updateMessageStatus(messageId, MessageStatus.sent);
           await store?.updateMessageStatus(messageId, MessageStatus.sent);
           return;
         }
         _recordAckSlot(messageId);
-        _ackToMessage[sent.expectedAck] = messageId;
+        if (_ackByMessage.containsValue(sent.expectedAck))
+          _ambiguousTags.add(sent.expectedAck);
+        _ackByMessage[messageId] = sent.expectedAck;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.setAckTag(messageId, sent.expectedAck);
         // A confirmation may have consumed this entry during the write.
-        if (_ackToMessage[sent.expectedAck] != messageId) return;
+        if (_ackByMessage[messageId] != sent.expectedAck) return;
         if (!_isCurrentSend(generation, messageId)) {
-          _ackToMessage.remove(sent.expectedAck);
+          _forgetAck(messageId);
           return;
         }
         await store?.updateMessageStatus(messageId, MessageStatus.sent);
         // A confirmation may have consumed this entry during the write.
-        if (_ackToMessage[sent.expectedAck] != messageId) return;
+        if (_ackByMessage[messageId] != sent.expectedAck) return;
         if (!_isCurrentSend(generation, messageId)) {
-          _ackToMessage.remove(sent.expectedAck);
+          _forgetAck(messageId);
           return;
         }
         _timeouts.remove(messageId)?.cancel();
@@ -2796,7 +2819,7 @@ class RadioController implements RadioLink {
         final timeoutMs = sent.estimatedTimeoutMs;
         if (timeoutMs > 0) {
           _timeouts[messageId] = Timer(Duration(milliseconds: timeoutMs), () {
-            if (_ackToMessage[sent.expectedAck] == messageId) {
+            if (_ackByMessage[messageId] == sent.expectedAck) {
               model.updateMessageStatus(messageId, MessageStatus.failed);
               unawaited(
                 store?.updateMessageStatus(messageId, MessageStatus.failed),
