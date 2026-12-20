@@ -527,7 +527,9 @@ void main() {
           publicKeyHex: _hex('aa11'),
           latE6: 1000000,
           lonE6: 2000000,
-          lastAdvert: now.subtract(const Duration(hours: 3)),
+          // Minutes, not hours: "3h ago" needs the advert to be on the same
+          // calendar day, so this fixture failed between 00:00 and 03:00.
+          lastAdvert: now.subtract(const Duration(minutes: 30)),
         ),
         ContactView(
           id: 'b',
@@ -568,7 +570,7 @@ void main() {
     }
 
     expect(identityOf(alice), contains('Chat'));
-    expect(identityOf(alice), contains('3h ago'));
+    expect(identityOf(alice), contains('30m ago'));
     expect(identityOf(alice), contains('Flood'));
     expect(identityOf(alice), contains('·'));
     final bob = find.byKey(const ValueKey<String>('map-stack-member-b'));
