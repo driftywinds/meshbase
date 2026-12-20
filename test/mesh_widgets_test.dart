@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,6 +74,58 @@ void main() {
       _app(const StatusBanner(text: 'Radio offline', tone: BannerTone.warning)),
     );
     expect(find.text('Radio offline'), findsOneWidget);
+  });
+
+  testWidgets('StatusBanner centres a wrapped notice with its action', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var taps = 0;
+    final notice = find.text(Strings.radioDisconnectedBar);
+    final onConnect = find.widgetWithText(TextButton, 'Connect now');
+    await tester.pumpWidget(
+      _app(
+        StatusBanner(
+          text: Strings.radioDisconnectedBar,
+          icon: Icons.link_off,
+          action: TextButton(
+            onPressed: () => taps++,
+            child: const Text('Connect now'),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final render = tester.renderObject<RenderParagraph>(notice);
+    // The square test font makes every glyph exactly fontSize wide and tall.
+    // The full notice only fits on one line if its text slot can hold that
+    // many glyphs; this slot is narrower and therefore wraps naturally.
+    final glyphWidth = render.text.style!.fontSize!;
+    expect(
+      render.size.width,
+      lessThan(render.text.toPlainText().length * glyphWidth),
+    );
+    expect(
+      render.size.height,
+      greaterThanOrEqualTo(2 * glyphWidth),
+      reason: 'the notice must wrap past a single line at phone width',
+    );
+    expect(render.didExceedMaxLines, false);
+    final icon = tester.getCenter(find.byIcon(Icons.link_off));
+    final text = tester.getCenter(notice);
+    final action = tester.getCenter(onConnect);
+    expect(text.dy, closeTo(icon.dy, 1));
+    expect(action.dy, closeTo(icon.dy, 1));
+    expect(action.dy, closeTo(text.dy, 1));
+    expect(tester.getRect(onConnect).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(find.byType(StatusBanner)).width, 360);
+
+    await tester.tap(onConnect);
+    expect(taps, 1);
   });
 
   testWidgets('MeshCard lays its rows out with a hairline between them', (
