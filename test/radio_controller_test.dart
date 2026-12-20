@@ -486,6 +486,60 @@ class PausedTagStore extends AppStore {
 
 void main() {
   test(
+    'channel datagram retains every payload byte after reopening history',
+    () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      addTearDown(store.close);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      final radio = scriptedTransport();
+      final answer = radio.onSend!;
+      final bytes = List.generate(40, (i) => i);
+      final data = [
+        PacketCode.channelDataRecv,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x34,
+        0x12,
+        bytes.length,
+        ...bytes,
+      ];
+      var pending = true;
+      radio.onSend = (frame) {
+        if (frame.first == Command.syncNextMessage && pending) {
+          pending = false;
+          radio.emit(data);
+        } else {
+          answer(frame);
+        }
+      };
+      await controller.attach(radio);
+      addTearDown(controller.disconnect);
+      pending = true;
+      radio.emit([PushCode.messagesWaiting]);
+      await _settle();
+      final hex = bytes.map((i) => i.toRadixString(16).padLeft(2, '0')).join();
+      final rows = (await store.loadThreads())['channel:0']!.where(
+        (m) => m.text.startsWith('[data 0x1234]'),
+      );
+      expect(rows.map((m) => m.text), [
+        '[data 0x1234] $hex',
+        '[data 0x1234] $hex',
+      ]);
+    },
+  );
+  test(
     'same-second identical frames survive handshake, live drain and reload',
     () async {
       sqfliteFfiInit();

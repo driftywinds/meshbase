@@ -270,3 +270,9 @@ Tracked as evidence gaps, not assumptions:
    delivered over the BLE transport; the firmware does not fragment them.
 6. **Active BLE PIN when the preference is 0** — the build/random pin is not
    host-readable; `DEVICE_INFO` reports the preference only.
+
+### Channel datagrams
+
+Both startup and live delivery retain the entire payload as hexadecimal text
+with its data type. The chat bubble and Copy action use the full text. Older
+truncated previews cannot be reconstructed from the local history.
