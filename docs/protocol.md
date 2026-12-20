@@ -259,9 +259,9 @@ Tracked as evidence gaps, not assumptions:
 1. **Ordering and delivery of pushes** — the firmware can emit pushes from any
    callback and the ESP32 BLE queue can drop them; there is no ordering
    contract. (#8)
-2. **Duplicate identity** — frames carry no message id; the app dedupes on
-   thread + receive time + claimed sender + text, which cannot distinguish two
-   genuinely identical messages in the same second. (#8)
+2. **Duplicate identity** — the app deduplicates repeated writes of a local
+   ID. Each separately received frame survives, including same-second repeats.
+   The wire has no ID to distinguish an actual replay from a repeat. (#8)
 3. **Path-discovery application** — the firmware intercepts the response and
    does not update the contact; writing it back with `ADD_UPDATE_CONTACT` is the
    client convention. (#8)

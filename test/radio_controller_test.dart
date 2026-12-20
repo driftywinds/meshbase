@@ -486,6 +486,45 @@ class PausedTagStore extends AppStore {
 
 void main() {
   test(
+    'same-second identical frames survive handshake, live drain and reload',
+    () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      addTearDown(store.close);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      final radio = scriptedTransport(channelText: 'anne: ok');
+      await controller.attach(radio);
+      addTearDown(controller.disconnect);
+      var sent = false;
+      radio.onSend = (frame) {
+        radio.emit(
+          sent ? [PacketCode.noMoreMsgs] : channelMessageFrame('anne: ok'),
+        );
+        sent = true;
+      };
+      await controller.refreshMessages();
+      final rows = (await store.loadThreads())['channel:0']!
+          .where((m) => m.text == 'ok')
+          .toList();
+      expect(rows, hasLength(2));
+      expect(rows.first.time, rows.last.time);
+      expect(rows.first.id, isNot(rows.last.id));
+      expect(await store.insertMessage('channel:0', rows.last), isFalse);
+      expect(
+        (await store.loadThreads())['channel:0']!.where((m) => m.text == 'ok'),
+        hasLength(2),
+      );
+    },
+  );
+  test(
     'waiting push keeps frames received before a later queue error',
     () async {
       final model = testModel();

@@ -286,19 +286,11 @@ before that sync and are seeded as radio-retained for that window.
 
 ## The dedupe key
 
-The radio's queue can hand the same frame over more than once (a reconnect, or
-a crash between insert and acknowledgement), and the wire has no message id.
-The key is deterministic where it can be:
-
-```
-outbound: out|<client id>
-inbound:  <thread_key>|in|<unix seconds>|<sender_name or ''>|<text>
-```
-
-`INSERT OR IGNORE` on the unique key turns a re-drain into a no-op. The
-limitation is real: two genuinely different messages with the same text, the
-same second and the same claimed sender cannot be told apart at the host layer,
-because the protocol carries no id. The app does not invent one.
+Each received frame gets its own local ID. The unique keys are
+`out|<client id>` and `in|<thread key>|<client id>`. Repeating a write
+for that same ID is harmless. Two distinct deliveries with identical text,
+sender and timestamp are kept. The host cannot reliably distinguish a replay
+from an intentional repeat because no wire message ID is available.
 
 ## Outbound status and attempts
 
