@@ -2540,13 +2540,17 @@ class RadioController implements RadioLink {
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.setAckTag(messageId, sent.expectedAck);
+        // A confirmation may have consumed this entry during the write.
+        if (_ackToMessage[sent.expectedAck] != messageId) return;
         if (!_isCurrentSend(generation, messageId)) {
-          _ackToMessage.removeWhere((_, String id) => id == messageId);
+          _ackToMessage.remove(sent.expectedAck);
           return;
         }
         await store?.updateMessageStatus(messageId, MessageStatus.sent);
+        // A confirmation may have consumed this entry during the write.
+        if (_ackToMessage[sent.expectedAck] != messageId) return;
         if (!_isCurrentSend(generation, messageId)) {
-          _ackToMessage.removeWhere((_, String id) => id == messageId);
+          _ackToMessage.remove(sent.expectedAck);
           return;
         }
         _timeouts.remove(messageId)?.cancel();

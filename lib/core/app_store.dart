@@ -1177,8 +1177,8 @@ class AppStore {
     await _db.update(
       'messages',
       <String, Object?>{'status': statusToInt(status)},
-      where: 'client_id = ?',
-      whereArgs: <Object?>[clientId],
+      where: 'client_id = ? AND status != ?',
+      whereArgs: <Object?>[clientId, statusToInt(MessageStatus.acknowledged)],
     );
   }
 
