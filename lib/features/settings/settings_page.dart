@@ -612,13 +612,10 @@ class _AppTabState extends State<_AppTab> {
             const SectionHeader(Strings.sectionAbout),
             MeshCard(
               children: <Widget>[
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text(Strings.versionLabel),
-                  trailing: Text(
-                    SettingsPage.appVersion,
-                    style: TextStyle(color: context.palette.textSecondary),
-                  ),
+                const ListTile(
+                  leading: Icon(Icons.info_outline),
+                  title: Text(Strings.versionLabel),
+                  subtitle: Text(SettingsPage.appVersion),
                 ),
                 ListTile(
                   leading: const Icon(Icons.description_outlined),

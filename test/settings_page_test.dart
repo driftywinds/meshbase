@@ -266,6 +266,32 @@ void main() {
       expect(find.text('100'), findsOneWidget);
     });
 
+    testWidgets('version has its own line on narrow screens', (tester) async {
+      await _openMeshCoreAt(
+        tester,
+        width: 320,
+        model: testModel(),
+        textScale: 1.3,
+      );
+      await tester.tap(find.text(Strings.appTab));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(SettingsPage.appVersion),
+        400,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      final version = tester.getRect(find.text(SettingsPage.appVersion));
+      final label = tester.getRect(find.text(Strings.versionLabel));
+      expect(version.top, greaterThanOrEqualTo(label.bottom));
+      expect(version.left, closeTo(label.left, 0.1));
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('the App tab shows notification and about rows', (
       tester,
     ) async {
