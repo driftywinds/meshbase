@@ -263,70 +263,72 @@ class _LocationPickerPageState extends State<LocationPickerPage>
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MeshbaseSpace.xl,
-            MeshbaseSpace.lg,
-            MeshbaseSpace.xl,
-            MeshbaseSpace.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                widget.initialLocation == null
-                    ? '${Strings.locationRow} · ${Strings.locationNotAdvertised}'
-                    : Strings.locationRow,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: context.palette.accent,
-                  letterSpacing: 0.6,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MeshbaseSpace.xl,
+              MeshbaseSpace.lg,
+              MeshbaseSpace.xl,
+              MeshbaseSpace.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  widget.initialLocation == null
+                      ? '${Strings.locationRow} · ${Strings.locationNotAdvertised}'
+                      : Strings.locationRow,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: context.palette.accent,
+                    letterSpacing: 0.6,
+                  ),
                 ),
-              ),
-              const SizedBox(height: MeshbaseSpace.xs),
-              Text(
-                formatCoordinates(_center.latitude, _center.longitude),
-                key: const ValueKey<String>('location-picker-coordinates'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFamily: 'monospace',
+                const SizedBox(height: MeshbaseSpace.xs),
+                Text(
+                  formatCoordinates(_center.latitude, _center.longitude),
+                  key: const ValueKey<String>('location-picker-coordinates'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontFamily: 'monospace',
+                  ),
                 ),
-              ),
-              const SizedBox(height: MeshbaseSpace.lg),
-              FilledButton.tonalIcon(
-                key: const ValueKey<String>('location-use-current'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                const SizedBox(height: MeshbaseSpace.lg),
+                FilledButton.tonalIcon(
+                  key: const ValueKey<String>('location-use-current'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _locating ? null : _useCurrentLocation,
+                  icon: _locating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location, size: 18),
+                  label: const Text(Strings.locationUseCurrentAction),
                 ),
-                onPressed: _locating ? null : _useCurrentLocation,
-                icon: _locating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location, size: 18),
-                label: const Text(Strings.locationUseCurrentAction),
-              ),
-              const SizedBox(height: MeshbaseSpace.sm),
-              TextButton.icon(
-                key: const ValueKey<String>('location-enter-manually'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                const SizedBox(height: MeshbaseSpace.sm),
+                TextButton.icon(
+                  key: const ValueKey<String>('location-enter-manually'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _enterManually,
+                  icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                  label: const Text(Strings.locationEnterManuallyAction),
                 ),
-                onPressed: _enterManually,
-                icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                label: const Text(Strings.locationEnterManuallyAction),
-              ),
-              const SizedBox(height: MeshbaseSpace.sm),
-              FilledButton(
-                key: const ValueKey<String>('location-set'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                const SizedBox(height: MeshbaseSpace.sm),
+                FilledButton(
+                  key: const ValueKey<String>('location-set'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _confirm,
+                  child: const Text(Strings.locationSetAction),
                 ),
-                onPressed: _confirm,
-                child: const Text(Strings.locationSetAction),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -337,54 +339,59 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.locationPickerTitle)),
-      body: Column(
-        children: <Widget>[
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: _center,
-                    initialZoom: _zoom,
-                    minZoom: kMapMinZoom,
-                    maxZoom: kMapMaxZoom,
-                    backgroundColor: context.palette.surface,
-                    backgroundGridOptions: null,
-                    onMapReady: _onMapReady,
-                    onPositionChanged: _onPositionChanged,
-                    onTap: _onMapTap,
-                  ),
-                  children: <Widget>[
-                    buildMapTileLayer(
-                      context,
-                      tileProvider: _tileProvider,
-                      onTileError: _onTileError,
+      body: LayoutBuilder(
+        builder: (context, bounds) => Column(
+          children: <Widget>[
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _center,
+                      initialZoom: _zoom,
+                      minZoom: kMapMinZoom,
+                      maxZoom: kMapMaxZoom,
+                      backgroundColor: context.palette.surface,
+                      backgroundGridOptions: null,
+                      onMapReady: _onMapReady,
+                      onPositionChanged: _onPositionChanged,
+                      onTap: _onMapTap,
                     ),
-                    buildMapAttribution(context),
-                  ],
-                ),
-                if (_tileError)
-                  Positioned(
-                    top: MeshbaseSpace.md,
-                    left: MeshbaseSpace.md,
-                    right: MeshbaseSpace.md,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-                      child: const StatusBanner(
-                        text: Strings.mapTileError,
-                        icon: Icons.cloud_off_outlined,
-                        tone: BannerTone.warning,
+                    children: <Widget>[
+                      buildMapTileLayer(
+                        context,
+                        tileProvider: _tileProvider,
+                        onTileError: _onTileError,
+                      ),
+                      buildMapAttribution(context),
+                    ],
+                  ),
+                  if (_tileError)
+                    Positioned(
+                      top: MeshbaseSpace.md,
+                      left: MeshbaseSpace.md,
+                      right: MeshbaseSpace.md,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+                        child: const StatusBanner(
+                          text: Strings.mapTileError,
+                          icon: Icons.cloud_off_outlined,
+                          tone: BannerTone.warning,
+                        ),
                       ),
                     ),
-                  ),
-                _crosshair(context),
-              ],
+                  _crosshair(context),
+                ],
+              ),
             ),
-          ),
-          _bottomPanel(context),
-        ],
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: bounds.maxHeight * 0.55),
+              child: _bottomPanel(context),
+            ),
+          ],
+        ),
       ),
     );
   }
