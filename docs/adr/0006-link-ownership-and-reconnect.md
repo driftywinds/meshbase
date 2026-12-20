@@ -51,3 +51,9 @@ protocol package.
   not hardware; real BLE behaviour is part of the #8/#14 phone verification.
 - A protocol-level timeout is treated as an unhealthy link rather than silently
   retried, because the host protocol has no request ids.
+
+### Experimental manual links
+
+A successful manual stream connection supersedes the remembered BLE address.
+It uses the same single session and queue but does not start a BLE foreground
+service or background reconnect. The user explicitly selects the endpoint.

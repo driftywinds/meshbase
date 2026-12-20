@@ -276,3 +276,17 @@ Tracked as evidence gaps, not assumptions:
 Both startup and live delivery retain the entire payload as hexadecimal text
 with its data type. The chat bubble and Copy action use the full text. Older
 truncated previews cannot be reconstructed from the local history.
+
+## Experimental TCP / Wi-Fi
+
+Connect radio → TCP / Wi-Fi accepts a host and port (default 5000, configurable
+by TCP_PORT in companion-v1.19.0 examples/companion_radio/main.cpp). The radio
+must run TCP companion firmware. Only use a trusted network. The host stream
+has no transport encryption or peer authentication. No discovery scan runs.
+
+FramedTransport follows src/helpers/wifi/SerialWifiInterface.cpp. One
+RadioController owns the active link and runs the existing handshake. Like
+BLE, connection resumes pending sends. Manual links use the foreground app,
+replace the remembered BLE address and require explicit reconnection after
+loss. The endpoint is never saved. Loopback and scripted tests cover framing,
+drop handling and session integration. Physical Wi-Fi verification is pending.

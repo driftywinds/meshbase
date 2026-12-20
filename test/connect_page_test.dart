@@ -72,6 +72,34 @@ class FakeScanner implements RadioScanner {
 }
 
 void main() {
+  testWidgets(
+    'TCP is opt-in, validates before dialing and skips BLE permissions',
+    (tester) async {
+      final scanner = FakeScanner();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ConnectPage(
+            controller: RadioController(AppModel()),
+            scanner: scanner,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.tcpExperimental));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.tcpNotice), findsOneWidget);
+      expect(find.text('5000'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).last, '65536');
+      await tester.tap(find.text(Strings.connectNowAction));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.invalidValue), findsNWidgets(2));
+      await tester.tap(find.text(Strings.cancelAction));
+      await tester.pumpAndSettle();
+      expect(scanner.ensureBluetoothCalled, isFalse);
+      expect(scanner.startCount, 0);
+    },
+  );
   testWidgets('scan lists a radio and connecting runs the handshake', (
     tester,
   ) async {

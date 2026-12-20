@@ -9,6 +9,7 @@ import '../../core/app_model.dart';
 import '../../core/radio/ble_transport.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import 'transport_dialog.dart';
 
 /// Onboarding: request the Bluetooth permissions, scan for MeshCore companion
 /// radios, connect to one and run the handshake. Pops `true` on success.
@@ -156,6 +157,53 @@ class _ConnectPageState extends State<ConnectPage> {
     setState(() => _scanning = false);
   }
 
+  Future<void> _manual(String label, Widget dialog) async {
+    final model = widget.controller.model;
+    if (model.connection != RadioConnection.disconnected ||
+        _connectingId != null)
+      return;
+    final open = await showDialog<OpenLink>(
+      context: context,
+      builder: (_) => dialog,
+    );
+    if (!mounted ||
+        open == null ||
+        model.connection != RadioConnection.disconnected)
+      return;
+    final generation = ++_connectGeneration;
+    final link = model.linkGeneration;
+    setState(() {
+      _connectingId = label;
+      _error = null;
+    });
+    try {
+      final transport = await open();
+      if (!mounted ||
+          generation != _connectGeneration ||
+          model.connection != RadioConnection.disconnected ||
+          link != model.linkGeneration) {
+        await transport.close();
+        return;
+      }
+      await widget.controller.attach(transport);
+      if (generation != _connectGeneration) {
+        if (widget.controller.ownsTransport(transport))
+          await widget.controller.disconnect();
+        return;
+      }
+      if (mounted &&
+          !widget.onboarding &&
+          widget.controller.ownsTransport(transport))
+        Navigator.of(context).pop(true);
+    } on Object {
+      if (mounted && generation == _connectGeneration)
+        setState(() => _error = Strings.transportFailed);
+    } finally {
+      if (mounted && generation == _connectGeneration)
+        setState(() => _connectingId = null);
+    }
+  }
+
   Future<void> _connect(DiscoveredRadio radio) async {
     if (_connected) return;
     await _stopScan();
@@ -290,6 +338,16 @@ class _ConnectPageState extends State<ConnectPage> {
                             : Strings.scanForRadios,
                       ),
                     ),
+                    if (!_scanning &&
+                        _connectingId == null &&
+                        widget.controller.model.connection ==
+                            RadioConnection.disconnected)
+                      TextButton.icon(
+                        onPressed: () =>
+                            _manual(Strings.tcpExperimental, const TcpDialog()),
+                        icon: const Icon(Icons.wifi),
+                        label: const Text(Strings.tcpExperimental),
+                      ),
                     if (_error != null) ...<Widget>[
                       const SizedBox(height: MeshbaseSpace.md),
                       ClipRRect(
@@ -436,6 +494,8 @@ class _ConnectPageState extends State<ConnectPage> {
     for (final radio in _found) {
       if (radio.id == _connectingId) return radio.name;
     }
-    return 'radio';
+    return _connectingId == Strings.tcpExperimental
+        ? Strings.tcpExperimental
+        : 'radio';
   }
 }
