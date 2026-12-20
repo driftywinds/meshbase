@@ -237,20 +237,20 @@ void main() {
           threadKey: 'channel:public',
           title: '# public',
           isChannel: true,
-          maxTextBytes: 11,
+          maxTextBytes: 10,
           mentionContacts: <String>['Alice'],
         ),
       ),
     );
 
-    // 'ab @al' is 6 bytes; '@[Alice] ' would make it 12, and 11 would fit
-    // only if the trailing space were dropped.
+    // Trimmed 'ab @[Alice]' requires 11 bytes.
     await tester.enterText(_field, 'ab @al');
     await tester.pump();
     expect(_suggestion(0), findsOneWidget);
     await tester.tap(_suggestion(0));
     await tester.pump();
     expect(_controller(tester).text, 'ab @al');
+    expect(find.text(Strings.messageTooLongFor(10)), findsOneWidget);
     expect(
       _controller(tester).selection,
       const TextSelection.collapsed(offset: 6),

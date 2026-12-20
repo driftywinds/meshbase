@@ -155,8 +155,7 @@ List<String> mentionSuggestions({
 /// the literal trailing space and returns the collapsed caret after it.
 ///
 /// Returns null when the resulting text would exceed [maxBytes] UTF-8 bytes.
-/// The trailing space is part of the token and therefore of the budget; a
-/// token that cannot fit is refused whole and the composer is left untouched.
+/// Count only the trimmed payload, just as the composer does at send time.
 /// [name] is inserted literally, with no escaping. A name containing `]` or a
 /// line break is refused rather than producing a malformed or multiline token;
 /// the suggestion list already drops those names.
@@ -172,6 +171,6 @@ MentionInsertion? applyMention({
   if (name.contains(']') || _lineBreak.hasMatch(name)) return null;
   final token = '@[$name] ';
   final next = text.replaceRange(query.start, query.end, token);
-  if (utf8.encode(next).length > maxBytes) return null;
+  if (utf8.encode(next.trim()).length > maxBytes) return null;
   return MentionInsertion(text: next, cursor: query.start + token.length);
 }

@@ -795,7 +795,7 @@ void main() {
         // Empty: the send button is disabled.
         expect(_sendButton(tester).onPressed, isNull);
 
-        await tester.enterText(find.byType(TextField), 'first contact');
+        await tester.enterText(find.byType(TextField), '  first contact   ');
         await tester.pump();
         await tester.tap(find.byTooltip(Strings.sendTooltip));
         await tester.pump();

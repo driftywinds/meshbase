@@ -100,8 +100,9 @@ token and puts the caret after the trailing space, keeping any text that
 followed the caret. Candidate names containing `]` or a line break were already
 dropped, so the name is inserted literally with no escaping; the insertion
 helper refuses such a name too. The insertion is refused whole when it would
-exceed the composer's UTF-8 byte budget; the trailing space counts toward that
-budget. Channel messages use the same dynamic budget as any other channel
+exceed the composer's UTF-8 byte budget. The counter and suggestions both
+measure the trimmed payload. An oversized suggestion shows the limit and
+preserves the draft and caret. Channel messages use the same dynamic budget as any other channel
 text: 160 bytes minus the radio's `"<node name>: "` prefix.
 
 **Leading-token ambiguity:** MeshCore Open can interpret a message that begins

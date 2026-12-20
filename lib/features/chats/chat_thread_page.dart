@@ -1101,6 +1101,7 @@ class _ComposerState extends State<_Composer> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   bool _showBudgetHelp = false;
+  bool _mentionTooLong = false;
 
   @override
   void initState() {
@@ -1157,6 +1158,7 @@ class _ComposerState extends State<_Composer> {
   }
 
   void _onTextChanged() {
+    _mentionTooLong = false;
     ComposerDrafts.write(widget.draftKey, _controller.text);
     setState(() {});
   }
@@ -1196,14 +1198,17 @@ class _ComposerState extends State<_Composer> {
       name: name,
       maxBytes: widget.maxBytes,
     );
-    if (insertion == null) return;
+    if (insertion == null) {
+      setState(() => _mentionTooLong = true);
+      return;
+    }
     _controller.value = TextEditingValue(
       text: insertion.text,
       selection: TextSelection.collapsed(offset: insertion.cursor),
     );
   }
 
-  int get _byteCount => utf8.encode(_controller.text).length;
+  int get _byteCount => utf8.encode(_controller.text.trim()).length;
 
   bool get _tooLong => _byteCount > widget.maxBytes;
 
@@ -1241,7 +1246,9 @@ class _ComposerState extends State<_Composer> {
         : remaining <= 40
         ? context.palette.warning
         : context.palette.textSecondary;
-    final counterText = _tooLong
+    final counterText = _mentionTooLong
+        ? Strings.messageTooLongFor(widget.maxBytes)
+        : _tooLong
         ? Strings.bytesOverShorten(-remaining)
         : nearLimit
         ? Strings.bytesLeftShorten(remaining)
@@ -1323,9 +1330,9 @@ class _ComposerState extends State<_Composer> {
                 child: Semantics(
                   container: true,
                   button: true,
-                  liveRegion: nearLimit || _tooLong,
+                  liveRegion: nearLimit || _tooLong || _mentionTooLong,
                   label:
-                      '${Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
+                      '${_mentionTooLong ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
                       '${_budgetExplanation()}',
                   child: InkWell(
                     key: const ValueKey<String>('composer-byte-counter'),
