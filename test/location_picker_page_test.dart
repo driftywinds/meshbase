@@ -57,6 +57,45 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 Finder _marker(String key) => find.byKey(ValueKey<String>(key));
 
 void main() {
+  for (final choice in ['tap', 'pan', 'manual']) {
+    testWidgets('late device fix respects a newer $choice', (tester) async {
+      _phoneSize(tester);
+      final controller = MapController();
+      addTearDown(controller.dispose);
+      final pending = Completer<DeviceLocationResult>();
+      final service = FakeDeviceLocationService()..pending = pending;
+      await _pumpPicker(
+        tester,
+        service: service,
+        initial: const LatLng(12.34, 77.56),
+        mapController: controller,
+      );
+      await tester.tap(_marker('location-use-current'));
+      await tester.pump();
+      final map = find.byType(FlutterMap);
+      if (choice == 'manual') {
+        await tester.tap(_marker('location-enter-manually'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.enterText(_marker('location-manual-latitude'), '10');
+        await tester.tap(_marker('location-manual-apply'));
+      } else if (choice == 'pan') {
+        await tester.drag(map, const Offset(-80, 0));
+      } else {
+        await tester.tapAt(tester.getCenter(map) + const Offset(60, 0));
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      final chosen = controller.camera.center;
+      expect(chosen, isNot(const LatLng(12.34, 77.56)));
+      pending.complete(const DeviceLocationFix(48.85837, 2.29448));
+      await tester.pumpAndSettle();
+      expect(controller.camera.center, chosen);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+  }
+
   for (final elapsed in [
     Duration.zero,
     const Duration(milliseconds: 150),

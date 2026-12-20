@@ -245,7 +245,8 @@ spatial spread/peek behaviour and never hides coincident contacts.
   longitude ±180, and "Set location" returns the point to the existing
   `setAdvertLatLon` save path. During camera motion, confirmation uses the
   requested destination. A map gesture takes over from the animation.
-  Back cancels with no write. Opening the picker
+  Panning, tapping or opening manual entry also supersedes a pending
+  phone location lookup. Back cancels with no write. Opening the picker
   never asks for permission.
 - **Legend** (upper-left, non-interactive): shows total shown, contact count
   and self count, plus a per-type legend count for each visible kind (chat,

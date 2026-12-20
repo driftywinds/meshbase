@@ -74,6 +74,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   late LatLng _center;
   late double _zoom;
   bool _locating = false;
+  int _locationRequest = 0;
   bool _tileError = false;
   LatLng? _moveFrom;
   LatLng? _moveTo;
@@ -123,6 +124,11 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   }
 
   void _stopMoving() {
+    // User input takes precedence over a pending device location request.
+    if (_locating) {
+      _locationRequest++;
+      setState(() => _locating = false);
+    }
     if (_moveController.isAnimating) _moveController.stop();
     _moveFrom = null;
     _moveTo = null;
@@ -164,9 +170,10 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   Future<void> _useCurrentLocation() async {
     if (_locating) return;
     _stopMoving();
+    final request = ++_locationRequest;
     setState(() => _locating = true);
     final result = await widget.service.current();
-    if (!mounted) return;
+    if (!mounted || request != _locationRequest) return;
     setState(() => _locating = false);
     switch (result) {
       case DeviceLocationFix(:final lat, :final lon):
