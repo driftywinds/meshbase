@@ -14,6 +14,69 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 void main() {
+  for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
+    testWidgets(
+      'shared surfaces adapt to narrow large text in ${theme.brightness}',
+      (tester) async {
+        var taps = 0;
+        const label = 'Radio identifier';
+        const value = '6C42F0890EB98111DCAD61E42F1AC931';
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: SizedBox(
+                    width: 320,
+                    child: ListView(
+                      children: [
+                        MeshCard(
+                          children: [
+                            ValueRow(
+                              label: label,
+                              value: value,
+                              monospace: true,
+                              onTap: () => taps++,
+                            ),
+                          ],
+                        ),
+                        StatusBanner(
+                          text: 'Radio offline',
+                          action: TextButton(
+                            onPressed: () {},
+                            child: const Text('Connect'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getTopLeft(find.text(value)).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(find.text(label)).dy),
+        );
+        expect(
+          tester.getTopLeft(find.text(value)).dx,
+          tester.getTopLeft(find.text(label)).dx,
+        );
+        expect(
+          tester.getTopLeft(find.text('Connect')).dy,
+          greaterThan(tester.getBottomLeft(find.text('Radio offline')).dy),
+        );
+        await tester.tap(find.text(label));
+        expect(taps, 1);
+      },
+    );
+  }
+
   group('MeshbaseTone', () {
     test('is stable for a seed, ignoring case and surrounding space', () {
       expect(
