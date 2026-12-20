@@ -386,9 +386,13 @@ model and updates without reopening.
   channel texts. Send queues all numbered parts together or leaves the draft
   intact. A notice confirms the split. Each part uses ordinary chat text
   with the upstream `[1/3] ` convention and has independent delivery and
-  retry state. Recipients see the numbered parts on any client. There is no
-  multipart ID, so incoming messages are never merged by guessing. Commands
+  retry state. Recipients see the numbered parts on any client. Commands
   stay single-frame and over-limit commands remain blocked.
+- **Read together** appears on the last part of a complete, adjacent sequence
+  of received plain text with matching sender details and short time gaps.
+  Readers can select or copy the combined text. There is no multipart ID,
+  so this is a display hint only. The original messages stay separate and
+  channel names remain unverified.
 - Colour comes from theme tokens (`context.palette.ownBubble` etc.), which
   resolve to the active light or dark palette; never raw literals.
 

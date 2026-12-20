@@ -15,6 +15,7 @@ import '../../core/contact_qr.dart';
 import '../../core/delivery_status_display.dart';
 import '../../core/mention_autocomplete.dart';
 import '../../core/multipart.dart';
+import '../../core/numbered_parts.dart';
 import '../../core/strings.dart';
 import 'composer_drafts.dart';
 
@@ -909,6 +910,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         // The list is reversed: index 0 is the newest message.
         final i = count - 1 - index;
         final message = _messages[i];
+        final combined = widget.isCli
+            ? null
+            : joinedChatParts(
+                _messages,
+                i,
+                channel: widget.isChannel,
+                groupGap: _groupGap,
+              );
         final older = i > 0 ? _messages[i - 1] : null;
         final newer = i < count - 1 ? _messages[i + 1] : null;
         final firstInGroup = older == null || !_continues(older, message);
@@ -958,11 +967,62 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               onRevealTimestamp: () => _revealTimestamp(message),
               onLongPress: () => unawaited(_showMessageActions(message)),
             ),
+            if (combined != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.subject),
+                  label: const Text(Strings.readParts),
+                  onPressed: () => _readParts(combined),
+                ),
+              ),
           ],
         );
       },
     );
   }
+
+  Future<void> _readParts(String text) => showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text(Strings.readParts),
+      scrollable: true,
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Strings.partsHint,
+              style: Theme.of(dialog).textTheme.bodySmall,
+            ),
+            if (widget.isChannel)
+              Text(
+                Strings.channelWarning,
+                style: Theme.of(dialog).textTheme.bodySmall,
+              ),
+            const SizedBox(height: MeshbaseSpace.lg),
+            SelectableText(text),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text(Strings.closeAction),
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.copy_outlined),
+          onPressed: () {
+            Navigator.pop(dialog);
+            unawaited(_copy(text));
+          },
+          label: const Text(Strings.copyAction),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _loadOlder() async {
     final load = widget.onLoadOlder;
