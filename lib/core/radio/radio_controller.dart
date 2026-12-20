@@ -2169,73 +2169,97 @@ class RadioController implements RadioLink {
     }
   }
 
+  MeshcoreClient? _draining;
+  bool _checkAgain = false;
+
+  /// Recover a missed queue notification when the app returns to the foreground.
+  Future<void> refreshMessages() async {
+    final client = _client;
+    if (client == null || model.connection != RadioConnection.connected) return;
+    if (identical(client, _draining)) {
+      _checkAgain = true;
+      return;
+    }
+    _draining = client;
+    try {
+      do {
+        _checkAgain = false;
+        await _readWaiting(client);
+      } while (identical(client, _client) && _checkAgain);
+    } finally {
+      if (identical(client, _draining)) _draining = null;
+    }
+  }
+
+  Future<void> _readWaiting(MeshcoreClient client) async {
+    final generation = _historyGeneration;
+    final messages = <ReceivedMessage>[];
+    try {
+      await client.drainInto(messages);
+    } on Object catch (error) {
+      // Retry on the next notification, resume or reconnect.
+      developer.log('drain failed: $error', name: 'meshbase');
+    }
+    // The radio has already removed every one of these frames. A clear
+    // that finished while the drain was awaiting owns the visible reset:
+    // those frames are dropped, not persisted into erased history.
+    if (generation != _historyGeneration || !identical(client, _client)) return;
+    // Persist and show each in its own try so one store error cannot
+    // drop the rest of the queue.
+    for (final message in messages) {
+      if (generation != _historyGeneration || !identical(client, _client))
+        return;
+      try {
+        final (threadKey, view) = _toThreadMessage(message);
+        // This phone's receipt time orders the conversation in the chat
+        // list; view.time keeps the sender-supplied clock for display.
+        final receivedAt = DateTime.now();
+        // A clear may have finished while an earlier frame in this loop
+        // awaited the store: never re-add a message it erased.
+        if (generation != _historyGeneration || !identical(client, _client))
+          return;
+        model.addMessage(
+          threadKey,
+          view,
+          unread: true,
+          frameSenderPrefix: switch (message) {
+            ContactMessage m => hexOf(m.pubkeyPrefix),
+            _ => null,
+          },
+        );
+        final inserted = await store?.insertMessage(
+          threadKey,
+          view,
+          receivedAt: receivedAt,
+        );
+        // The clear may have finished while this insert was pending:
+        // never touch read state or notify for a cleared message.
+        if (generation != _historyGeneration || !identical(client, _client))
+          return;
+        if (inserted == false) {
+          developer.log(
+            'message ${view.id} was already stored',
+            name: 'meshbase',
+          );
+        }
+        if (model.appActive && model.activeThread == threadKey) {
+          await _markThreadRead(threadKey);
+          if (generation != _historyGeneration) {
+            await store?.clearThreadReadState(threadKey);
+            return;
+          }
+        }
+        _notifyInbound(threadKey, message, view);
+      } on Object catch (error) {
+        developer.log('could not store a message: $error', name: 'meshbase');
+      }
+    }
+  }
+
   Future<void> _handlePush(Frame frame, MeshcoreClient client) async {
     switch (frame.type) {
       case PushCode.messagesWaiting:
-        final generation = _historyGeneration;
-        final List<ReceivedMessage> messages;
-        try {
-          messages = await client.drainMessages();
-        } on Object catch (error) {
-          // A failed drain leaves the queue on the radio for the next
-          // reconnect; nothing is lost and nothing is invented.
-          developer.log('drain failed: $error', name: 'meshbase');
-          break;
-        }
-        // The radio has already removed every one of these frames. A clear
-        // that finished while the drain was awaiting owns the visible reset:
-        // those frames are dropped, not persisted into erased history.
-        if (generation != _historyGeneration) break;
-        // Persist and show each in its own try so one store error cannot
-        // drop the rest of the queue.
-        for (final message in messages) {
-          if (generation != _historyGeneration) break;
-          try {
-            final (threadKey, view) = _toThreadMessage(message);
-            // This phone's receipt time orders the conversation in the chat
-            // list; view.time keeps the sender-supplied clock for display.
-            final receivedAt = DateTime.now();
-            // A clear may have finished while an earlier frame in this loop
-            // awaited the store: never re-add a message it erased.
-            if (generation != _historyGeneration) break;
-            model.addMessage(
-              threadKey,
-              view,
-              unread: true,
-              frameSenderPrefix: switch (message) {
-                ContactMessage m => hexOf(m.pubkeyPrefix),
-                _ => null,
-              },
-            );
-            final inserted = await store?.insertMessage(
-              threadKey,
-              view,
-              receivedAt: receivedAt,
-            );
-            // The clear may have finished while this insert was pending:
-            // never touch read state or notify for a cleared message.
-            if (generation != _historyGeneration) break;
-            if (inserted == false) {
-              developer.log(
-                'message ${view.id} was already stored',
-                name: 'meshbase',
-              );
-            }
-            if (model.appActive && model.activeThread == threadKey) {
-              await _markThreadRead(threadKey);
-              if (generation != _historyGeneration) {
-                await store?.clearThreadReadState(threadKey);
-                break;
-              }
-            }
-            _notifyInbound(threadKey, message, view);
-          } on Object catch (error) {
-            developer.log(
-              'could not store a message: $error',
-              name: 'meshbase',
-            );
-          }
-        }
+        await refreshMessages();
       case PushCode.sendConfirmed:
         final confirmed = parseSendConfirmed(frame);
         final messageId = _ackToMessage[confirmed.ack];
