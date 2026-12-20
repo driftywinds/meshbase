@@ -57,6 +57,39 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 Finder _marker(String key) => find.byKey(ValueKey<String>(key));
 
 void main() {
+  for (final elapsed in [
+    Duration.zero,
+    const Duration(milliseconds: 150),
+    const Duration(milliseconds: 350),
+  ]) {
+    testWidgets('confirm returns the requested fix at $elapsed', (
+      tester,
+    ) async {
+      _phoneSize(tester);
+      final service = FakeDeviceLocationService(
+        result: const DeviceLocationFix(48.85837, 2.29448),
+      );
+      await tester.pumpWidget(_app(const Scaffold()));
+      final result = tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push<LatLng>(
+            MaterialPageRoute<LatLng>(
+              builder: (_) => LocationPickerPage(
+                initialLocation: const LatLng(12.34, 77.56),
+                service: service,
+                tileProvider: FakeMapTileProvider(),
+              ),
+            ),
+          );
+      await tester.pumpAndSettle();
+      await tester.tap(_marker('location-use-current'));
+      await tester.pump();
+      await tester.pump(elapsed);
+      await _tapKey(tester, 'location-set');
+      expect(await result, const LatLng(48.85837, 2.29448));
+    });
+  }
+
   testWidgets('picker shows a hint when map tiles fail to load', (
     tester,
   ) async {

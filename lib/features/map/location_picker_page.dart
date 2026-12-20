@@ -193,8 +193,10 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   }
 
   void _confirm() {
+    // A camera animation only previews the choice. Gestures clear its target.
+    final selected = _moveTo ?? _center;
     _stopMoving();
-    Navigator.of(context).pop<LatLng>(_center);
+    Navigator.of(context).pop<LatLng>(selected);
   }
 
   void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
