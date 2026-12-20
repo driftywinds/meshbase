@@ -36,8 +36,9 @@ final class FramedTransport implements MeshcoreTransport {
     Stream<Uint8List> source,
     this._write,
     this._release,
-    this.description,
-  ) {
+    this.description, {
+    this.usb = false,
+  }) {
     _subscription = source.listen(
       _read,
       onDone: () => unawaited(close()),
@@ -59,6 +60,7 @@ final class FramedTransport implements MeshcoreTransport {
 
   @override
   final String description;
+  final bool usb;
   @override
   Stream<Uint8List> get inbound => _inbound.stream;
 

@@ -290,3 +290,15 @@ BLE, connection resumes pending sends. Manual links use the foreground app,
 replace the remembered BLE address and require explicit reconnection after
 loss. The endpoint is never saved. Loopback and scripted tests cover framing,
 drop handling and session integration. Physical Wi-Fi verification is pending.
+
+## Experimental USB serial
+
+Connect radio → USB serial lists Android USB devices only on request. Choose
+one companion running USB serial firmware, using a USB host / OTG-capable
+phone and data cable. Android requests device access through usb_serial.
+The companion-v1.19.0 USB sketch in examples/companion_radio/main.cpp
+uses Serial.begin(115200) with default 8N1. Framing follows
+src/helpers/ArduinoSerialInterface.cpp. The connection uses the same
+foreground-only manual lifecycle as TCP. On detach, select the device again.
+Tests cover port setup, serial I/O, denial, refresh and unplug with fakes.
+Real USB driver, phone and radio compatibility remains unverified.

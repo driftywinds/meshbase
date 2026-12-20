@@ -96,7 +96,11 @@ class _BluetoothAction extends StatelessWidget {
 
 /// Show the active link rather than implying an experimental session uses BLE.
 IconData connectedRadioIcon(RadioController? controller) =>
-    controller?.manualLink == true ? Icons.wifi : Icons.bluetooth_connected;
+    controller?.usbLink == true
+    ? Icons.usb
+    : controller?.manualLink == true
+    ? Icons.wifi
+    : Icons.bluetooth_connected;
 
 class _BluetoothActionBody extends StatelessWidget {
   const _BluetoothActionBody({required this.model, required this.controller});

@@ -341,13 +341,20 @@ class _ConnectPageState extends State<ConnectPage> {
                     if (!_scanning &&
                         _connectingId == null &&
                         widget.controller.model.connection ==
-                            RadioConnection.disconnected)
+                            RadioConnection.disconnected) ...[
                       TextButton.icon(
                         onPressed: () =>
                             _manual(Strings.tcpExperimental, const TcpDialog()),
                         icon: const Icon(Icons.wifi),
                         label: const Text(Strings.tcpExperimental),
                       ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            _manual(Strings.usbExperimental, const UsbDialog()),
+                        icon: const Icon(Icons.usb),
+                        label: const Text(Strings.usbExperimental),
+                      ),
+                    ],
                     if (_error != null) ...<Widget>[
                       const SizedBox(height: MeshbaseSpace.md),
                       ClipRRect(
@@ -494,6 +501,8 @@ class _ConnectPageState extends State<ConnectPage> {
     for (final radio in _found) {
       if (radio.id == _connectingId) return radio.name;
     }
+    if (_connectingId == Strings.usbExperimental)
+      return Strings.usbExperimental;
     return _connectingId == Strings.tcpExperimental
         ? Strings.tcpExperimental
         : 'radio';

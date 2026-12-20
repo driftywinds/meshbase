@@ -514,6 +514,13 @@ abstract final class Strings {
       'Meshbase is an open-source Android client for MeshCore mesh radios.';
 
   // Connect
+  static const usbExperimental = 'USB serial · Experimental';
+  static const usbNotice =
+      'Choose your USB companion and allow access when Android asks. Reconnect manually after unplugging. Connecting replaces the remembered Bluetooth link.';
+  static const usbEmpty =
+      'No USB devices found. Connect a USB companion with a data cable and refresh.';
+  static const usbFailed =
+      'Could not read USB devices. Check USB host support and retry.';
   static const tcpExperimental = 'TCP / Wi-Fi · Experimental';
   static const tcpNotice =
       'Use a companion with TCP enabled on a trusted network. This link sends data without encryption. Reconnect manually if the link drops. Connecting replaces the remembered Bluetooth link.';
