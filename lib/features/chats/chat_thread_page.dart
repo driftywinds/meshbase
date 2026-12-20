@@ -14,6 +14,7 @@ import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
 import '../../core/delivery_status_display.dart';
 import '../../core/mention_autocomplete.dart';
+import '../../core/multipart.dart';
 import '../../core/strings.dart';
 import 'composer_drafts.dart';
 
@@ -95,7 +96,7 @@ class ChatThreadPage extends StatefulWidget {
   final int queuedCount;
 
   final ValueChanged<String>? onSend;
-  final Future<bool> Function(String)? onAccept;
+  final Future<bool> Function(List<String>)? onAccept;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
@@ -304,10 +305,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   /// Hands [text] to the parent. Returns false when no send handler is wired
   /// (composer locked), so the composer keeps the draft instead of clearing it.
-  FutureOr<bool> _send(String text) {
+  FutureOr<bool> _send(List<String> parts) {
     final accept = widget.onAccept;
     if (accept != null)
-      return accept(text).then((saved) {
+      return accept(parts).then((saved) {
         if (saved && mounted) _scrollToLatest();
         return saved;
       });
@@ -315,7 +316,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     if (handler == null) return false;
     // The model owns the message and the parent rebuilds this page with it.
     // A local echo here used to create a second, clashing id.
-    handler.call(text);
+    for (final part in parts) {
+      handler.call(part);
+    }
     _scrollToLatest();
     return true;
   }
@@ -1076,7 +1079,7 @@ class _Composer extends StatefulWidget {
   final String draftKey;
 
   /// Returns true when the parent accepted the message.
-  final FutureOr<bool> Function(String) onSend;
+  final FutureOr<bool> Function(List<String>) onSend;
   final int maxBytes;
 
   /// Only channel composers offer the local `@[Name] ` convention; direct and
@@ -1210,17 +1213,21 @@ class _ComposerState extends State<_Composer> {
 
   int get _byteCount => utf8.encode(_controller.text.trim()).length;
 
-  bool get _tooLong => _byteCount > widget.maxBytes;
+  List<String> get _parts {
+    final text = _controller.text.trim();
+    if (widget.isCli && _byteCount > widget.maxBytes) return const [];
+    return splitChatText(text, widget.maxBytes);
+  }
 
   bool _pending = false;
-  bool get _canSend =>
-      !_pending && _controller.text.trim().isNotEmpty && !_tooLong;
 
   Future<void> _submit() async {
-    if (!_canSend) return;
+    if (_pending) return;
+    final parts = _parts;
+    if (parts.isEmpty) return;
     final original = _controller.text;
     final key = widget.draftKey;
-    final result = widget.onSend(original.trim());
+    final result = widget.onSend(parts);
     if (result is Future<bool>) {
       setState(() => _pending = true);
       final saved = await result;
@@ -1233,29 +1240,41 @@ class _ComposerState extends State<_Composer> {
       return;
     ComposerDrafts.discard(widget.draftKey);
     _controller.clear();
+    if (parts.length > 1 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Strings.multipartAccepted(parts.length))),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final suggestions = _mentionSuggestions();
+    final parts = _parts;
+    final multipart = parts.length > 1;
+    final tooLong = parts.isEmpty && _byteCount > widget.maxBytes;
     final remaining = widget.maxBytes - _byteCount;
     final nearLimit = remaining > 0 && remaining <= _counterThreshold;
-    final counterColor = _tooLong
+    final counterColor = tooLong
         ? context.palette.danger
         : remaining <= 40
         ? context.palette.warning
         : context.palette.textSecondary;
     final counterText = _mentionTooLong
         ? Strings.messageTooLongFor(widget.maxBytes)
-        : _tooLong
+        : multipart
+        ? Strings.multipartHint(parts.length)
+        : tooLong
         ? Strings.bytesOverShorten(-remaining)
         : nearLimit
-        ? Strings.bytesLeftShorten(remaining)
+        ? widget.isCli
+              ? Strings.bytesLeftShorten(remaining)
+              : Strings.partBytesLeft(remaining)
         : Strings.messageByteCounter(_byteCount, widget.maxBytes);
     // The explanation is always reachable by tapping the counter; near or
     // over the limit it opens on its own so the number is never a mystery.
-    final showHelp = _showBudgetHelp || nearLimit || _tooLong;
+    final showHelp = _showBudgetHelp || nearLimit || tooLong;
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
 
     return ColoredBox(
@@ -1310,7 +1329,7 @@ class _ComposerState extends State<_Composer> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: fieldRadius,
-                            borderSide: _tooLong
+                            borderSide: tooLong
                                 ? BorderSide(color: context.palette.danger)
                                 : BorderSide.none,
                           ),
@@ -1319,7 +1338,10 @@ class _ComposerState extends State<_Composer> {
                     ),
                   ),
                   const SizedBox(width: MeshbaseSpace.sm),
-                  _SendButton(enabled: _canSend, onPressed: _submit),
+                  _SendButton(
+                    enabled: !_pending && parts.isNotEmpty,
+                    onPressed: _submit,
+                  ),
                 ],
               ),
               // The byte budget is always visible: a compact `17 / 157 B`
@@ -1330,9 +1352,10 @@ class _ComposerState extends State<_Composer> {
                 child: Semantics(
                   container: true,
                   button: true,
-                  liveRegion: nearLimit || _tooLong || _mentionTooLong,
+                  liveRegion:
+                      multipart || nearLimit || tooLong || _mentionTooLong,
                   label:
-                      '${_mentionTooLong ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
+                      '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
                       '${_budgetExplanation()}',
                   child: InkWell(
                     key: const ValueKey<String>('composer-byte-counter'),

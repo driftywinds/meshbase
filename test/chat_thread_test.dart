@@ -644,57 +644,119 @@ void main() {
       },
     );
 
-    testWidgets('the composer counts UTF-8 bytes and blocks oversize sends', (
+    testWidgets(
+      'numbered channel messages preserve text and announce the split',
+      (tester) async {
+        final sent = <String>[];
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              threadKey: 'channel:1',
+              title: 'Public',
+              isChannel: true,
+              maxTextBytes: 118,
+              onSend: sent.add,
+            ),
+          ),
+        );
+        final text = 'é' * 110;
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pump();
+        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
+        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        await tester.pumpAndSettle();
+        expect(sent, ['[1/2] ${"é" * 56}', '[2/2] ${"é" * 54}']);
+        expect(find.text(Strings.multipartAccepted(2)), findsOneWidget);
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty,
+        );
+      },
+    );
+
+    testWidgets('failed multipart acceptance keeps the entire direct draft', (
       tester,
     ) async {
+      final text = 'x' * 158;
       await tester.pumpWidget(
         _app(
-          const ChatThreadPage(
-            threadKey: 'contact:drifty',
-            title: 'drifty',
+          ChatThreadPage(
+            threadKey: 'contact:x',
+            title: 'X',
             isChannel: false,
+            onAccept: (parts) async {
+              expect(parts, ['[1/2] ${"x" * 151}', '[2/2] ${"x" * 7}']);
+              return false;
+            },
           ),
         ),
       );
-
-      final field = find.byType(TextField);
-      // A short draft still shows the compact budget readout.
-      await tester.enterText(field, 'hello');
+      await tester.enterText(find.byType(TextField), text);
       await tester.pump();
+      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.multipartAccepted(2)), findsNothing);
       expect(
-        find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
-        findsOneWidget,
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        text,
       );
-      expect(
-        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
-        findsNothing,
-      );
-
-      await tester.enterText(field, 'a' * maxDirectTextBytes);
-      await tester.pump();
-
-      expect(
-        find.text(
-          Strings.messageByteCounter(maxDirectTextBytes, maxDirectTextBytes),
-        ),
-        findsOneWidget,
-      );
-      expect(_sendButton(tester).onPressed, isNotNull);
-
-      await tester.enterText(field, 'a' * 160);
-      await tester.pump();
-      expect(find.text(Strings.bytesOverShorten(3)), findsOneWidget);
-      expect(_sendButton(tester).onPressed, isNull);
-
-      // A multi-byte character counts for more than one byte, and the
-      // invalid draft is kept in the field.
-      await tester.enterText(field, '${'a' * 159}é');
-      await tester.pump();
-
-      expect(find.text(Strings.bytesOverShorten(4)), findsOneWidget);
-      expect(_sendButton(tester).onPressed, isNull);
-      expect(tester.widget<TextField>(field).controller!.text, '${'a' * 159}é');
     });
+
+    testWidgets(
+      'the composer counts UTF-8 bytes and previews multipart sends',
+      (tester) async {
+        await tester.pumpWidget(
+          _app(
+            const ChatThreadPage(
+              threadKey: 'contact:drifty',
+              title: 'drifty',
+              isChannel: false,
+            ),
+          ),
+        );
+
+        final field = find.byType(TextField);
+        // A short draft still shows the compact budget readout.
+        await tester.enterText(field, 'hello');
+        await tester.pump();
+        expect(
+          find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
+          findsOneWidget,
+        );
+        expect(
+          find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+          findsNothing,
+        );
+
+        await tester.enterText(field, 'a' * maxDirectTextBytes);
+        await tester.pump();
+
+        expect(
+          find.text(
+            Strings.messageByteCounter(maxDirectTextBytes, maxDirectTextBytes),
+          ),
+          findsOneWidget,
+        );
+        expect(_sendButton(tester).onPressed, isNotNull);
+
+        await tester.enterText(field, 'a' * 160);
+        await tester.pump();
+        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
+        expect(_sendButton(tester).onPressed, isNotNull);
+
+        // A multi-byte character counts for more than one byte, and the
+        // draft is kept in the field.
+        await tester.enterText(field, '${'a' * 159}é');
+        await tester.pump();
+
+        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
+        expect(_sendButton(tester).onPressed, isNotNull);
+        expect(
+          tester.widget<TextField>(field).controller!.text,
+          '${'a' * 159}é',
+        );
+      },
+    );
 
     testWidgets('the placeholder is short and the field has a stable label', (
       tester,

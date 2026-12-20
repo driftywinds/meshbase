@@ -329,9 +329,16 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               ? Strings.roomPostNeedsLogin
               : null,
           onAccept: canSend && widget.controller?.store != null
-              ? (text) async {
+              ? (parts) async {
                   try {
-                    await widget.controller!.enqueueMessage(key, text);
+                    if (parts.length == 1) {
+                      await widget.controller!.enqueueMessage(
+                        key,
+                        parts.single,
+                      );
+                    } else {
+                      await widget.controller!.enqueueMultipart(key, parts);
+                    }
                     return true;
                   } on Object catch (error) {
                     if (context.mounted) _snack(context, describeError(error));
