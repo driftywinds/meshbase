@@ -173,7 +173,10 @@ jobs:
           ls -l dist
 
       - name: Build the App Bundle
-        if: ${{ inputs.aab == 'true' }}
+        # `aab` is a boolean workflow_dispatch input, so `inputs.aab` is a
+        # boolean here; comparing it to the string 'true' was always false and
+        # the AAB was never built. Accept the string form too for API callers.
+        if: ${{ inputs.aab == true || inputs.aab == 'true' }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
