@@ -300,7 +300,7 @@ void main() {
         base(frame);
       }
     };
-    model.retryMessage('contact:010203040506', message.id);
+    await model.retryMessage('contact:010203040506', message.id);
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     final sent = transport.sent.firstWhere(

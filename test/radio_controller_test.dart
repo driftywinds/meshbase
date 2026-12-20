@@ -605,6 +605,32 @@ void main() {
     },
   );
 
+  test(
+    'durability restores an offline retry with the incremented attempt',
+    () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      addTearDown(store.close);
+      final model = AppModel();
+      final controller = RadioController(model, store: store);
+      const key = 'contact:010203040506';
+      final message = await controller.enqueueMessage(key, 'retry');
+      await store.updateMessageStatus(message.id, MessageStatus.failed);
+      model.updateMessageStatus(message.id, MessageStatus.failed);
+      await model.retryMessage(key, message.id);
+      final restored = (await store.loadThreads())[key]!.single;
+      expect(restored.status, MessageStatus.queued);
+      expect(restored.id, message.id);
+      expect(restored.attempt, message.attempt + 1);
+    },
+  );
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {
