@@ -467,6 +467,19 @@ class AwaitsClearStore extends AppStore {
   }
 }
 
+class PausedTagStore extends AppStore {
+  PausedTagStore(super.db);
+  final entered = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> setAckTag(String clientId, int ackTag) async {
+    await super.setAckTag(clientId, ackTag);
+    entered.complete();
+    await release.future;
+  }
+}
+
 void main() {
   test('failed local acceptance never publishes a queued message', () async {
     sqfliteFfiInit();
@@ -487,6 +500,46 @@ void main() {
     );
     expect(model.queuedCount, 0);
   });
+  test('delivery race keeps ACK received during tag write', () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = PausedTagStore(db);
+    addTearDown(store.close);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    addTearDown(() => controller.disconnect());
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendTextMessage)
+        transport.emit([0x06, 0, ...le32(0x55667788), ...le32(10000)]);
+    };
+    const key = 'contact:010203040506';
+    final message = model.sendMessage(key, 'confirm me');
+    final sending = controller.send(
+      threadKey: key,
+      text: message.text,
+      messageId: message.id,
+    );
+    await store.entered.future;
+    transport.emit([PushCode.sendConfirmed, ...le32(0x55667788), ...le32(42)]);
+    await _settle();
+    store.release.complete();
+    await sending;
+    final row = (await store.loadThreads())[key]!.singleWhere(
+      (m) => m.id == message.id,
+    );
+    expect(row.status, MessageStatus.acknowledged);
+    expect(row.ackTripTimeMs, 42);
+    expect(controller.pendingSendTrackingCountForTesting, 0);
+  });
+
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {
