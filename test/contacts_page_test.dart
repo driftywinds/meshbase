@@ -167,8 +167,8 @@ void main() {
           expect(tester.takeException(), isNull);
 
           // Two deliberate rows: the labelled actions (Heard, Share me) sit
-          // together left-aligned on row 1; the count is pinned left on row 2
-          // with the sort menu + direction toggle pinned right. The sort row
+          // together on row 1; the count is pinned left on row 2 with the
+          // sort menu + direction toggle pinned right. The sort row
           // is a fixed Row at every width and text scale: the count ellipsizes
           // inside its Expanded slot while both right-hand buttons keep their
           // 48dp targets and never wrap below the count.
@@ -368,18 +368,47 @@ void main() {
             greaterThanOrEqualTo(48),
           );
 
-          // The labelled-actions row above still keeps Heard and Share me
-          // left-aligned together at default text on phone/tablet widths.
-          if (textScale == 1 && width >= 360) {
-            expect(heardActionRect.top, closeTo(shareActionRect.top, 0.01));
-            expect(heardRect.top, closeTo(shareRect.top, 0.01));
+          // The labelled-actions row keeps Heard and Share me together in the
+          // content width. At 360/412dp default text both fit on one centred
+          // line; at narrow or large-text widths the Wrap centres each line.
+          expect(heardActionRect.bottom, lessThanOrEqualTo(sortRect.top));
+          final actionsRowRect = tester.getRect(actionsRow);
+          expect(actionsRowRect.left, closeTo(MeshbaseSpace.gutter, 0.01));
+          expect(
+            actionsRowRect.right,
+            closeTo(width - MeshbaseSpace.gutter, 0.01),
+          );
+          if (textScale == 1 && (width == 360 || width == 412)) {
             expect(heardActionRect.left, lessThan(shareActionRect.left));
             expect(shareRect.left, greaterThanOrEqualTo(heardRect.right));
+            expect(heardActionRect.top, closeTo(shareActionRect.top, 0.01));
+            expect(heardRect.top, closeTo(shareRect.top, 0.01));
             expect(
               shareActionRect.left - heardActionRect.right,
               lessThanOrEqualTo(MeshbaseSpace.sm + 0.01),
             );
-            expect(heardActionRect.bottom, lessThanOrEqualTo(sortRect.top));
+            expect(
+              (heardActionRect.left + shareActionRect.right) / 2,
+              closeTo(actionsRowRect.center.dx, 1),
+              reason:
+                  'at ${width.toInt()}dp the hitboxes span the row centre: '
+                  'Heard=$heardActionRect Share=$shareActionRect '
+                  'row=$actionsRowRect',
+            );
+          } else if (heardActionRect.top == shareActionRect.top) {
+            expect(
+              (heardActionRect.left + shareActionRect.right) / 2,
+              closeTo(actionsRowRect.center.dx, 0.01),
+            );
+          } else {
+            expect(
+              heardActionRect.center.dx,
+              closeTo(actionsRowRect.center.dx, 0.01),
+            );
+            expect(
+              shareActionRect.center.dx,
+              closeTo(actionsRowRect.center.dx, 0.01),
+            );
           }
 
           await tester.tap(sort);
