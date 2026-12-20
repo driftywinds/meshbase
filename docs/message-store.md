@@ -403,6 +403,7 @@ address it.
 
 A substring `LIKE` over `text`, escaping `%`, `_` and the escape character
 (ADR-0004). Results are local, ordered newest first, and work with no radio.
+Typing pauses for 200 ms before a read. Submit runs a pending search immediately.
 Load older messages continues after the last displayed timestamp and row ID.
 Pages contain up to 200 hits, with newer row IDs first for same-second ties.
 Tapping a result opens a highlighted local snapshot with up to ten nearby

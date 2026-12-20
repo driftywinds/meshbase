@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
@@ -69,14 +71,47 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   Object? _error;
   bool _loading = false;
   int _generation = 0;
+  Timer? _debounce;
+
+  void _schedule(String text) {
+    final query = text.trim();
+    if (query == _pendingQuery) return;
+    _debounce?.cancel();
+    if (query.isEmpty) {
+      unawaited(_search(query));
+      return;
+    }
+    // Invalidate outstanding reads immediately, before waiting for a pause.
+    _generation++;
+    _pendingQuery = query;
+    setState(() {
+      _error = null;
+      _paging = false;
+      _loading = true;
+    });
+    _debounce = Timer(
+      const Duration(milliseconds: 200),
+      () => unawaited(_search(query)),
+    );
+  }
+
+  void _submit(String text) {
+    if (_debounce?.isActive == true ||
+        text.trim() != _pendingQuery ||
+        _error != null) {
+      unawaited(_search(text));
+    }
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _query.dispose();
     super.dispose();
   }
 
   Future<void> _search(String text) async {
+    _debounce?.cancel();
     final generation = ++_generation;
     _paging = false;
     final query = text.trim();
@@ -134,6 +169,34 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
 
   Future<void> _retry() => _search(_pendingQuery);
 
+  TextSpan _excerpt(String text) {
+    final match = RegExp(
+      RegExp.escape(_pendingQuery),
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (match == null) return TextSpan(text: text);
+    final prefix = text.substring(0, match.start);
+    // Keep the match in view and avoid splitting grapheme clusters.
+    final leading = prefix.characters;
+    return TextSpan(
+      children: [
+        TextSpan(
+          text: leading.length > 14
+              ? '…${leading.skip(leading.length - 14)}'
+              : prefix,
+        ),
+        TextSpan(
+          text: match.group(0),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: context.palette.textPrimary,
+          ),
+        ),
+        TextSpan(text: text.substring(match.end)),
+      ],
+    );
+  }
+
   bool _opening = false;
   Future<void> _open(String threadKey, String messageId) async {
     final store = widget.controller.store;
@@ -157,18 +220,65 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       final title = widget.model.displayTitleFor(threadKey);
       final channel = threadKey.startsWith('channel:');
       final center = ValueKey<String>('search-center-$messageId');
-      Widget row(ChatMessageView message) {
+      Widget row(BuildContext page, ChatMessageView message) {
         final selected = message.id == messageId;
         final sender = message.isOutbound
             ? Strings.you
             : message.senderName ?? title;
-        return ListTile(
-          key: ValueKey<String>('search-hit-${message.id}'),
+        final palette = page.palette;
+        final type = Theme.of(page).textTheme;
+        final foreground = selected
+            ? palette.onAccentContainer
+            : palette.textPrimary;
+        return Semantics(
           selected: selected,
-          selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-          selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
-          title: Text(message.text),
-          subtitle: Text('$sender · ${formatListTimestamp(message.time)}'),
+          container: true,
+          child: Container(
+            key: ValueKey<String>('search-hit-${message.id}'),
+            margin: const EdgeInsets.symmetric(
+              horizontal: MeshbaseSpace.gutter,
+              vertical: MeshbaseSpace.xs,
+            ),
+            padding: const EdgeInsets.all(MeshbaseSpace.md),
+            decoration: BoxDecoration(
+              color: selected ? palette.accentContainer : palette.surface,
+              borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+              border: selected ? Border.all(color: palette.accent) : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: MeshbaseSpace.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (selected)
+                      Icon(
+                        Icons.search,
+                        size: MeshbaseSpace.lg,
+                        color: foreground,
+                        semanticLabel: Strings.searchMatch,
+                      ),
+                    Text(
+                      sender,
+                      style: type.labelLarge?.copyWith(color: foreground),
+                    ),
+                    Text(
+                      '${formatDayLabel(message.time)} · ${formatMessageTime(message.time)}',
+                      style: type.bodySmall?.copyWith(
+                        color: selected ? foreground : palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: MeshbaseSpace.xs),
+                Text(
+                  message.text,
+                  style: type.bodyLarge?.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
         );
       }
 
@@ -176,10 +286,32 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (page) => Scaffold(
-            appBar: AppBar(title: Text(title)),
+            appBar: AppBar(
+              title: Row(
+                children: [
+                  MeshAvatar(
+                    seed: title,
+                    icon: channel ? Icons.tag : null,
+                    size: MeshbaseSpace.xxl,
+                  ),
+                  const SizedBox(width: MeshbaseSpace.md),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             body: Column(
               children: [
-                if (channel) const Text(Strings.channelWarning),
+                if (channel)
+                  const StatusBanner(
+                    text: Strings.channelWarning,
+                    icon: Icons.info_outline,
+                  ),
                 Expanded(
                   child: CustomScrollView(
                     center: center,
@@ -187,19 +319,27 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                     slivers: [
                       SliverList.builder(
                         itemCount: index,
-                        itemBuilder: (_, i) => row(messages[index - i - 1]),
+                        itemBuilder: (_, i) =>
+                            row(page, messages[index - i - 1]),
                       ),
                       SliverList.builder(
                         key: center,
                         itemCount: messages.length - index,
-                        itemBuilder: (_, i) => row(messages[index + i]),
+                        itemBuilder: (_, i) => row(page, messages[index + i]),
                       ),
                     ],
                   ),
                 ),
                 SafeArea(
                   top: false,
-                  child: FilledButton(
+                  minimum: const EdgeInsets.all(MeshbaseSpace.gutter),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(
+                        MeshbaseTarget.minSize,
+                      ),
+                    ),
+                    icon: const Icon(Icons.chat_bubble_outline),
                     onPressed: () => Navigator.of(page).pushReplacement(
                       MaterialPageRoute<void>(
                         builder: (_) => ThreadRoute(
@@ -209,7 +349,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                         ),
                       ),
                     ),
-                    child: const Text(Strings.mapOpenChatAction),
+                    label: const Text(Strings.mapOpenChatAction),
                   ),
                 ),
               ],
@@ -228,6 +368,10 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    const searchBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.pill)),
+      borderSide: BorderSide.none,
+    );
     final storeMissing = widget.controller.store == null;
     final error = _error;
     return Scaffold(
@@ -235,19 +379,42 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       body: Column(
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.all(MeshbaseSpace.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: MeshbaseSpace.gutter,
+              vertical: MeshbaseSpace.sm,
+            ),
             child: TextField(
               controller: _query,
-              autofocus: true,
+              autofocus: !storeMissing,
+              enabled: !storeMissing,
               textInputAction: TextInputAction.search,
-              onChanged: _search,
-              onSubmitted: _search,
-              decoration: const InputDecoration(
+              onChanged: _schedule,
+              onSubmitted: _submit,
+              decoration: InputDecoration(
                 hintText: Strings.searchMessagesHint,
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
+                border: searchBorder,
+                enabledBorder: searchBorder,
+                focusedBorder: searchBorder.copyWith(
+                  borderSide: BorderSide(
+                    color: context.palette.accent,
+                    width: 1.5,
+                  ),
+                ),
+                suffixIcon: _query.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: Strings.clearSearch,
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _query.clear();
+                          _schedule('');
+                        },
+                      ),
               ),
             ),
           ),
+          if (_loading && _results.isNotEmpty) const LinearProgressIndicator(),
           Expanded(
             child: storeMissing
                 ? const EmptyState(
@@ -255,7 +422,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                     title: Strings.searchUnavailableTitle,
                     body: Strings.searchUnavailableBody,
                   )
-                : _loading
+                : _loading && _results.isEmpty
                 ? const LoadingView()
                 : error != null
                 ? LoadFailure(error: describeError(error), onRetry: _retry)
@@ -274,7 +441,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                     itemBuilder: (BuildContext context, int index) {
                       if (index == _results.length) {
                         return TextButton(
-                          onPressed: _paging ? null : _loadMore,
+                          onPressed: _paging || _loading ? null : _loadMore,
                           child: _paging
                               ? const CircularProgressIndicator()
                               : const Text(Strings.loadOlderMessages),
@@ -283,14 +450,20 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                       final hit = _results[index];
                       final title = widget.model.displayTitleFor(hit.threadKey);
                       return ListTile(
-                        leading: MeshAvatar(seed: title),
+                        leading: MeshAvatar(
+                          seed: title,
+                          icon: hit.threadKey.startsWith('channel:')
+                              ? Icons.tag
+                              : null,
+                        ),
                         title: Text(
                           title,
+                          style: Theme.of(context).textTheme.titleSmall,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
-                          hit.message.text,
+                        subtitle: Text.rich(
+                          _excerpt(hit.message.text),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

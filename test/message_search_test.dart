@@ -60,6 +60,71 @@ Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
 
 void main() {
   sqfliteFfiInit();
+  testWidgets(
+    'light search keeps late matches visible and clears from the field',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(340, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final store = await _memoryStore();
+      await store.insertMessage(
+        'channel:ops',
+        ChatMessageView(
+          id: 'late',
+          text: '${'🌻' * 30} beacon',
+          isOutbound: false,
+          time: DateTime(2026),
+        ),
+      );
+      final model = testModel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.light(),
+          home: MessageSearchPage(
+            model: model,
+            controller: RadioController(model, store: store),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'beacon');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.text('…${'🌻' * 13} beacon'), findsOneWidget);
+      expect(find.byIcon(Icons.tag), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.clearSearch));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'typing coalesces, submit flushes once and clear invalidates a late read',
+    (tester) async {
+      final store = await _memoryStore();
+      final gate =
+          Completer<List<({String threadKey, ChatMessageView message})>>();
+      store.gate = gate;
+      await tester.pumpWidget(_app(store: store, model: testModel()));
+      for (final term in ['a', 'ab', 'abc']) {
+        await tester.enterText(find.byType(TextField), term);
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(store.searches, 0);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(store.searches, 1);
+      expect(store.lastQuery, 'abc');
+      await tester.enterText(find.byType(TextField), '');
+      gate.complete([]);
+      await tester.pump();
+      expect(find.text(Strings.noMessagesMatch), findsNothing);
+      expect(find.byType(LoadingView), findsNothing);
+      await tester.enterText(find.byType(TextField), 'later');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(store.searches, 1);
+    },
+  );
+
   testWidgets('205 same-second matches page newest first without gaps', (
     tester,
   ) async {
@@ -171,14 +236,14 @@ void main() {
     );
     await tester.enterText(find.byType(TextField), 'repeater is loud');
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('the repeater is loud tonight'), findsOneWidget);
     expect(find.text('MC C'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'nothing at all');
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text(Strings.noMessagesMatch), findsOneWidget);
   });
 
@@ -191,7 +256,7 @@ void main() {
     await tester.pumpWidget(_app(store: store, model: model));
 
     await tester.enterText(find.byType(TextField), 'repeater');
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
 
     expect(find.byType(LoadingView), findsOneWidget);
     expect(find.byType(EmptyState), findsNothing);
@@ -208,7 +273,7 @@ void main() {
       ),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump(const Duration(milliseconds: 220));
     expect(find.byType(LoadingView), findsNothing);
     expect(find.text('the repeater is loud tonight'), findsOneWidget);
   });
@@ -222,8 +287,8 @@ void main() {
       await tester.pumpWidget(_app(store: store, model: model));
 
       await tester.enterText(find.byType(TextField), 'repeater');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pump(const Duration(milliseconds: 220));
 
       // The failure is shown inside the page, not left as an unhandled async
       // error that hides the reason and keeps showing the hint.
@@ -237,7 +302,7 @@ void main() {
       store.failure = null;
       await tester.tap(find.text(Strings.refreshAction));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(store.searches, 2);
       expect(store.lastQuery, 'repeater');
       expect(find.byType(LoadFailure), findsNothing);
@@ -251,8 +316,8 @@ void main() {
     await tester.pumpWidget(_app(store: store, model: model));
 
     await tester.enterText(find.byType(TextField), 'repeater');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump(const Duration(milliseconds: 220));
     expect(find.byType(LoadFailure), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '');
