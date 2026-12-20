@@ -257,3 +257,13 @@ The Settings connection card keeps the Bluetooth avatar, connected name
 and Disconnect icon in one row. The name wraps as needed. The icon retains
 a 48 dp target, tooltip and confirmation. Board and firmware details appear
 once in the Device section.
+
+### Telemetry history
+
+Open a contact’s Node tools or the radio’s Advanced tools and select
+Telemetry history. Scalar readings are grouped by channel and type.
+The graph uses the phone receipt time on the horizontal axis and reports
+the observed range in the selected unit. A single point waits for a second
+reading. Vector and location readings remain visible in the timestamped
+list. Refresh reads local history without sending a command. Clearing the
+selected node’s history requires confirmation.

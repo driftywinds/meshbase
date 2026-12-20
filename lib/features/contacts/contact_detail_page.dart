@@ -18,6 +18,7 @@ import '../settings/input_dialog.dart';
 import 'contact_edit_page.dart';
 import 'node_tools.dart';
 import 'telemetry_format.dart';
+import 'telemetry_history_page.dart';
 
 class ContactDetailPage extends StatelessWidget {
   const ContactDetailPage({
@@ -295,6 +296,21 @@ class ContactDetailPage extends StatelessWidget {
                           ? () => _requestTelemetry(context, contact)
                           : null,
                     ),
+                    if (controller!.store != null && model.device != null)
+                      _tool(
+                        Icons.show_chart,
+                        Strings.telemetryHistory,
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => TelemetryHistoryPage(
+                              store: controller!.store!,
+                              radio: model.device!.publicKeyHex,
+                              node: contact.publicKeyHex,
+                              name: contact.name,
+                            ),
+                          ),
+                        ),
+                      ),
                     _tool(
                       Icons.timeline,
                       Strings.tracePathAction,

@@ -7,56 +7,70 @@ List<String> telemetryLines(List<CayenneLppEntry> entries) {
   return entries.map(_lineFor).toList();
 }
 
-String _lineFor(CayenneLppEntry entry) {
-  final prefix = 'ch ${entry.channel}';
-  String one(String name, String unit) =>
-      '$prefix $name: ${_number(entry.values.single)}${unit.isEmpty ? '' : ' $unit'}';
+String telemetryLabel(CayenneLppEntry entry) =>
+    'ch ${entry.channel} ${_metric(entry)!.$1}';
 
+String telemetryValue(CayenneLppEntry entry) {
+  final unit = _metric(entry)!.$2;
+  return '${_number(entry.values.single)}${unit.isEmpty ? '' : ' $unit'}';
+}
+
+(String, String)? _metric(CayenneLppEntry entry) {
   switch (entry.kind) {
     case CayenneLppKind.temperature:
-      return one('temperature', '°C');
+      return ('temperature', '°C');
     case CayenneLppKind.relativeHumidity:
-      return one('humidity', '%');
+      return ('humidity', '%');
     case CayenneLppKind.voltage:
-      return one('voltage', 'V');
+      return ('voltage', 'V');
     case CayenneLppKind.current:
-      return one('current', 'A');
+      return ('current', 'A');
     case CayenneLppKind.power:
-      return one('power', 'W');
+      return ('power', 'W');
     case CayenneLppKind.barometricPressure:
-      return one('pressure', 'hPa');
+      return ('pressure', 'hPa');
     case CayenneLppKind.luminosity:
-      return one('luminosity', 'lx');
+      return ('luminosity', 'lx');
     case CayenneLppKind.altitude:
-      return one('altitude', 'm');
+      return ('altitude', 'm');
     case CayenneLppKind.distance:
-      return one('distance', 'm');
+      return ('distance', 'm');
     case CayenneLppKind.energy:
-      return one('energy', 'kWh');
+      return ('energy', 'kWh');
     case CayenneLppKind.frequency:
-      return one('frequency', 'Hz');
+      return ('frequency', 'Hz');
     case CayenneLppKind.concentration:
-      return one('concentration', 'ppm');
+      return ('concentration', 'ppm');
     case CayenneLppKind.percentage:
-      return one('percentage', '%');
+      return ('percentage', '%');
     case CayenneLppKind.direction:
-      return one('direction', '°');
+      return ('direction', '°');
     case CayenneLppKind.unixTime:
-      return one('unix time', 's');
+      return ('unix time', 's');
     case CayenneLppKind.genericSensor:
-      return one('generic', '');
+      return ('generic', '');
     case CayenneLppKind.analogInput:
-      return one('analog input', '');
+      return ('analog input', '');
     case CayenneLppKind.analogOutput:
-      return one('analog output', '');
+      return ('analog output', '');
     case CayenneLppKind.digitalInput:
-      return one('digital input', '');
+      return ('digital input', '');
     case CayenneLppKind.digitalOutput:
-      return one('digital output', '');
+      return ('digital output', '');
     case CayenneLppKind.presence:
-      return one('presence', '');
+      return ('presence', '');
     case CayenneLppKind.switchInput:
-      return one('switch', '');
+      return ('switch', '');
+    default:
+      return null;
+  }
+}
+
+String _lineFor(CayenneLppEntry entry) {
+  final prefix = 'ch ${entry.channel}';
+  if (_metric(entry) != null)
+    return '${telemetryLabel(entry)}: ${telemetryValue(entry)}';
+  switch (entry.kind) {
     case CayenneLppKind.accelerometer:
       return '$prefix accelerometer: '
           'x ${_number(entry.values[0])} y ${_number(entry.values[1])} '
@@ -74,16 +88,18 @@ String _lineFor(CayenneLppEntry entry) {
           '${_number(entry.values[2])} m';
     case CayenneLppKind.polyline:
       final coords = entry.values;
-      return '$prefix polyline: ${coords.length ~/ 2} points\n' +
-          [
-            for (var i = 0; i < coords.length; i += 2)
-              '${coords[i].toStringAsFixed(4)}, ${coords[i + 1].toStringAsFixed(4)}',
-          ].join('\n');
+      final pairs = [
+        for (var i = 0; i < coords.length; i += 2)
+          '${coords[i].toStringAsFixed(4)}, ${coords[i + 1].toStringAsFixed(4)}',
+      ];
+      return '$prefix polyline: ${pairs.length} points\n${pairs.join('\n')}';
     case CayenneLppKind.unknown:
       final hex = entry.raw
           .map((int b) => b.toRadixString(16).padLeft(2, '0'))
           .join();
       return '$prefix type 0x${entry.type.toRadixString(16)}: $hex';
+    default:
+      throw StateError('Missing telemetry metric');
   }
 }
 
