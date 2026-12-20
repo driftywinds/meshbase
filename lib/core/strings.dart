@@ -360,6 +360,8 @@ abstract final class Strings {
   static const noMessagesYet = 'No messages yet';
   static const newChatTooltip = 'New chat';
   static const newChatTitle = 'New direct message';
+  static const searchMatch = 'Matching message';
+  static const clearSearch = 'Clear search';
   static const missingSearchHit = 'This message is no longer available.';
   static const searchMessagesTitle = 'Search messages';
   static const searchMessagesHint = 'Words in a message';
