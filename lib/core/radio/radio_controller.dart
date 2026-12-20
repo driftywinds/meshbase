@@ -1346,16 +1346,16 @@ class RadioController implements RadioLink {
     if (current.isDone) return;
     final next = current.atStage(stage);
     if (next == current) return;
-    model.setOnboarding(next);
     await store?.saveOnboarding(next);
+    model.setOnboarding(next);
   }
 
   /// Marks the guided flow finished. App metadata only; no radio write.
   Future<void> completeOnboarding() async {
     const next = OnboardingState.completedState;
     if (model.onboarding == next) return;
-    model.setOnboarding(next);
     await store?.saveOnboarding(next);
+    model.setOnboarding(next);
   }
 
   /// Explicit Skip: persist "skipped" and send nothing to the radio.
@@ -1363,8 +1363,8 @@ class RadioController implements RadioLink {
     final current = model.onboarding;
     if (current.isDone) return;
     final next = current.skip();
-    model.setOnboarding(next);
     await store?.saveOnboarding(next);
+    model.setOnboarding(next);
   }
 
   /// Reads every channel slot the radio reports, including empty ones.

@@ -47,6 +47,24 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   AppModel get _model => _controller.model;
 
   bool _busy = false;
+  bool _savingProgress = false;
+  Future<void> Function()? _retryProgress;
+
+  // Keep only the metadata operation. A preset or advert may already have
+  // succeeded when the local database becomes unavailable.
+  Future<void> _persist(Future<void> Function() save) async {
+    if (_savingProgress) return;
+    setState(() => _savingProgress = true);
+    try {
+      await save();
+      _retryProgress = null;
+    } on Object {
+      _retryProgress = save;
+    } finally {
+      if (mounted) setState(() => _savingProgress = false);
+    }
+  }
+
   String? _notice;
   BannerTone _noticeTone = BannerTone.neutral;
   RadioPreset? _selectedPreset;
@@ -102,7 +120,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _invalidateChannelPlan();
     }
     if (connected && state.stage == OnboardingStage.connect) {
-      unawaited(_controller.setOnboardingStage(OnboardingStage.radio));
+      if (!_savingProgress && _retryProgress == null) {
+        unawaited(_advanceTo(OnboardingStage.radio));
+      }
       return;
     }
     if (connected &&
@@ -135,7 +155,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     setState(() => _busy = true);
     try {
       // Metadata only: no radio command is sent from Skip.
-      await _controller.skipOnboarding();
+      await _persist(_controller.skipOnboarding);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -145,7 +165,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     OnboardingStage stage, {
     String? notice,
     BannerTone tone = BannerTone.neutral,
-  }) async {
+  }) => _persist(() async {
     await _controller.setOnboardingStage(stage);
     if (!mounted) return;
     if (notice != null) {
@@ -153,7 +173,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     } else {
       setState(() => _notice = null);
     }
-  }
+  });
 
   // ------------------------------------------------------------------ radio
 
@@ -685,7 +705,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await _controller.completeOnboarding();
+      await _persist(_controller.completeOnboarding);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -733,13 +753,30 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   Widget build(BuildContext context) {
     final state = _model.onboarding;
     if (state.isDone) return const SizedBox.shrink();
+    final retry = _retryProgress;
+    if (retry != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: EmptyState(
+            icon: Icons.error_outline,
+            title: Strings.onboardingTitle,
+            body: Strings.onboardingSaveFailed,
+            action: FilledButton(
+              onPressed: _savingProgress ? null : () => _persist(retry),
+              child: const Text(Strings.retryInlineAction),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_savingProgress) return const Scaffold(body: LoadingView());
     final connected =
         _model.connection == RadioConnection.connected && _model.device != null;
     if (!connected) {
       return ConnectPage(
         controller: _controller,
         onboarding: true,
-        onSkip: () => unawaited(_controller.skipOnboarding()),
+        onSkip: _skip,
       );
     }
     final stage = state.stage == OnboardingStage.connect

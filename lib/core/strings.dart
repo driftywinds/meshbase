@@ -510,6 +510,8 @@ abstract final class Strings {
   // Connect
   static const connectRadio = 'Connect radio';
   static const skipOnboarding = 'Continue without a radio';
+  static const onboardingSaveFailed =
+      'Could not save setup progress. Retry to save this step without repeating any radio changes.';
   static const onboardingTitle = 'Set up your radio';
   static const onboardingSkipAction = 'Skip setup';
   static String onboardingStep(int step, int total) => 'Step $step of $total';

@@ -147,3 +147,5 @@ partial path-hash failure and no retries), `test/onboarding_flow_test.dart`
 (each step, Skip writes nothing, never overwrite slots, finish persists
 completion), and `test/onboarding_test.dart` (app boot, persisted skip,
 progress decoupled from a saved radio).
+
+Setup advances after the local progress write succeeds. If saving fails, Retry repeats only that write, including when skipping offline. It does not repeat radio commands.

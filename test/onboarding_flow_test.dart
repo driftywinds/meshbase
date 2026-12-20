@@ -207,6 +207,54 @@ Future<void> _confirmRadioWarning(WidgetTester tester) async {
 void main() {
   sqfliteFfiInit();
 
+  for (final action in ['skip', 'finish', 'advance', 'offline skip']) {
+    testWidgets('failed setup write retries only metadata for $action', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final opened = await _openStore();
+      final (controller, transport) = await menuRadio(
+        maxChannels: 8,
+        store: opened.store,
+      );
+      final stage = action == 'finish'
+          ? OnboardingStage.finish
+          : OnboardingStage.radio;
+      await controller.setOnboardingStage(stage);
+      if (action == 'offline skip') {
+        controller.model.setConnection(RadioConnection.disconnected);
+      }
+      await tester.pumpWidget(_app(controller));
+      await tester.pumpAndSettle();
+      await opened.db.execute("""
+        CREATE TRIGGER block_progress BEFORE INSERT ON meta
+        WHEN NEW.key = 'onboarding' BEGIN SELECT RAISE(ABORT, 'full'); END
+      """);
+      final before = transport.sent.length;
+      await tester.tap(switch (action) {
+        'advance' => find.text(Strings.onboardingKeepCurrentAction),
+        'finish' => find.byKey(const ValueKey<String>('onboarding-finish')),
+        'offline skip' => find.text(Strings.skipOnboarding),
+        _ => find.byKey(const ValueKey<String>('onboarding-skip')),
+      });
+      await tester.pumpAndSettle();
+      expect(controller.model.onboarding, OnboardingState(stage: stage));
+      expect(find.text(Strings.retryInlineAction), findsOneWidget);
+      await opened.db.execute('DROP TRIGGER block_progress');
+      await tester.tap(find.text(Strings.retryInlineAction));
+      await tester.pumpAndSettle();
+      final expected = switch (action) {
+        'advance' => 'stage:nodeName',
+        'finish' => 'completed',
+        _ => 'skipped',
+      };
+      expect(controller.model.onboarding.toStorage(), expected);
+      expect((await opened.store.loadOnboarding())!.toStorage(), expected);
+      expect(transport.sent.length, before);
+      await opened.store.close();
+    });
+  }
+
   testWidgets('radio step shows the offline snapshot and Skip writes nothing', (
     tester,
   ) async {
