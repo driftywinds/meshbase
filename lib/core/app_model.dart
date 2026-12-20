@@ -399,6 +399,9 @@ class AppModel extends ChangeNotifier {
 
   /// Persists a thread's read mark; wired to the store by the controller.
   Future<void> Function(String threadKey)? onThreadRead;
+  Future<void> Function(String threadKey, ChatMessageView message)?
+  onRetryQueued;
+  final Set<String> _pendingRetries = {};
 
   List<ChatChannelView> get channels =>
       List<ChatChannelView>.unmodifiable(_channels);
@@ -1031,7 +1034,7 @@ class AppModel extends ChangeNotifier {
 
   /// Retries a failed direct message with the next attempt byte. The message
   /// keeps its identity, so the store updates rather than duplicating it.
-  void retryMessage(String threadKey, String messageId) {
+  Future<void> retryMessage(String threadKey, String messageId) async {
     final list = _threads[threadKey];
     if (list == null) return;
     final index = list.indexWhere((ChatMessageView m) => m.id == messageId);
@@ -1046,6 +1049,22 @@ class AppModel extends ChangeNotifier {
       status: MessageStatus.queued,
       attempt: current.attempt + 1,
     );
+    final persist = onRetryQueued;
+    if (persist != null) {
+      if (!_pendingRetries.add(messageId)) return;
+      try {
+        await persist(threadKey, next);
+      } on Object {
+        // Leave the failed message and its retry control intact.
+        return;
+      } finally {
+        _pendingRetries.remove(messageId);
+      }
+      if (!identical(_threads[threadKey], list) ||
+          index >= list.length ||
+          !identical(list[index], current))
+        return;
+    }
     list[index] = next;
     notifyListeners();
     final link = radioLink;

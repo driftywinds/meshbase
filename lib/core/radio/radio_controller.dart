@@ -61,6 +61,7 @@ class RadioController implements RadioLink {
     Duration loraScanDuration = loraScanSessionDuration,
   }) {
     model.onThreadRead = _markThreadRead;
+    model.onRetryQueued = store?.queueRetry;
     loraScan = LoraScanSession(
       request: (int tag) => _requireClient().sendDiscoveryRequest(tag: tag),
       random: loraScanRandom,
