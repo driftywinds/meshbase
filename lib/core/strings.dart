@@ -487,6 +487,8 @@ abstract final class Strings {
   static const nodeNameEditAction = 'Edit node name';
   static const nodeNameSaveHint =
       'Saved to the radio contact list. A newer advert can replace it.';
+  static const contactPartialSave =
+      'Radio changes saved. The local name could not be saved. Tap Save again to retry.';
   static const localNameHint =
       'Shown only on this phone; overrides the node name in the app.';
   static const deviceLabel = 'Device';

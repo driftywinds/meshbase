@@ -246,3 +246,5 @@ different: it asks the radio to send that contact's stored advert zero-hop
   gone until another advert is accepted. Switching to a different radio
   archives and clears the heard rows with the rest of the old radio's local
   data, so rows never leak between radios.
+
+While saving a contact, the editor locks its inputs. If the radio update succeeds but the local name fails to save, the editor keeps the draft and explains the partial save. Tapping Save again without changing radio fields retries only the local name.

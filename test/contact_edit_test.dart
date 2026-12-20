@@ -4,16 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contact_edit_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
 
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'radio_controller_test.dart' show scriptedTransport;
 
-Future<(RadioController, FakeTransport)> _connected() async {
-  final controller = RadioController(AppModel());
+Future<(RadioController, FakeTransport)> _connected({AppStore? store}) async {
+  final controller = RadioController(AppModel(), store: store);
   final transport = scriptedTransport();
   final base = transport.onSend!;
   List<int>? updated;
@@ -52,6 +55,63 @@ Uint8List _paddedPath(String hex) {
 }
 
 void main() {
+  sqfliteFfiInit();
+  testWidgets(
+    'a failed local name save retries only the alias after a radio edit',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (db, version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final (controller, transport) = await _connected(store: store);
+      final contact = controller.model.contactById('010203040506')!;
+      await db.execute("""
+      CREATE TRIGGER block_alias BEFORE INSERT ON contacts
+      WHEN NEW.localName = 'Alias' BEGIN SELECT RAISE(ABORT, 'full'); END
+    """);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ContactEditPage(controller: controller, contact: contact),
+        ),
+      );
+      await tester.enterText(find.byType(TextField).first, 'New name');
+      await tester.enterText(find.byType(TextField).at(1), 'Alias');
+      final save = find.widgetWithText(FilledButton, Strings.saveAction);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(controller.model.contactById(contact.id)!.name, 'New name');
+      expect(
+        controller.model.contactById(contact.id)!.localName,
+        contact.localName,
+      );
+      expect(find.textContaining('Radio changes saved'), findsOneWidget);
+      expect(find.text('Alias'), findsOneWidget);
+      await db.execute('DROP TRIGGER block_alias');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        transport.sent.where((frame) => frame[0] == Command.addUpdateContact),
+        hasLength(1),
+      );
+      expect(controller.model.contactById(contact.id)!.localName, 'Alias');
+      final saved = (await store.loadContacts()).singleWhere(
+        (c) => c.id == contact.id,
+      );
+      expect(saved.localName, 'Alias');
+      expect(saved.name, 'New name');
+      await store.close();
+    },
+  );
+
   testWidgets('saving locks all fields until the pending radio reply arrives', (
     tester,
   ) async {
