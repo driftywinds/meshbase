@@ -201,6 +201,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   /// Tries the last radio this phone connected to. A failure is silent; the
   /// onboarding or Chats screen still offers the connect button.
   Future<void> _autoReconnect() async {
+    final generation = _model.linkGeneration;
     final saved = await _controller.rememberedRadio();
     if (saved == null || !mounted) return;
     final radio = DiscoveredRadio(
@@ -211,7 +212,9 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     final transport = await BleRadioScanner().connect(radio);
     // This may finish long after the timeout above. By then the app can be
     // gone, or the user can have connected another way: let go of the link.
-    if (!mounted || _model.connection != RadioConnection.disconnected) {
+    if (!mounted ||
+        generation != _model.linkGeneration ||
+        _model.connection != RadioConnection.disconnected) {
       await transport.close();
       return;
     }

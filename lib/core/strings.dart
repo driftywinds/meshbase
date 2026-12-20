@@ -514,6 +514,13 @@ abstract final class Strings {
       'Meshbase is an open-source Android client for MeshCore mesh radios.';
 
   // Connect
+  static const tcpExperimental = 'TCP / Wi-Fi · Experimental';
+  static const tcpNotice =
+      'Use a companion with TCP enabled on a trusted network. This link sends data without encryption. Reconnect manually if the link drops. Connecting replaces the remembered Bluetooth link.';
+  static const tcpHost = 'Host or IP address';
+  static const tcpPort = 'Port';
+  static const transportFailed =
+      'Could not connect. Check the radio and connection settings, then try again.';
   static const connectRadio = 'Connect radio';
   static const skipOnboarding = 'Continue without a radio';
   static const onboardingSaveFailed =

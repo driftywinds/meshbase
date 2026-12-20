@@ -541,6 +541,10 @@ class AppStore {
     return index == 0 || index == 1 ? index : null;
   }
 
+  Future<void> forgetLastRadio() async {
+    await _db.delete('meta', where: 'key = ?', whereArgs: ['lastRadio']);
+  }
+
   Future<void> saveLastRadio({required String id, required String name}) async {
     await _db.insert('meta', <String, Object?>{
       'key': 'lastRadio',

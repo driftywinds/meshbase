@@ -21,6 +21,7 @@ import '../onboarding.dart';
 import '../strings.dart';
 import '../theme_preference.dart';
 import '../toolbar_config.dart';
+import 'framed_transport.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
@@ -223,6 +224,11 @@ class RadioController implements RadioLink {
   Future<void> forgetPassword(String publicKeyHex) =>
       passwords.delete(publicKeyHex);
 
+  bool get manualLink => _transport is FramedTransport;
+
+  bool ownsTransport(MeshcoreTransport transport) =>
+      identical(transport, _transport);
+
   /// Runs the full connect handshake over [transport] and fills the model.
   ///
   /// On any failure the session is closed, and if this attach is still the
@@ -326,6 +332,16 @@ class RadioController implements RadioLink {
         await session.close();
         return;
       }
+      if (transport is FramedTransport) {
+        // Experimental manual links must never fall back to an old BLE peer.
+        await store?.forgetLastRadio();
+        if (generation != _linkGeneration) {
+          await pushes.cancel();
+          await session.close();
+          return;
+        }
+        _radioId = null;
+      }
       _session = session;
       _client = client;
       _transport = transport;
@@ -350,7 +366,9 @@ class RadioController implements RadioLink {
         unawaited(_onPush(frame));
       }
       pending.clear();
-      unawaited(LinkService.start(_linkLabel()));
+      // The connectedDevice service relies on Bluetooth permissions.
+      if (_transport is! FramedTransport)
+        unawaited(LinkService.start(_linkLabel()));
       await _resumeQueuedMessages();
     } on Object {
       await pushes.cancel();
@@ -643,7 +661,9 @@ class RadioController implements RadioLink {
     await store?.saveDevice(merged);
     if (model.connection == RadioConnection.connected) {
       // A renamed node should update the keepalive notification too.
-      unawaited(LinkService.start(_linkLabel()));
+      // The connectedDevice service relies on Bluetooth permissions.
+      if (_transport is! FramedTransport)
+        unawaited(LinkService.start(_linkLabel()));
     }
   }
 

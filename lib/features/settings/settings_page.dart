@@ -825,7 +825,7 @@ class _MeshCoreTab extends StatelessWidget {
                       children: <Widget>[
                         MeshAvatar(
                           seed: nodeName ?? device.name,
-                          icon: Icons.bluetooth_connected,
+                          icon: connectedRadioIcon(controller),
                         ),
                         const SizedBox(width: MeshbaseSpace.md),
                         Expanded(
