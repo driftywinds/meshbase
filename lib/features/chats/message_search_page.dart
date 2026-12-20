@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/app_store.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
@@ -29,6 +30,35 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   final TextEditingController _query = TextEditingController();
   List<({String threadKey, ChatMessageView message})> _results = const [];
   bool _searched = false;
+  bool _more = false;
+  bool _paging = false;
+
+  Future<void> _loadMore() async {
+    if (_paging || _loading || _results.isEmpty) return;
+    final generation = _generation;
+    final store = widget.controller.store;
+    if (store == null) return;
+    setState(() => _paging = true);
+    try {
+      final page = await store.searchMessages(
+        _pendingQuery,
+        beforeId: _results.last.message.id,
+        limit: AppStore.searchPageSize + 1,
+      );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _more = page.length > AppStore.searchPageSize;
+        _results = [..._results, ...page.take(AppStore.searchPageSize)];
+      });
+    } on Object catch (error) {
+      if (mounted && generation == _generation) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(error))));
+      }
+    } finally {
+      if (mounted && generation == _generation) setState(() => _paging = false);
+    }
+  }
 
   /// The trimmed query of the latest search, kept so the retry action of a
   /// failed search can run the same query again.
@@ -48,6 +78,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
 
   Future<void> _search(String text) async {
     final generation = ++_generation;
+    _paging = false;
     final query = text.trim();
     _pendingQuery = query;
     if (query.isEmpty) {
@@ -79,10 +110,14 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       _error = null;
     });
     try {
-      final results = await store.searchMessages(query);
+      final results = await store.searchMessages(
+        query,
+        limit: AppStore.searchPageSize + 1,
+      );
       if (!mounted || generation != _generation) return;
       setState(() {
-        _results = results;
+        _results = results.take(AppStore.searchPageSize).toList();
+        _more = results.length > AppStore.searchPageSize;
         _searched = true;
         _loading = false;
       });
@@ -235,8 +270,16 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                         : Strings.searchMessagesHint,
                   )
                 : ListView.builder(
-                    itemCount: _results.length,
+                    itemCount: _results.length + (_more ? 1 : 0),
                     itemBuilder: (BuildContext context, int index) {
+                      if (index == _results.length) {
+                        return TextButton(
+                          onPressed: _paging ? null : _loadMore,
+                          child: _paging
+                              ? const CircularProgressIndicator()
+                              : const Text(Strings.loadOlderMessages),
+                        );
+                      }
                       final hit = _results[index];
                       final title = widget.model.displayTitleFor(hit.threadKey);
                       return ListTile(

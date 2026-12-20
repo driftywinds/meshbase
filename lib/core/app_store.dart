@@ -1555,35 +1555,27 @@ class AppStore {
   /// Substring search over message text. Android's system SQLite cannot be
   /// relied on to include FTS5 (verified on the owner's device: "no such
   /// module: fts5"), so search uses a plain LIKE instead — see ADR-0004.
-  Future<List<String>> searchMessageIds(String query) async {
+  Future<List<String>> searchMessageIds(String query) async =>
+      (await searchMessages(query)).map((hit) => hit.message.id).toList();
+
+  static const searchPageSize = 200;
+
+  /// A keyset cursor prevents new arrivals from shifting later pages.
+  Future<List<({String threadKey, ChatMessageView message})>> searchMessages(
+    String query, {
+    String? beforeId,
+    int limit = searchPageSize,
+  }) async {
     final escaped = query
         .replaceAll(r'\', r'\\')
         .replaceAll('%', r'\%')
         .replaceAll('_', r'\_');
     final rows = await _db.rawQuery(
-      "SELECT client_id FROM messages WHERE text LIKE ? ESCAPE '\\' "
-      'ORDER BY sent_at DESC LIMIT 200',
-      <Object?>['%$escaped%'],
-    );
-    return rows
-        .map((Map<String, Object?> r) => r['client_id']! as String)
-        .toList();
-  }
-
-  /// Search hits with their conversation, newest first. Uses the escaped
-  /// `searchMessageIds` query and keeps at most 200 rows.
-  Future<List<({String threadKey, ChatMessageView message})>> searchMessages(
-    String query,
-  ) async {
-    final ids = await searchMessageIds(query);
-    if (ids.isEmpty)
-      return const <({String threadKey, ChatMessageView message})>[];
-    final placeholders = List<String>.filled(ids.length, '?').join(',');
-    final rows = await _db.query(
-      'messages',
-      where: 'client_id IN ($placeholders)',
-      whereArgs: ids,
-      orderBy: 'sent_at DESC, id DESC',
+      "SELECT m.* FROM messages m "
+      "${beforeId == null ? '' : 'JOIN messages cursor ON cursor.client_id = ? AND (m.sent_at < cursor.sent_at OR (m.sent_at = cursor.sent_at AND m.id < cursor.id)) '}"
+      "WHERE m.text LIKE ? ESCAPE '\\' "
+      'ORDER BY m.sent_at DESC, m.id DESC LIMIT ?',
+      <Object?>[?beforeId, '%$escaped%', limit],
     );
     return rows
         .map(

@@ -24,14 +24,16 @@ class _ScriptedSearchStore extends AppStore {
 
   @override
   Future<List<({String threadKey, ChatMessageView message})>> searchMessages(
-    String query,
-  ) async {
+    String query, {
+    String? beforeId,
+    int limit = AppStore.searchPageSize,
+  }) async {
     searches++;
     lastQuery = query;
     if (failure != null) throw failure!;
     final pending = gate;
     if (pending != null) return pending.future;
-    return super.searchMessages(query);
+    return super.searchMessages(query, beforeId: beforeId, limit: limit);
   }
 }
 
@@ -58,6 +60,49 @@ Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
 
 void main() {
   sqfliteFfiInit();
+  testWidgets('205 same-second matches page newest first without gaps', (
+    tester,
+  ) async {
+    final store = await _memoryStore();
+    for (var i = 0; i < 205; i++) {
+      await store.insertMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'id-$i',
+          text: 'literal %_ $i',
+          isOutbound: false,
+          time: DateTime(2026),
+        ),
+      );
+    }
+    final ids = await store.searchMessageIds('%_');
+    expect(ids, List.generate(200, (i) => 'id-${204 - i}'));
+    final tail = await store.searchMessages('%_', beforeId: ids.last);
+    expect(
+      tail.map((entry) => entry.message.id),
+      List.generate(5, (i) => 'id-${4 - i}'),
+    );
+    await tester.pumpWidget(_app(store: store, model: testModel()));
+    await tester.enterText(find.byType(TextField), '%_');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('literal %_ 204'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(Strings.loadOlderMessages),
+      1300,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text(Strings.loadOlderMessages));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -750));
+    await tester.pumpAndSettle();
+    expect(find.text('literal %_ 0'), findsOneWidget);
+    expect(find.text(Strings.loadOlderMessages), findsNothing);
+  });
+
   testWidgets(
     'an older hit opens at the exact message, back preserves search and a deleted hit is explained',
     (tester) async {
