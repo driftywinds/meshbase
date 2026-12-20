@@ -2086,12 +2086,11 @@ class RadioController implements RadioLink {
           channels.add(channel);
         }
         final hex = hexOf(m.data);
-        final preview = hex.length <= 32 ? hex : '${hex.substring(0, 32)}…';
         final key = 'channel:${channel.id}';
         (threads[key] ??= <ChatMessageView>[]).add(
           ChatMessageView(
             id: _inboundId(),
-            text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
+            text: '[data 0x${m.dataType.toRadixString(16)}] $hex',
             isOutbound: false,
             time: DateTime.now(),
             snr: m.snr,
@@ -2493,12 +2492,11 @@ class RadioController implements RadioLink {
           ),
         );
         final hex = hexOf(m.data);
-        final preview = hex.length <= 32 ? hex : '${hex.substring(0, 32)}…';
         return (
           'channel:$id',
           ChatMessageView(
             id: _inboundId(),
-            text: '[data 0x${m.dataType.toRadixString(16)}] $preview',
+            text: '[data 0x${m.dataType.toRadixString(16)}] $hex',
             isOutbound: false,
             time: DateTime.now(),
             snr: m.snr,
