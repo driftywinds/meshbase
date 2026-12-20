@@ -8,7 +8,7 @@
 
 <h1 align="center">Meshbase</h1>
 
-<p align="center">A modern Android client for MeshCore mesh radios over Bluetooth — chat, configure and tinker.</p>
+<p align="center">A modern Android client for MeshCore mesh radios — chat, configure and tinker.</p>
 
 <p align="center">
   <a href="https://github.com/driftywinds/meshbase/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/driftywinds/meshbase?include_prereleases&amp;label=release"></a>
@@ -18,8 +18,11 @@
 ## What is Meshbase
 
 Meshbase is a Material 3 Android app for talking with people, managing nodes and
-configuring **MeshCore** companion radios. It connects to the radio over
-Bluetooth Low Energy and works without an account or a vendor service.
+configuring **MeshCore** companion radios. It works with one radio at a time
+without an account or a vendor service. Bluetooth Low Energy is the default.
+[Experimental manual connections](docs/adr/0006-link-ownership-and-reconnect.md#experimental-manual-links)
+support USB serial and TCP over Wi-Fi. Use TCP only on trusted networks
+because the connection is unencrypted.
 
 The radio is the link and control surface; its message queue is volatile and
 almost none of your history survives there. Meshbase stores chat history, unread
@@ -37,11 +40,17 @@ It ships Dark (default), Light and System themes with six curated accents
   direct-message ACK, not a read receipt) and **Not sent**. Tap a failed message
   to retry; an offline direct message waits and is sent after connecting.
   Compact and Descriptive display modes explain those states.
+  Rapid sends queue in order. Long direct and channel texts split into
+  numbered parts with a notice and individual delivery states. Tap **Read
+  together** on the final part of a complete incoming sequence to copy or
+  read it as one message.
 - **Reading and composing** — Per-thread in-session drafts, a live UTF-8 byte-budget counter,
   four chat text-size presets, retained scrollback with older-message paging,
   unread counts and a jump-to-unread divider. Channel bubbles label sender names
   as claimed and offer `@[Name]` autocomplete; a channel can notify for mentions
   only using a local text match.
+- **Telemetry history** — Review up to 250 local samples per node, plot
+  numeric readings and clear history. Samples can include reported locations.
 - **Contacts** — Scan a contact QR or show your own, add a contact by public key,
   or import an advert. Edit the full contact frame, keep a private local display
   name, refresh one contact, request telemetry, trace a known path with hop SNRs,
