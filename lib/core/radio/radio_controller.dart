@@ -26,6 +26,7 @@ import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
 import 'radio_presets.dart';
+import 'send_clock.dart';
 
 String hexOf(List<int> bytes) =>
     bytes.map((int b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -273,6 +274,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    _resetOutbox();
     _loggedIn.clear();
     if (previous != null) {
       unawaited(LinkService.stop());
@@ -403,6 +405,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    _resetOutbox();
     _loggedIn.clear();
     loraScan.abort(Strings.loraScanInterrupted);
     await _failUnconfirmedSends(persist: notifyModel);
@@ -1287,71 +1290,62 @@ class RadioController implements RadioLink {
     );
   }
 
-  /// Accept locally before clearing the composer. Transmission is independent.
-  Future<ChatMessageView> enqueueMessage(String threadKey, String text) async {
-    final message = model.composeMessage(threadKey, text);
-    final generation = _historyGeneration;
-    final inserted = await store?.insertMessage(threadKey, message);
-    if (inserted == false) throw StateError('Message was not saved');
-    if (generation != _historyGeneration) return message;
-    if (model.messageById(message.id) == null) {
-      model.publishMessage(threadKey, message);
-      if (model.connection == RadioConnection.connected) {
-        unawaited(
-          send(threadKey: threadKey, text: text, messageId: message.id),
-        );
-      }
-    }
-    return message;
+  Future<void> _acceptTail = Future<void>.value();
+
+  /// Preserve submission order even if the first database write stalls.
+  /// A failed draft reports to its own caller and releases the next draft.
+  Future<T> _acceptInOrder<T>(Future<T> Function() write) {
+    final result = _acceptTail.then((_) => write());
+    _acceptTail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
+
+  /// Accept locally before clearing the composer. Transmission is independent.
+  Future<ChatMessageView> enqueueMessage(String threadKey, String text) =>
+      _acceptInOrder(() async {
+        final message = model.composeMessage(threadKey, text);
+        final generation = _historyGeneration;
+        final inserted = await store?.insertMessage(threadKey, message);
+        if (inserted == false) throw StateError('Message was not saved');
+        if (generation != _historyGeneration) return message;
+        if (model.messageById(message.id) == null) {
+          model.publishMessage(threadKey, message);
+          if (model.connection == RadioConnection.connected) {
+            unawaited(
+              send(threadKey: threadKey, text: text, messageId: message.id),
+            );
+          }
+        }
+        return message;
+      });
 
   /// Persist the whole draft before handing numbered parts to the radio.
   /// Each is a normal message with its own ACK, timeout and retry state.
-  Future<void> enqueueMultipart(String threadKey, List<String> parts) async {
-    if (parts.length < 2 ||
-        !(threadKey.startsWith('contact:') ||
-            threadKey.startsWith('channel:'))) {
-      throw ArgumentError('Expected multiple chat messages');
-    }
-    final history = _historyGeneration;
-    final batch = DateTime.now().microsecondsSinceEpoch;
-    final messages = [
-      for (var i = 0; i < parts.length; i++)
-        model.composeMessage(threadKey, parts[i], id: 'local-$batch-$i'),
-    ];
-    await store?.insertMultipart(threadKey, messages);
-    if (history != _historyGeneration) return;
-    final pending = messages
-        .where((m) => model.messageById(m.id) == null)
-        .toList();
-    if (pending.isEmpty) return;
-    model.publishParts(threadKey, pending);
-    if (model.connection == RadioConnection.connected) {
-      unawaited(_sendParts(threadKey, pending, _linkGeneration, history));
-    }
-  }
-
-  Future<void> _sendParts(
-    String threadKey,
-    List<ChatMessageView> messages,
-    int link,
-    int history,
-  ) async {
-    for (final message in messages) {
-      // Reconnect owns the remaining outbox after a link change.
-      if (link != _linkGeneration ||
-          history != _historyGeneration ||
-          _client == null)
-        return;
-      if (model.messageById(message.id)?.status != MessageStatus.queued)
-        continue;
-      await send(
-        threadKey: threadKey,
-        text: message.text,
-        messageId: message.id,
-      );
-    }
-  }
+  Future<void> enqueueMultipart(String threadKey, List<String> parts) =>
+      _acceptInOrder(() async {
+        if (parts.length < 2 ||
+            !(threadKey.startsWith('contact:') ||
+                threadKey.startsWith('channel:'))) {
+          throw ArgumentError('Expected multiple chat messages');
+        }
+        final history = _historyGeneration;
+        final messages = [
+          for (final part in parts) model.composeMessage(threadKey, part),
+        ];
+        await store?.insertMultipart(threadKey, messages);
+        if (history != _historyGeneration) return;
+        final pending = messages
+            .where((m) => model.messageById(m.id) == null)
+            .toList();
+        if (pending.isEmpty) return;
+        model.publishParts(threadKey, pending);
+        if (model.connection == RadioConnection.connected) {
+          for (final message in pending) {
+            _outbox[message.id] = (threadKey, message);
+          }
+          unawaited(_pumpOutbox());
+        }
+      });
 
   /// Clears one conversation's history from the model and the store. The
   /// radio holds no history, so there is nothing to tell it.
@@ -1363,6 +1357,8 @@ class RadioController implements RadioLink {
     }
     _ackToMessage.removeWhere((_, id) => removed.contains(id));
     model.clearThread(threadKey, removed: removed);
+    _outbox.removeWhere((key, _) => removed.contains(key));
+    unawaited(_pumpOutbox());
     if (model.unreadFor(threadKey) == 0)
       unawaited(ChatNotifications.cancel(threadKey));
   }
@@ -1381,6 +1377,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    _resetOutbox();
     model.clearAllHistory();
     for (final key in keys) {
       unawaited(ChatNotifications.cancel(key));
@@ -1762,6 +1759,7 @@ class RadioController implements RadioLink {
     }
     _timeouts.clear();
     _ackToMessage.clear();
+    _resetOutbox();
     _loggedIn.clear();
     loraScan.abort(Strings.loraScanInterrupted);
     final canReconnect =
@@ -1911,14 +1909,10 @@ class RadioController implements RadioLink {
         if (!message.isOutbound || message.status != MessageStatus.queued) {
           continue;
         }
-        await send(
-          threadKey: threadKey,
-          text: message.text,
-          messageId: message.id,
-          attempt: message.attempt,
-        );
+        _outbox[message.id] = (threadKey, message);
       }
     }
+    await _pumpOutbox();
   }
 
   /// Sends a channel data datagram; flood unless a direct path is supplied.
@@ -2350,6 +2344,7 @@ class RadioController implements RadioLink {
           // Only a direct send is entered into `_ackToMessage`, so this trip
           // time is stored only for a direct ACK matched by the radio.
           model.acknowledgeMessage(messageId, tripTimeMs: confirmed.tripTimeMs);
+          unawaited(_pumpOutbox());
           await store?.acknowledgeMessage(
             messageId,
             tripTimeMs: confirmed.tripTimeMs,
@@ -2601,8 +2596,89 @@ class RadioController implements RadioLink {
     }
   }
 
+  // A single drain owns radio acceptance. Other radio requests keep
+  // using the session while the chat outbox waits for a free ACK slot.
+  final _outbox = <String, (String, ChatMessageView)>{};
+  Completer<void>? _outboxDrain;
+  final _sendClock = SendClock();
+
+  // Companion v1.19.0 MyMesh.h EXPECTED_ACK_TABLE_SIZE and MyMesh.cpp
+  // CMD_SEND_TXT_MSG: each non-zero expected_ack advances a circular index.
+  // Releasing a newer slot cannot make the oldest slot safe to overwrite.
+  final _ackSlots = List<String?>.filled(8, null);
+  int _nextAck = 0;
+
+  void _resetOutbox() {
+    _outbox.clear();
+    _nextAck = 0;
+    _ackSlots.fillRange(0, _ackSlots.length, null);
+  }
+
+  void _recordAckSlot(String messageId) {
+    // A timed-out attempt can still receive a late ACK until its slot is
+    // overwritten. A retry of the same message supersedes the old attempt.
+    final expired = _ackSlots[_nextAck];
+    if (expired != null) _ackToMessage.removeWhere((_, id) => id == expired);
+    final prior = _ackSlots.indexOf(messageId);
+    if (prior >= 0) _ackSlots[prior] = null;
+    _ackSlots[_nextAck] = messageId;
+    _nextAck = (_nextAck + 1) % _ackSlots.length;
+  }
+
+  Future<void> _pumpOutbox() async {
+    if (_outbox.isEmpty || _client == null) return;
+    final active = _outboxDrain;
+    if (active != null) return active.future;
+    final done = _outboxDrain = Completer<void>();
+    try {
+      while (_outbox.isNotEmpty && _client != null) {
+        final (threadKey, message) = _outbox.values.first;
+        final id = message.id;
+        if (model.messageById(id)?.status != MessageStatus.queued) {
+          _outbox.remove(id);
+          continue;
+        }
+        final oldest = _ackSlots[_nextAck];
+        if (threadKey.startsWith('contact:') &&
+            oldest != null &&
+            model.messageById(oldest)?.status == MessageStatus.sent) {
+          // Do not block attach or the session. Confirmation, expiry or
+          // clearing a conversation will restart the pump.
+          return;
+        }
+        _outbox.remove(id);
+        try {
+          await _sendNow(
+            threadKey: threadKey,
+            text: message.text,
+            messageId: id,
+            attempt: message.attempt,
+          );
+        } on Object catch (error) {
+          // A failed status update cannot strand the rest of the queue.
+          _onSessionError(error);
+        }
+      }
+    } finally {
+      _outboxDrain = null;
+      done.complete();
+    }
+  }
+
   @override
   Future<void> send({
+    required String threadKey,
+    required String text,
+    required String messageId,
+    int attempt = 0,
+  }) async {
+    final message = model.messageById(messageId);
+    if (message == null || _client == null) return;
+    _outbox[messageId] = (threadKey, message);
+    await _pumpOutbox();
+  }
+
+  Future<void> _sendNow({
     required String threadKey,
     required String text,
     required String messageId,
@@ -2611,7 +2687,7 @@ class RadioController implements RadioLink {
     final client = _client;
     if (client == null) return;
     final generation = _historyGeneration;
-    final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final link = _linkGeneration;
     final outgoing = model.messageById(messageId);
     if (outgoing == null) return;
     try {
@@ -2628,7 +2704,13 @@ class RadioController implements RadioLink {
       }
       return;
     }
-    if (!_isCurrentSend(generation, messageId)) return;
+    if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+      return;
+    final timestamp = threadKey.startsWith('cli:')
+        ? DateTime.now().millisecondsSinceEpoch ~/ 1000
+        : await _sendClock.reserve(threadKey, text);
+    if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+      return;
     try {
       if (threadKey.startsWith('cli:')) {
         final id = threadKey.substring('cli:'.length);
@@ -2684,6 +2766,12 @@ class RadioController implements RadioLink {
         // A retry replaces this message's attempt, so an old ACK for an
         // earlier attempt must not mark the new one acknowledged.
         _ackToMessage.removeWhere((_, String id) => id == messageId);
+        if (sent.expectedAck == 0) {
+          model.updateMessageStatus(messageId, MessageStatus.sent);
+          await store?.updateMessageStatus(messageId, MessageStatus.sent);
+          return;
+        }
+        _recordAckSlot(messageId);
         _ackToMessage[sent.expectedAck] = messageId;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.setAckTag(messageId, sent.expectedAck);
@@ -2715,6 +2803,7 @@ class RadioController implements RadioLink {
               );
             }
             _timeouts.remove(messageId);
+            unawaited(_pumpOutbox());
           });
         }
       }

@@ -1219,7 +1219,8 @@ class _ComposerState extends State<_Composer> {
     return splitChatText(text, widget.maxBytes);
   }
 
-  bool _pending = false;
+  final _saving = <String>{};
+  bool get _pending => _saving.contains(_controller.text);
 
   Future<void> _submit() async {
     if (_pending) return;
@@ -1229,9 +1230,9 @@ class _ComposerState extends State<_Composer> {
     final key = widget.draftKey;
     final result = widget.onSend(parts);
     if (result is Future<bool>) {
-      setState(() => _pending = true);
+      setState(() => _saving.add(original));
       final saved = await result;
-      if (mounted) setState(() => _pending = false);
+      if (mounted) setState(() => _saving.remove(original));
       if (!saved || ComposerDrafts.read(key) != original) return;
       ComposerDrafts.discard(key);
       if (!mounted || widget.draftKey != key || _controller.text != original)
