@@ -67,6 +67,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
   late bool _pathUnknown = widget.contact?.pathUnknown ?? true;
   late int _hashSize = widget.contact?.pathHashSize ?? 1;
   bool _saving = false;
+  ContactView? _savedRadio;
   String? _error;
 
   bool get _isEdit => widget.contact != null;
@@ -133,9 +134,11 @@ class _ContactEditPageState extends State<ContactEditPage> {
       _saving = true;
       _error = null;
     });
+    var savingAlias = false;
+    final controller = widget.controller;
     try {
       if (_isEdit) {
-        final existing = widget.contact!;
+        final existing = _savedRadio ?? widget.contact!;
         final radioChanged =
             name != existing.name ||
             _flags != existing.flags ||
@@ -143,8 +146,8 @@ class _ContactEditPageState extends State<ContactEditPage> {
             outPathLen != existing.outPathLen ||
             pathHex != existing.outPathHex;
         if (radioChanged) {
-          await widget.controller.updateContact(
-            widget.controller.contactFrameFor(
+          await controller.updateContact(
+            controller.contactFrameFor(
               existing,
               flags: _flags,
               outPathLen: outPathLen,
@@ -153,9 +156,13 @@ class _ContactEditPageState extends State<ContactEditPage> {
               name: name,
             ),
           );
+          // The radio refresh has committed. Base any later edit on that
+          // read-back, even if saving the app-only name now fails.
+          _savedRadio = controller.model.contactById(existing.id);
         }
         if (localName != existing.localName) {
-          await widget.controller.setContactLocalName(existing.id, localName);
+          savingAlias = true;
+          await controller.setContactLocalName(existing.id, localName);
         }
       } else {
         final pathBytes = <int>[
@@ -187,7 +194,9 @@ class _ContactEditPageState extends State<ContactEditPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = describeError(error);
+          _error = savingAlias && _savedRadio != null
+              ? Strings.contactPartialSave
+              : describeError(error);
         });
       }
     }

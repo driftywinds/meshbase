@@ -1003,8 +1003,11 @@ class RadioController implements RadioLink {
     final contact = model.contactById(contactId);
     if (contact == null) return;
     final view = contact.copyWith(localName: name.trim());
-    model.putContact(view);
     await store?.upsertContact(view);
+    final latest = model.contactById(contactId);
+    if (latest != null && latest.publicKeyHex == contact.publicKeyHex) {
+      model.putContact(latest.copyWith(localName: view.localName));
+    }
   }
 
   /// Builds the frame fields for updating [contact] with new flags or path,
