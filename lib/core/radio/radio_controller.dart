@@ -1269,17 +1269,16 @@ class RadioController implements RadioLink {
   /// and sends that were in flight when the clear happened. Contacts,
   /// channels, mutes and app settings stay intact.
   Future<void> clearAllHistory() async {
-    final generation = ++_historyGeneration;
+    // Keep tracking live while SQLite commits. A failed transaction must
+    // not prevent existing messages from receiving their ACK or timeout.
+    final keys = model.threadKeys.toSet();
+    await store?.clearAllHistory();
+    _historyGeneration++;
     for (final timer in _timeouts.values) {
       timer.cancel();
     }
     _timeouts.clear();
     _ackToMessage.clear();
-    final keys = model.threadKeys.toSet();
-    await store?.clearAllHistory();
-    // A newer clear owns the visible reset. A store failure throws while the
-    // model keeps its history, so the action stays retryable.
-    if (generation != _historyGeneration) return;
     model.clearAllHistory();
     for (final key in keys) {
       unawaited(ChatNotifications.cancel(key));

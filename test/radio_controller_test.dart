@@ -540,6 +540,44 @@ void main() {
     expect(controller.pendingSendTrackingCountForTesting, 0);
   });
 
+  test('delivery race keeps live tracking after clear fails', () async {
+    sqfliteFfiInit();
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) => AppStore.createSchema(db),
+      ),
+    );
+    final store = FailingClearStore(db);
+    addTearDown(store.close);
+    final model = AppModel();
+    final controller = RadioController(model, store: store);
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    addTearDown(() => controller.disconnect());
+    transport.onSend = (Uint8List frame) {
+      if (frame[0] == Command.sendTextMessage)
+        transport.emit([0x06, 0, ...le32(0x55667788), ...le32(10000)]);
+    };
+    const key = 'contact:010203040506';
+    final message = model.sendMessage(key, 'confirm me');
+    final sending = controller.send(
+      threadKey: key,
+      text: message.text,
+      messageId: message.id,
+    );
+    await sending;
+    await expectLater(controller.clearAllHistory(), throwsStateError);
+    transport.emit([PushCode.sendConfirmed, ...le32(0x55667788), ...le32(42)]);
+    await _settle();
+    final row = (await store.loadThreads())[key]!.singleWhere(
+      (m) => m.id == message.id,
+    );
+    expect(row.status, MessageStatus.acknowledged);
+    expect(row.ackTripTimeMs, 42);
+    expect(controller.pendingSendTrackingCountForTesting, 0);
+  });
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {
