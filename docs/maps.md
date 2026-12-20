@@ -247,7 +247,8 @@ spatial spread/peek behaviour and never hides coincident contacts.
   requested destination. A map gesture takes over from the animation.
   Panning, tapping or opening manual entry also supersedes a pending
   phone location lookup. Back cancels with no write. Opening the picker
-  never asks for permission.
+  never asks for permission. The control panel scrolls when space is tight,
+  leaving at least 45% of the body for the map.
 - **Legend** (upper-left, non-interactive): shows total shown, contact count
   and self count, plus a per-type legend count for each visible kind (chat,
   repeater, room server, sensor, unknown fallback, self). Counts update live

@@ -57,6 +57,49 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 Finder _marker(String key) => find.byKey(ValueKey<String>(key));
 
 void main() {
+  for (final size in [const Size(640, 320), const Size(320, 568)]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('picker keeps map and controls usable at $size and $scale', (
+        tester,
+      ) async {
+        _phoneSize(tester);
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          _app(
+            Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  padding: const EdgeInsets.only(bottom: 24),
+                ),
+                child: LocationPickerPage(
+                  service: FakeDeviceLocationService(),
+                  tileProvider: FakeMapTileProvider(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(FlutterMap)).height,
+          greaterThanOrEqualTo(96),
+        );
+        for (final key in [
+          'location-use-current',
+          'location-enter-manually',
+          'location-set',
+        ]) {
+          final button = _marker(key);
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          expect(button.hitTestable(), findsOneWidget);
+        }
+      });
+    }
+  }
+
   for (final choice in ['tap', 'pan', 'manual']) {
     testWidgets('late device fix respects a newer $choice', (tester) async {
       _phoneSize(tester);
