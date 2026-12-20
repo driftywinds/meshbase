@@ -19,6 +19,37 @@ const channel = 'channel:0';
 void main() {
   sqfliteFfiInit();
   test(
+    'a reused confirmation tag never acknowledges the wrong message',
+    () async {
+      final model = AppModel();
+      final controller = RadioController(model);
+      final radio = scriptedTransport();
+      await controller.attach(radio);
+      addTearDown(() => controller.disconnect());
+      radio.onSend = (frame) {
+        if (frame.first == Command.sendTextMessage)
+          radio.emit([PacketCode.msgSent, 0, ...le32(42), ...le32(0)]);
+      };
+      final submissions = <ChatMessageView>[];
+      for (final text in ['one', 'two']) {
+        final message = model.sendMessage(contact, text);
+        submissions.add(message);
+        await controller.send(
+          threadKey: contact,
+          text: text,
+          messageId: message.id,
+        );
+      }
+      radio.emit([PushCode.sendConfirmed, ...le32(42), ...le32(1)]);
+      await Future<void>.delayed(Duration.zero);
+      for (final message in submissions) {
+        expect(model.messageById(message.id)!.status, MessageStatus.sent);
+        expect(model.messageById(message.id)!.ackTripTimeMs, isNull);
+      }
+    },
+  );
+
+  test(
     'identical text in one thread waits only to the next wall-clock second',
     () async {
       var now = DateTime.utc(2026, 12, 20, 0, 0, 0, 925);

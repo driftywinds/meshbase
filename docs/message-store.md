@@ -345,6 +345,11 @@ All values are stored with the message and survive restart and pagination.
   all migrated rows leave it null; `0 ms` is a real reported value and is kept.
   A late ACK that upgrades failed to acknowledged stores the reported time too.
 
+A confirmation identifies a send by its radio-supplied tag. If two tracked
+attempts share that tag, neither gets an acknowledgement or trip time from
+it. The tag remains ambiguous until all its mappings retire. Each attempt
+retains its own timeout and only an explicit retry resends a failed message.
+
 ## Unread
 
 Unread is **per thread and persisted** in `thread_state.last_read_id`: the
