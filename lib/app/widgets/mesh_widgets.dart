@@ -186,9 +186,11 @@ class EmptyState extends StatelessWidget {
     required this.title,
     this.body,
     this.action,
+    this.isError = false,
     super.key,
   });
 
+  final bool isError;
   final IconData icon;
   final String title;
   final String? body;
@@ -209,13 +211,17 @@ class EmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: context.palette.surfaceRaised,
+                  color: isError
+                      ? context.palette.dangerContainer
+                      : context.palette.accentContainer,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   size: 32,
-                  color: context.palette.textSecondary,
+                  color: isError
+                      ? context.palette.onDangerContainer
+                      : context.palette.onAccentContainer,
                 ),
               ),
               const SizedBox(height: MeshbaseSpace.lg),
@@ -423,6 +429,7 @@ class LoadFailure extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyState(
       icon: Icons.error_outline,
+      isError: true,
       title: Strings.loadFailed,
       body: error,
       action: FilledButton.tonalIcon(
@@ -439,8 +446,13 @@ class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) => const Center(
+    child: CircularProgressIndicator(
+      semanticsLabel: Strings.loading,
+      strokeWidth: 3,
+      strokeCap: StrokeCap.round,
+    ),
+  );
 }
 
 /// A small filled dot: online, warning or offline beside a name.

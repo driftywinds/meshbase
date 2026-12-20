@@ -38,7 +38,7 @@ on-system in either brightness.
 | `LoadingView` | A centred spinner while the radio is read. |
 | `SectionHeader(title)` | Accent section label. Has the page gutter built in. |
 | `MeshCard(children, margin, dividers)` | Grouped rows on `surface` with hairlines. A `Material`, so rows keep their ink. |
-| `ValueRow(label, value, monospace, onTap)` | Label with a trailing value. `monospace` for keys, paths and hex. |
+| `ValueRow(label, value, monospace, onTap)` | Values wrap below their labels when needed. Tappable rows show a chevron. `monospace` for keys, paths and hex. |
 | `MeshChip(label, icon, color, background)` | A small tonal label: node type, favourite. |
 | `StatusDot(color)` | A filled dot beside a name. |
 
@@ -246,3 +246,9 @@ connect screen, `Strings.pairingHint`, `'2'` for an unread count, a contact's
 name on the list). When restyling, keep a string on screen once, and do not
 reuse `Icons.bluetooth_disabled` anywhere on the Chats screen except the
 universal Bluetooth action.
+
+### Adaptive states
+
+Status actions move below their notice when text scaling leaves little room.
+Empty states use the active accent pair. Failed reads use the danger pair
+and retain a retry action. The loading spinner has a spoken label.

@@ -14,6 +14,34 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('empty, failed and loading states communicate their purpose', (
+    tester,
+  ) async {
+    for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
+      for (final failed in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: failed
+                  ? LoadFailure(error: 'Offline', onRetry: () {})
+                  : const EmptyState(icon: Icons.search, title: 'No matches'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final icon = find.byIcon(failed ? Icons.error_outline : Icons.search);
+        final palette = tester.element(icon).palette;
+        expect(
+          tester.widget<Icon>(icon).color,
+          failed ? palette.onDangerContainer : palette.onAccentContainer,
+        );
+      }
+    }
+    await tester.pumpWidget(_app(const LoadingView()));
+    expect(find.bySemanticsLabel(Strings.loading), findsOneWidget);
+  });
+
   for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
     testWidgets(
       'shared surfaces adapt to narrow large text in ${theme.brightness}',
