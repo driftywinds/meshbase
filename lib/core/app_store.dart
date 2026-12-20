@@ -1254,21 +1254,20 @@ class AppStore {
     ackTripTimeMs: row['ack_trip_ms'] as int?,
   );
 
-  /// Loads at most [perThreadLimit] newest messages for each thread. Older
-  /// history stays in SQLite until the thread asks for it with
-  /// [loadOlderMessages], so startup does not grow with the whole archive.
+  /// Load a recent page, extending through the oldest pending send so the
+  /// reconnect loop sees the full outbox and the paging anchor stays valid.
   Future<Map<String, List<ChatMessageView>>> loadThreads({
     int perThreadLimit = 200,
   }) async {
-    final keyRows = await _db.query(
-      'messages',
-      columns: <String>['thread_key'],
-      distinct: true,
-      orderBy: 'thread_key ASC',
+    final keyRows = await _db.rawQuery(
+      'SELECT thread_key, MIN(CASE WHEN direction = 1 AND status = ? '
+      'THEN sent_at END) AS oldest_pending FROM messages GROUP BY thread_key',
+      <Object?>[statusToInt(MessageStatus.queued)],
     );
     final threads = <String, List<ChatMessageView>>{};
     for (final keyRow in keyRows) {
       final key = keyRow['thread_key']! as String;
+      final oldest = keyRow['oldest_pending'] as int?;
       final rows = await _db.query(
         'messages',
         where: 'thread_key = ?',
@@ -1276,6 +1275,28 @@ class AppStore {
         orderBy: 'sent_at DESC, id DESC',
         limit: perThreadLimit,
       );
+      if (oldest != null &&
+          rows.isNotEmpty &&
+          (rows.last['sent_at']! as int) >= oldest) {
+        final anchor = rows.last;
+        final earlier = await _db.query(
+          'messages',
+          where: 'thread_key = ? AND sent_at >= ? AND (sent_at < ? OR (sent_at = ? AND id < ?))',
+          whereArgs: [
+            key,
+            oldest,
+            anchor['sent_at'],
+            anchor['sent_at'],
+            anchor['id'],
+          ],
+          orderBy: 'sent_at DESC, id DESC',
+        );
+        threads[key] = [
+          ...rows,
+          ...earlier,
+        ].reversed.map(_messageFromRow).toList();
+        continue;
+      }
       if (rows.isEmpty) continue;
       threads[key] = rows.reversed.map(_messageFromRow).toList();
     }

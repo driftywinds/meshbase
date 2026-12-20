@@ -34,6 +34,21 @@ void main() {
     await store.close();
   });
 
+  test('startup includes a queued row beyond the page without a gap', () async {
+    final model = AppModel();
+    const key = 'channel:0';
+    for (final text in ['pending', 'middle', 'latest']) {
+      final message = model.sendMessage(key, text);
+      await store.insertMessage(key, message);
+      if (text != 'pending')
+        await store.updateMessageStatus(message.id, MessageStatus.sent);
+    }
+    final loaded = (await store.loadThreads(perThreadLimit: 1))[key]!;
+    expect(loaded.map((m) => m.text), ['pending', 'middle', 'latest']);
+    await store.updateMessageStatus(loaded.first.id, MessageStatus.sent);
+    expect((await store.loadThreads(perThreadLimit: 1))[key], hasLength(1));
+  });
+
   test('device round trip', () async {
     const device = RadioDevice(
       name: 'Heltec V3',
