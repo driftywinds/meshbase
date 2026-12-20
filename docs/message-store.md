@@ -403,6 +403,8 @@ address it.
 
 A substring `LIKE` over `text`, escaping `%`, `_` and the escape character
 (ADR-0004). Results are local, ordered newest first, and work with no radio.
+Tapping a result opens a highlighted local snapshot with up to ten nearby
+messages on either side. Back preserves search. Open chat enters the live thread.
 
 ## Reconnect reconciliation
 

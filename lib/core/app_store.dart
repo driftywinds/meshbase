@@ -1513,6 +1513,45 @@ class AppStore {
   static bool _isMillis(String value) =>
       RegExp(r'^[0-9]{1,20}$').hasMatch(value);
 
+  /// Read a small, consistent window without changing the live thread's
+  /// pagination, read marks or queued messages.
+  Future<List<ChatMessageView>> messageContext(
+    String threadKey,
+    String clientId,
+  ) => _db.transaction((txn) async {
+    final rows = await txn.query(
+      'messages',
+      where: 'thread_key = ? AND client_id = ?',
+      whereArgs: [threadKey, clientId],
+    );
+    if (rows.isEmpty) return const <ChatMessageView>[];
+    final anchor = rows.single;
+    Future<List<ChatMessageView>> neighbours({required bool earlier}) async {
+      final op = earlier ? '<' : '>';
+      final order = earlier ? 'DESC' : 'ASC';
+      final nearby = await txn.query(
+        'messages',
+        where:
+            'thread_key = ? AND (sent_at $op ? OR (sent_at = ? AND id $op ?))',
+        whereArgs: [
+          threadKey,
+          anchor['sent_at'],
+          anchor['sent_at'],
+          anchor['id'],
+        ],
+        orderBy: 'sent_at $order, id $order',
+        limit: 10,
+      );
+      return nearby.map(_messageFromRow).toList();
+    }
+
+    return <ChatMessageView>[
+      ...(await neighbours(earlier: true)).reversed,
+      _messageFromRow(anchor),
+      ...await neighbours(earlier: false),
+    ];
+  });
+
   /// Substring search over message text. Android's system SQLite cannot be
   /// relied on to include FTS5 (verified on the owner's device: "no such
   /// module: fts5"), so search uses a plain LIKE instead — see ADR-0004.

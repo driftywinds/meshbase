@@ -99,16 +99,96 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
 
   Future<void> _retry() => _search(_pendingQuery);
 
-  void _open(String threadKey) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => ThreadRoute(
-          model: widget.model,
-          threadKey: threadKey,
-          controller: widget.controller,
+  bool _opening = false;
+  Future<void> _open(String threadKey, String messageId) async {
+    final store = widget.controller.store;
+    if (_opening || store == null) return;
+    _opening = true;
+    final generation = _generation;
+    try {
+      final messages = await store.messageContext(threadKey, messageId);
+      if (!mounted ||
+          generation != _generation ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
+      if (messages.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text(Strings.missingSearchHit)));
+        await _retry();
+        return;
+      }
+      final index = messages.indexWhere((m) => m.id == messageId);
+      final title = widget.model.displayTitleFor(threadKey);
+      final channel = threadKey.startsWith('channel:');
+      final center = ValueKey<String>('search-center-$messageId');
+      Widget row(ChatMessageView message) {
+        final selected = message.id == messageId;
+        final sender = message.isOutbound
+            ? Strings.you
+            : message.senderName ?? title;
+        return ListTile(
+          key: ValueKey<String>('search-hit-${message.id}'),
+          selected: selected,
+          selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+          selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
+          title: Text(message.text),
+          subtitle: Text('$sender · ${formatListTimestamp(message.time)}'),
+        );
+      }
+
+      // Anchor the scroll viewport at the result even with variable row heights.
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (page) => Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: Column(
+              children: [
+                if (channel) const Text(Strings.channelWarning),
+                Expanded(
+                  child: CustomScrollView(
+                    center: center,
+                    anchor: 0.35,
+                    slivers: [
+                      SliverList.builder(
+                        itemCount: index,
+                        itemBuilder: (_, i) => row(messages[index - i - 1]),
+                      ),
+                      SliverList.builder(
+                        key: center,
+                        itemCount: messages.length - index,
+                        itemBuilder: (_, i) => row(messages[index + i]),
+                      ),
+                    ],
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(page).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ThreadRoute(
+                          model: widget.model,
+                          threadKey: threadKey,
+                          controller: widget.controller,
+                        ),
+                      ),
+                    ),
+                    child: const Text(Strings.mapOpenChatAction),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    } on Object catch (error) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(error))));
+    } finally {
+      _opening = false;
+    }
   }
 
   @override
@@ -178,7 +258,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                           formatListTimestamp(hit.message.time),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        onTap: () => _open(hit.threadKey),
+                        onTap: () => _open(hit.threadKey, hit.message.id),
                       );
                     },
                   ),
