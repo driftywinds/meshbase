@@ -134,12 +134,9 @@ class StatusBanner extends StatelessWidget {
         vertical: 11,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 16, color: foreground),
-          ),
+          Icon(icon, size: 16, color: foreground),
           const SizedBox(width: MeshbaseSpace.sm),
           Expanded(
             child: Text(
@@ -148,7 +145,10 @@ class StatusBanner extends StatelessWidget {
                   ?.copyWith(color: foreground),
             ),
           ),
-          ?action,
+          if (action != null) ...<Widget>[
+            const SizedBox(width: MeshbaseSpace.sm),
+            action!,
+          ],
         ],
       ),
     );
