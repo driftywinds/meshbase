@@ -75,116 +75,37 @@ Future<void> _openMeshCoreAt(
   await tester.pumpAndSettle();
 }
 
-/// Checks the connected card fits without a RenderFlex overflow: the heading
-/// gets the full remaining width beside the avatar and wraps to at most three
-/// lines, while Disconnect sits beneath the details at a 48dp target. At the
-/// 2x accessibility extreme the text may wrap further but not overflow.
-void _expectConnectedCardFits(
-  WidgetTester tester, {
-  required String context,
-  required bool fullHeading,
-  bool extremeText = false,
-}) {
+void _expectConnectedCardFits(WidgetTester tester, {required String context}) {
   expect(tester.takeException(), isNull, reason: context);
-  final details = find.byKey(const ValueKey<String>('connected-card-row'));
+  final row = find.byKey(const ValueKey<String>('connected-card-row'));
   final title = find.descendant(
-    of: details,
+    of: row,
     matching: find.textContaining('Connected to '),
   );
-  expect(title, findsOneWidget, reason: context);
-  final paragraph = tester.renderObject<RenderParagraph>(title);
-  final text = tester.widget<Text>(title);
-  final disconnect = find.widgetWithText(TextButton, Strings.disconnectAction);
-  expect(disconnect, findsOneWidget, reason: context);
-  final buttonRect = tester.getRect(disconnect);
+  final disconnect = find.byTooltip(Strings.disconnectAction);
+  final button = tester.getRect(disconnect);
+  final heading = tester.getRect(title);
+  final avatar = find.descendant(of: row, matching: find.byType(MeshAvatar));
   final semantics = tester.getSemantics(disconnect);
-  final nodeData = semantics.getSemanticsData();
-  final detailsRect = tester.getRect(details);
-  final avatarRect = tester.getRect(
-    find.descendant(of: details, matching: find.byType(MeshAvatar)),
-  );
-  final cardRect = tester.getRect(
-    find.ancestor(of: details, matching: find.byType(MeshCard)).first,
-  );
-  final content = const EdgeInsets.symmetric(
-    horizontal: MeshbaseSpace.lg,
-    vertical: MeshbaseSpace.md,
-  ).deflateRect(cardRect);
-  final label = find.descendant(of: disconnect, matching: find.byType(Text));
-  final labelParagraph = tester.renderObject<RenderParagraph>(label);
-
-  if (fullHeading) {
-    expect(
-      paragraph.didExceedMaxLines,
-      isFalse,
-      reason: '$context: heading must not be truncated',
-    );
-    expect(text.overflow, isNot(TextOverflow.ellipsis), reason: context);
-  }
-  expect(text.maxLines, 3, reason: context);
-
-  // Disconnect is reachable, named, operable and on its own line below the
-  // title at the outer edge of the title column.
   expect(semantics.flagsCollection.isButton, isTrue, reason: context);
   expect(
     semantics.flagsCollection.isEnabled,
     ui.Tristate.isTrue,
     reason: context,
   );
-  expect(nodeData.label, Strings.disconnectAction, reason: context);
-  expect(nodeData.hasAction(SemanticsAction.tap), isTrue, reason: context);
-  expect(buttonRect.height, greaterThanOrEqualTo(48), reason: context);
+  expect(semantics.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+  expect(button.shortestSide, greaterThanOrEqualTo(MeshbaseTarget.minSize));
+  expect(heading.right, lessThanOrEqualTo(button.left));
+  expect(heading.center.dy, closeTo(button.center.dy, 1));
+  expect(tester.getCenter(avatar).dy, closeTo(button.center.dy, 1));
+  expect(tester.widget<Text>(title).maxLines, isNull);
   expect(
-    buttonRect.top,
-    greaterThanOrEqualTo(detailsRect.bottom + MeshbaseSpace.xs),
-    reason: context,
+    tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+    isFalse,
   );
-  expect(content.right - buttonRect.right, MeshbaseSpace.lg, reason: context);
-  expect(content.right - detailsRect.right, MeshbaseSpace.lg, reason: context);
-  expect(buttonRect.bottom, lessThanOrEqualTo(content.bottom), reason: context);
   expect(
-    detailsRect.bottom,
-    lessThanOrEqualTo(content.bottom),
-    reason: context,
-  );
-
-  // The heading owns the width to the right of its avatar and gap instead
-  // of sharing the row with Disconnect. Probe that width: a smaller layout
-  // could otherwise hide an ellipsis behind didExceedMaxLines.
-  expect(
-    tester.getRect(title).left - avatarRect.right,
-    closeTo(MeshbaseSpace.md, 0.001),
-    reason: context,
-  );
-  final available = content.right - tester.getRect(title).left;
-  final probe = TextPainter(
-    text: paragraph.text,
-    textDirection: paragraph.textDirection,
-    textScaler: paragraph.textScaler,
-    locale: paragraph.locale,
-    maxLines: paragraph.maxLines,
-    textWidthBasis: paragraph.textWidthBasis,
-  )..layout(maxWidth: available);
-  addTearDown(probe.dispose);
-  if (fullHeading) {
-    expect(probe.didExceedMaxLines, isFalse, reason: context);
-    expect(
-      probe.height,
-      closeTo(paragraph.size.height, 0.5),
-      reason: '$context: actual paragraph was laid out at the full width',
-    );
-  }
-  if (!extremeText) {
-    expect(
-      labelParagraph.didExceedMaxLines,
-      isFalse,
-      reason: '$context: Disconnect label',
-    );
-  }
-  expect(
-    (avatarRect.center.dy - detailsRect.center.dy).abs(),
-    lessThan(1),
-    reason: '$context: avatar centred on details',
+    tester.getSize(row).height,
+    closeTo(heading.height > 48 ? heading.height : 48, 1),
   );
 }
 
@@ -535,10 +456,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(Strings.meshCoreTab));
         await tester.pumpAndSettle();
-        final disconnect = find.widgetWithText(
-          TextButton,
-          Strings.disconnectAction,
-        );
+        final disconnect = find.byTooltip(Strings.disconnectAction);
         expect(disconnect, findsOneWidget);
         await tester.tap(disconnect);
         await tester.pumpAndSettle();
@@ -580,35 +498,7 @@ void main() {
       );
       expect(find.text(model.device!.name), findsWidgets);
       expect(find.text(model.device!.firmware), findsWidgets);
-      expect(find.text(Strings.disconnectAction), findsOneWidget);
-      final disconnect = find.widgetWithText(
-        TextButton,
-        Strings.disconnectAction,
-      );
-      expect(tester.getSize(disconnect).height, greaterThanOrEqualTo(48));
-
-      // The avatar stays on the details row's vertical centre. Disconnect
-      // sits on its own line below the details; the heading no longer keeps
-      // the node name on one line and may wrap.
-      final row = find.byKey(const ValueKey<String>('connected-card-row'));
-      final avatar = find.descendant(
-        of: row,
-        matching: find.byType(MeshAvatar),
-      );
-      expect(
-        (tester.getCenter(avatar).dy - tester.getCenter(row).dy).abs(),
-        lessThan(1),
-      );
-      expect(
-        (tester.getCenter(disconnect).dy - tester.getCenter(row).dy).abs(),
-        greaterThan(1),
-        reason: 'Disconnect is below the details row',
-      );
-      final title = tester.widget<Text>(
-        find.text(Strings.connectedTo(model.device!.nodeName)),
-      );
-      expect(title.maxLines, 3);
-      expect(title.overflow, isNot(TextOverflow.ellipsis));
+      _expectConnectedCardFits(tester, context: 'tablet');
       expect(find.text(Strings.connectRadio), findsNothing);
     });
 
@@ -616,8 +506,12 @@ void main() {
       'the connected heading is shown in full at a 360dp phone width',
       (tester) async {
         await _openMeshCoreAt(tester, width: 360, model: _connectedModel());
-        expect(find.text('Heltec V3'), findsWidgets);
-        expect(find.text('v1.19.0-a292187'), findsWidgets);
+        expect(find.text('Heltec V3'), findsOneWidget);
+        expect(find.text('v1.19.0-a292187'), findsOneWidget);
+        final card = find.byKey(
+          const ValueKey<String>('connected-card-content'),
+        );
+        expect(tester.getSize(card).height, lessThanOrEqualTo(72));
         final titleFinder = find.text(Strings.connectedTo('goreth'));
         final paragraph = tester.renderObject<RenderParagraph>(titleFinder);
         expect(
@@ -629,11 +523,7 @@ void main() {
           tester.widget<Text>(titleFinder).overflow,
           isNot(TextOverflow.ellipsis),
         );
-        _expectConnectedCardFits(
-          tester,
-          context: '360dp, 1x',
-          fullHeading: true,
-        );
+        _expectConnectedCardFits(tester, context: '360dp, 1x');
       },
     );
 
@@ -648,11 +538,7 @@ void main() {
             model: _connectedModel(nodeName: _longestNodeName),
             textScale: textScale,
           );
-          _expectConnectedCardFits(
-            tester,
-            context: '360dp, ${textScale}x',
-            fullHeading: true,
-          );
+          _expectConnectedCardFits(tester, context: '360dp, ${textScale}x');
         },
       );
     }
@@ -667,12 +553,7 @@ void main() {
           model: _connectedModel(nodeName: nodeName),
           textScale: 2,
         );
-        _expectConnectedCardFits(
-          tester,
-          context: '320dp, 2x, $nodeName',
-          fullHeading: false,
-          extremeText: true,
-        );
+        _expectConnectedCardFits(tester, context: '320dp, 2x, $nodeName');
       }
     });
   });
