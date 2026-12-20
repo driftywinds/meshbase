@@ -243,7 +243,9 @@ spatial spread/peek behaviour and never hides coincident contacts.
   point; panning moves it and a tap recentres there. "Use current location"
   uses the phone's position, "Enter manually" validates latitude ±90 and
   longitude ±180, and "Set location" returns the point to the existing
-  `setAdvertLatLon` save path. Back cancels with no write. Opening the picker
+  `setAdvertLatLon` save path. During camera motion, confirmation uses the
+  requested destination. A map gesture takes over from the animation.
+  Back cancels with no write. Opening the picker
   never asks for permission.
 - **Legend** (upper-left, non-interactive): shows total shown, contact count
   and self count, plus a per-type legend count for each visible kind (chat,
