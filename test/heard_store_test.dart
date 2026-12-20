@@ -101,8 +101,8 @@ void main() {
   });
 
   group('heard_nodes store', () {
-    test('the schema is v8 and has a radio-scoped heard_nodes table', () async {
-      expect(AppStore.schemaVersion, 8);
+    test('the schema is v9 and has a radio-scoped heard_nodes table', () async {
+      expect(AppStore.schemaVersion, 9);
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'heard_nodes'",
       );

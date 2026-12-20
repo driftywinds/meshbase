@@ -196,13 +196,15 @@ class RadioController implements RadioLink {
     return _loggedIn.any((String full) => full.startsWith(key));
   }
 
-  /// Resolves a 6-byte login prefix (`pubkeyPrefixHex`, 12 hex digits) to
+  /// Resolves a 6-byte response prefix (`pubkeyPrefixHex`, 12 hex digits) to
   /// exactly one contact with a full public key. Ambiguous or unknown
-  /// prefixes resolve to null rather than logging in the wrong node.
-  String? _loggedInContactKeyForPrefix(String pubkeyPrefixHex) {
+  /// prefixes resolve to null to avoid associating a reply with the wrong node.
+  String? _contactKeyForPrefix(String pubkeyPrefixHex, {String? includeSelf}) {
     final prefix = pubkeyPrefixHex.toLowerCase();
     if (prefix.length != 12) return null;
-    String? match;
+    String? match = includeSelf != null && includeSelf.startsWith(prefix)
+        ? includeSelf
+        : null;
     for (final contact in model.contacts) {
       final key = contact.publicKeyHex.toLowerCase();
       if (key.length != 64 || !key.startsWith(prefix)) continue;
@@ -2282,20 +2284,33 @@ class RadioController implements RadioLink {
           );
         }
       case PushCode.telemetryResponse:
-        _emit(TelemetryReceived(parseTelemetryResponse(frame)));
+        final response = parseTelemetryResponse(frame);
+        final radio = _heardRadioId();
+        final prefix = hexOf(response.pubkeyPrefix);
+        final node = _contactKeyForPrefix(prefix, includeSelf: radio);
+        final receipt = DateTime.now().millisecondsSinceEpoch;
+        _emit(TelemetryReceived(response));
+        if (radio != null && node != null) {
+          try {
+            await store?.recordTelemetry(radio, node, receipt, response.data);
+          } on Object {
+            // Do not interrupt a live response if local storage fails.
+            developer.log('Unable to persist telemetry', name: 'meshbase');
+          }
+        }
       case PushCode.traceData:
         _emit(TraceReceived(parseTraceData(frame)));
       case PushCode.loginSuccess:
         final success = parseLoginSuccess(frame);
         // LOGIN_SUCCESS carries only the 6-byte prefix. Mark the node logged
         // in only when it identifies exactly one known full-key contact.
-        final key = _loggedInContactKeyForPrefix(hexOf(success.pubkeyPrefix));
+        final key = _contactKeyForPrefix(hexOf(success.pubkeyPrefix));
         if (key != null) _loggedIn.add(key);
         model.touch();
         _emit(LoginSucceeded(success));
       case PushCode.loginFail:
         final failure = parseLoginFail(frame);
-        final key = _loggedInContactKeyForPrefix(hexOf(failure.pubkeyPrefix));
+        final key = _contactKeyForPrefix(hexOf(failure.pubkeyPrefix));
         if (key != null) _loggedIn.remove(key);
         model.touch();
         _emit(LoginFailed(failure));
