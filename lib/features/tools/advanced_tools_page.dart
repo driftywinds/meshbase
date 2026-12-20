@@ -11,6 +11,7 @@ import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../contacts/telemetry_format.dart';
+import '../contacts/telemetry_history_page.dart';
 import '../settings/input_dialog.dart';
 
 /// Raw protocol tools: signing, raw data, raw packet injection, control data
@@ -61,6 +62,27 @@ class AdvancedToolsPage extends StatelessWidget {
                 title: Strings.selfTelemetryAction,
                 onTap: () => _selfTelemetry(context),
               ),
+              if (controller.store != null && controller.model.device != null)
+                _ToolTile(
+                  icon: Icons.show_chart,
+                  title: Strings.telemetryHistory,
+                  onTap: () {
+                    final device = controller.model.device;
+                    if (device == null) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TelemetryHistoryPage(
+                          store: controller.store!,
+                          radio: device.publicKeyHex,
+                          node: device.publicKeyHex,
+                          name: device.nodeName.isEmpty
+                              ? device.name
+                              : device.nodeName,
+                        ),
+                      ),
+                    );
+                  },
+                ),
             ],
           ),
           const SizedBox(height: MeshbaseSpace.sm),

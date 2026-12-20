@@ -785,6 +785,22 @@ abstract final class Strings {
   static const remoteCliHint =
       'CLI command (replies appear in the conversation)';
   static const telemetryAction = 'Request telemetry';
+  static const telemetryHistory = 'Telemetry history';
+  static const telemetryClearTitle = 'Clear telemetry history?';
+  static String telemetryClearBody(String name) =>
+      'Delete saved telemetry for $name from this phone?';
+  static const telemetryNoHistory = 'No readings yet';
+  static const telemetryStart =
+      'Request telemetry to start a local history. Readings may include location.';
+  static const telemetryReceipts = 'Received on this phone';
+  static const telemetryNeedMore = 'Request another reading to see a trend.';
+  static String telemetryRange(String min, String max) =>
+      'Low $min  ·  High $max';
+  static String telemetryGraphDescription(
+    int count,
+    String start,
+    String end,
+  ) => '$count readings, from $start to $end';
   static const telemetryTitle = 'Telemetry';
   static const pathDiscoveryAction = 'Discover path';
   static const advertPathAction = 'Advert path';
