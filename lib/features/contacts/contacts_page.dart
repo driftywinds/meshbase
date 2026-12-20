@@ -136,7 +136,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   MeshbaseSpace.gutter,
                   MeshbaseSpace.sm,
                 ),
-                // Two deliberate rows: the labelled actions left-aligned
+                // Two deliberate rows: the labelled actions centred
                 // together, then the count pinned left with the sort field
                 // and direction toggle pinned right. The sort row is a Row:
                 // the count takes the spare width and ellipsizes, so the two
@@ -148,6 +148,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   children: <Widget>[
                     Wrap(
                       key: const ValueKey<String>('contacts-header-actions'),
+                      alignment: WrapAlignment.center,
                       spacing: MeshbaseSpace.sm,
                       runSpacing: MeshbaseSpace.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
