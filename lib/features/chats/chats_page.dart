@@ -124,13 +124,17 @@ class ChatsPage extends StatelessWidget {
                           controller: controller,
                         ),
                     ],
-                    if (entries.isNotEmpty && entries.length <= 1)
+                    if (directEntries.isEmpty &&
+                        model.contacts.every(
+                          (contact) => contact.type != ContactType.chat,
+                        ))
                       Padding(
                         padding: const EdgeInsets.all(MeshbaseSpace.xl),
                         child: Text(
                           Strings.noChatContacts,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: context.palette.textSecondary),
                         ),
                       ),
                   ],
