@@ -123,6 +123,7 @@ local only — Meshbase never shows a mention as verified.
 | `acknowledged` | Compact: double check. Descriptive: double check and `Acknowledged`. | the radio matched an ACK for this direct send; this is not a read receipt and is never "delivered" |
 | `failed` | Compact: red cross, and `Not sent. Tap to retry.` under the bubble. Descriptive: red error icon and `Not sent`, with the same retry line. | no confirmation by the radio's timeout or a local failure: tap the bubble to retry |
 
+Failed CLI commands offer Copy only. To rerun a command, submit it explicitly.
 Retry keeps the message, increments the firmware attempt byte and sends again.
 Attempts above 3 may carry at most 158 text bytes. The states are tied to what
 the radio reports; the label for the last is `Acknowledged`, never "delivered".
