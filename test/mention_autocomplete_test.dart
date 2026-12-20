@@ -284,8 +284,8 @@ void main() {
       );
       expect(
         applyMention(text: 'ab @al', query: query, name: 'Alice', maxBytes: 11),
-        isNull,
-        reason: 'the trailing space is part of the token and the budget',
+        isNotNull,
+        reason: 'trailing space is trimmed on send',
       );
       expect(
         applyMention(text: 'ab @al', query: query, name: 'Alice', maxBytes: 8),
@@ -306,7 +306,7 @@ void main() {
       expect(fits?.text, '@[Zoë] ');
       expect(fits?.cursor, 7);
       expect(
-        applyMention(text: '@al', query: query, name: 'Zoë', maxBytes: 7),
+        applyMention(text: '@al', query: query, name: 'Zoë', maxBytes: 6),
         isNull,
       );
     });
