@@ -756,6 +756,7 @@ abstract final class Strings {
   static const changeApplied = 'Saved';
   static const nodeNameSaved = 'Node name saved';
   static const localNameSaved = 'Local name saved';
+  static const loading = 'Loading…';
   static const loadFailed = 'Could not read that from the radio';
   static const notAvailableOnFirmware = 'Not available on this firmware';
   static const commandSent = 'Command sent';
