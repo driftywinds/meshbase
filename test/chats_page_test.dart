@@ -25,6 +25,20 @@ Widget _appWithController(AppModel model, RadioController controller) =>
 
 void main() {
   group('chat list', () {
+    testWidgets(
+      'the contact hint follows eligible recipients, not thread count',
+      (tester) async {
+        final model = AppModel(channels: [testModel().channels.first]);
+        await tester.pumpWidget(_app(model));
+        expect(find.text('Public'), findsOneWidget);
+        expect(find.text(Strings.noChatContacts), findsOneWidget);
+        model.putContact(
+          testModel().contacts.firstWhere((c) => c.type == ContactType.chat),
+        );
+        await tester.pump();
+        expect(find.text(Strings.noChatContacts), findsNothing);
+      },
+    );
     testWidgets('shows channels and direct conversations with previews', (
       tester,
     ) async {
