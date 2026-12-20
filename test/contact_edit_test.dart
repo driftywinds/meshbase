@@ -52,6 +52,59 @@ Uint8List _paddedPath(String hex) {
 }
 
 void main() {
+  testWidgets('saving locks all fields until the pending radio reply arrives', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final (controller, transport) = await _connected();
+    final contact = controller.model.contactById('010203040506')!;
+    final base = transport.onSend!;
+    late Uint8List pending;
+    transport.onSend = (frame) {
+      if (frame[0] == Command.addUpdateContact) {
+        pending = frame;
+      } else {
+        base(frame);
+      }
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ContactEditPage(controller: controller, contact: contact),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'New name');
+    await tester.enterText(find.byType(TextField).at(1), 'Alias');
+    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.pump();
+    expect(
+      tester
+          .widgetList<TextField>(find.byType(TextField))
+          .every((field) => field.enabled == false),
+      isTrue,
+    );
+    expect(
+      tester
+          .widgetList<SwitchListTile>(find.byType(SwitchListTile))
+          .every((tile) => tile.onChanged == null),
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<DropdownButtonFormField<ContactType>>(
+            find.byType(DropdownButtonFormField<ContactType>),
+          )
+          .onChanged,
+      isNull,
+    );
+    base(pending);
+    await tester.pumpAndSettle();
+    expect(controller.model.contactById(contact.id)!.localName, 'Alias');
+  });
+
   testWidgets('editing a contact writes its node name, local name and flags', (
     tester,
   ) async {
