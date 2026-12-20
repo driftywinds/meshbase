@@ -67,7 +67,10 @@ It ships Dark (default), Light and System themes with six curated accents
   size, default/session flood scopes and auto-add. Inspect allowed repeat
   frequencies, radio time, manual-add/telemetry/advert/multi-ACK parameters and
   tuning. Radio parameter changes are confirmed before the write. Manage
-  channel slots with a random name hash or hashtag key, and send channel-data
+  channel slots with a random name hash or hashtag key. Scan a MeshCore
+  channel QR from Channels or open a saved channel to show its code after
+  screen-lock verification. An optional region scope is shown for review
+  and does not change radio-wide settings. Send channel-data
   datagrams. Maintenance covers the BLE PIN, private-key export/import with
   screen-lock protection on export, reboot and factory reset.
 - **Tools** — **Signal info** separates phone↔radio BLE RSSI, the radio's latest

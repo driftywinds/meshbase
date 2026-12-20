@@ -1576,6 +1576,7 @@ class RadioController implements RadioLink {
     required int index,
     required String name,
     required List<int> secret,
+    bool onlyIfEmpty = false,
   }) async {
     final client = _requireClient();
     ChannelInfo? before;
@@ -1583,6 +1584,13 @@ class RadioController implements RadioLink {
       before = await client.getChannel(index);
     } on Object {
       // A new slot has no old channel to compare with.
+    }
+    if (onlyIfEmpty &&
+        (before == null ||
+            before.index != index ||
+            before.name.isNotEmpty ||
+            !identical(client, _client))) {
+      throw StateError(Strings.channelQrUnread);
     }
     await client.setChannel(index: index, name: name, secret: secret);
     final info = await client.getChannel(index);

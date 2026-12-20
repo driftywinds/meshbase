@@ -160,7 +160,7 @@ class _ContactQrPageState extends State<ContactQrPage>
   Widget _buildScan(BuildContext context) {
     final scanner =
         widget.scannerBuilder?.call(context, _handleScan) ??
-        _CameraScan(onDetected: _handleScan);
+        MeshQrCamera(onDetected: _handleScan);
     return Column(
       children: <Widget>[
         const StatusBanner(
@@ -393,18 +393,18 @@ class _ScannedContactCard extends StatelessWidget {
   }
 }
 
-class _CameraScan extends StatefulWidget {
-  const _CameraScan({required this.onDetected});
+class MeshQrCamera extends StatefulWidget {
+  const MeshQrCamera({required this.onDetected, super.key});
 
   final ValueChanged<String> onDetected;
 
   @override
-  State<_CameraScan> createState() => _CameraScanState();
+  State<MeshQrCamera> createState() => _MeshQrCameraState();
 }
 
 enum _CameraState { checking, granted, denied, permanentlyDenied }
 
-class _CameraScanState extends State<_CameraScan> {
+class _MeshQrCameraState extends State<MeshQrCamera> {
   _CameraState _state = _CameraState.checking;
   MobileScannerController? _scanner;
   int _attempt = 0;
