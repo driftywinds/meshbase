@@ -126,31 +126,54 @@ class StatusBanner extends StatelessWidget {
         context.palette.onDangerContainer,
       ),
     };
+    final message = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        Icon(icon, size: 16, color: foreground),
+        const SizedBox(width: MeshbaseSpace.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: foreground),
+          ),
+        ),
+      ],
+    );
     return Container(
       width: double.infinity,
       color: background,
-      padding: const EdgeInsets.symmetric(
-        horizontal: MeshbaseSpace.lg,
-        vertical: 11,
+      padding: EdgeInsets.symmetric(
+        horizontal: MeshbaseSpace.gutter,
+        vertical: action == null ? MeshbaseSpace.md : MeshbaseSpace.xs,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          Icon(icon, size: 16, color: foreground),
-          const SizedBox(width: MeshbaseSpace.sm),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: foreground),
+      child: action == null
+          ? message
+          : LayoutBuilder(
+              builder: (context, bounds) {
+                if (bounds.maxWidth <
+                    MediaQuery.textScalerOf(context).scale(14) * 18) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: MeshbaseSpace.sm),
+                      message,
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: action!,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: message),
+                    const SizedBox(width: MeshbaseSpace.sm),
+                    action!,
+                  ],
+                );
+              },
             ),
-          ),
-          if (action != null) ...<Widget>[
-            const SizedBox(width: MeshbaseSpace.sm),
-            action!,
-          ],
-        ],
-      ),
     );
   }
 }
@@ -342,7 +365,7 @@ class MeshCard extends StatelessWidget {
 }
 
 /// A label with its value at the trailing edge. [monospace] suits keys, paths
-/// and hex; a long value is capped so the label is never squeezed out.
+/// and hex. Long values wrap below the label instead of squeezing it.
 class ValueRow extends StatelessWidget {
   const ValueRow({
     required this.label,
@@ -364,22 +387,27 @@ class ValueRow extends StatelessWidget {
     final theme = Theme.of(context);
     return ListTile(
       dense: dense,
-      title: Text(label),
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 200),
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 2,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.palette.textSecondary,
-            fontFamily: monospace ? 'monospace' : null,
-            fontSize: monospace ? 13 : null,
-          ),
-        ),
-      ),
       onTap: onTap,
+      trailing: onTap == null
+          ? null
+          : const Icon(Icons.chevron_right, size: 20),
+      title: Wrap(
+        spacing: MeshbaseSpace.md,
+        runSpacing: MeshbaseSpace.xs,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(label),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.palette.textSecondary,
+              fontFamily: monospace ? 'monospace' : null,
+              fontSize: monospace ? 13 : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
