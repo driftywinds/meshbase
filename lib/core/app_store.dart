@@ -1182,6 +1182,25 @@ class AppStore {
     );
   }
 
+  /// Persist retry state in one write, even without an active radio link.
+  Future<void> queueRetry(String threadKey, ChatMessageView message) async {
+    final count = await _db.update(
+      'messages',
+      {
+        'status': statusToInt(MessageStatus.queued),
+        'attempt': message.attempt,
+        'ack_tag': null,
+      },
+      where: 'thread_key = ? AND client_id = ? AND status != ?',
+      whereArgs: [
+        threadKey,
+        message.id,
+        statusToInt(MessageStatus.acknowledged),
+      ],
+    );
+    if (count == 0) throw StateError('Message no longer available for retry');
+  }
+
   Future<void> setMessageAttempt(String clientId, int attempt) async {
     await _db.update(
       'messages',
