@@ -816,58 +816,78 @@ class _MeshCoreTab extends StatelessWidget {
                 ),
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MeshbaseSpace.lg,
-                      MeshbaseSpace.md,
-                      MeshbaseSpace.sm,
-                      MeshbaseSpace.md,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MeshbaseSpace.lg,
+                      vertical: MeshbaseSpace.md,
                     ),
-                    child: Row(
-                      key: const ValueKey<String>('connected-card-row'),
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    child: Column(
+                      key: const ValueKey<String>('connected-card-content'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        MeshAvatar(
-                          seed: nodeName ?? device.name,
-                          icon: Icons.bluetooth_connected,
-                        ),
-                        const SizedBox(width: MeshbaseSpace.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                Strings.connectedTo(nodeName ?? device.name),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                device.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                device.firmware,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: context.palette.textSecondary,
+                        Row(
+                          key: const ValueKey<String>('connected-card-row'),
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: <Widget>[
+                            MeshAvatar(
+                              seed: nodeName ?? device.name,
+                              icon: Icons.bluetooth_connected,
+                            ),
+                            const SizedBox(width: MeshbaseSpace.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  // Keep Disconnect off the heading's line so
+                                  // a phone gives the node name the full
+                                  // column. Three lines holds "Connected to "
+                                  // plus the 31-byte firmware name limit at
+                                  // normal and 1.3x text sizes.
+                                  Text(
+                                    Strings.connectedTo(
+                                      nodeName ?? device.name,
                                     ),
+                                    maxLines: 3,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    device.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    device.firmware,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: context.palette.textSecondary,
+                                        ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: MeshbaseSpace.xs),
-                        TextButton(
-                          onPressed: () async {
-                            if (await confirmRadioDisconnect(context) == true) {
-                              await controller!.disconnect();
-                            }
-                          },
-                          child: const Text(Strings.disconnectAction),
+                        const SizedBox(height: MeshbaseSpace.xs),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            key: const ValueKey<String>(
+                              'connected-card-disconnect',
+                            ),
+                            onPressed: () async {
+                              if (await confirmRadioDisconnect(context) ==
+                                  true) {
+                                await controller!.disconnect();
+                              }
+                            },
+                            child: const Text(Strings.disconnectAction),
+                          ),
                         ),
                       ],
                     ),
