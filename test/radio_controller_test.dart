@@ -394,6 +394,10 @@ class FailingClearStore extends AppStore {
   FailingClearStore(super.db);
 
   @override
+  Future<void> clearThread(String threadKey) async =>
+      throw StateError('disk full');
+
+  @override
   Future<void> clearAllHistory() async {
     throw StateError('disk full');
   }
@@ -578,6 +582,29 @@ void main() {
     expect(row.ackTripTimeMs, 42);
     expect(controller.pendingSendTrackingCountForTesting, 0);
   });
+  test(
+    'durability keeps visible history if one thread cannot be cleared',
+    () async {
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = FailingClearStore(db);
+      addTearDown(store.close);
+      final model = AppModel();
+      final controller = RadioController(model, store: store);
+      const key = 'channel:0';
+      final message = await controller.enqueueMessage(key, 'keep');
+      await expectLater(controller.clearThread(key), throwsStateError);
+      expect(model.messagesFor(key).single.id, message.id);
+      expect((await store.loadThreads())[key]!.single.id, message.id);
+    },
+  );
+
   group('RadioController attach teardown', _registerAttachTests);
   group('RadioController', () {
     test('a failed store clear leaves model history and rethrows', () async {

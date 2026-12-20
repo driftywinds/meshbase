@@ -499,7 +499,11 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     if (confirmed != true) return;
     final controller = widget.controller;
     if (controller != null) {
-      await controller.clearThread(widget.threadKey);
+      try {
+        await controller.clearThread(widget.threadKey);
+      } on Object catch (error) {
+        if (context.mounted) _snack(context, describeError(error));
+      }
     } else {
       widget.model.clearThread(widget.threadKey);
     }
