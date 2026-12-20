@@ -72,6 +72,13 @@ String _lineFor(CayenneLppEntry entry) {
       return '$prefix gps: ${entry.values[0].toStringAsFixed(5)}, '
           '${entry.values[1].toStringAsFixed(5)}, '
           '${_number(entry.values[2])} m';
+    case CayenneLppKind.polyline:
+      final coords = entry.values;
+      return '$prefix polyline: ${coords.length ~/ 2} points\n' +
+          [
+            for (var i = 0; i < coords.length; i += 2)
+              '${coords[i].toStringAsFixed(4)}, ${coords[i + 1].toStringAsFixed(4)}',
+          ].join('\n');
     case CayenneLppKind.unknown:
       final hex = entry.raw
           .map((int b) => b.toRadixString(16).padLeft(2, '0'))
