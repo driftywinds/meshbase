@@ -206,6 +206,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
         children: <Widget>[
           if (_isEdit) ...<Widget>[
             TextField(
+              enabled: !_saving,
               controller: _name,
               decoration: const InputDecoration(
                 labelText: Strings.nodeNameLabel,
@@ -214,6 +215,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
             ),
             const SizedBox(height: 12),
             TextField(
+              enabled: !_saving,
               controller: _localName,
               decoration: const InputDecoration(
                 labelText: Strings.localNameLabel,
@@ -224,6 +226,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
           ],
           if (!_isEdit) ...<Widget>[
             TextField(
+              enabled: !_saving,
               controller: _name,
               decoration: const InputDecoration(
                 labelText: Strings.contactNameHint,
@@ -233,7 +236,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
           ],
           TextField(
             controller: _pubkey,
-            enabled: !_isEdit,
+            enabled: !_saving && !_isEdit,
             maxLines: 2,
             decoration: const InputDecoration(
               labelText: Strings.publicKeyLabel,
@@ -259,9 +262,11 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 child: Text('Sensor'),
               ),
             ],
-            onChanged: (ContactType? value) {
-              if (value != null) setState(() => _type = value);
-            },
+            onChanged: _saving
+                ? null
+                : (ContactType? value) {
+                    if (value != null) setState(() => _type = value);
+                  },
           ),
           const _FormLabel(Strings.contactFlagsSection),
           MeshCard(
@@ -270,28 +275,37 @@ class _ContactEditPageState extends State<ContactEditPage> {
               SwitchListTile(
                 title: const Text(Strings.favouriteLabel),
                 value: _favourite,
-                onChanged: (bool v) => setState(() => _favourite = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _favourite = v),
               ),
               SwitchListTile(
                 title: const Text(Strings.telemetryBaseLabel),
                 value: _telemetryBase,
-                onChanged: (bool v) => setState(() => _telemetryBase = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _telemetryBase = v),
               ),
               SwitchListTile(
                 title: const Text(Strings.telemetryLocationLabel),
                 value: _telemetryLocation,
-                onChanged: (bool v) => setState(() => _telemetryLocation = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _telemetryLocation = v),
               ),
               SwitchListTile(
                 title: const Text(Strings.telemetryEnvironmentLabel),
                 value: _telemetryEnvironment,
-                onChanged: (bool v) =>
-                    setState(() => _telemetryEnvironment = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _telemetryEnvironment = v),
               ),
               SwitchListTile(
                 title: const Text(Strings.remoteCliLabel),
                 value: _remoteCli,
-                onChanged: (bool v) => setState(() => _remoteCli = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _remoteCli = v),
               ),
             ],
           ),
@@ -302,13 +316,16 @@ class _ContactEditPageState extends State<ContactEditPage> {
               SwitchListTile(
                 title: const Text(Strings.pathUnknownLabel),
                 value: _pathUnknown,
-                onChanged: (bool v) => setState(() => _pathUnknown = v),
+                onChanged: _saving
+                    ? null
+                    : (bool v) => setState(() => _pathUnknown = v),
               ),
             ],
           ),
           const SizedBox(height: MeshbaseSpace.md),
           if (!_pathUnknown) ...<Widget>[
             TextField(
+              enabled: !_saving,
               controller: _path,
               decoration: const InputDecoration(
                 labelText: Strings.pathHexLabel,
@@ -326,9 +343,11 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 DropdownMenuItem(value: 2, child: Text('2 bytes')),
                 DropdownMenuItem(value: 3, child: Text('3 bytes')),
               ],
-              onChanged: (int? value) {
-                if (value != null) setState(() => _hashSize = value);
-              },
+              onChanged: _saving
+                  ? null
+                  : (int? value) {
+                      if (value != null) setState(() => _hashSize = value);
+                    },
             ),
           ],
           if (_error != null) ...<Widget>[
