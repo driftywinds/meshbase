@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:meshcore_protocol/meshcore_protocol.dart'
+    show CayenneLppEntry, parseCayenneLpp;
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -15,6 +19,8 @@ import 'message_time.dart';
 import 'onboarding.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
+
+typedef TelemetrySample = ({DateTime time, List<CayenneLppEntry> entries});
 
 /// SQLite store for radio state and message history, implementing the schema in
 /// `docs/message-store.md`. The radio keeps almost nothing (a 16-slot RAM
@@ -60,7 +66,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 8;
+  static const int schemaVersion = 9;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -168,6 +174,7 @@ class AppStore {
       await db.execute('ALTER TABLE messages ADD COLUMN path_length INTEGER');
       await db.execute('ALTER TABLE messages ADD COLUMN ack_trip_ms INTEGER');
     }
+    if (oldVersion < 9 && newVersion >= 9) await _createTelemetry(db);
   }
 
   /// Creates the current schema. Shared with tests that open an in-memory
@@ -235,6 +242,77 @@ class AppStore {
       )
     ''');
     await _createHeardNodesTable(db);
+    await _createTelemetry(db);
+  }
+
+  static Future<void> _createTelemetry(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS telemetry (
+        id INTEGER PRIMARY KEY,
+        radio TEXT NOT NULL,
+        node TEXT NOT NULL,
+        received_ms INTEGER NOT NULL,
+        payload BLOB NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS telemetry_node ON telemetry (radio, node, id DESC)',
+    );
+  }
+
+  /// Local retention policy. Receipt order remains stable across clock changes.
+  static const telemetryLimit = 250;
+
+  Future<void> recordTelemetry(
+    String radio,
+    String node,
+    int receivedMs,
+    Uint8List payload,
+  ) async {
+    try {
+      if (parseCayenneLpp(payload).isEmpty) return;
+    } on FormatException {
+      // The live result sheet can still show the raw bytes.
+      return;
+    }
+    await _db.transaction((txn) async {
+      await txn.insert('telemetry', {
+        'radio': radio,
+        'node': node,
+        'received_ms': receivedMs,
+        'payload': payload,
+      });
+      await txn.rawDelete(
+        'DELETE FROM telemetry WHERE radio=? AND node=? AND id <= '
+        '(SELECT id FROM telemetry WHERE radio=? AND node=? ORDER BY id DESC LIMIT 1 OFFSET ?)',
+        [radio, node, radio, node, telemetryLimit],
+      );
+    });
+  }
+
+  Future<List<TelemetrySample>> loadTelemetry(String radio, String node) async {
+    final rows = await _db.query(
+      'telemetry',
+      where: 'radio=? AND node=?',
+      whereArgs: [radio, node],
+      orderBy: 'id DESC',
+      limit: telemetryLimit,
+    );
+    return [
+      for (final row in rows)
+        (
+          time: DateTime.fromMillisecondsSinceEpoch(row['received_ms']! as int),
+          entries: parseCayenneLpp(row['payload']! as Uint8List),
+        ),
+    ];
+  }
+
+  Future<void> clearTelemetry(String radio, String node) async {
+    await _db.delete(
+      'telemetry',
+      where: 'radio=? AND node=?',
+      whereArgs: [radio, node],
+    );
   }
 
   static const String _heardTable = 'heard_nodes';
@@ -355,6 +433,7 @@ class AppStore {
       // Heard rows belong to the radio that heard them; the archive above
       // already holds them. A different radio must never inherit them.
       await txn.delete(_heardTable);
+      await txn.delete('telemetry');
     });
     return archive;
   }

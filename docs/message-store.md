@@ -451,3 +451,14 @@ one.
 2. **Timestamp provenance** — a contact message's timestamp is the sender's
    clock and a receiving radio can also update `lastmod`; ordering across
    senders is therefore approximate.
+
+## Telemetry (schema v9)
+
+The phone keeps up to 250 decodable CayenneLPP replies per known node
+(including self) in the local telemetry table. It stores raw payloads, which
+can include reported locations, and the phone receipt time in milliseconds.
+Rows are ordered by receipt sequence, independent of a device clock change.
+The responding six-byte prefix must identify one full key among current
+contacts and the connected radio. Unknown or ambiguous responses remain live
+only. Switching radios archives and clears this table with the rest of the
+radio data. Clearing messages does not clear live telemetry history.

@@ -1,0 +1,85 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'fixtures.dart';
+import 'radio_controller_test.dart' show scriptedTransport;
+
+void main() {
+  sqfliteFfiInit();
+  late Database db;
+  late AppStore store;
+  setUp(() async {
+    db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    await AppStore.createSchema(db);
+    store = AppStore(db);
+  });
+  tearDown(() => store.close());
+  test(
+    'migration preserves existing metadata and adds scoped bounded history',
+    () async {
+      await db.execute('DROP TABLE telemetry');
+      await db.insert('meta', {'key': 'test', 'value': 'kept'});
+      await AppStore.migrate(db, 8, AppStore.schemaVersion);
+      expect((await db.query('meta')).single['value'], 'kept');
+      // LPP temperature 55 C from the protocol test fixture.
+      final bytes = Uint8List.fromList([1, 103, 0x02, 0x26]);
+      for (var i = 0; i <= AppStore.telemetryLimit; i++) {
+        await store.recordTelemetry('radio', 'peer', i, bytes);
+      }
+      final readings = await AppStore(db).loadTelemetry('radio', 'peer');
+      expect(readings.length, AppStore.telemetryLimit);
+      expect(readings.last.time.millisecondsSinceEpoch, 1);
+      expect(readings.first.entries.single.values.single, 55);
+      expect(await store.loadTelemetry('other', 'peer'), isEmpty);
+      expect(await store.loadTelemetry('radio', 'other'), isEmpty);
+      await store.recordTelemetry('radio', 'other', 1, bytes);
+      await store.clearTelemetry('radio', 'peer');
+      expect(await store.loadTelemetry('radio', 'peer'), isEmpty);
+      expect(await store.loadTelemetry('radio', 'other'), hasLength(1));
+      await store.archiveRadioData('radio');
+      expect(await store.loadTelemetry('radio', 'other'), isEmpty);
+    },
+  );
+  test('peer and self pushes persist separately, unknown and malformed readings do not', () async {
+    final model = testModel();
+    final controller = RadioController(model, store: store);
+    final transport = scriptedTransport();
+    await controller.attach(transport);
+    final radio = model.device!.publicKeyHex;
+    final peer = model.contacts
+        .firstWhere((c) => c.publicKeyHex.startsWith('010203040506'))
+        .publicKeyHex;
+    for (final prefix in [peer, radio, 'aaaaaaaaaaaa']) {
+      final event = controller.events.firstWhere((e) => e is TelemetryReceived);
+      transport.emit([
+        PushCode.telemetryResponse,
+        0,
+        ...bytesFromHex(prefix.substring(0, 12)),
+        1,
+        103,
+        0x02,
+        0x26,
+      ]);
+      await event.timeout(const Duration(seconds: 2));
+    }
+    final bad = controller.events.firstWhere((e) => e is TelemetryReceived);
+    transport.emit([
+      PushCode.telemetryResponse,
+      0,
+      ...bytesFromHex(peer.substring(0, 12)),
+      1,
+      103,
+      0x02,
+    ]);
+    await bad.timeout(const Duration(seconds: 2));
+    expect(await store.loadTelemetry(radio, peer), hasLength(1));
+    expect(await store.loadTelemetry(radio, radio), hasLength(1));
+    expect(await db.query('telemetry'), hasLength(2));
+    await controller.disconnect();
+  });
+}
