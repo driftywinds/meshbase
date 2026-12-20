@@ -32,8 +32,14 @@ class ContactsPage extends StatefulWidget {
 }
 
 class _ContactsPageState extends State<ContactsPage> {
-  String _query = '';
+  final _search = TextEditingController();
   ContactSort _sort = const ContactSort();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -59,7 +65,7 @@ class _ContactsPageState extends State<ContactsPage> {
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
         final all = widget.model.contacts;
-        final query = _query.trim().toLowerCase();
+        final query = _search.text.trim().toLowerCase();
         final filtered = query.isEmpty
             ? all
             : all
@@ -99,10 +105,18 @@ class _ContactsPageState extends State<ContactsPage> {
                   MeshbaseSpace.xs,
                 ),
                 child: TextField(
-                  onChanged: (String value) => setState(() => _query = value),
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: Strings.contactsSearchHint,
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: Strings.clearContactSearch,
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => setState(_search.clear),
+                          ),
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
                     border: const OutlineInputBorder(
@@ -176,7 +190,7 @@ class _ContactsPageState extends State<ContactsPage> {
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            Strings.contactCount(all.length),
+                            Strings.contactCount(contacts.length),
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,

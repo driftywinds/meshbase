@@ -940,6 +940,35 @@ void main() {
       );
     });
 
+    testWidgets('clear contact search restores rows and the total count', (
+      tester,
+    ) async {
+      _phoneScreen(tester);
+      final model = testModel();
+      await tester.pumpWidget(_app(model, textScale: 1.3));
+      final clear = find.byTooltip(Strings.clearContactSearch);
+      expect(clear, findsNothing);
+      await tester.enterText(find.byType(TextField), 'Anne');
+      await tester.pump();
+      expect(find.text(Strings.contactCount(1)), findsOneWidget);
+      expect(find.text('North repeater'), findsNothing);
+      expect(
+        tester.getSize(clear).shortestSide,
+        greaterThanOrEqualTo(MeshbaseTarget.minSize),
+      );
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(clear, findsNothing);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(
+        find.text(Strings.contactCount(model.contacts.length)),
+        findsOneWidget,
+      );
+      expect(find.text('North repeater'), findsOneWidget);
+    });
     testWidgets('search filters by name and by key prefix', (tester) async {
       final model = testModel();
       await tester.pumpWidget(_app(model));

@@ -376,6 +376,7 @@ abstract final class Strings {
   static const you = 'You';
 
   // Contacts
+  static const clearContactSearch = 'Clear search';
   static const contactsSearchHint = 'Search contacts';
   static const noContactsMatch = 'No contacts match that search';
   static const contactType = 'Type';
