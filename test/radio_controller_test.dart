@@ -485,6 +485,30 @@ class PausedTagStore extends AppStore {
 }
 
 void main() {
+  test('waiting push during battery read survives the handshake', () async {
+    final model = testModel();
+    final controller = RadioController(model);
+    final radio = scriptedTransport();
+    final answer = radio.onSend!;
+    var pending = false;
+    radio.onSend = (frame) {
+      if (frame.first == Command.getBattery) {
+        pending = true;
+        radio.emit([PushCode.messagesWaiting]);
+      }
+      if (pending && frame.first == Command.syncNextMessage) {
+        pending = false;
+        radio.emit(channelMessageFrame('early'));
+        return;
+      }
+      answer(frame);
+    };
+    await controller.attach(radio);
+    addTearDown(controller.disconnect);
+    await _settle();
+    expect(model.messagesFor('channel:0').last.text, 'early');
+  });
+
   test('failed local acceptance never publishes a queued message', () async {
     sqfliteFfiInit();
     final db = await databaseFactoryFfi.openDatabase(

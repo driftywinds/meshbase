@@ -274,6 +274,18 @@ class RadioController implements RadioLink {
     model.setConnection(RadioConnection.connecting);
     final session = MeshcoreSession(transport);
     final client = MeshcoreClient(session);
+    // Broadcast streams discard events before the first listener. Buffer
+    // until the handshake has installed this radio's model and login state.
+    final pending = <Frame>[];
+    var ready = false;
+    final pushes = session.pushes.listen((frame) {
+      if (generation != _linkGeneration) return;
+      if (!ready) {
+        pending.add(frame);
+      } else {
+        unawaited(_onPush(frame));
+      }
+    });
     try {
       final store = this.store;
       final stored = store == null ? null : await store.loadDevice();
@@ -289,11 +301,13 @@ class RadioController implements RadioLink {
             : null,
       );
       if (generation != _linkGeneration) {
+        await pushes.cancel();
         await session.close();
         return;
       }
       final battery = await client.getBattery();
       if (generation != _linkGeneration) {
+        await pushes.cancel();
         await session.close();
         return;
       }
@@ -306,6 +320,7 @@ class RadioController implements RadioLink {
             : 0,
       );
       if (generation != _linkGeneration) {
+        await pushes.cancel();
         await session.close();
         return;
       }
@@ -316,21 +331,27 @@ class RadioController implements RadioLink {
       _reconnectAttempt = 0;
       await _restoreLoginStates();
       if (generation != _linkGeneration) {
+        await pushes.cancel();
         await session.close();
         return;
       }
-      _pushSubscription = session.pushes.listen((Frame frame) {
-        unawaited(_onPush(frame));
-      });
+      _pushSubscription = pushes;
       _errorSubscription = session.errors.listen(
         onSessionError ?? _onSessionError,
       );
       // The transport closing is the only signal that the BLE link died.
       unawaited(session.done.then((_) => _onLinkLost(session, generation)));
       model.setConnection(RadioConnection.connected);
+      ready = true;
+      for (final frame in pending) {
+        if (generation != _linkGeneration) break;
+        unawaited(_onPush(frame));
+      }
+      pending.clear();
       unawaited(LinkService.start(_linkLabel()));
       await _resumeQueuedMessages();
     } on Object {
+      await pushes.cancel();
       await session.close();
       if (generation != _linkGeneration) return;
       model.radioLink = null;

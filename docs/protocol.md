@@ -48,7 +48,8 @@ this package.
 5. `CMD_GET_CHANNEL` for every slot reported by `DEVICE_INFO`.
 6. `CMD_SYNC_NEXT_MESSAGE` until `RESP_CODE_NO_MORE_MESSAGES` (`0x0A`).
 
-Pushes start after the handshake: `PUSH_CODE_MSG_WAITING` drains the queue,
+The controller listens from session creation and buffers pushes until the
+handshake has installed the active radio. Once ready, `PUSH_CODE_MSG_WAITING` drains the queue,
 adverts refresh contacts, and the request replies (telemetry, trace, status,
 binary, path discovery, login) reach the UI through a typed event stream.
 
