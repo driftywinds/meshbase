@@ -327,16 +327,19 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               : roomLocked
               ? Strings.roomPostNeedsLogin
               : null,
-          onSend: canSend
-              ? (String text) {
-                  final radio = widget.controller;
-                  if (radio != null &&
-                      widget.model.connection != RadioConnection.connected) {
-                    radio.enqueueMessage(key, text);
-                  } else {
-                    widget.model.sendThreadMessage(key, text);
+          onAccept: canSend && widget.controller?.store != null
+              ? (text) async {
+                  try {
+                    await widget.controller!.enqueueMessage(key, text);
+                    return true;
+                  } on Object catch (error) {
+                    if (context.mounted) _snack(context, describeError(error));
+                    return false;
                   }
                 }
+              : null,
+          onSend: canSend
+              ? (text) => widget.model.sendThreadMessage(key, text)
               : null,
           onRetry: canSend
               ? (ChatMessageView message) =>

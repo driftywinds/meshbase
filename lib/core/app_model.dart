@@ -671,17 +671,23 @@ class AppModel extends ChangeNotifier {
   }
 
   ChatMessageView sendMessage(String threadKey, String text) {
-    final message = ChatMessageView(
-      id: 'local-${DateTime.now().microsecondsSinceEpoch}',
-      text: text,
-      isOutbound: true,
-      time: DateTime.now(),
-      status: MessageStatus.queued,
-      txtType: threadKey.startsWith('cli:') ? 3 : 0,
-    );
+    final message = composeMessage(threadKey, text);
+    publishMessage(threadKey, message);
+    return message;
+  }
+
+  ChatMessageView composeMessage(String threadKey, String text) =>
+      ChatMessageView(
+        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+        text: text,
+        isOutbound: true,
+        time: DateTime.now(),
+        status: MessageStatus.queued,
+        txtType: threadKey.startsWith('cli:') ? 3 : 0,
+      );
+  void publishMessage(String threadKey, ChatMessageView message) {
     (_threads[threadKey] ??= <ChatMessageView>[]).add(message);
     notifyListeners();
-    return message;
   }
 
   /// The separate transcript thread for remote CLI commands and replies to

@@ -1239,11 +1239,21 @@ class RadioController implements RadioLink {
     );
   }
 
-  /// Stores a message composed while the radio was away. It stays `queued`
-  /// and [_resumeQueuedMessages] sends it after the next successful connect.
-  ChatMessageView enqueueMessage(String threadKey, String text) {
-    final message = model.sendMessage(threadKey, text);
-    unawaited(store?.insertMessage(threadKey, message));
+  /// Accept locally before clearing the composer. Transmission is independent.
+  Future<ChatMessageView> enqueueMessage(String threadKey, String text) async {
+    final message = model.composeMessage(threadKey, text);
+    final generation = _historyGeneration;
+    final inserted = await store?.insertMessage(threadKey, message);
+    if (inserted == false) throw StateError('Message was not saved');
+    if (generation != _historyGeneration) return message;
+    if (model.messageById(message.id) == null) {
+      model.publishMessage(threadKey, message);
+      if (model.connection == RadioConnection.connected) {
+        unawaited(
+          send(threadKey: threadKey, text: text, messageId: message.id),
+        );
+      }
+    }
     return message;
   }
 
@@ -2460,8 +2470,20 @@ class RadioController implements RadioLink {
     final timestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final outgoing = model.messageById(messageId);
     if (outgoing == null) return;
-    await store?.insertMessage(threadKey, outgoing);
-    await store?.setMessageAttempt(messageId, attempt);
+    try {
+      await store?.insertMessage(threadKey, outgoing);
+      await store?.setMessageAttempt(messageId, attempt);
+    } on Object {
+      if (_isCurrentSend(generation, messageId)) {
+        model.updateMessageStatus(messageId, MessageStatus.failed);
+        try {
+          await store?.updateMessageStatus(messageId, MessageStatus.failed);
+        } on Object {
+          // Preserve the recoverable bubble even if storage is unavailable.
+        }
+      }
+      return;
+    }
     if (!_isCurrentSend(generation, messageId)) return;
     try {
       if (threadKey.startsWith('cli:')) {

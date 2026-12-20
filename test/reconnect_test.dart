@@ -200,7 +200,7 @@ void main() {
     final store = AppStore(db);
     final model = AppModel();
     final controller = RadioController(model, store: store);
-    controller.enqueueMessage('contact:010203040506', 'offline hello');
+    await controller.enqueueMessage('contact:010203040506', 'offline hello');
     expect(
       (await store.loadThreads())['contact:010203040506']!.single.status,
       MessageStatus.queued,
@@ -250,7 +250,7 @@ void main() {
       final store = AppStore(db);
       final model = AppModel();
       final controller = RadioController(model, store: store);
-      controller.enqueueMessage('channel:0', 'offline channel hello');
+      await controller.enqueueMessage('channel:0', 'offline channel hello');
       expect(
         (await store.loadThreads())['channel:0']!.single.status,
         MessageStatus.queued,
