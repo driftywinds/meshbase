@@ -679,15 +679,20 @@ class AppModel extends ChangeNotifier {
     return message;
   }
 
-  ChatMessageView composeMessage(String threadKey, String text, {String? id}) =>
-      ChatMessageView(
-        id: id ?? 'local-${DateTime.now().microsecondsSinceEpoch}',
-        text: text,
-        isOutbound: true,
-        time: DateTime.now(),
-        status: MessageStatus.queued,
-        txtType: threadKey.startsWith('cli:') ? 3 : 0,
-      );
+  // Multiple submissions can share a clock tick, even across awaits.
+  int _outgoingSequence = 0;
+
+  ChatMessageView composeMessage(
+    String threadKey,
+    String text,
+  ) => ChatMessageView(
+    id: 'local-${DateTime.now().microsecondsSinceEpoch}-${_outgoingSequence++}',
+    text: text,
+    isOutbound: true,
+    time: DateTime.now(),
+    status: MessageStatus.queued,
+    txtType: threadKey.startsWith('cli:') ? 3 : 0,
+  );
   void publishMessage(String threadKey, ChatMessageView message) {
     publishParts(threadKey, [message]);
   }

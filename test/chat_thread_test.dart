@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,44 @@ String _draft(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
+  testWidgets('a fresh draft can queue while an earlier save is pending', (
+    tester,
+  ) async {
+    final first = Completer<bool>();
+    final second = Completer<bool>();
+    final submissions = <String>[];
+    await tester.pumpWidget(
+      _app(
+        ChatThreadPage(
+          threadKey: 'contact:rapid',
+          title: 'Rapid',
+          isChannel: false,
+          onAccept: (parts) {
+            submissions.add(parts.single);
+            return submissions.length == 1 ? first.future : second.future;
+          },
+        ),
+      ),
+    );
+    final field = find.byType(TextField);
+    for (final text in ['first', 'next']) {
+      await tester.enterText(field, text);
+      await tester.pump();
+      final send = _sendButton(tester);
+      expect(send.onPressed, isNotNull);
+      send.onPressed!();
+      await tester.pump();
+      expect(_sendButton(tester).onPressed, isNull);
+    }
+    first.complete(true);
+    await tester.pump();
+    expect(tester.widget<TextField>(field).controller!.text, 'next');
+    second.complete(true);
+    await tester.pump();
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(submissions, ['first', 'next']);
+  });
+
   setUp(ComposerDrafts.clearAll);
 
   group('chat thread', () {

@@ -429,3 +429,16 @@ Shared pieces (`MeshAvatar`, `StatusBanner`, `EmptyState`) live in
    the UI does not invent either.
 2. What the location-pin composer action will map to once the protocol carries
    a location message.
+
+### Back-to-back sends
+
+The composer accepts a fresh draft while a previous save is pending.
+Messages and multipart batches enter the local store in submission order.
+The chat outbox waits for each radio response before dispatching the next
+frame. Identical text for the same thread in one Unix second waits for the
+next second so that distinct submissions retain different wire timestamps.
+
+The companion's eight direct ACK slots advance in a ring. Before reuse,
+the outbox waits for the specific slot's ACK or radio-provided timeout. A
+zero estimate has no invented deadline. Disconnect resets the window and
+queued messages resume on reconnect. Unrelated radio requests can still run.
