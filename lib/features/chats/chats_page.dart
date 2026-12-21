@@ -5,6 +5,7 @@ import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/unread_count_badge.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_library.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
@@ -17,17 +18,26 @@ import 'thread_route.dart';
 /// The chat list: channels first, then direct conversations, each row carrying
 /// the last message, its time and an unread badge.
 class ChatsPage extends StatelessWidget {
-  const ChatsPage({required this.model, this.controller, super.key});
+  const ChatsPage({
+    required this.model,
+    this.controller,
+    this.library,
+    super.key,
+  });
+  final ChatLibrary? library;
 
   final AppModel model;
   final RadioController? controller;
 
   @override
   Widget build(BuildContext context) {
+    final metadata = library ?? controller?.store?.library;
     return ListenableBuilder(
-      listenable: model,
+      listenable: Listenable.merge([model, metadata]),
       builder: (BuildContext context, Widget? _) {
-        final entries = model.chatList;
+        final all = model.chatList;
+        final pins = all.where((e) => metadata?.pinned(e.key) == true);
+        final entries = all.where((e) => metadata?.pinned(e.key) != true);
         final channelEntries = entries
             .where(
               (MapEntry<String, ChatMessageView?> e) =>
@@ -69,7 +79,7 @@ class ChatsPage extends StatelessWidget {
             onPressed: () => _pickContact(context),
             child: const Icon(Icons.add),
           ),
-          body: entries.isEmpty
+          body: all.isEmpty
               ? EmptyState(
                   icon: Icons.forum_outlined,
                   title: Strings.chatsEmptyTitle,
@@ -106,12 +116,23 @@ class ChatsPage extends StatelessWidget {
                               )
                             : null,
                       ),
+                    if (pins.isNotEmpty) ...[
+                      const SectionHeader(Strings.pinnedChats),
+                      for (final entry in pins)
+                        _ThreadRow(
+                          model: model,
+                          entry: entry,
+                          controller: controller,
+                          library: metadata,
+                        ),
+                    ],
                     if (channelEntries.isNotEmpty) ...<Widget>[
                       const SectionHeader(Strings.channelsSection),
                       for (final entry in channelEntries)
                         _ThreadRow(
                           model: model,
                           entry: entry,
+                          library: metadata,
                           controller: controller,
                         ),
                     ],
@@ -121,6 +142,7 @@ class ChatsPage extends StatelessWidget {
                         _ThreadRow(
                           model: model,
                           entry: entry,
+                          library: metadata,
                           controller: controller,
                         ),
                     ],
@@ -222,7 +244,50 @@ class ChatsPage extends StatelessWidget {
 }
 
 class _ThreadRow extends StatelessWidget {
-  const _ThreadRow({required this.model, required this.entry, this.controller});
+  const _ThreadRow({
+    required this.model,
+    required this.entry,
+    this.controller,
+    this.library,
+  });
+  final ChatLibrary? library;
+
+  Future<void> _organize(
+    BuildContext context,
+    String title,
+    ChatLibrary data,
+  ) async {
+    final key = entry.key;
+    final action = await showModalBottomSheet<Future<void> Function()>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SectionHeader(title),
+              ListTile(
+                leading: const Icon(Icons.push_pin_outlined),
+                title: Text(
+                  data.pinned(key) ? Strings.unpinChat : Strings.pinChat,
+                ),
+                onTap: () => Navigator.pop(sheet, () => data.togglePin(key)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (action == null) return;
+    try {
+      await action();
+    } on Object {
+      if (context.mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(Strings.chatOrganizeError)),
+        );
+    }
+  }
 
   final AppModel model;
   final MapEntry<String, ChatMessageView?> entry;
@@ -316,7 +381,21 @@ class _ThreadRow extends StatelessWidget {
       onLongPress: contact == null
           ? null
           : () => _toggleFavourite(context, contact),
-      leading: MeshAvatar(seed: title, icon: avatarIcon),
+      leading: library == null
+          ? MeshAvatar(seed: title, icon: avatarIcon)
+          : Tooltip(
+              message: Strings.organizeChat(title),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _organize(context, title, library!),
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: MeshAvatar(seed: title, icon: avatarIcon),
+                  ),
+                ),
+              ),
+            ),
       title: Row(
         children: <Widget>[
           Flexible(

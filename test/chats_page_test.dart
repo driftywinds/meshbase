@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_library.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
@@ -24,6 +25,27 @@ Widget _appWithController(AppModel model, RadioController controller) =>
     );
 
 void main() {
+  testWidgets('avatar pins and unpins a conversation without duplicating it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ChatsPage(model: testModel(), library: ChatLibrary()),
+      ),
+    );
+    for (final label in [Strings.pinChat, Strings.unpinChat]) {
+      await tester.tap(find.byTooltip(Strings.organizeChat('Ops')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(Strings.pinnedChats),
+        label == Strings.pinChat ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Ops'), findsOneWidget);
+    }
+  });
   group('chat list', () {
     testWidgets(
       'the contact hint follows eligible recipients, not thread count',

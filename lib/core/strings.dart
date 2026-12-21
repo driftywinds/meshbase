@@ -1,6 +1,11 @@
 /// Every user-facing string lives here, so a second language becomes a data
 /// change rather than a hunt through widgets. English only for v1.0.
 abstract final class Strings {
+  static const pinnedChats = 'Pinned';
+  static const pinChat = 'Pin chat';
+  static const unpinChat = 'Unpin chat';
+  static const chatOrganizeError = 'Could not save the chat change.';
+  static String organizeChat(String title) => 'Organize $title';
   static const appName = 'Meshbase';
   static const appTagline = 'MeshCore companion for Android';
 

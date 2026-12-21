@@ -25,6 +25,12 @@ void main() {
     return fresh;
   }
 
+  test('pins survive restart and unpin independently', () async {
+    await store.library.togglePin('channel:1');
+    expect((await reopen()).pinned('channel:1'), isTrue);
+    await store.library.togglePin('channel:1');
+    expect((await reopen()).pinned('channel:1'), isFalse);
+  });
   test(
     'restart restores each draft except commands and accepted text',
     () async {
