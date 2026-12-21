@@ -261,6 +261,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   void _scrollToLatest() {
     if (!_scroll.hasClients || _scroll.offset <= 0) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+      return;
+    }
     unawaited(
       _scroll.animateTo(
         0,
@@ -280,15 +284,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     if (!_messages.any((ChatMessageView message) => message.id == id)) {
       // The stored boundary belongs to an older page; the page's explicit
       // 'Unread messages above' marker is the visible destination today.
-      if (_scroll.position.pixels > 0.5) {
-        unawaited(
-          _scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-          ),
-        );
-      }
+      if (_scroll.position.pixels > 0.5) _scrollToLatest();
       return;
     }
     // A lazily built reversed list estimates the extent while loading older
@@ -300,6 +296,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       return;
     }
     unawaited(_scrollToUnreadStep(key));
+  }
+
+  Future<void> _moveTo(ScrollPosition position, double target) async {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(target);
+      await WidgetsBinding.instance.endOfFrame;
+      return;
+    }
+    await position.animateTo(
+      target,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+    );
   }
 
   Future<void> _scrollToUnreadStep(Key? anchorKey) async {
@@ -332,25 +341,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         if (dividerTop < top) delta = math.max(delta, top - dividerTop);
       }
       if (delta.abs() < 0.5) return;
-      await position.animateTo(
-        (position.pixels + delta).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        ),
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
+      final target = (position.pixels + delta).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
       );
-      if (mounted && _scroll.hasClients && delta.abs() >= 0.5) {
+      if ((target - position.pixels).abs() < 0.5) return;
+      await _moveTo(position, target);
+      if (mounted && _scroll.hasClients) {
         unawaited(_scrollToUnreadStep(anchorKey));
       }
       return;
     }
     const step = 240.0;
-    await position.animateTo(
-      math.min(position.pixels + step, position.maxScrollExtent),
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-    );
+    final target = math.min(position.pixels + step, position.maxScrollExtent);
+    if (target <= position.pixels) return;
+    await _moveTo(position, target);
     if (mounted && _scroll.hasClients)
       unawaited(_scrollToUnreadStep(anchorKey));
   }
@@ -1941,7 +1946,9 @@ class _JumpToLatest extends StatelessWidget {
         ignoring: !visible,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 160),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
           child: Material(
             color: context.palette.surfaceHigh,
             elevation: 3,
