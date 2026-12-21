@@ -47,11 +47,12 @@ class _SensitiveHexState extends State<SensitiveHex> {
     await SensitiveClipboard.copy(widget.hex);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.copiedClearsIn)));
+        .showSnackBar(SnackBar(content: Text(strings.copiedClearsIn)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final masked = groupHex(widget.hex.replaceAll(RegExp('[0-9a-fA-F]'), '•'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,13 +72,13 @@ class _SensitiveHexState extends State<SensitiveHex> {
             TextButton(
               onPressed: () => setState(() => _revealed = !_revealed),
               child: Text(
-                _revealed ? Strings.hideAction : Strings.revealAction,
+                _revealed ? strings.hideAction : strings.revealAction,
               ),
             ),
             if (_revealed)
               TextButton(
                 onPressed: () => unawaited(_copy()),
-                child: const Text(Strings.copyAction),
+                child: Text(strings.copyAction),
               ),
           ],
         ),

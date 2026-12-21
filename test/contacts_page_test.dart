@@ -124,8 +124,8 @@ void main() {
     testWidgets('an empty address book explains itself', (tester) async {
       await tester.pumpWidget(_app(AppModel()));
 
-      expect(find.text(Strings.contactsEmptyTitle), findsOneWidget);
-      expect(find.text(Strings.contactsEmptyBody), findsOneWidget);
+      expect(find.text(strings.contactsEmptyTitle), findsOneWidget);
+      expect(find.text(strings.contactsEmptyBody), findsOneWidget);
     });
 
     for (final (width, textScale) in <(double, double)>[
@@ -192,7 +192,7 @@ void main() {
             greaterThanOrEqualTo(tester.getBottomLeft(actionsRow).dy),
           );
           final count = find.text('2 contacts');
-          final heard = find.text(Strings.heardAction);
+          final heard = find.text(strings.heardAction);
           final heardAction = find.byKey(
             const ValueKey<String>('contacts-heard'),
           );
@@ -201,7 +201,7 @@ void main() {
             matching: heardAction,
           );
           expect(heardWidget, findsOneWidget);
-          final share = find.text(Strings.shareMeAction);
+          final share = find.text(strings.shareMeAction);
           final shareAction = find.byKey(
             const ValueKey<String>('contacts-share-me'),
           );
@@ -218,7 +218,7 @@ void main() {
             matching: sortAction,
           );
           expect(sortWidget, findsOneWidget);
-          final sort = find.byTooltip(Strings.contactSortTooltip);
+          final sort = find.byTooltip(strings.contactSortTooltip);
           final direction = find.byKey(
             const ValueKey<String>('contacts-sort-direction'),
           );
@@ -263,7 +263,7 @@ void main() {
 
           // Descending last-heard is the default; the tooltip names the
           // direction a tap switches to.
-          expectDirection(Strings.contactSortAscending, enabled: true);
+          expectDirection(strings.contactSortAscending, enabled: true);
 
           final actions = <Finder>[
             heardWidget,
@@ -412,22 +412,22 @@ void main() {
 
           await tester.tap(sort);
           await tester.pumpAndSettle();
-          expect(find.text(Strings.contactSortName), findsOneWidget);
-          await tester.tap(find.text(Strings.contactSortName));
+          expect(find.text(strings.contactSortName), findsOneWidget);
+          await tester.tap(find.text(strings.contactSortName));
           await tester.pumpAndSettle();
-          expectDirection(Strings.contactSortDescending, enabled: true);
+          expectDirection(strings.contactSortDescending, enabled: true);
           await tester.tap(directionWidget);
           await tester.pump();
-          expectDirection(Strings.contactSortAscending, enabled: true);
+          expectDirection(strings.contactSortAscending, enabled: true);
           await tester.tap(heardWidget);
           await tester.pumpAndSettle();
-          expect(find.text(Strings.heardTitle), findsOneWidget);
+          expect(find.text(strings.heardTitle), findsOneWidget);
           await tester.pageBack();
           await tester.pumpAndSettle();
           await tester.tap(shareWidget);
           await tester.pumpAndSettle();
-          expect(find.text(Strings.contactQrTitle), findsOneWidget);
-          expect(find.text(Strings.myQrTab), findsOneWidget);
+          expect(find.text(strings.contactQrTitle), findsOneWidget);
+          expect(find.text(strings.myQrTab), findsOneWidget);
           semantics.dispose();
         },
       );
@@ -447,10 +447,10 @@ void main() {
     });
 
     test('the last msg SNR label carries dB and an explicit sign', () {
-      expect(Strings.lastMsgSnr(7.25), 'last msg SNR +7.3 dB');
-      expect(Strings.lastMsgSnr(0), 'last msg SNR +0.0 dB');
-      expect(Strings.lastMsgSnr(-1.25), 'last msg SNR -1.3 dB');
-      expect(Strings.lastMsgSnr(-0.0), 'last msg SNR +0.0 dB');
+      expect(strings.lastMsgSnr(7.25), 'last msg SNR +7.3 dB');
+      expect(strings.lastMsgSnr(0), 'last msg SNR +0.0 dB');
+      expect(strings.lastMsgSnr(-1.25), 'last msg SNR -1.3 dB');
+      expect(strings.lastMsgSnr(-0.0), 'last msg SNR +0.0 dB');
     });
 
     testWidgets(
@@ -652,7 +652,7 @@ void main() {
         await tester.pump();
         await gesture.moveBy(Offset(rect.width * 0.2, 0));
         await tester.pump();
-        final unavailable = find.text(Strings.messageUnavailable);
+        final unavailable = find.text(strings.messageUnavailable);
         expect(unavailable, findsOneWidget);
         final backgrounds = tester
             .widgetList<ColoredBox>(
@@ -701,7 +701,7 @@ void main() {
 
         await _swipeRow(tester, 'mc-c', towardsEnd: true);
         expect(find.text('new unread message'), findsOneWidget);
-        expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+        expect(find.text(strings.unreadMessages(1)), findsOneWidget);
         expect(model.unreadFor('contact:mc-c'), 0);
       },
     );
@@ -736,7 +736,7 @@ void main() {
         await tester.pumpAndSettle();
 
         await _swipeRow(tester, '010203040506', towardsEnd: false);
-        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        expect(find.text(strings.favouriteAdded), findsOneWidget);
         expect(favourite, isTrue);
         expect(model.contactById('010203040506')!.favourite, isTrue);
         expect(find.text('drifty'), findsOneWidget);
@@ -759,7 +759,7 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         await _swipeRow(tester, '010203040506', towardsEnd: false);
-        expect(find.text(Strings.favouriteRemoved), findsOneWidget);
+        expect(find.text(strings.favouriteRemoved), findsOneWidget);
         expect(favourite, isFalse);
         expect(model.contactById('010203040506')!.favourite, isFalse);
         expect(find.text('drifty'), findsOneWidget);
@@ -826,7 +826,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(SnackBar),
-            matching: find.text(Strings.messageUnavailable),
+            matching: find.text(strings.messageUnavailable),
           ),
           findsOneWidget,
         );
@@ -834,13 +834,13 @@ void main() {
           transport.sent.where((f) => f[0] == Command.addUpdateContact),
           isEmpty,
         );
-        expect(find.text(Strings.tabContacts), findsOneWidget);
+        expect(find.text(strings.tabContacts), findsOneWidget);
         expect(find.text('Admin repeater'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
         await _swipeRow(tester, id, towardsEnd: false);
-        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        expect(find.text(strings.favouriteAdded), findsOneWidget);
         expect(favourite, isTrue);
         expect(model.contactById(id)!.favourite, isTrue);
         expect(find.text('Admin repeater'), findsOneWidget);
@@ -888,7 +888,7 @@ void main() {
           find.text('The radio did not complete that. Try again.'),
           findsOneWidget,
         );
-        expect(find.text(Strings.favouriteAdded), findsNothing);
+        expect(find.text(strings.favouriteAdded), findsNothing);
         final after = model.contactById('010203040506')!;
         expect(after.favourite, before.favourite);
         expect(after.flags, before.flags);
@@ -908,7 +908,7 @@ void main() {
         await tester.pumpWidget(_app(model));
 
         await _swipeRow(tester, 'mc-c', towardsEnd: false);
-        expect(find.text(Strings.noRadioForTools), findsOneWidget);
+        expect(find.text(strings.noRadioForTools), findsOneWidget);
         expect(model.contactById('mc-c')!.favourite, isFalse);
         expect(find.text('MC C'), findsOneWidget);
       },
@@ -945,11 +945,11 @@ void main() {
       _phoneScreen(tester);
       final model = testModel();
       await tester.pumpWidget(_app(model, textScale: 1.3));
-      final clear = find.byTooltip(Strings.clearContactSearch);
+      final clear = find.byTooltip(strings.clearContactSearch);
       expect(clear, findsNothing);
       await tester.enterText(find.byType(TextField), 'Anne');
       await tester.pump();
-      expect(find.text(Strings.contactCount(1)), findsOneWidget);
+      expect(find.text(strings.contactCount(1)), findsOneWidget);
       expect(find.text('North repeater'), findsNothing);
       expect(
         tester.getSize(clear).shortestSide,
@@ -963,7 +963,7 @@ void main() {
         isEmpty,
       );
       expect(
-        find.text(Strings.contactCount(model.contacts.length)),
+        find.text(strings.contactCount(model.contacts.length)),
         findsOneWidget,
       );
       expect(find.text('North repeater'), findsOneWidget);
@@ -983,7 +983,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'zzzz');
       await tester.pump();
-      expect(find.text(Strings.noContactsMatch), findsOneWidget);
+      expect(find.text(strings.noContactsMatch), findsOneWidget);
     });
 
     testWidgets('a contact detail shows its fields and actions', (
@@ -996,7 +996,7 @@ void main() {
       await tester.tap(find.text('MC C'));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.publicKeyLabel), findsOneWidget);
+      expect(find.text(strings.publicKeyLabel), findsOneWidget);
       expect(
         find.text(
           groupedHexForDisplay(
@@ -1005,16 +1005,16 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(Strings.messageAction), findsOneWidget);
-      expect(find.text(Strings.resetPathAction), findsOneWidget);
-      expect(find.text(Strings.removeContactAction), findsOneWidget);
+      expect(find.text(strings.messageAction), findsOneWidget);
+      expect(find.text(strings.resetPathAction), findsOneWidget);
+      expect(find.text(strings.removeContactAction), findsOneWidget);
       final reset = find.widgetWithText(
         OutlinedButton,
-        Strings.resetPathAction,
+        strings.resetPathAction,
       );
       final remove = find.widgetWithText(
         TextButton,
-        Strings.removeContactAction,
+        strings.removeContactAction,
       );
       expect(
         tester.getTopLeft(remove).dy - tester.getBottomLeft(reset).dy,
@@ -1029,11 +1029,11 @@ void main() {
 
       await tester.tap(find.text('MC C'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.resetPathAction));
+      await tester.tap(find.text(strings.resetPathAction));
       await tester.pump();
 
       expect(model.contactById('mc-c')?.pathDirect, isFalse);
-      expect(find.text(Strings.pathUnknown), findsOneWidget);
+      expect(find.text(strings.pathUnknown), findsOneWidget);
     });
 
     testWidgets('removing a contact asks first and then removes it', (
@@ -1045,11 +1045,11 @@ void main() {
 
       await tester.tap(find.text('MC C'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.removeContactAction));
+      await tester.tap(find.text(strings.removeContactAction));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.removeContactConfirmTitle), findsOneWidget);
-      await tester.tap(find.text(Strings.removeAction));
+      expect(find.text(strings.removeContactConfirmTitle), findsOneWidget);
+      await tester.tap(find.text(strings.removeAction));
       await tester.pumpAndSettle();
 
       expect(model.contactById('mc-c'), isNull);
@@ -1069,15 +1069,15 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(ListTile, 'drifty'),
-          matching: find.byTooltip(Strings.moreTooltip),
+          matching: find.byTooltip(strings.moreTooltip),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.addFavouriteAction), findsOneWidget);
-      await tester.tap(find.text(Strings.addFavouriteAction));
+      expect(find.text(strings.addFavouriteAction), findsOneWidget);
+      await tester.tap(find.text(strings.addFavouriteAction));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.favouriteAdded), findsOneWidget);
+      expect(find.text(strings.favouriteAdded), findsOneWidget);
       final frames = transport.sent
           .where((f) => f[0] == Command.addUpdateContact)
           .toList();
@@ -1096,10 +1096,10 @@ void main() {
 
       await tester.tap(find.text('drifty'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(Strings.localNameEditAction));
+      await tester.tap(find.byTooltip(strings.localNameEditAction));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Goreth');
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
 
       expect(controller.model.contactById('010203040506')!.name, 'drifty');
@@ -1142,10 +1142,10 @@ void main() {
 
         await tester.tap(find.text('Headless'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip(Strings.nodeNameEditAction));
+        await tester.tap(find.byTooltip(strings.nodeNameEditAction));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Falroth');
-        await tester.tap(find.text(Strings.saveAction));
+        await tester.tap(find.text(strings.saveAction));
         await tester.pumpAndSettle();
 
         expect(updated, isNotNull);
@@ -1153,7 +1153,7 @@ void main() {
         expect(contact.name, 'Falroth');
         expect(contact.advertName, 'drifty');
         expect(contact.localName, 'Headless');
-        expect(find.text(Strings.nodeNameSaved), findsOneWidget);
+        expect(find.text(strings.nodeNameSaved), findsOneWidget);
       },
     );
 
@@ -1174,8 +1174,8 @@ void main() {
 
       expect(find.text('MC C'), findsWidgets);
       expect(find.text('Field team'), findsOneWidget);
-      expect(find.text(Strings.nodeNameLabel), findsOneWidget);
-      expect(find.text(Strings.localNameLabel), findsOneWidget);
+      expect(find.text(strings.nodeNameLabel), findsOneWidget);
+      expect(find.text(strings.localNameLabel), findsOneWidget);
     });
 
     testWidgets('a favourite contact menu offers to remove it', (tester) async {
@@ -1189,11 +1189,11 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.widgetWithText(ListTile, 'drifty'),
-          matching: find.byTooltip(Strings.moreTooltip),
+          matching: find.byTooltip(strings.moreTooltip),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.removeFavouriteAction), findsOneWidget);
+      expect(find.text(strings.removeFavouriteAction), findsOneWidget);
     });
 
     testWidgets('cancelling the removal keeps the contact', (tester) async {
@@ -1203,13 +1203,13 @@ void main() {
 
       await tester.tap(find.text('MC C'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.removeContactAction));
+      await tester.tap(find.text(strings.removeContactAction));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.cancelAction));
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
 
       expect(model.contactById('mc-c'), isNotNull);
-      expect(find.text(Strings.publicKeyLabel), findsOneWidget);
+      expect(find.text(strings.publicKeyLabel), findsOneWidget);
     });
 
     testWidgets('the message button opens the direct thread', (tester) async {
@@ -1219,7 +1219,7 @@ void main() {
 
       await tester.tap(find.text('MC C'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.messageAction));
+      await tester.tap(find.text(strings.messageAction));
       await tester.pumpAndSettle();
 
       expect(find.text('hey, are you on the mesh?'), findsOneWidget);

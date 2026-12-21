@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../core/app_store.dart';
+import '../../core/strings.dart';
 import '../../core/telemetry_monitor.dart';
 import 'telemetry_dashboard.dart';
 
@@ -23,18 +24,18 @@ Future<void> editSensorRule(
         context: context,
         builder: (c) => AlertDialog(
           scrollable: true,
-          title: const Text('Sensor unavailable'),
+          title: Text(strings.telemetryRuleSensorUnavailable),
           content: Text(
-            'No retained samples for ${current.label}. Remove the existing alert to select another sensor?',
+            strings.telemetryRuleNoRetainedSamplesForRemove(current.label),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c),
-              child: const Text('Keep'),
+              child: Text(strings.telemetryRuleKeep),
             ),
             TextButton(
               onPressed: () => Navigator.pop(c, true),
-              child: const Text('Remove'),
+              child: Text(strings.removeAction),
             ),
           ],
         ),
@@ -45,7 +46,7 @@ Future<void> editSensorRule(
     }
     if (series.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No numeric sensors available.')),
+        SnackBar(content: Text(strings.telemetryRuleNoNumericSensorsAvailable)),
       );
       return;
     }
@@ -60,14 +61,18 @@ Future<void> editSensorRule(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            choice.rule == null ? 'Sensor alert removed.' : 'Sensor rule saved. Enable sensor alerts in Notification rules.',
+            choice.rule == null
+                ? strings.telemetryRuleSensorAlertRemoved
+                : strings.telemetryRuleSensorRuleSavedEnableSensorAlerts,
           ),
         ),
       );
   } on Object {
     if (context.mounted)
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update the sensor rule.')),
+        SnackBar(
+          content: Text(strings.telemetryRuleCouldNotUpdateTheSensorRule),
+        ),
       );
   }
 }
@@ -117,95 +122,102 @@ class _RuleState extends State<SensorRuleDialog> {
     if (!rule.valid ||
         low.text.trim().isNotEmpty && rule.low == null ||
         high.text.trim().isNotEmpty && rule.high == null) {
-      setState(
-        () => error = 'Enter a valid range, a single limit, or an interval. Lower limit must be less than upper limit.',
-      );
+      setState(() => error = strings.telemetryRuleEnterAValidRangeASingle);
       return;
     }
     Navigator.pop(context, (rule: rule));
   }
 
   @override
-  Widget build(BuildContext context) => MeshAlertDialog(
-    title: const Text('Sensor alert'),
-    content: SizedBox(
-      width: 340,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: MeshbaseSpace.lg,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'One rule per node. Alerts follow new readings and local time while the app runs. No radio polling. Enable sensor alerts in Notification rules.',
-          ),
-          DropdownButton<String>(
-            value: metric,
-            isExpanded: true,
-            items: [
-              for (final key in widget.series.keys)
-                DropdownMenuItem(
-                  value: key,
-                  child: Text(key, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (key) => setState(() {
-              metric = key!;
-              low.clear();
-              high.clear();
-            }),
-          ),
-          Text(
-            'Latest: ${widget.series[metric]!.format(widget.series[metric]!.values.last)}',
-          ),
-          for (final control in [low, high])
-            TextField(
-              controller: control,
-              textInputAction: control == low
-                  ? TextInputAction.next
-                  : TextInputAction.done,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: InputDecoration(
-                floatingLabelBehavior: FloatingLabelBehavior.always,
-                labelText: control == low ? 'Alert below' : 'Alert above',
-              ),
-            ),
-          DropdownButton<int>(
-            itemHeight: null,
-            value: hours,
-            isExpanded: true,
-            items: [
-              for (final h in [0, 1, 6, 12, 24, 48, 168])
-                DropdownMenuItem(
-                  value: h,
-                  child: Text(
-                    h == 0 ? 'No stale alert' : 'No reading for $h h',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return MeshAlertDialog(
+      title: Text(strings.telemetryHistorySensorAlert),
+      content: SizedBox(
+        width: 340,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: MeshbaseSpace.lg,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(strings.telemetryRuleOneRulePerNodeAlertsFollow),
+            DropdownButton<String>(
+              value: metric,
+              isExpanded: true,
+              items: [
+                for (final key in widget.series.keys)
+                  DropdownMenuItem(
+                    value: key,
+                    child: Text(key, overflow: TextOverflow.ellipsis),
                   ),
-                ),
-            ],
-            onChanged: (h) => setState(() => hours = h!),
-          ),
-          if (error != null)
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ],
+              onChanged: (key) => setState(() {
+                metric = key!;
+                low.clear();
+                high.clear();
+              }),
             ),
-        ],
-      ),
-    ),
-    actions: [
-      if (widget.current != null)
-        TextButton(
-          onPressed: () => Navigator.pop(context, (rule: null)),
-          child: const Text('Remove'),
+            Text(
+              strings.telemetryRuleLatest(
+                widget.series[metric]!.format(
+                  widget.series[metric]!.values.last,
+                ),
+              ),
+            ),
+            for (final control in [low, high])
+              TextField(
+                controller: control,
+                textInputAction: control == low
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: InputDecoration(
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  labelText: control == low
+                      ? strings.telemetryRuleAlertBelow
+                      : strings.telemetryRuleAlertAbove,
+                ),
+              ),
+            DropdownButton<int>(
+              itemHeight: null,
+              value: hours,
+              isExpanded: true,
+              items: [
+                for (final h in [0, 1, 6, 12, 24, 48, 168])
+                  DropdownMenuItem(
+                    value: h,
+                    child: Text(
+                      h == 0
+                          ? strings.telemetryRuleNoStaleAlert
+                          : strings.telemetryRuleNoReadingForH(h),
+                    ),
+                  ),
+              ],
+              onChanged: (h) => setState(() => hours = h!),
+            ),
+            if (error != null)
+              Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
         ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _save, child: const Text('Save')),
-    ],
-  );
+      actions: [
+        if (widget.current != null)
+          TextButton(
+            onPressed: () => Navigator.pop(context, (rule: null)),
+            child: Text(strings.removeAction),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancelAction),
+        ),
+        FilledButton(onPressed: _save, child: Text(strings.saveAction)),
+      ],
+    );
+  }
 }

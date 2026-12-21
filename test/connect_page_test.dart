@@ -86,9 +86,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final scan = find.widgetWithText(FilledButton, Strings.scanForRadios);
-      final tcp = find.widgetWithText(TextButton, Strings.tcpExperimental);
-      final usb = find.widgetWithText(TextButton, Strings.usbExperimental);
+      final scan = find.widgetWithText(FilledButton, strings.scanForRadios);
+      final tcp = find.widgetWithText(TextButton, strings.tcpExperimental);
+      final usb = find.widgetWithText(TextButton, strings.usbExperimental);
       expect(
         tester.getTopLeft(tcp).dy - tester.getBottomLeft(scan).dy,
         greaterThanOrEqualTo(12),
@@ -97,9 +97,9 @@ void main() {
         tester.getTopLeft(usb).dy - tester.getBottomLeft(tcp).dy,
         greaterThanOrEqualTo(12),
       );
-      await tester.tap(find.text(Strings.tcpExperimental));
+      await tester.tap(find.text(strings.tcpExperimental));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.tcpNotice), findsOneWidget);
+      expect(find.text(strings.tcpNotice), findsOneWidget);
       expect(find.text('5000'), findsOneWidget);
       final fields = find.byType(TextFormField);
       expect(
@@ -108,10 +108,10 @@ void main() {
         greaterThanOrEqualTo(16),
       );
       await tester.enterText(find.byType(TextFormField).last, '65536');
-      await tester.tap(find.text(Strings.connectNowAction));
+      await tester.tap(find.text(strings.connectNowAction));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.invalidValue), findsNWidgets(2));
-      await tester.tap(find.text(Strings.cancelAction));
+      expect(find.text(strings.invalidValue), findsNWidgets(2));
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(scanner.ensureBluetoothCalled, isFalse);
       expect(scanner.startCount, 0);
@@ -150,7 +150,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     expect(scanner.started, isTrue);
 
@@ -192,13 +192,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
 
-    expect(find.text(Strings.bluetoothPermissionDenied), findsOneWidget);
-    expect(find.text(Strings.openSettingsAction), findsOneWidget);
+    expect(find.text(strings.bluetoothPermissionDenied), findsOneWidget);
+    expect(find.text(strings.openSettingsAction), findsOneWidget);
     expect(scanner.started, isFalse);
-    expect(find.text(Strings.pairingHint), findsOneWidget);
+    expect(find.text(strings.pairingHint), findsOneWidget);
   });
 
   testWidgets('a scan can be cancelled before its timeout', (tester) async {
@@ -216,10 +216,10 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     expect(scanner.started, isTrue);
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pump();
     expect(scanner.started, isFalse);
   });
@@ -245,7 +245,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     scanner.emit(<DiscoveredRadio>[
       DiscoveredRadio(
@@ -258,7 +258,7 @@ void main() {
     await tester.tap(find.text('Heltec V3'));
     await tester.pump();
 
-    expect(find.textContaining(Strings.connectFailed), findsOneWidget);
+    expect(find.textContaining(strings.connectFailed), findsOneWidget);
     expect(model.connection, RadioConnection.disconnected);
     // Let the scan timer finish so no timer is left pending at test end.
     await tester.pump(const Duration(milliseconds: 20));
@@ -282,13 +282,13 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     await tester.pump();
 
     expect(scanner.ensureBluetoothCalled, isTrue);
     expect(scanner.started, isFalse);
-    expect(find.text(Strings.bluetoothOff), findsOneWidget);
+    expect(find.text(strings.bluetoothOff), findsOneWidget);
   });
 
   testWidgets('connecting in the background greys out the scan screen', (
@@ -309,7 +309,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     expect(scanner.started, isTrue);
 
@@ -318,7 +318,7 @@ void main() {
     await tester.pump();
 
     expect(scanner.started, isFalse);
-    expect(find.text(Strings.scanWhileConnected), findsOneWidget);
+    expect(find.text(strings.scanWhileConnected), findsOneWidget);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
   });
@@ -340,10 +340,10 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
-    expect(find.text(Strings.cancelAction), findsOneWidget);
-    await tester.tap(find.text(Strings.cancelAction));
+    expect(find.text(strings.cancelAction), findsOneWidget);
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pump();
     scanner.permissionsGate!.complete();
     await tester.pump();
@@ -368,10 +368,10 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     expect(scanner.ensureBluetoothCalled, isTrue);
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pump();
     scanner.bluetoothGate!.complete();
     await tester.pump();
@@ -398,7 +398,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text(Strings.scanForRadios));
+    await tester.tap(find.text(strings.scanForRadios));
     await tester.pump();
     scan.emit(<DiscoveredRadio>[
       DiscoveredRadio(
@@ -411,7 +411,7 @@ void main() {
     await tester.tap(find.text('Heltec V3'));
     await tester.pump();
     // Cancel before the transport connect completes.
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pump();
     scan.connectGate!.complete();
     await tester.pump();

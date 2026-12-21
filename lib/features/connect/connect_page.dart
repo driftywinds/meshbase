@@ -46,7 +46,8 @@ class _ConnectPageState extends State<ConnectPage> {
   bool _scanning = false;
   bool _hasScanned = false;
   String? _error;
-  String? _connectingId;
+  Object? _connectingId;
+  bool _permissionDenied = false;
   Timer? _scanTimer;
   int _connectGeneration = 0;
   int _scanGeneration = 0;
@@ -83,6 +84,7 @@ class _ConnectPageState extends State<ConnectPage> {
     setState(() {
       _scanning = true;
       _hasScanned = true;
+      _permissionDenied = false;
       _error = null;
       _found = const <DiscoveredRadio>[];
     });
@@ -96,7 +98,8 @@ class _ConnectPageState extends State<ConnectPage> {
     if (!granted) {
       setState(() {
         _scanning = false;
-        _error = Strings.bluetoothPermissionDenied;
+        _permissionDenied = true;
+        _error = strings.bluetoothPermissionDenied;
       });
       return;
     }
@@ -110,7 +113,7 @@ class _ConnectPageState extends State<ConnectPage> {
     if (!bluetoothOn) {
       setState(() {
         _scanning = false;
-        _error = Strings.bluetoothOff;
+        _error = strings.bluetoothOff;
       });
       return;
     }
@@ -130,7 +133,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (!mounted) return;
       setState(() {
         _scanning = false;
-        _error = Strings.scanFailed;
+        _error = strings.scanFailed;
       });
       return;
     }
@@ -157,7 +160,7 @@ class _ConnectPageState extends State<ConnectPage> {
     setState(() => _scanning = false);
   }
 
-  Future<void> _manual(String label, Widget dialog) async {
+  Future<void> _manual(Type transport, Widget dialog) async {
     final model = widget.controller.model;
     if (model.connection != RadioConnection.disconnected ||
         _connectingId != null)
@@ -173,7 +176,8 @@ class _ConnectPageState extends State<ConnectPage> {
     final generation = ++_connectGeneration;
     final link = model.linkGeneration;
     setState(() {
-      _connectingId = label;
+      _connectingId = transport;
+      _permissionDenied = false;
       _error = null;
     });
     try {
@@ -197,7 +201,7 @@ class _ConnectPageState extends State<ConnectPage> {
         Navigator.of(context).pop(true);
     } on Object {
       if (mounted && generation == _connectGeneration)
-        setState(() => _error = Strings.transportFailed);
+        setState(() => _error = strings.transportFailed);
     } finally {
       if (mounted && generation == _connectGeneration)
         setState(() => _connectingId = null);
@@ -211,6 +215,7 @@ class _ConnectPageState extends State<ConnectPage> {
     final generation = ++_connectGeneration;
     setState(() {
       _connectingId = radio.id;
+      _permissionDenied = false;
       _error = null;
     });
     try {
@@ -241,7 +246,7 @@ class _ConnectPageState extends State<ConnectPage> {
       if (!mounted) return;
       setState(() {
         _connectingId = null;
-        _error = '${Strings.connectFailed}: $error';
+        _error = '${strings.connectFailed}: $error';
       });
     }
   }
@@ -250,18 +255,20 @@ class _ConnectPageState extends State<ConnectPage> {
     _connectGeneration++;
     setState(() {
       _connectingId = null;
+      _permissionDenied = false;
       _error = null;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final connected = _connected;
     final showEmpty =
         _found.isEmpty && _hasScanned && !_scanning && _error == null;
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.connectRadio)),
+      appBar: AppBar(title: Text(strings.connectRadio)),
       body: SafeArea(
         child: Stack(
           children: <Widget>[
@@ -299,12 +306,12 @@ class _ConnectPageState extends State<ConnectPage> {
                           ),
                           const SizedBox(height: MeshbaseSpace.lg),
                           Text(
-                            Strings.appName,
+                            strings.appName,
                             style: theme.textTheme.headlineSmall,
                           ),
                           const SizedBox(height: MeshbaseSpace.sm),
                           Text(
-                            Strings.connectRadioBody,
+                            strings.connectRadioBody,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: context.palette.textSecondary,
@@ -315,8 +322,8 @@ class _ConnectPageState extends State<ConnectPage> {
                     ),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-                      child: const StatusBanner(
-                        text: Strings.pairingHint,
+                      child: StatusBanner(
+                        text: strings.pairingHint,
                         icon: Icons.lock_outline,
                       ),
                     ),
@@ -334,8 +341,8 @@ class _ConnectPageState extends State<ConnectPage> {
                           : const Icon(Icons.bluetooth_searching),
                       label: Text(
                         _scanning
-                            ? Strings.scanningForRadios
-                            : Strings.scanForRadios,
+                            ? strings.scanningForRadios
+                            : strings.scanForRadios,
                       ),
                     ),
                     if (!_scanning &&
@@ -344,17 +351,15 @@ class _ConnectPageState extends State<ConnectPage> {
                             RadioConnection.disconnected) ...[
                       const SizedBox(height: MeshbaseSpace.md),
                       TextButton.icon(
-                        onPressed: () =>
-                            _manual(Strings.tcpExperimental, const TcpDialog()),
+                        onPressed: () => _manual(TcpDialog, const TcpDialog()),
                         icon: const Icon(Icons.wifi),
-                        label: const Text(Strings.tcpExperimental),
+                        label: Text(strings.tcpExperimental),
                       ),
                       const SizedBox(height: MeshbaseSpace.md),
                       TextButton.icon(
-                        onPressed: () =>
-                            _manual(Strings.usbExperimental, const UsbDialog()),
+                        onPressed: () => _manual(UsbDialog, const UsbDialog()),
                         icon: const Icon(Icons.usb),
-                        label: const Text(Strings.usbExperimental),
+                        label: Text(strings.usbExperimental),
                       ),
                     ],
                     if (_error != null) ...<Widget>[
@@ -367,13 +372,13 @@ class _ConnectPageState extends State<ConnectPage> {
                           tone: BannerTone.danger,
                         ),
                       ),
-                      if (_error == Strings.bluetoothPermissionDenied)
+                      if (_permissionDenied)
                         Padding(
                           padding: const EdgeInsets.only(top: MeshbaseSpace.sm),
                           child: TextButton.icon(
                             onPressed: () => openAppSettings(),
                             icon: const Icon(Icons.settings_outlined),
-                            label: const Text(Strings.openSettingsAction),
+                            label: Text(strings.openSettingsAction),
                           ),
                         ),
                     ],
@@ -382,7 +387,7 @@ class _ConnectPageState extends State<ConnectPage> {
                         padding: const EdgeInsets.only(top: MeshbaseSpace.md),
                         child: TextButton(
                           onPressed: () => unawaited(_stopScan()),
-                          child: const Text(Strings.cancelAction),
+                          child: Text(strings.cancelAction),
                         ),
                       ),
                     if (_found.isNotEmpty) ...<Widget>[
@@ -394,7 +399,7 @@ class _ConnectPageState extends State<ConnectPage> {
                           MeshbaseSpace.sm,
                         ),
                         child: Text(
-                          Strings.radiosNearby,
+                          strings.radiosNearby,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: context.palette.accent,
                             letterSpacing: 0.6,
@@ -406,8 +411,8 @@ class _ConnectPageState extends State<ConnectPage> {
                         children: <Widget>[
                           for (final radio in _found)
                             ListTile(
-                              leading: const MeshAvatar(
-                                seed: Strings.appName,
+                              leading: MeshAvatar(
+                                seed: strings.appName,
                                 icon: Icons.radio,
                               ),
                               title: Text(radio.name),
@@ -445,7 +450,7 @@ class _ConnectPageState extends State<ConnectPage> {
                             ),
                             const SizedBox(height: MeshbaseSpace.sm),
                             Text(
-                              Strings.noRadiosFound,
+                              strings.noRadiosFound,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: context.palette.textSecondary,
@@ -460,13 +465,13 @@ class _ConnectPageState extends State<ConnectPage> {
                         child: Column(
                           children: <Widget>[
                             Text(
-                              Strings.connectingTo(_connectingName()),
+                              strings.connectingTo(_connectingName()),
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall,
                             ),
                             TextButton(
                               onPressed: _cancelConnect,
-                              child: const Text(Strings.cancelAction),
+                              child: Text(strings.cancelAction),
                             ),
                           ],
                         ),
@@ -476,7 +481,7 @@ class _ConnectPageState extends State<ConnectPage> {
                         padding: const EdgeInsets.only(top: MeshbaseSpace.lg),
                         child: TextButton(
                           onPressed: widget.onSkip,
-                          child: const Text(Strings.skipOnboarding),
+                          child: Text(strings.skipOnboarding),
                         ),
                       ),
                   ],
@@ -484,12 +489,12 @@ class _ConnectPageState extends State<ConnectPage> {
               ),
             ),
             if (connected)
-              const Positioned(
+              Positioned(
                 left: MeshbaseSpace.gutter,
                 right: MeshbaseSpace.gutter,
                 top: MeshbaseSpace.sm,
                 child: StatusBanner(
-                  text: Strings.scanWhileConnected,
+                  text: strings.scanWhileConnected,
                   icon: Icons.bluetooth_connected,
                 ),
               ),
@@ -503,10 +508,9 @@ class _ConnectPageState extends State<ConnectPage> {
     for (final radio in _found) {
       if (radio.id == _connectingId) return radio.name;
     }
-    if (_connectingId == Strings.usbExperimental)
-      return Strings.usbExperimental;
-    return _connectingId == Strings.tcpExperimental
-        ? Strings.tcpExperimental
-        : 'radio';
+    if (_connectingId == UsbDialog) return strings.usbExperimental;
+    return _connectingId == TcpDialog
+        ? strings.tcpExperimental
+        : strings.cardKindRadio;
   }
 }

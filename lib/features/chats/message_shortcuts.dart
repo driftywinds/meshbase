@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_items.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import '../map/map_page.dart';
 
 Future<void> previewChatLocation(
@@ -55,6 +56,7 @@ class MessageShortcuts extends StatelessWidget {
   final ValueChanged<LatLng>? preview;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final tags = linkedChannels(text, channels, current);
     final places = preview == null || !text.contains(',')
         ? const <ChatItem>[]
@@ -71,7 +73,7 @@ class MessageShortcuts extends StatelessWidget {
             ActionChip(
               avatar: const Icon(Icons.location_on_outlined, size: 16),
               label: Text(item.text),
-              tooltip: 'Preview on map',
+              tooltip: strings.messageShortcutsPreviewOnMap,
               onPressed: () {
                 final pair = item.text.split(',');
                 preview!(

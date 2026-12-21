@@ -84,38 +84,38 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.scanContactQr), findsNothing);
-    expect(find.text(Strings.contactQrTitle), findsOneWidget);
-    expect(find.text(Strings.scanQrTab), findsOneWidget);
-    expect(find.text(Strings.myQrTab), findsOneWidget);
-    expect(find.text(Strings.scanQrInstruction), findsOneWidget);
+    expect(find.text(strings.scanContactQr), findsNothing);
+    expect(find.text(strings.contactQrTitle), findsOneWidget);
+    expect(find.text(strings.scanQrTab), findsOneWidget);
+    expect(find.text(strings.myQrTab), findsOneWidget);
+    expect(find.text(strings.scanQrInstruction), findsOneWidget);
 
     await tester.tap(find.text('invalid scan'));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.qrChannelNotSupported), findsOneWidget);
-    expect(find.text(Strings.addScannedContactAction), findsNothing);
+    expect(find.text(strings.qrChannelNotSupported), findsOneWidget);
+    expect(find.text(strings.addScannedContactAction), findsNothing);
 
     await tester.tap(find.text('valid scan'));
     await tester.pumpAndSettle();
     expect(find.text('Scanner Friend'), findsOneWidget);
     expect(find.text('Repeater'), findsOneWidget);
     expect(find.text(groupedHexForDisplay(_friendKey)), findsOneWidget);
-    expect(find.text(Strings.qrChannelNotSupported), findsNothing);
+    expect(find.text(strings.qrChannelNotSupported), findsNothing);
 
     tester.view.physicalSize = const Size(320, 740);
     await tester.pumpAndSettle();
     final add = tester.getRect(
-      find.widgetWithText(FilledButton, Strings.addScannedContactAction),
+      find.widgetWithText(FilledButton, strings.addScannedContactAction),
     );
     final scan = tester.getRect(
-      find.widgetWithText(TextButton, Strings.scanAgainAction),
+      find.widgetWithText(TextButton, strings.scanAgainAction),
     );
     expect(scan.left - add.right >= 12 || scan.top - add.bottom >= 12, isTrue);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text(Strings.addScannedContactAction));
+    await tester.tap(find.text(strings.addScannedContactAction));
     await tester.pumpAndSettle();
 
-    expect(popped, Strings.contactQrAdded);
+    expect(popped, strings.contactQrAdded);
     final sent = transport.sent
         .where((Uint8List f) => f[0] == Command.addUpdateContact)
         .single;
@@ -152,11 +152,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+    expect(find.text(strings.radioDisconnectedBar), findsOneWidget);
     await tester.tap(find.text('valid scan'));
     await tester.pumpAndSettle();
     final add = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, Strings.addScannedContactAction),
+      find.widgetWithText(FilledButton, strings.addScannedContactAction),
     );
     expect(add.onPressed, isNull);
   });
@@ -201,7 +201,7 @@ void main() {
     );
     expect((tile.decoration! as BoxDecoration).color, qrTileColor);
     expect(
-      find.bySemanticsLabel(Strings.contactQrSemantics(device.nodeName)),
+      find.bySemanticsLabel(strings.contactQrSemantics(device.nodeName)),
       findsOneWidget,
     );
     expect(
@@ -224,22 +224,22 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
     await tester.tap(
-      find.byTooltip(Strings.copyFieldValue(Strings.publicKeyLabel)),
+      find.byTooltip(strings.copyFieldValue(strings.publicKeyLabel)),
     );
     await tester.pump();
     expect(copied, device.publicKeyHex);
-    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+    expect(find.text(strings.copiedToClipboard), findsOneWidget);
 
-    await tester.tap(find.text(Strings.scanQrTab));
+    await tester.tap(find.text(strings.scanQrTab));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanQrInstruction), findsOneWidget);
+    expect(find.text(strings.scanQrInstruction), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('fake-scan')), findsOneWidget);
     await tester.tap(find.text('valid scan'));
     await tester.pumpAndSettle();
     expect(find.byType(RawValueRow), findsOneWidget);
     copied = null;
     await tester.tap(
-      find.byTooltip(Strings.copyFieldValue(Strings.publicKeyLabel)),
+      find.byTooltip(strings.copyFieldValue(strings.publicKeyLabel)),
     );
     await tester.pump();
     expect(copied, _friendKey);
@@ -253,7 +253,7 @@ void main() {
       _app(ContactQrPage(model: model, controller: controller, initialTab: 1)),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.myQrNeedsRadioTitle), findsOneWidget);
+    expect(find.text(strings.myQrNeedsRadioTitle), findsOneWidget);
     expect(find.byType(QrImageView), findsNothing);
   });
 }

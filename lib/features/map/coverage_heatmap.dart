@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../core/strings.dart';
 
 typedef CoverageBackdrop = ({Widget layer, Widget credit}) Function();
 typedef CellId = ({int row, int column});
@@ -43,10 +44,13 @@ class SignalCell {
     _point(1, 0),
   ];
 
-  String get summary =>
-      '${rssi.toStringAsFixed(1)} dBm · ${snr.toStringAsFixed(1)} dB\n'
-      '$count observations · GPS up to ±${worstAccuracy.ceil()} m\n'
-      'Last heard ${DateTime.fromMillisecondsSinceEpoch(latest)}';
+  String get summary => strings.coverageHeatmapDBmDBObservationsGPS(
+    rssi.toStringAsFixed(1),
+    snr.toStringAsFixed(1),
+    count,
+    worstAccuracy.ceil(),
+    DateTime.fromMillisecondsSinceEpoch(latest),
+  );
 }
 
 CoverageGrid coverageGrid(List<Map<String, Object?>> samples) {
@@ -108,19 +112,21 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Selected cell',
+                strings.coverageHeatmapSelectedCell,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Text(grid[id]?.summary ?? 'No samples here'),
+              Text(grid[id]?.summary ?? strings.coverageHeatmapNoSamplesHere),
               if (session != widget.sessions.first) ...[
                 const Divider(height: 32),
                 Text(
-                  'Latest session at this location',
+                  strings.coverageHeatmapLatestSessionAtThisLocation,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                Text(baseline[id]?.summary ?? 'No samples here'),
+                Text(
+                  baseline[id]?.summary ?? strings.coverageHeatmapNoSamplesHere,
+                ),
               ],
             ],
           ),
@@ -131,6 +137,7 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final palette = context.palette;
     final low = ratio ? -15 : -120;
     final high = ratio ? 5 : -70;
@@ -141,13 +148,15 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
       ((signal - low) / (high - low)).clamp(0.0, 1.0),
     )!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Coverage heatmap')),
+      appBar: AppBar(title: Text(strings.coverageHeatmapCoverageHeatmap)),
       body: SafeArea(
         child: FutureBuilder(
           future: first,
           builder: (context, base) {
             if (base.hasError)
-              return const Center(child: Text('Could not read coverage.'));
+              return Center(
+                child: Text(strings.coverageHeatmapCouldNotReadCoverage),
+              );
             if (!base.hasData)
               return const Center(child: CircularProgressIndicator());
             return FutureBuilder(
@@ -205,7 +214,7 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
                               top: 8,
                               right: 8,
                               child: IconButton.filledTonal(
-                                tooltip: 'Fit session',
+                                tooltip: strings.coverageHeatmapFitSession,
                                 onPressed: () =>
                                     controller.fitCamera(fit(grid)),
                                 icon: const Icon(Icons.fit_screen),
@@ -219,8 +228,9 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
                                   ? const CircularProgressIndicator()
                                   : Text(
                                       snapshot.hasError
-                                          ? 'Session unavailable'
-                                          : 'No samples',
+                                          ? strings
+                                                .coverageHeatmapSessionUnavailable
+                                          : strings.coverageHeatmapNoSamples,
                                     ),
                             ),
                         ],
@@ -291,12 +301,11 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Tap a 100 m cell for averages. Blank areas have no samples.',
-                            ),
+                            Text(strings.coverageHeatmapTapA100MCellFor),
                             if (widget.sessions.length > 1)
-                              const Text(
-                                'Choose an earlier session to compare it with the latest at the same location.',
+                              Text(
+                                strings
+                                    .coverageHeatmapChooseAnEarlierSessionToCompare,
                               ),
                           ],
                         ),

@@ -22,31 +22,32 @@ class RadioAdvertMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return MeshbasePopupMenuButton<RadioAdvertAction>(
-      tooltip: Strings.advertActionsTooltip,
+      tooltip: strings.advertActionsTooltip,
       icon: const Icon(Icons.more_vert),
       onSelected: (RadioAdvertAction action) => _run(context, action),
       itemBuilder: (BuildContext context) =>
-          const <PopupMenuEntry<RadioAdvertAction>>[
+          <PopupMenuEntry<RadioAdvertAction>>[
             PopupMenuItem<RadioAdvertAction>(
               value: RadioAdvertAction.zeroHop,
               child: _MenuRow(
                 icon: Icons.podcasts,
-                label: Strings.advertZeroHopOption,
+                label: strings.advertZeroHopOption,
               ),
             ),
             PopupMenuItem<RadioAdvertAction>(
               value: RadioAdvertAction.flood,
               child: _MenuRow(
                 icon: Icons.cell_tower,
-                label: Strings.advertFloodRoutedOption,
+                label: strings.advertFloodRoutedOption,
               ),
             ),
             PopupMenuItem<RadioAdvertAction>(
               value: RadioAdvertAction.clipboard,
               child: _MenuRow(
                 icon: Icons.content_copy,
-                label: Strings.advertToClipboardOption,
+                label: strings.advertToClipboardOption,
               ),
             ),
           ],
@@ -60,7 +61,7 @@ class RadioAdvertMenu extends StatelessWidget {
     }
     final radio = controller;
     if (radio == null || model.connection != RadioConnection.connected) {
-      _snack(context, Strings.noRadioForTools);
+      _snack(context, strings.noRadioForTools);
       return;
     }
     final flood = action == RadioAdvertAction.flood;
@@ -70,9 +71,9 @@ class RadioAdvertMenu extends StatelessWidget {
       _showSuccess(
         context,
         flood
-            ? Strings.advertQueuedFlood(Strings.advertFloodScope)
-            : Strings.advertQueuedZeroHop,
-        flood ? Strings.advertQueuedFloodBody : Strings.advertQueuedZeroHopBody,
+            ? strings.advertQueuedFlood(strings.advertFloodScope)
+            : strings.advertQueuedZeroHop,
+        flood ? strings.advertQueuedFloodBody : strings.advertQueuedZeroHopBody,
       );
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
@@ -82,7 +83,7 @@ class RadioAdvertMenu extends StatelessWidget {
   Future<void> _copyContact(BuildContext context) async {
     final device = model.device;
     if (device == null) {
-      _snack(context, Strings.noRadioForTools);
+      _snack(context, strings.noRadioForTools);
       return;
     }
     final nodeName = device.nodeName.trim();
@@ -97,14 +98,14 @@ class RadioAdvertMenu extends StatelessWidget {
       if (!context.mounted) return;
       _showSuccess(
         context,
-        Strings.clipboardSuccessTitle,
-        Strings.clipboardSuccessBody,
+        strings.clipboardSuccessTitle,
+        strings.clipboardSuccessBody,
       );
     } on Object catch (error) {
       if (context.mounted) {
         _snack(
           context,
-          error is ArgumentError ? Strings.myQrUnusable : describeError(error),
+          error is ArgumentError ? strings.myQrUnusable : describeError(error),
         );
       }
     }

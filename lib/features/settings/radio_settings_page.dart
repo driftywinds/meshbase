@@ -34,18 +34,18 @@ Future<bool> confirmRadioParamsChange(BuildContext context) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       scrollable: true,
-      title: const Text(Strings.radioParamsWarningTitle),
-      content: const Text(Strings.radioParamsWarningBody),
+      title: Text(strings.radioParamsWarningTitle),
+      content: Text(strings.radioParamsWarningBody),
       actions: <Widget>[
         TextButton(
           key: const ValueKey<String>('radio-params-cancel'),
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
         FilledButton(
           key: const ValueKey<String>('radio-params-confirm'),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text(Strings.radioParamsWarningAction),
+          child: Text(strings.radioParamsWarningAction),
         ),
       ],
     ),
@@ -187,7 +187,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     setState(() => _busy = true);
     try {
       await action();
-      _snack(done ?? Strings.changeApplied);
+      _snack(done ?? strings.changeApplied);
     } on Object catch (error) {
       // Radio-parameter writes apply without rollback: any failure after the
       // frame leaves the device's state unknown, unless a local check already
@@ -224,14 +224,14 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
             shrinkWrap: true,
             children: [
               ListTile(
-                title: const Text('Save current tuning'),
+                title: Text(strings.radioSettingsSaveCurrentTuning),
                 subtitle: Text(current.summary),
                 leading: const Icon(Icons.add),
                 onTap: () => Navigator.pop(ctx, (name: '', delete: false)),
               ),
               ListTile(
                 leading: const Icon(Icons.link),
-                title: const Text('Import profile link'),
+                title: Text(strings.radioSettingsImportProfileLink),
                 onTap: () async {
                   await Navigator.of(ctx).push(
                     MaterialPageRoute<void>(
@@ -245,9 +245,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 },
               ),
               ListTile(
-                title: Text(indiaPreset.title),
+                title: Text(indiaPreset.displayTitle),
                 subtitle: Text(
-                  '${indiaPreset.summary}\nBuilt-in suggestion. Check local settings before use.',
+                  strings
+                      .radioSettingsBuiltInSuggestionCheckLocalSettingsBefore(
+                        indiaPreset.summary,
+                      ),
                 ),
                 leading: const Icon(Icons.radio_outlined),
                 onTap: () => Navigator.pop<({String? name, bool delete})>(ctx, (
@@ -270,53 +273,72 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       if (!mounted || result == null || !unchanged()) return;
       // A saved profile may share the built-in label. Keep the selection distinct.
       final name = result.name ?? indiaPreset.title;
+      final displayName = result.name == null
+          ? indiaPreset.displayTitle
+          : name == RadioProfiles.undo
+          ? strings.profileUndoName
+          : name;
       if (name.isEmpty) {
         final label = await promptText(
           context,
-          title: 'Save current tuning',
-          hint: 'Profile name',
+          title: strings.radioSettingsSaveCurrentTuning,
+          hint: strings.profileTransferProfileName,
           validator: (s) =>
               s.trim().isEmpty ||
                   s.trim().length > 60 ||
                   s.trim() == RadioProfiles.undo ||
                   items.containsKey(s.trim())
-              ? 'Use a unique name up to 60 characters'
+              ? strings.radioSettingsUseAUniqueNameUpTo
               : null,
         );
         if (label == null || !unchanged()) return;
         await profiles.save(owner, label.trim(), current);
-        _snack('Profile saved on this phone');
+        _snack(strings.radioSettingsProfileSavedOnThisPhone);
         return;
       }
       final target = result.name == null
           ? TuningProfile.fromPreset(indiaPreset, repeat: d.repeat)
           : items[name]!;
       if (!result.delete && target.matches(d)) {
-        _snack('Already using these settings');
+        _snack(strings.radioSettingsAlreadyUsingTheseSettings);
         return;
       }
       if (!result.delete && target.repeat && !d.supports(9)) {
-        _snack('Repeat is unavailable on this firmware');
+        _snack(strings.radioSettingsRepeatIsUnavailableOnThisFirmware);
         return;
       }
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           scrollable: true,
-          title: Text(result.delete ? 'Delete $name?' : 'Apply $name?'),
+          title: Text(
+            result.delete
+                ? strings.radioSettingsDelete(displayName)
+                : strings.radioSettingsApply(displayName),
+          ),
           content: Text(
             result.delete
-                ? 'The radio will keep its current settings.'
-                : 'Current\n${current.summary}\n\nProfile\n${target.summary}\n\n${name == RadioProfiles.undo ? 'This keeps the saved recovery profile.' : 'The previous tuning will be saved as “${RadioProfiles.undo}”.'}',
+                ? strings.radioSettingsTheRadioWillKeepItsCurrent
+                : strings.radioSettingsCurrentProfile(
+                    current.summary,
+                    target.summary,
+                    name == RadioProfiles.undo
+                        ? strings.profilePreserveUndo
+                        : strings.profileReplaceUndo(strings.profileUndoName),
+                  ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(strings.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(result.delete ? 'Delete' : 'Continue'),
+              child: Text(
+                result.delete
+                    ? strings.coverageDelete
+                    : strings.onboardingContinueAction,
+              ),
             ),
           ],
         ),
@@ -324,7 +346,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       if (confirmed != true || !unchanged()) return;
       if (result.delete) {
         await profiles.remove(owner, name);
-        _snack('Profile deleted');
+        _snack(strings.radioSettingsProfileDeleted);
         return;
       }
       await _setParams(
@@ -334,13 +356,13 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         cr: target.cr,
         repeat: target.repeat,
         beforeApply: () async {
-          if (!unchanged()) throw StateError('Radio changed');
+          if (!unchanged()) throw StateError(strings.directoryRadioChanged);
           await profiles.preserveBeforeApply(owner, name, current);
-          if (!unchanged()) throw StateError('Radio changed');
+          if (!unchanged()) throw StateError(strings.directoryRadioChanged);
         },
       );
     } on Object {
-      _snack('Couldn’t update local profiles. Check storage and reconnect.');
+      _snack(strings.radioSettingsCouldnTUpdateLocalProfilesCheckStorage);
     }
   }
 
@@ -363,25 +385,25 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     // (`MyMesh.cpp:1415-1450`): freq 150000-2500000, bw 7000-500000,
     // sf 5-12, cr 5-8, and a repeat frequency inside an allowed range.
     if (nextFreq < 150000 || nextFreq > 2500000) {
-      _snack('${Strings.invalidValue}: ${Strings.freqRangeHint}');
+      _snack('${strings.invalidValue}: ${strings.freqRangeHint}');
       return;
     }
     if (nextBw < 7000 || nextBw > 500000) {
-      _snack('${Strings.invalidValue}: ${Strings.bwRangeHint}');
+      _snack('${strings.invalidValue}: ${strings.bwRangeHint}');
       return;
     }
     if (nextSf < 5 || nextSf > 12) {
-      _snack('${Strings.invalidValue}: ${Strings.sfRangeHint}');
+      _snack('${strings.invalidValue}: ${strings.sfRangeHint}');
       return;
     }
     if (nextCr < 5 || nextCr > 8) {
-      _snack('${Strings.invalidValue}: ${Strings.crRangeHint}');
+      _snack('${strings.invalidValue}: ${strings.crRangeHint}');
       return;
     }
     if (nextRepeat) {
       final ranges = _repeatRanges;
       if (ranges == null) {
-        _snack(Strings.repeatNeedsAllowedFrequency);
+        _snack(strings.repeatNeedsAllowedFrequency);
         return;
       }
       final allowed = ranges.any(
@@ -389,7 +411,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
             nextFreq >= r.lowerKhz && nextFreq <= r.upperKhz,
       );
       if (!allowed) {
-        _snack(Strings.repeatNeedsAllowedFrequency);
+        _snack(strings.repeatNeedsAllowedFrequency);
         return;
       }
     }
@@ -406,7 +428,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       final link = _controller.model.linkGeneration;
       await beforeApply?.call();
       if (!mounted || link != _controller.model.linkGeneration)
-        throw StateError('Radio changed');
+        throw StateError(strings.directoryRadioChanged);
       await _controller.setRadioParams(
         freqKhz: nextFreq,
         bandwidthHz: nextBw,
@@ -425,7 +447,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
               nextCr,
               nextRepeat,
             ).matches(read))
-          throw StateError('Tuning was not confirmed');
+          throw StateError(strings.radioSettingsTuningWasNotConfirmed);
       }
     }, errorText: describeRadioParamsError);
   }
@@ -435,9 +457,9 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     String initial,
     String unit,
     String range,
-    Future<void> Function(int value) onSave,
-  ) async {
-    final codingRate = unit == Strings.codingRateUnit;
+    Future<void> Function(int value) onSave, {
+    bool codingRate = false,
+  }) async {
     // Coding rate is stored 5..8 and shown as value/5 (e.g. 6/5) on the row;
     // accept either the displayed fraction or the stored integer. The same
     // parser both validates and produces the saved integer, so input like
@@ -482,9 +504,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.radioSettingsTitle),
+        title: Text(strings.radioSettingsTitle),
         actions: <Widget>[
           if (_busy)
             const Padding(
@@ -502,65 +525,70 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         builder: (BuildContext context, Widget? _) {
           final device = _controller.model.device;
           if (device == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.settings_input_antenna,
-              title: Strings.noRadioForTools,
+              title: strings.noRadioForTools,
             );
           }
           return ListView(
             padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
             children: <Widget>[
-              const SectionHeader(Strings.sectionRadio),
+              SectionHeader(strings.sectionRadio),
               MeshCard(
                 children: <Widget>[
                   if (_controller.store != null)
-                    _row('Tuning profiles', 'Save or apply', _profiles),
+                    _row(
+                      strings.radioSettingsTuningProfiles,
+                      strings.radioSettingsSaveOrApply,
+                      _profiles,
+                    ),
                   _row(
-                    Strings.frequencyLabel,
+                    strings.frequencyLabel,
                     device.frequencyLabel,
                     () => _editFrequency(device),
                   ),
                   _row(
-                    Strings.bandwidthLabel,
+                    strings.bandwidthLabel,
                     device.bandwidthLabel,
                     () => _editBandwidth(device),
                   ),
                   _row(
-                    Strings.spreadingFactorLabel,
-                    'SF${device.sf}',
+                    strings.spreadingFactorLabel,
+                    strings.radioSettingsSF(device.sf),
                     () => _editInt(
-                      Strings.spreadingFactorLabel,
+                      strings.spreadingFactorLabel,
                       '${device.sf}',
-                      Strings.spreadingFactorUnit,
-                      Strings.spreadingFactorRangeInUnit,
+                      strings.spreadingFactorUnit,
+                      strings.spreadingFactorRangeInUnit,
                       (int value) => _setParams(sf: value),
                     ),
                   ),
                   _row(
-                    Strings.codingRateLabel,
+                    strings.codingRateLabel,
                     '${device.cr}/5',
                     () => _editInt(
-                      Strings.codingRateLabel,
+                      strings.codingRateLabel,
                       '${device.cr}/5',
-                      Strings.codingRateUnit,
-                      Strings.codingRateRangeInUnit,
+                      strings.codingRateUnit,
+                      strings.codingRateRangeInUnit,
                       (int v) => _setParams(cr: v),
+                      codingRate: true,
                     ),
                   ),
                   SwitchListTile(
-                    title: const Text(Strings.repeatRow),
+                    title: Text(strings.repeatRow),
                     value: device.repeat,
                     onChanged: _busy || !device.supports(9)
                         ? null
                         : (bool v) => _setParams(repeat: v),
                   ),
                   _row(
-                    Strings.txPowerLabel,
-                    '${device.txPowerDbm} dBm',
+                    strings.txPowerLabel,
+                    strings.radioSettingsDBm(device.txPowerDbm),
                     () => _editTxPower(device),
                   ),
                   _row(
-                    Strings.deviceTimeRow,
+                    strings.deviceTimeRow,
                     _radioTime == null
                         ? (_readingClockLink == _controller.model.linkGeneration
                               ? '…'
@@ -570,83 +598,91 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionDevice),
+              SectionHeader(strings.sectionDevice),
               MeshCard(
                 children: <Widget>[
                   _row(
-                    Strings.nodeNameLabel,
+                    strings.nodeNameLabel,
                     device.nodeName,
                     () => _editNodeName(device.nodeName),
                   ),
                   _row(
-                    Strings.locationRow,
+                    strings.locationRow,
                     _locationLabel(device),
                     () => _editLocation(device),
                     monospace: true,
                   ),
                   _row(
-                    Strings.sendAdvertZeroHop,
+                    strings.sendAdvertZeroHop,
                     '',
                     () => _run(
                       () => _controller.sendSelfAdvert(flood: false),
-                      done: Strings.advertQueuedZeroHop,
+                      done: strings.advertQueuedZeroHop,
                     ),
                   ),
                   _row(
-                    Strings.sendAdvertFlood,
+                    strings.sendAdvertFlood,
                     '',
                     () => _run(
                       () => _controller.sendSelfAdvert(flood: true),
-                      done: Strings.advertQueuedFlood(Strings.advertFloodScope),
+                      done: strings.advertQueuedFlood(strings.advertFloodScope),
                     ),
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionNetwork),
+              SectionHeader(strings.sectionNetwork),
               MeshCard(
                 children: <Widget>[
                   _row(
-                    Strings.pathHashModeLabel,
-                    '${device.pathHashMode + 1} byte',
+                    strings.pathHashModeLabel,
+                    strings.radioSettingsByte(device.pathHashMode + 1),
                     () => _editPathHashMode(device),
                     enabled: device.supports(10),
                   ),
                   _row(
-                    Strings.floodScopeRow,
+                    strings.floodScopeRow,
                     (_scope?.name ?? '').isEmpty ? '—' : _scope!.name!,
                     () => _editFloodScope(),
                   ),
-                  _row(Strings.sessionScopeRow, '', () => _editSessionScope()),
+                  _row(strings.sessionScopeRow, '', () => _editSessionScope()),
                   _row(
-                    Strings.autoAddRow,
+                    strings.autoAddRow,
                     _autoAdd == null
                         ? '—'
-                        : 'mask ${_autoAdd!.configMask}, '
-                              '${_autoAdd!.maxHops} hops',
+                        : strings.radioSettingsMaskHops(
+                            _autoAdd!.configMask,
+                            _autoAdd!.maxHops,
+                          ),
                     () => _editAutoAdd(),
                     enabled: device.supports(14),
                   ),
                   _row(
-                    Strings.allowedRepeatRow,
+                    strings.allowedRepeatRow,
                     _repeatLabel(_repeatRanges),
                     () => _showRepeatRanges(),
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionAdvanced),
+              SectionHeader(strings.sectionAdvanced),
               MeshCard(
                 children: <Widget>[
                   _row(
-                    Strings.otherParamsRow,
-                    'manual add ${device.manualAddContacts ? 'on' : 'off'}',
+                    strings.otherParamsRow,
+                    strings.radioSettingsManualAdd(
+                      device.manualAddContacts
+                          ? strings.optionOn
+                          : strings.optionOff,
+                    ),
                     () => _editOtherParams(device),
                   ),
                   _row(
-                    Strings.tuningRow,
+                    strings.tuningRow,
                     _tuning == null
                         ? '—'
-                        : 'rx ${_tuning!.rxDelayMilli}, '
-                              'airtime ${_tuning!.airtimeFactorMilli}',
+                        : strings.radioSettingsRxAirtime(
+                            _tuning!.rxDelayMilli,
+                            _tuning!.airtimeFactorMilli,
+                          ),
                     () => _editTuning(),
                   ),
                 ],
@@ -703,12 +739,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final currentBytes = device.pathHashMode + 1;
     final text = await promptText(
       context,
-      title: Strings.pathHashModeRow,
+      title: strings.pathHashModeRow,
       initial: '$currentBytes',
       helper: unitHelper(
-        unit: Strings.pathHashModeUnit,
-        range: Strings.pathHashModeRangeInUnit,
-        current: '$currentBytes bytes',
+        unit: strings.pathHashModeUnit,
+        range: strings.pathHashModeRangeInUnit,
+        current: strings.radioSettingsBytes(currentBytes),
       ),
       keyboardType: const TextInputType.numberWithOptions(signed: true),
       validator: fieldValidator((String value) {
@@ -725,11 +761,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   Future<void> _editFrequency(RadioDevice device) async {
     final text = await promptText(
       context,
-      title: Strings.frequencyLabel,
+      title: strings.frequencyLabel,
       initial: (device.freqKhz / 1000).toStringAsFixed(3),
       helper: unitHelper(
-        unit: Strings.frequencyUnit,
-        range: Strings.frequencyRangeInUnit,
+        unit: strings.frequencyUnit,
+        range: strings.frequencyRangeInUnit,
         current: (device.freqKhz / 1000).toStringAsFixed(3),
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -745,11 +781,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   Future<void> _editBandwidth(RadioDevice device) async {
     final text = await promptText(
       context,
-      title: Strings.bandwidthLabel,
+      title: strings.bandwidthLabel,
       initial: (device.bwHz / 1000).toStringAsFixed(1),
       helper: unitHelper(
-        unit: Strings.bandwidthUnit,
-        range: Strings.bandwidthRangeInUnit,
+        unit: strings.bandwidthUnit,
+        range: strings.bandwidthRangeInUnit,
         current: (device.bwHz / 1000).toStringAsFixed(1),
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -764,21 +800,21 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
 
   Future<void> _editTxPower(RadioDevice device) async {
     final max = device.maxTxPowerDbm;
-    final maxLabel = max > 0 ? '$max' : 'board max';
+    final maxLabel = max > 0 ? '$max' : strings.radioSettingsBoardMax;
     final text = await promptText(
       context,
-      title: Strings.txPowerRow,
+      title: strings.txPowerRow,
       initial: '${device.txPowerDbm}',
       helper: unitHelper(
-        unit: Strings.txPowerUnit,
-        range: '-9 to $maxLabel',
+        unit: strings.txPowerUnit,
+        range: strings.radioSettings9To(maxLabel),
         current: '${device.txPowerDbm}',
       ),
       keyboardType: const TextInputType.numberWithOptions(signed: true),
       validator: (String value) {
         final parsed = int.tryParse(value);
         if (parsed == null || parsed < -9 || (max > 0 && parsed > max)) {
-          return Strings.txPowerRangeError;
+          return strings.txPowerRangeError;
         }
         return null;
       },
@@ -846,10 +882,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.timeReadTitle),
+        title: Text(strings.timeReadTitle),
         content: Text(
           zero
-              ? Strings.timeZeroLabel
+              ? strings.timeZeroLabel
               : _formatDateTime(
                   DateTime.fromMillisecondsSinceEpoch(seconds! * 1000),
                 ),
@@ -857,7 +893,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           // `SET_DEVICE_TIME` refuses (ILLEGAL_ARG) zero or earlier time
           // (`MyMesh.cpp:1278-1287`); there is nothing to set a zero clock to.
@@ -865,7 +901,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
             onPressed: zero
                 ? null
                 : () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.setTimeToNowAction),
+            child: Text(strings.setTimeToNowAction),
           ),
         ],
       ),
@@ -887,15 +923,15 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       // does the app issue GET_DEVICE_TIME on the same link.
       if (_controller.model.linkGeneration != link) return;
       read = await _readDeviceTime(link);
-    }, done: Strings.timeSet);
+    }, done: strings.timeSet);
     if (!mounted || !acknowledged) return;
     final linkNow = _controller.model.linkGeneration == link;
     final result = read;
     // The generic `_run` confirmation was wrong for an unanswered or stale
     // read-back; replace it with the outcome the page actually has.
     final feedback = !linkNow
-        ? Strings.timeSetClosedAck
-        : (result == null ? Strings.timeNotReadLabel : null);
+        ? strings.timeSetClosedAck
+        : (result == null ? strings.timeNotReadLabel : null);
     if (feedback != null) {
       ScaffoldMessenger.of(context)
         ..removeCurrentSnackBar()
@@ -942,7 +978,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     // `CMD_SET_ADVERT_NAME`); the validator counts bytes, not code units.
     final text = await promptText(
       context,
-      title: Strings.nodeNameLabel,
+      title: strings.nodeNameLabel,
       initial: initial,
       validator: fieldValidator((String value) {
         final bytes = utf8.encode(value).length;
@@ -963,7 +999,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   String _locationLabel(RadioDevice device) {
     final location = _radioLocation(device);
     return location == null
-        ? Strings.locationNotSet
+        ? strings.locationNotSet
         : formatCoordinates(location.latitude, location.longitude);
   }
 
@@ -1004,11 +1040,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final scope = _scope;
     final text = await promptText(
       context,
-      title: Strings.floodScopeRow,
+      title: strings.floodScopeRow,
       initial: scope?.name == null
           ? ''
           : '${scope!.name},${hexOfBytes(scope.key ?? const <int>[])}',
-      helper: Strings.floodScopeHint,
+      helper: strings.floodScopeHint,
       validator: fieldValidator((String value) {
         if (value.isEmpty) return null;
         final parts = value.split(',');
@@ -1045,11 +1081,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final current = _autoAdd;
     final text = await promptText(
       context,
-      title: Strings.autoAddRow,
+      title: strings.autoAddRow,
       initial: current == null
           ? ''
           : '${current.configMask},${current.maxHops}',
-      helper: Strings.autoAddHint,
+      helper: strings.autoAddHint,
       validator: fieldValidator((String value) {
         final parts = value.split(',');
         final mask = parts.length == 2 ? int.tryParse(parts[0].trim()) : null;
@@ -1096,11 +1132,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
 
     final text = await promptText(
       context,
-      title: Strings.otherParamsRow,
+      title: strings.otherParamsRow,
       initial:
           '${device.manualAddContacts ? 1 : 0},${device.telemetryMode},'
           '${device.advertLocationPolicy},${device.multiAcks}',
-      helper: Strings.otherParamsHint,
+      helper: strings.otherParamsHint,
       validator: fieldValidator((String value) => valid(value) ? null : ''),
     );
     if (text == null) return;
@@ -1122,11 +1158,11 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final current = _tuning;
     final text = await promptText(
       context,
-      title: Strings.tuningRow,
+      title: strings.tuningRow,
       initial: current == null
           ? ''
           : '${current.rxDelayMilli},${current.airtimeFactorMilli}',
-      helper: Strings.tuningHint,
+      helper: strings.tuningHint,
       validator: fieldValidator((String value) {
         final parts = value.split(',');
         final rx = parts.length == 2 ? int.tryParse(parts[0].trim()) : null;
@@ -1158,13 +1194,15 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
 
   String _repeatLabel(List<RepeatFrequencyRange>? ranges) {
     if (ranges == null) return '—';
-    if (ranges.isEmpty) return Strings.noRepeatRanges;
+    if (ranges.isEmpty) return strings.noRepeatRanges;
     return ranges
         .map(
           (RepeatFrequencyRange r) => r.lowerKhz == r.upperKhz
-              ? '${(r.lowerKhz / 1000).toStringAsFixed(3)} MHz'
-              : '${(r.lowerKhz / 1000).toStringAsFixed(3)}–'
-                    '${(r.upperKhz / 1000).toStringAsFixed(3)} MHz',
+              ? strings.radioSettingsMHz((r.lowerKhz / 1000).toStringAsFixed(3))
+              : strings.radioSettingsMHz2(
+                  (r.lowerKhz / 1000).toStringAsFixed(3),
+                  (r.upperKhz / 1000).toStringAsFixed(3),
+                ),
         )
         .join(', ');
   }
@@ -1176,23 +1214,27 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.allowedRepeatRow),
+        title: Text(strings.allowedRepeatRow),
         content: Text(
           ranges.isEmpty
-              ? Strings.noRepeatRanges
+              ? strings.noRepeatRanges
               : ranges
                     .map(
                       (RepeatFrequencyRange r) => r.lowerKhz == r.upperKhz
-                          ? '${(r.lowerKhz / 1000).toStringAsFixed(3)} MHz'
-                          : '${(r.lowerKhz / 1000).toStringAsFixed(3)}–'
-                                '${(r.upperKhz / 1000).toStringAsFixed(3)} MHz',
+                          ? strings.radioSettingsMHz(
+                              (r.lowerKhz / 1000).toStringAsFixed(3),
+                            )
+                          : strings.radioSettingsMHz2(
+                              (r.lowerKhz / 1000).toStringAsFixed(3),
+                              (r.upperKhz / 1000).toStringAsFixed(3),
+                            ),
                     )
                     .join('\n'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.closeAction),
+            child: Text(strings.closeAction),
           ),
         ],
       ),
@@ -1251,14 +1293,14 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
             !latitude.isFinite ||
             latitude < -90 ||
             latitude > 90
-        ? Strings.locationLatitudeHelper
+        ? strings.locationLatitudeHelper
         : null;
     final longitudeError =
         longitude == null ||
             !longitude.isFinite ||
             longitude < -180 ||
             longitude > 180
-        ? Strings.locationLongitudeHelper
+        ? strings.locationLongitudeHelper
         : null;
     if (latitudeError != null || longitudeError != null) {
       setState(() {
@@ -1272,10 +1314,11 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     const coordinates = TextStyle(fontFamily: 'monospace');
     return AlertDialog(
-      title: const Text(Strings.locationManualTitle),
+      title: Text(strings.locationManualTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1292,9 +1335,9 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
               textInputAction: TextInputAction.next,
               style: coordinates,
               decoration: InputDecoration(
-                labelText: Strings.latitudeLabel,
+                labelText: strings.latitudeLabel,
                 hintText: widget.initial == null ? _placeholder : null,
-                helperText: Strings.locationLatitudeHelper,
+                helperText: strings.locationLatitudeHelper,
                 errorText: _latitudeError,
               ),
               onChanged: (_) => _clearErrors(),
@@ -1310,9 +1353,9 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
               textInputAction: TextInputAction.done,
               style: coordinates,
               decoration: InputDecoration(
-                labelText: Strings.longitudeLabel,
+                labelText: strings.longitudeLabel,
                 hintText: widget.initial == null ? _placeholder : null,
-                helperText: Strings.locationLongitudeHelper,
+                helperText: strings.locationLongitudeHelper,
                 errorText: _longitudeError,
               ),
               onChanged: (_) => _clearErrors(),
@@ -1320,7 +1363,7 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
             ),
             const SizedBox(height: MeshbaseSpace.lg),
             Text(
-              Strings.locationCoordinatesHelper,
+              strings.locationCoordinatesHelper,
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -1330,12 +1373,12 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
         TextButton(
           key: const ValueKey<String>('location-coordinates-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
         TextButton(
           key: const ValueKey<String>('location-coordinates-apply'),
           onPressed: _submit,
-          child: const Text(Strings.locationManualApplyAction),
+          child: Text(strings.locationManualApplyAction),
         ),
       ],
     );

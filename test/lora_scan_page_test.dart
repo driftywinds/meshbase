@@ -166,15 +166,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.loraScanTitle), findsOneWidget);
-      expect(find.text(Strings.loraScanDisconnected), findsOneWidget);
-      expect(find.text(Strings.loraScanAnsweredTitle), findsOneWidget);
-      expect(find.text(Strings.loraScanAnsweredIdle), findsOneWidget);
-      expect(find.text(Strings.loraScanRecentlyHeardTitle), findsOneWidget);
-      expect(find.text(Strings.loraScanRecentlyHeardNote), findsOneWidget);
+      expect(find.text(strings.loraScanTitle), findsOneWidget);
+      expect(find.text(strings.loraScanDisconnected), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredTitle), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredIdle), findsOneWidget);
+      expect(find.text(strings.loraScanRecentlyHeardTitle), findsOneWidget);
+      expect(find.text(strings.loraScanRecentlyHeardNote), findsOneWidget);
       expect(find.text('River'), findsOneWidget);
       expect(find.textContaining('Heard '), findsOneWidget);
-      expect(find.text(Strings.loraScanAnsweredEmpty), findsNothing);
+      expect(find.text(strings.loraScanAnsweredEmpty), findsNothing);
       expect(
         tester
             .widget<FilledButton>(
@@ -201,7 +201,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(controller.model.device!.firmwareVersion, 7);
-      expect(find.text(Strings.loraScanUnsupported), findsOneWidget);
+      expect(find.text(strings.loraScanUnsupported), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(
@@ -210,7 +210,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      expect(find.text(Strings.loraScanAnsweredIdle), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredIdle), findsOneWidget);
       expect(_controlFrames(transport), 0);
       expect(tester.takeException(), isNull);
       await _close(tester, controller);
@@ -263,12 +263,12 @@ void main() {
         ).map((ContactView c) => c.name),
         <String>['Companion', 'Hilltop'],
       );
-      expect(find.text(Strings.loraScanAnsweredIdle), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredIdle), findsOneWidget);
 
       await _startScan(tester);
       final session = controller.loraScan;
       expect(session.phase, LoraScanPhase.scanning);
-      expect(find.text(Strings.loraScanScanning), findsOneWidget);
+      expect(find.text(strings.loraScanScanning), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('lora-scan-cancel')),
         findsOneWidget,
@@ -293,11 +293,11 @@ void main() {
 
       expect(session.answers, hasLength(1));
       expect(find.text('Hilltop'), findsOneWidget);
-      expect(find.text(Strings.loraScanUnknownNode), findsNothing);
+      expect(find.text(strings.loraScanUnknownNode), findsNothing);
       expect(find.textContaining('Local SNR 2.75 dB'), findsOneWidget);
       expect(find.textContaining('Remote SNR 1.50 dB'), findsOneWidget);
       expect(find.textContaining('RSSI -60 dBm'), findsOneWidget);
-      expect(find.text(Strings.loraScanDirectPath), findsOneWidget);
+      expect(find.text(strings.loraScanDirectPath), findsOneWidget);
       expect(find.text('Companion'), findsOneWidget);
       expect(
         recentlyHeardContacts(
@@ -322,7 +322,7 @@ void main() {
         ),
       );
       expect(session.answers, hasLength(2));
-      expect(find.text(Strings.loraScanUnknownNode), findsOneWidget);
+      expect(find.text(strings.loraScanUnknownNode), findsOneWidget);
       expect(find.textContaining('Sensor · RSSI -128 dBm'), findsOneWidget);
       expect(find.textContaining('Local SNR -0.25 dB'), findsOneWidget);
       expect(find.textContaining('Remote SNR -1.25 dB'), findsOneWidget);
@@ -332,8 +332,8 @@ void main() {
       await tester.tap(cancel);
       await tester.pump();
       expect(session.phase, LoraScanPhase.cancelled);
-      expect(find.text(Strings.loraScanCancelled), findsOneWidget);
-      expect(find.text(Strings.loraScanAgain), findsOneWidget);
+      expect(find.text(strings.loraScanCancelled), findsOneWidget);
+      expect(find.text(strings.loraScanAgain), findsOneWidget);
       expect(session.answers, hasLength(2));
 
       await _emit(
@@ -344,7 +344,7 @@ void main() {
         ),
       );
       expect(session.answers, hasLength(2));
-      expect(find.text(Strings.loraScanUnknownNode), findsOneWidget);
+      expect(find.text(strings.loraScanUnknownNode), findsOneWidget);
       expect(_controlFrames(transport), 1);
       expect(tester.takeException(), isNull);
       await _close(tester, controller);
@@ -362,19 +362,19 @@ void main() {
       await tester.pump();
       await _startScan(tester);
 
-      expect(find.text(Strings.loraScanScanning), findsOneWidget);
+      expect(find.text(strings.loraScanScanning), findsOneWidget);
       await tester.pump(const Duration(seconds: 12));
       await tester.pump();
 
       expect(controller.loraScan.phase, LoraScanPhase.finished);
-      expect(find.text(Strings.loraScanFinished), findsOneWidget);
-      expect(find.text(Strings.loraScanAnsweredEmpty), findsOneWidget);
-      expect(find.text(Strings.loraScanScanning), findsNothing);
+      expect(find.text(strings.loraScanFinished), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredEmpty), findsOneWidget);
+      expect(find.text(strings.loraScanScanning), findsNothing);
       final start = tester.widget<FilledButton>(
         find.byKey(const ValueKey<String>('lora-scan-start')),
       );
       expect(start.onPressed, isNotNull);
-      expect(find.text(Strings.loraScanAgain), findsOneWidget);
+      expect(find.text(strings.loraScanAgain), findsOneWidget);
       expect(_controlFrames(transport), 1);
 
       await tester.pump(const Duration(seconds: 30));
@@ -402,8 +402,8 @@ void main() {
       expect(session.phase, LoraScanPhase.failed);
       expect(session.error, isNotNull);
       expect(find.text(session.error!), findsOneWidget);
-      expect(find.text(Strings.loraScanAnsweredFailed), findsOneWidget);
-      expect(find.text(Strings.loraScanAgain), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredFailed), findsOneWidget);
+      expect(find.text(strings.loraScanAgain), findsOneWidget);
       expect(_controlFrames(transport), 1);
 
       await tester.pump(const Duration(seconds: 30));
@@ -578,8 +578,8 @@ void main() {
       expect(controller.loraScan.error, isNull);
       expect(controller.loraScan.answers, hasLength(1));
       expect(controller.loraScan.answers.single.isPrefixOnly, isTrue);
-      expect(find.text(Strings.loraScanPrefixOnly), findsOneWidget);
-      expect(find.text(Strings.loraScanUnknownNode), findsOneWidget);
+      expect(find.text(strings.loraScanPrefixOnly), findsOneWidget);
+      expect(find.text(strings.loraScanUnknownNode), findsOneWidget);
       expect(find.byIcon(Icons.person_add_alt_1), findsNothing);
       final row = tester.widget<ListTile>(
         find.byKey(ValueKey<String>('lora-scan-answer-${hexOf(prefixKey)}')),

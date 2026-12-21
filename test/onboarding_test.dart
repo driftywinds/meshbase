@@ -40,17 +40,17 @@ void main() {
     final store = await _openStore();
 
     await tester.pumpWidget(MeshbaseApp(store: store));
-    await _waitFor(tester, find.text(Strings.connectRadio));
+    await _waitFor(tester, find.text(strings.connectRadio));
 
-    expect(find.text(Strings.connectRadio), findsOneWidget);
-    expect(find.text(Strings.scanForRadios), findsOneWidget);
-    expect(find.text(Strings.skipOnboarding), findsOneWidget);
+    expect(find.text(strings.connectRadio), findsOneWidget);
+    expect(find.text(strings.scanForRadios), findsOneWidget);
+    expect(find.text(strings.skipOnboarding), findsOneWidget);
 
-    await tester.tap(find.text(Strings.skipOnboarding));
+    await tester.tap(find.text(strings.skipOnboarding));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.tabChats), findsWidgets);
-    expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
+    expect(find.text(strings.tabChats), findsWidgets);
+    expect(find.text(strings.chatsEmptyTitle), findsOneWidget);
     final saved = await store.loadOnboarding();
     expect(saved!.skipped, isTrue);
     expect(saved.isDone, isTrue);
@@ -63,10 +63,10 @@ void main() {
     await store.saveOnboarding(const OnboardingState(skipped: true));
 
     await tester.pumpWidget(MeshbaseApp(store: store));
-    await _waitFor(tester, find.text(Strings.chatsEmptyTitle));
+    await _waitFor(tester, find.text(strings.chatsEmptyTitle));
 
-    expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
-    expect(find.text(Strings.onboardingTitle), findsNothing);
+    expect(find.text(strings.chatsEmptyTitle), findsOneWidget);
+    expect(find.text(strings.onboardingTitle), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
@@ -80,12 +80,12 @@ void main() {
     );
 
     await tester.pumpWidget(MeshbaseApp(store: store));
-    await _waitFor(tester, find.text(Strings.connectRadio));
+    await _waitFor(tester, find.text(strings.connectRadio));
 
     // The radio is saved (restore loaded it), but onboarding is only driven by
     // the persisted step: it must not jump to the main tabs after a save.
-    expect(find.text(Strings.connectRadio), findsOneWidget);
-    expect(find.text(Strings.onboardingTitle), findsNothing);
+    expect(find.text(strings.connectRadio), findsOneWidget);
+    expect(find.text(strings.onboardingTitle), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
   });
 
@@ -96,9 +96,9 @@ void main() {
     await store.saveOnboarding(OnboardingState.completedState);
 
     await tester.pumpWidget(MeshbaseApp(store: store));
-    await _waitFor(tester, find.text(Strings.chatsEmptyTitle));
+    await _waitFor(tester, find.text(strings.chatsEmptyTitle));
 
-    expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
+    expect(find.text(strings.chatsEmptyTitle), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(
       Theme.of(tester.element(find.byType(Scaffold).first)).brightness,

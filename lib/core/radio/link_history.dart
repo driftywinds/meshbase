@@ -1,15 +1,23 @@
+import '../strings.dart';
+
 /// App-session diagnostics. Only fixed event labels are recorded, never
 /// exception text, peer identifiers, payloads, locations or addresses.
 enum LinkEvent {
-  attached('Connected'),
-  disconnected('Disconnected'),
-  lost('Link lost'),
-  reconnect('Reconnect attempt'),
-  failed('Reconnect failed'),
-  error('Session error');
+  attached,
+  disconnected,
+  lost,
+  reconnect,
+  failed,
+  error;
 
-  const LinkEvent(this.label);
-  final String label;
+  String get label => switch (this) {
+    LinkEvent.attached => strings.connected,
+    LinkEvent.disconnected => strings.disconnected,
+    LinkEvent.lost => strings.linkHistoryLinkLost,
+    LinkEvent.reconnect => strings.linkHistoryReconnectAttempt,
+    LinkEvent.failed => strings.linkHistoryReconnectFailed,
+    LinkEvent.error => strings.linkHistorySessionError,
+  };
 }
 
 class LinkHistory {

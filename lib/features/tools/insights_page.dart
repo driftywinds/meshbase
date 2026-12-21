@@ -7,6 +7,7 @@ import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/mesh_insights.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import '../chats/outbox_page.dart';
 import '../contacts/directory_page.dart';
 import 'signal_info.dart';
@@ -15,7 +16,8 @@ import 'stats_page.dart';
 /// Phone time can move backwards after the radio replies.
 String? radioReplyAge(DateTime? reply, DateTime now) {
   if (reply == null) return null;
-  if (reply.isAfter(now)) return 'Time unavailable. Check the phone clock.';
+  if (reply.isAfter(now))
+    return strings.insightsTimeUnavailableCheckThePhoneClock;
   return formatAge(reply, now: now);
 }
 
@@ -33,6 +35,7 @@ class _EstimateSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final probability = estimate.probability;
     final theme = Theme.of(context).textTheme;
     return Padding(
@@ -43,22 +46,28 @@ class _EstimateSummary extends StatelessWidget {
         children: [
           Text(
             probability == null
-                ? 'Not enough recent history'
-                : '${_percent(probability)} estimated ACK likelihood for the next part',
+                ? strings.insightsNotEnoughRecentHistory
+                : strings.insightsEstimatedACKLikelihoodForTheNext(
+                    _percent(probability),
+                  ),
             style: theme.titleMedium,
           ),
           Text(
-            '${estimate.acks} of ${estimate.parts} eligible parts acknowledged in this chat over the last ${AckEstimate.window.inDays} days.',
+            strings.insightsOfEligiblePartsAcknowledgedInThis(
+              estimate.acks,
+              estimate.parts,
+              AckEstimate.window.inDays,
+            ),
           ),
           if (probability == null)
             Text(_requirements, style: theme.bodySmall)
           else
             Text(
-              'Conditions can change. Delivery is never guaranteed.',
+              strings.insightsConditionsCanChangeDeliveryIsNever,
               style: theme.bodySmall,
             ),
           ExpansionTile(
-            title: const Text('How the estimate works'),
+            title: Text(strings.insightsHowTheEstimateWorks),
             tilePadding: EdgeInsets.zero,
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -68,12 +77,12 @@ class _EstimateSummary extends StatelessWidget {
                   child: Text(_requirements, style: theme.bodySmall),
                 ),
               Text(
-                'Each part counts separately. Only acknowledged or unconfirmed parts with a recorded ACK request count. Retried parts are excluded. Frequent retries can make the estimate look too optimistic. A message can arrive even if its ACK is missing.',
+                strings.insightsEachPartCountsSeparatelyOnlyAcknowledged,
                 style: theme.bodySmall,
               ),
               const SizedBox(height: MeshbaseSpace.sm),
               Text(
-                'We estimate ACK likelihood from observed chat history. Adding one success and one miss pulls small samples toward 50%. This chat can include nodes with the same key prefix.',
+                strings.insightsWeEstimateACKLikelihoodFromObserved,
                 style: theme.bodySmall,
               ),
             ],
@@ -83,8 +92,11 @@ class _EstimateSummary extends StatelessWidget {
     );
   }
 
-  static final _requirements =
-      'Needs ${AckEstimate.minimumParts} parts spanning at least ${AckEstimate.minimumSpan.inHours} hours, with one in the last ${AckEstimate.maximumAge.inHours} hours.';
+  static final _requirements = strings.insightsNeedsPartsSpanningAtLeastHours(
+    AckEstimate.minimumParts,
+    AckEstimate.minimumSpan.inHours,
+    AckEstimate.maximumAge.inHours,
+  );
 
   String _percent(double probability) => switch ((probability * 100).round()) {
     0 => '<1%',
@@ -108,8 +120,8 @@ class _InsightsPageState extends State<InsightsPage> {
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Couldn’t save the prediction setting.'),
+          SnackBar(
+            content: Text(strings.insightsCouldnTSaveThePredictionSetting),
           ),
         );
       }
@@ -133,14 +145,15 @@ class _InsightsPageState extends State<InsightsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final contact = widget.contact;
     return Scaffold(
       appBar: AppBar(
-        title: Text(contact?.name ?? 'Meshbase Insights'),
+        title: Text(contact?.name ?? strings.settingsMeshbaseInsights),
         actions: [
           SignalInfoAction(model: radio.model, controller: radio),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: strings.refreshAction,
             icon: const Icon(Icons.refresh),
             onPressed: savingEstimate ? null : () => setState(load),
           ),
@@ -153,10 +166,10 @@ class _InsightsPageState extends State<InsightsPage> {
             return const Center(child: CircularProgressIndicator());
           final data = snap.data;
           if (data == null)
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.history,
-              title: 'Couldn’t load local history',
-              body: 'Refresh to try again.',
+              title: strings.insightsCouldnTLoadLocalHistory,
+              body: strings.insightsRefreshToTryAgain,
               isError: true,
             );
           final busiest = data.hourly.reduce((a, b) => a > b ? a : b);
@@ -172,7 +185,7 @@ class _InsightsPageState extends State<InsightsPage> {
                   listenable: radio.model,
                   builder: (context, _) => _summary(context, data),
                 ),
-              const SectionHeader('Direct messages · Last 7 days'),
+              SectionHeader(strings.insightsDirectMessagesLast7Days),
               MeshCard(
                 children: [
                   Padding(
@@ -182,20 +195,23 @@ class _InsightsPageState extends State<InsightsPage> {
                       children: [
                         Text(
                           data.submitted == 0
-                              ? 'No direct sends'
-                              : '${data.acknowledged} of ${data.submitted} acknowledged',
+                              ? strings.insightsNoDirectSends
+                              : strings.insightsOfAcknowledged(
+                                  data.acknowledged,
+                                  data.submitted,
+                                ),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         if (data.submitted > 0) ...[
                           const SizedBox(height: MeshbaseSpace.md),
                           LinearProgressIndicator(
                             value: data.acknowledged / data.submitted,
-                            semanticsLabel: 'Acknowledged share',
+                            semanticsLabel: strings.insightsAcknowledgedShare,
                           ),
                         ],
                         const SizedBox(height: MeshbaseSpace.sm),
                         Text(
-                          'Each part counts once, including retries. A missing acknowledgement does not prove a message was lost.',
+                          strings.insightsEachPartCountsOnceIncludingRetries,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -203,24 +219,30 @@ class _InsightsPageState extends State<InsightsPage> {
                   ),
                   if (data.timed > 0)
                     ValueRow(
-                      label: 'Median round trip · ${data.timed} timed',
-                      value:
-                          '${data.medianMs!.toStringAsFixed(data.medianMs! % 1 == 0 ? 0 : 1)} ms',
+                      label: strings.insightsMedianRoundTripTimed(data.timed),
+                      value: strings.insightsMs(
+                        data.medianMs!.toStringAsFixed(
+                          data.medianMs! % 1 == 0 ? 0 : 1,
+                        ),
+                      ),
                     ),
                   if (data.retried > 0)
                     ValueRow(
-                      label: 'Retried messages with ACK',
-                      value: '${data.retryAcks} of ${data.retried}',
+                      label: strings.insightsRetriedMessagesWithACK,
+                      value: strings.insightsOf(data.retryAcks, data.retried),
                     ),
                   if (data.pending > 0)
-                    ValueRow(label: 'Still queued', value: '${data.pending}'),
+                    ValueRow(
+                      label: strings.insightsStillQueued,
+                      value: '${data.pending}',
+                    ),
                 ],
               ),
               if (contact != null &&
                   data.submitted >= 3 &&
                   data.acknowledged == 0)
-                const StatusBanner(
-                  text: 'No matching acknowledgements this week. Check the saved route before retrying.',
+                StatusBanner(
+                  text: strings.insightsNoMatchingAcknowledgementsThisWeekCheck,
                 ),
               if (contact != null)
                 MeshCard(
@@ -228,40 +250,46 @@ class _InsightsPageState extends State<InsightsPage> {
                     SwitchListTile(
                       value: data.estimate != null,
                       onChanged: savingEstimate ? null : _toggleEstimate,
-                      title: const Text('Delivery predictions · Experimental'),
-                      subtitle: const Text(
-                        'Estimate acknowledgements locally for all direct chats.',
+                      title: Text(
+                        strings.insightsDeliveryPredictionsExperimental,
+                      ),
+                      subtitle: Text(
+                        strings
+                            .insightsEstimateAcknowledgementsLocallyForAllDirect,
                       ),
                     ),
                     if (data.estimate case final estimate?)
                       _EstimateSummary(estimate),
                   ],
                 ),
-              const SectionHeader('Received on this phone'),
+              SectionHeader(strings.telemetryReceipts),
               MeshCard(
                 children: [
-                  ValueRow(label: 'Last 7 days', value: '${data.received}'),
                   ValueRow(
-                    label: 'Previous 7 days',
+                    label: strings.insightsLast7Days,
+                    value: '${data.received}',
+                  ),
+                  ValueRow(
+                    label: strings.insightsPrevious7Days,
                     value: '${data.previousReceived}',
                   ),
                   if (data.lastReceipt != null)
                     ValueRow(
-                      label: 'Latest this week',
+                      label: strings.insightsLatestThisWeek,
                       value: formatAge(data.lastReceipt!, now: now),
                     ),
                   if (peaks.length == 1 && busiest >= 3)
                     ValueRow(
-                      label: 'Busiest local hour this week',
-                      value:
-                          '${peaks.first.toString().padLeft(2, '0')}:00 · $busiest messages',
+                      label: strings.insightsBusiestLocalHourThisWeek,
+                      value: strings.insights00Messages(
+                        peaks.first.toString().padLeft(2, '0'),
+                        busiest,
+                      ),
                     ),
                 ],
               ),
               if (data.received == 0)
-                const StatusBanner(
-                  text: 'No messages recorded this week. A quiet history can also mean the phone was disconnected.',
-                ),
+                StatusBanner(text: strings.insightsNoMessagesRecordedThisWeekA),
               if (contact == null)
                 ListenableBuilder(
                   listenable: radio.model,
@@ -270,7 +298,9 @@ class _InsightsPageState extends State<InsightsPage> {
               Padding(
                 padding: const EdgeInsets.all(MeshbaseSpace.gutter),
                 child: Text(
-                  'History snapshot at ${formatMessageTime(now)}. Times use this phone’s clock. Clearing history removes the corresponding observations.',
+                  strings.insightsHistorySnapshotAtTimesUse(
+                    formatMessageTime(now),
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -291,7 +321,7 @@ class _InsightsPageState extends State<InsightsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Mesh health'),
+        SectionHeader(strings.insightsMeshHealth),
         MeshCard(
           children: [
             Padding(
@@ -302,29 +332,33 @@ class _InsightsPageState extends State<InsightsPage> {
                 children: [
                   Text(switch (connection) {
                     RadioConnection.disconnected =>
-                      'Phone disconnected from radio',
-                    RadioConnection.connecting => 'Connecting to radio…',
-                    RadioConnection.connected => 'Phone connected to radio',
+                      strings.insightsPhoneDisconnectedFromRadio,
+                    RadioConnection.connecting =>
+                      strings.insightsConnectingToRadio,
+                    RadioConnection.connected =>
+                      strings.insightsPhoneConnectedToRadio,
                   }, style: Theme.of(context).textTheme.titleMedium),
                   if (connection == RadioConnection.connected)
                     Text(
                       reply == null
-                          ? 'No radio reply recorded this session.'
-                          : 'Last radio reply: $reply',
+                          ? strings.insightsNoRadioReplyRecordedThisSession
+                          : strings.insightsLastRadioReply(reply),
                     ),
                   Text(
                     active
-                        ? 'Incoming messages or adverts recorded in the last 24 hours.'
-                        : 'No incoming messages or adverts recorded in 24 hours. The mesh may still be active.',
+                        ? strings.insightsIncomingMessagesOrAdvertsRecordedIn
+                        : strings.insightsNoIncomingMessagesOrAdvertsRecorded,
                   ),
                   if (data.unconfirmed > 0)
                     Text(
-                      'Unconfirmed direct message parts in the last 7 days: ${data.unconfirmed}. They may still have arrived.',
+                      strings.insightsUnconfirmedDirectMessagePartsInThe(
+                        data.unconfirmed,
+                      ),
                     ),
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
                     expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                    title: const Text('Troubleshoot'),
+                    title: Text(strings.insightsTroubleshoot),
                     children: [
                       ListenableBuilder(
                         listenable: radio.outboxChanges,
@@ -360,36 +394,26 @@ class _InsightsPageState extends State<InsightsPage> {
         if (!connected)
           Text(
             model.connection == RadioConnection.connecting
-                ? 'Wait for the connection to finish before checking signal levels.'
-                : 'Check radio power and the phone connection. Reconnect before testing the mesh.',
+                ? strings.insightsWaitForTheConnectionToFinish
+                : strings.insightsCheckRadioPowerAndThePhone,
           ),
         if (connected &&
             (radio.session?.lastReply == null || radio.history.errors > 0))
-          const Text(
-            'Check the connection log below. If Signal info still gets no response, check power and reconnect.',
-          ),
+          Text(strings.insightsCheckTheConnectionLogBelowIf),
         if (connected && battery > 0 && battery <= threshold)
-          Text(
-            'Last battery reading $battery mV is at or below the $threshold mV alert threshold. Check the power supply and charge the radio if needed.',
-          ),
+          Text(strings.insightsLastBatteryReadingMVIsAt(battery, threshold)),
         if (!active && connected)
-          const Text(
-            'Check the antenna and compare your tuning profile with a nearby node. A quiet channel alone does not indicate a fault.',
-          ),
+          Text(strings.insightsCheckTheAntennaAndCompareYour),
         if (connected) ...[
-          const Text(
-            'Check Bluetooth strength if using Bluetooth. Compare the noise floor with your usual readings at this location. If higher, move away from nearby electronics and check again.',
-          ),
+          Text(strings.insightsCheckBluetoothStrengthIfUsingBluetooth),
           OutlinedButton(
             onPressed: () =>
                 showSignalInfo(context, model: model, controller: radio),
-            child: const Text('Open Signal info'),
+            child: Text(strings.insightsOpenSignalInfo),
           ),
         ],
         if (full && radio.store != null) ...[
-          const Text(
-            'Radio contact slots are full. Review saved contacts before archiving any.',
-          ),
+          Text(strings.insightsRadioContactSlotsAreFullReview),
           OutlinedButton(
             onPressed: () {
               if (model.device == device && radio.store != null) {
@@ -401,23 +425,21 @@ class _InsightsPageState extends State<InsightsPage> {
                 );
               }
             },
-            child: const Text('Review contact directory'),
+            child: Text(strings.insightsReviewContactDirectory),
           ),
         ],
         if (data.unconfirmed > 0)
-          const Text(
-            'Check delivery details before retrying. A retry can duplicate a message. If the same contact repeatedly misses acknowledgements, review their saved path.',
-          ),
+          Text(strings.insightsCheckDeliveryDetailsBeforeRetryingA),
         if (waiting.isNotEmpty)
           Text(
             radio.paused
-                ? 'The queue is paused. Review waiting messages before resuming.'
+                ? strings.insightsTheQueueIsPausedReviewWaiting
                 : !connected
-                ? 'Queued messages are waiting for a radio connection.'
+                ? strings.insightsQueuedMessagesAreWaitingForA
                 : waiting.first.$1.startsWith('contact:') &&
                       radio.waitingForAckSlot
-                ? 'Waiting for an acknowledgement slot. Check earlier sends before retrying.'
-                : 'Review queue order, expiry and progress in Outbox.',
+                ? strings.insightsWaitingForAnAcknowledgementSlotCheck
+                : strings.insightsReviewQueueOrderExpiryAndProgress,
           ),
         if (data.unconfirmed > 0 || waiting.isNotEmpty || data.pending > 0)
           OutlinedButton(
@@ -425,7 +447,7 @@ class _InsightsPageState extends State<InsightsPage> {
               context,
               MaterialPageRoute<void>(builder: (_) => OutboxPage(radio: radio)),
             ),
-            child: const Text('Review Outbox'),
+            child: Text(strings.insightsReviewOutbox),
           ),
       ],
     );
@@ -439,64 +461,79 @@ class _InsightsPageState extends State<InsightsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Advert observations · Last 24 hours'),
-        MeshCard(
-          children: [
-            ValueRow(label: 'Distinct nodes', value: '${recent.nodes}'),
-            ValueRow(label: 'Repeaters', value: '${recent.repeaters}'),
-          ],
-        ),
-        const SectionHeader('Phone and radio'),
+        SectionHeader(strings.insightsAdvertObservationsLast24Hours),
         MeshCard(
           children: [
             ValueRow(
-              label: 'Link',
+              label: strings.insightsDistinctNodes,
+              value: '${recent.nodes}',
+            ),
+            ValueRow(
+              label: strings.insightsRepeaters,
+              value: '${recent.repeaters}',
+            ),
+          ],
+        ),
+        SectionHeader(strings.insightsPhoneAndRadio),
+        MeshCard(
+          children: [
+            ValueRow(
+              label: strings.insightsLink,
               value: connected
                   ? (radio.usbLink
-                        ? 'USB serial'
+                        ? strings.insightsUSBSerial
                         : radio.manualLink
-                        ? 'TCP / Wi-Fi'
-                        : 'Bluetooth')
+                        ? strings.insightsTCPWiFi
+                        : strings.toolbarBluetoothLabel)
                   : model.connection == RadioConnection.connecting
-                  ? 'Connecting'
-                  : 'Disconnected',
+                  ? strings.connecting
+                  : strings.disconnected,
               onTap: () =>
                   showSignalInfo(context, model: model, controller: radio),
             ),
             if (device != null) ...[
               if (device.batteryMv > 0)
                 ValueRow(
-                  label: 'Last battery reading',
+                  label: strings.insightsLastBatteryReading,
                   value: device.batteryLabel,
                 ),
               if (device.contactCap > 0)
                 ValueRow(
-                  label: 'Contact slots used',
-                  value: '${model.contacts.length} of ${device.contactCap}',
+                  label: strings.insightsContactSlotsUsed,
+                  value: strings.insightsOf2(
+                    model.contacts.length,
+                    device.contactCap,
+                  ),
                 ),
               if (device.firmwareVersion > 0)
                 ValueRow(
-                  label: 'Protocol version',
+                  label: strings.insightsProtocolVersion,
                   value: '${device.firmwareVersion}',
                 ),
             ],
           ],
         ),
-        const SectionHeader('Connection log · This app session'),
+        SectionHeader(strings.insightsConnectionLogThisAppSession),
         MeshCard(
           children: [
             if (radioReplyAge(radio.session?.lastReply, DateTime.now())
                 case final reply?)
-              ValueRow(label: 'Last radio response', value: reply),
-            ValueRow(label: 'Link losses', value: '${radio.history.losses}'),
+              ValueRow(label: strings.insightsLastRadioResponse, value: reply),
             ValueRow(
-              label: 'Reconnect attempts',
+              label: strings.insightsLinkLosses,
+              value: '${radio.history.losses}',
+            ),
+            ValueRow(
+              label: strings.insightsReconnectAttempts,
               value: '${radio.history.retries}',
             ),
-            ValueRow(label: 'Session errors', value: '${radio.history.errors}'),
+            ValueRow(
+              label: strings.insightsSessionErrors,
+              value: '${radio.history.errors}',
+            ),
             if (connected && device != null && device.supports(8))
               ListTile(
-                title: const Text('Uptime and radio statistics'),
+                title: Text(strings.insightsUptimeAndRadioStatistics),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -506,7 +543,7 @@ class _InsightsPageState extends State<InsightsPage> {
               ),
             if (radio.history.events.isNotEmpty)
               ExpansionTile(
-                title: const Text('Recent events'),
+                title: Text(strings.activityRecent),
                 children: [
                   for (final item in radio.history.events)
                     ValueRow(
@@ -518,8 +555,8 @@ class _InsightsPageState extends State<InsightsPage> {
               ),
             ListTile(
               leading: const Icon(Icons.copy_outlined),
-              title: const Text('Copy diagnostics'),
-              subtitle: const Text('Protocol, counts and events only'),
+              title: Text(strings.insightsCopyDiagnostics),
+              subtitle: Text(strings.insightsProtocolCountsAndEventsOnly),
               onTap: () async {
                 await Clipboard.setData(
                   ClipboardData(
@@ -530,7 +567,7 @@ class _InsightsPageState extends State<InsightsPage> {
                 );
                 if (context.mounted)
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Diagnostics copied')),
+                    SnackBar(content: Text(strings.insightsDiagnosticsCopied)),
                   );
               },
             ),
@@ -539,8 +576,8 @@ class _InsightsPageState extends State<InsightsPage> {
         if (device != null &&
             device.contactCap > 0 &&
             model.contacts.length >= device.contactCap)
-          const StatusBanner(
-            text: 'Contact storage is full. Review inactive contacts before adding another.',
+          StatusBanner(
+            text: strings.insightsContactStorageIsFullReviewInactive,
           ),
       ],
     );

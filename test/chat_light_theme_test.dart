@@ -28,7 +28,7 @@ void main() {
             threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
-            subtitle: Strings.channelWarningShort,
+            subtitle: strings.channelWarningShort,
             messages: <ChatMessageView>[
               ChatMessageView(
                 id: 'in',
@@ -134,7 +134,7 @@ void main() {
       ),
     );
 
-    final pillText = tester.widget<Text>(find.text(Strings.unreadMessages(1)));
+    final pillText = tester.widget<Text>(find.text(strings.unreadMessages(1)));
     expect(pillText.style!.color, light.onAccentContainer);
     expect(
       pillText.style!.color,
@@ -148,7 +148,7 @@ void main() {
     final pillHasLightContainer = tester
         .widgetList<Container>(
           find.ancestor(
-            of: find.text(Strings.unreadMessages(1)),
+            of: find.text(strings.unreadMessages(1)),
             matching: find.byType(Container),
           ),
         )
@@ -173,9 +173,9 @@ void main() {
       _app(ThreadRoute(model: model, threadKey: 'channel:public')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.tap(find.byTooltip(strings.moreTooltip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.channelInfo));
+    await tester.tap(find.text(strings.channelInfo));
     await tester.pumpAndSettle();
 
     final shieldIcons = tester.widgetList<Icon>(
@@ -188,7 +188,7 @@ void main() {
     );
     expect(
       tester
-          .widget<Text>(find.text(Strings.channelInfoClaimedNamesBody))
+          .widget<Text>(find.text(strings.channelInfoClaimedNamesBody))
           .style!
           .color,
       light.textSecondary,
@@ -206,7 +206,7 @@ void main() {
             threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
-            subtitle: Strings.channelWarningShort,
+            subtitle: strings.channelWarningShort,
             messages: <ChatMessageView>[
               ChatMessageView(
                 id: 'out-channel',

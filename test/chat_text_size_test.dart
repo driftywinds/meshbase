@@ -55,7 +55,7 @@ void main() {
         );
         await tester.pump();
         final instruction = tester.widget<Text>(
-          find.text(Strings.contactCardReceivedBody),
+          find.text(strings.contactCardReceivedBody),
         );
         expect(
           instruction.style!.fontSize,
@@ -236,7 +236,7 @@ void main() {
 
           await tester.longPress(body);
           await tester.pumpAndSettle();
-          expect(find.text(Strings.copyAction), findsOneWidget);
+          expect(find.text(strings.copyAction), findsOneWidget);
           await tester.tapAt(const Offset(10, 10));
           await tester.pumpAndSettle();
         },
@@ -323,7 +323,7 @@ void main() {
                 threadKey: 'channel:public',
                 title: '# public',
                 isChannel: true,
-                subtitle: Strings.channelWarningShort,
+                subtitle: strings.channelWarningShort,
                 chatTextSize: preset,
                 messages: <ChatMessageView>[
                   ChatMessageView(
@@ -356,7 +356,7 @@ void main() {
           );
           expect(
             tester
-                .widget<Text>(find.text(Strings.channelWarningShort))
+                .widget<Text>(find.text(strings.channelWarningShort))
                 .style!
                 .fontSize,
             theme.textTheme.bodySmall!.fontSize,

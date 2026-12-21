@@ -20,62 +20,68 @@ class _TcpDialogState extends State<TcpDialog> {
   String port = defaultCompanionPort.toString();
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text(Strings.tcpExperimental),
-    scrollable: true,
-    content: Form(
-      key: form,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            Strings.tcpNotice,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: MeshbaseSpace.lg),
-          TextFormField(
-            decoration: const InputDecoration(labelText: Strings.tcpHost),
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.next,
-            onChanged: (value) => host = value.trim(),
-            validator: (_) => host.isEmpty || RegExp(r'[\s/]').hasMatch(host)
-                ? Strings.invalidValue
-                : null,
-          ),
-          const SizedBox(height: MeshbaseSpace.lg),
-          TextFormField(
-            decoration: const InputDecoration(labelText: Strings.tcpPort),
-            keyboardType: TextInputType.number,
-            initialValue: port,
-            onChanged: (value) => port = value.trim(),
-            validator: (_) {
-              final number = int.tryParse(port, radix: 10);
-              return number == null || number < 1 || number > 65535
-                  ? Strings.invalidValue
-                  : null;
-            },
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return AlertDialog(
+      title: Text(strings.tcpExperimental),
+      scrollable: true,
+      content: Form(
+        key: form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              strings.tcpNotice,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: MeshbaseSpace.lg),
+            TextFormField(
+              decoration: InputDecoration(labelText: strings.tcpHost),
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.next,
+              onChanged: (value) => host = value.trim(),
+              validator: (_) => host.isEmpty || RegExp(r'[\s/]').hasMatch(host)
+                  ? strings.invalidValue
+                  : null,
+            ),
+            const SizedBox(height: MeshbaseSpace.lg),
+            TextFormField(
+              decoration: InputDecoration(labelText: strings.tcpPort),
+              keyboardType: TextInputType.number,
+              initialValue: port,
+              onChanged: (value) => port = value.trim(),
+              validator: (_) {
+                final number = int.tryParse(port, radix: 10);
+                return number == null || number < 1 || number > 65535
+                    ? strings.invalidValue
+                    : null;
+              },
+            ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text(Strings.cancelAction),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (form.currentState!.validate()) {
-            final address = host;
-            final number = int.parse(port, radix: 10);
-            Navigator.pop<OpenLink>(context, () => connectTcp(address, number));
-          }
-        },
-        child: const Text(Strings.connectNowAction),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancelAction),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (form.currentState!.validate()) {
+              final address = host;
+              final number = int.parse(port, radix: 10);
+              Navigator.pop<OpenLink>(
+                context,
+                () => connectTcp(address, number),
+              );
+            }
+          },
+          child: Text(strings.connectNowAction),
+        ),
+      ],
+    );
+  }
 }
 
 class UsbDialog extends StatefulWidget {
@@ -88,50 +94,55 @@ class UsbDialog extends StatefulWidget {
 class _UsbDialogState extends State<UsbDialog> {
   late Future<List<UsbDevice>> _devices = widget.devices();
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text(Strings.usbExperimental),
-    scrollable: true,
-    content: FutureBuilder<List<UsbDevice>>(
-      future: _devices,
-      builder: (context, snapshot) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            Strings.usbNotice,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: MeshbaseSpace.md),
-          if (snapshot.connectionState != ConnectionState.done)
-            const CircularProgressIndicator()
-          else if (snapshot.hasError)
-            const Text(Strings.usbFailed)
-          else if (snapshot.data!.isEmpty)
-            const Text(Strings.usbEmpty)
-          else
-            for (final device in snapshot.data!)
-              ListTile(
-                leading: const Icon(Icons.usb),
-                title: Text(device.productName ?? device.deviceName),
-                subtitle: device.productName == null
-                    ? null
-                    : Text(device.deviceName),
-                onTap: () =>
-                    Navigator.pop<OpenLink>(context, () => connectUsb(device)),
-              ),
-        ],
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return AlertDialog(
+      title: Text(strings.usbExperimental),
+      scrollable: true,
+      content: FutureBuilder<List<UsbDevice>>(
+        future: _devices,
+        builder: (context, snapshot) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              strings.usbNotice,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: MeshbaseSpace.md),
+            if (snapshot.connectionState != ConnectionState.done)
+              const CircularProgressIndicator()
+            else if (snapshot.hasError)
+              Text(strings.usbFailed)
+            else if (snapshot.data!.isEmpty)
+              Text(strings.usbEmpty)
+            else
+              for (final device in snapshot.data!)
+                ListTile(
+                  leading: const Icon(Icons.usb),
+                  title: Text(device.productName ?? device.deviceName),
+                  subtitle: device.productName == null
+                      ? null
+                      : Text(device.deviceName),
+                  onTap: () => Navigator.pop<OpenLink>(
+                    context,
+                    () => connectUsb(device),
+                  ),
+                ),
+          ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text(Strings.cancelAction),
-      ),
-      TextButton(
-        onPressed: () => setState(() {
-          _devices = widget.devices();
-        }),
-        child: const Text(Strings.refreshAction),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancelAction),
+        ),
+        TextButton(
+          onPressed: () => setState(() {
+            _devices = widget.devices();
+          }),
+          child: Text(strings.refreshAction),
+        ),
+      ],
+    );
+  }
 }

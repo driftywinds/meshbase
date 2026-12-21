@@ -29,12 +29,12 @@ void main() {
     );
     final counter = find.byKey(const ValueKey('composer-byte-counter'));
     final field = find.byType(TextField);
-    final send = find.byTooltip(Strings.sendTooltip);
+    final send = find.byTooltip(strings.sendTooltip);
     final initial = tester.getRect(field);
     expect(initial.height, lessThanOrEqualTo(56));
     final pill = tester.getRect(find.byKey(const ValueKey('composer-pill')));
     expect(pill.height, closeTo(56, 1));
-    for (final action in [find.byTooltip(Strings.insertReply), send]) {
+    for (final action in [find.byTooltip(strings.insertReply), send]) {
       final rect = tester.getRect(action);
       expect(rect.size, const Size.square(48));
       expect(pill.contains(rect.center), isTrue);
@@ -56,7 +56,7 @@ void main() {
       greaterThanOrEqualTo(tester.getBottomLeft(field).dy),
     );
     expect(
-      find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+      find.text(strings.directBudgetExplanation(maxDirectTextBytes)),
       findsOneWidget,
     );
     await tester.tap(counter);
@@ -68,7 +68,7 @@ void main() {
     final draft = 'x' * (maxDirectTextBytes - 1);
     await tester.enterText(field, draft);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.partBytesLeft(1)), findsOneWidget);
+    expect(find.text(strings.partBytesLeft(1)), findsOneWidget);
     expect(
       tester.getTopLeft(counter).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(field).dy),
@@ -139,13 +139,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final counter = find.byKey(const ValueKey('composer-byte-counter'));
-    final help = find.text(Strings.directBudgetExplanation(maxDirectTextBytes));
+    final help = find.text(strings.directBudgetExplanation(maxDirectTextBytes));
     expect(help, findsOneWidget);
     await tester.tap(counter);
     await tester.pumpAndSettle();
     expect(help, findsNothing);
-    expect(find.text(Strings.partBytesLeft(1)), findsOneWidget);
-    expect(find.byTooltip(Strings.sendTooltip).hitTestable(), findsOneWidget);
+    expect(find.text(strings.partBytesLeft(1)), findsOneWidget);
+    expect(find.byTooltip(strings.sendTooltip).hitTestable(), findsOneWidget);
     expect(tester.widget<TextField>(field).controller!.text, draft);
     expect(tester.takeException(), isNull);
   });

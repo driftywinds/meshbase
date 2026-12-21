@@ -198,7 +198,7 @@ void main() {
       find.byKey(const ValueKey<String>('map-state-load-error')),
       findsOneWidget,
     );
-    expect(find.text(Strings.mapStateLoadError), findsOneWidget);
+    expect(find.text(strings.mapStateLoadError), findsOneWidget);
     // The map still opens on its defaults and shows plotted nodes.
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(mapMarkerLayerOf(tester).markers.length, 1);

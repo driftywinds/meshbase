@@ -99,8 +99,8 @@ void main() {
       expect(markers[0].point.longitude, 2);
       expect(markers[2].kind, MapMarkerKind.self);
       expect(markers[2].label, 'drifty');
-      expect(markers[2].kindLabel, Strings.mapSelfLabel);
-      expect(markers[2].semanticsLabel, Strings.mapSelfLabel);
+      expect(markers[2].kindLabel, strings.mapSelfLabel);
+      expect(markers[2].semanticsLabel, strings.mapSelfLabel);
       expect(markers[2].point.latitude, 12);
       expect(markers[2].point.longitude, 77);
     },

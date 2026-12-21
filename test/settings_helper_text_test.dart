@@ -11,8 +11,8 @@ import 'test_fonts.dart';
 /// (`radio_settings_page.dart`, `_editFrequency`): unit, firmware-backed
 /// range and the current value.
 final String _frequencyHelper = unitHelper(
-  unit: Strings.frequencyUnit,
-  range: Strings.frequencyRangeInUnit,
+  unit: strings.frequencyUnit,
+  range: strings.frequencyRangeInUnit,
   current: '867.200',
 );
 
@@ -97,8 +97,8 @@ void main() {
   for (final double textScale in <double>[1.0, 1.3]) {
     for (final (String name, String title, String helper)
         in <(String, String, String)>[
-          ('frequency', Strings.frequencyLabel, _frequencyHelper),
-          ('other parameters', Strings.otherParamsRow, Strings.otherParamsHint),
+          ('frequency', strings.frequencyLabel, _frequencyHelper),
+          ('other parameters', strings.otherParamsRow, strings.otherParamsHint),
         ]) {
       testWidgets('$name helper is shown in full in the prompt at 360x800, '
           'text scale $textScale', (tester) async {
@@ -136,24 +136,24 @@ void main() {
       await tester.pumpWidget(
         _app(
           textScale: 1.3,
-          title: Strings.txPowerRow,
+          title: strings.txPowerRow,
           helper: unitHelper(
-            unit: Strings.txPowerUnit,
+            unit: strings.txPowerUnit,
             range: '-9 to 20',
             current: '20',
           ),
-          validator: (String value) => Strings.txPowerRangeError,
+          validator: (String value) => strings.txPowerRangeError,
         ),
       );
       await _openPrompt(tester);
       await tester.enterText(find.byType(TextField), '99');
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
 
       // The prompt stays open on a rejected draft and shows the validator's
       // message in full instead of truncating it to one line.
       expect(find.byType(AlertDialog), findsOneWidget);
-      final errorFinder = find.text(Strings.txPowerRangeError);
+      final errorFinder = find.text(strings.txPowerRangeError);
       expect(errorFinder, findsOneWidget);
       final paragraph = tester.renderObject<RenderParagraph>(errorFinder);
       expect(paragraph.didExceedMaxLines, isFalse);
@@ -176,8 +176,8 @@ void main() {
       await tester.pumpWidget(
         _app(
           textScale: 1.3,
-          title: Strings.otherParamsRow,
-          helper: Strings.otherParamsHint,
+          title: strings.otherParamsRow,
+          helper: strings.otherParamsHint,
         ),
       );
       await _openPrompt(tester);
@@ -193,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final paragraph = tester.renderObject<RenderParagraph>(
-        find.text(Strings.otherParamsHint),
+        find.text(strings.otherParamsHint),
       );
       expect(paragraph.didExceedMaxLines, isFalse);
       expect(tester.takeException(), isNull);
@@ -205,7 +205,7 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(find.text(Strings.saveAction).hitTestable(), findsOneWidget);
+      expect(find.text(strings.saveAction).hitTestable(), findsOneWidget);
     },
   );
 }

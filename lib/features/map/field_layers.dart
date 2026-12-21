@@ -8,6 +8,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import 'coverage_heatmap.dart';
 import 'coverage_page.dart';
 import 'field_drawing.dart';
@@ -22,15 +23,22 @@ typedef FieldPin = ({String label, LatLng point});
 enum FieldMapTool { offlineMaps, waypoint, trails, coverage }
 
 enum FieldKind {
-  waypoint('Private waypoints', Icons.flag_outlined),
-  shared('Shared coordinates', Icons.chat_bubble_outline),
-  activity('Adverts in the last hour', Icons.schedule),
-  sensor('Telemetry GPS', Icons.sensors),
-  coverage('Coverage session', Icons.radar),
-  trace('Observed paths', Icons.route_outlined);
+  waypoint(Icons.flag_outlined),
+  shared(Icons.chat_bubble_outline),
+  activity(Icons.schedule),
+  sensor(Icons.sensors),
+  coverage(Icons.radar),
+  trace(Icons.route_outlined);
 
-  const FieldKind(this.title, this.icon);
-  final String title;
+  const FieldKind(this.icon);
+  String get title => switch (this) {
+    FieldKind.waypoint => strings.fieldLayersPrivateWaypoints,
+    FieldKind.shared => strings.fieldLayersSharedCoordinates,
+    FieldKind.activity => strings.fieldLayersAdvertsInTheLastHour,
+    FieldKind.sensor => strings.fieldLayersTelemetryGPS,
+    FieldKind.coverage => strings.fieldLayersCoverageSession,
+    FieldKind.trace => strings.fieldLayersObservedPaths,
+  };
   final IconData icon;
 }
 
@@ -81,7 +89,8 @@ List<FieldPin> sharedPins(AppModel model) {
   final pins = <FieldPin>[];
   final sources = {
     for (final c in model.contacts) 'contact:${c.id}': c.name,
-    for (final c in model.channels) c.key: '${c.name} · unverified channel',
+    for (final c in model.channels)
+      c.key: strings.fieldLayersUnverifiedChannel(c.name),
   };
   for (final entry in sources.entries) {
     for (final m in model.messagesFor(entry.key).reversed) {
@@ -101,14 +110,18 @@ List<FieldPin> activityPins(AppModel model, DateTime now) => [
       if (model.contactById(marker.id)?.lastAdvert case final time?)
         if (!time.isAfter(now) &&
             now.difference(time) < const Duration(hours: 1))
-          (label: '${marker.label} · advert $time', point: marker.point),
+          (
+            label: strings.fieldLayersAdvert(marker.label, time),
+            point: marker.point,
+          ),
 ];
 
 Future<List<FieldPin>> gpsPins(AppModel model, AppStore? store) async {
   final radio = model.device?.publicKeyHex.toLowerCase();
-  if (store == null || radio == null) throw StateError('No saved radio');
+  if (store == null || radio == null)
+    throw StateError(strings.fieldLayersNoSavedRadio);
   final peers = {
-    radio: 'Self',
+    radio: strings.fieldLayersSelf,
     for (final c in model.contacts) c.publicKeyHex.toLowerCase(): c.name,
   };
   final points = <FieldPin>[];
@@ -120,7 +133,7 @@ Future<List<FieldPin>> gpsPins(AppModel model, AppStore? store) async {
       if (gps == null) continue;
       if (gps.values[0].abs() <= 85.05112878 && gps.values[1].abs() <= 180)
         points.add((
-          label: '${node.value} · GPS ${sample.time}',
+          label: strings.fieldLayersGPS(node.value, sample.time),
           point: LatLng(gps.values[0], gps.values[1]),
         ));
       break;
@@ -211,7 +224,7 @@ class _FieldLayersState extends State<FieldLayers> {
       if (kind != null) widget.onDraw?.call(kind);
       if (focused || kind != null) Navigator.pop(context);
     } on Object {
-      error = 'Could not open drawings.';
+      error = strings.fieldLayersCouldNotOpenDrawings;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -255,7 +268,7 @@ class _FieldLayersState extends State<FieldLayers> {
       );
       if (close == true && mounted) Navigator.pop(context);
     } on Object {
-      error = 'Could not open trails.';
+      error = strings.fieldLayersCouldNotOpenTrails;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -303,7 +316,8 @@ class _FieldLayersState extends State<FieldLayers> {
         switch (kind) {
           case FieldKind.trace:
             final radio = widget.model.device?.publicKeyHex;
-            if (radio == null) throw StateError('Radio unavailable');
+            if (radio == null)
+              throw StateError(strings.fieldLayersRadioUnavailable);
             final db = await FieldStore.open();
             final traces = await FieldTrace.list(db, radio);
             if (!mounted) return;
@@ -362,8 +376,13 @@ class _FieldLayersState extends State<FieldLayers> {
             selected[kind] = [
               for (final row in rows)
                 (
-                  label:
-                      'Phone ±${row['accuracy']} m · fix ${DateTime.fromMillisecondsSinceEpoch(row['fix'] as int)}\nHeard ${DateTime.fromMillisecondsSinceEpoch(row['heard'] as int)} · ${row['snr']} dB · ${row['rssi']} dBm',
+                  label: strings.fieldLayersPhoneMFixHeard(
+                    row['accuracy'].toString(),
+                    DateTime.fromMillisecondsSinceEpoch(row['fix'] as int),
+                    DateTime.fromMillisecondsSinceEpoch(row['heard'] as int),
+                    row['snr'].toString(),
+                    row['rssi'].toString(),
+                  ),
                   point: LatLng(row['lat'] as double, row['lon'] as double),
                 ),
             ];
@@ -386,174 +405,187 @@ class _FieldLayersState extends State<FieldLayers> {
       }
       if (mounted) widget.onUpdate({...selected});
     } on Object {
-      error = 'Layer unavailable. Check local storage and radio details.';
+      error = strings.fieldLayersLayerUnavailableCheckLocalStorageAnd;
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: ListView(
-      shrinkWrap: true,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      children: [
-        Text('Field layers', style: Theme.of(context).textTheme.titleLarge),
-        const Text(
-          'Local snapshots. Toggle to refresh. Shared coordinates come from loaded messages and are unverified.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.terrain),
-          title: const Text('Terrain profile'),
-          subtitle: const Text('Experimental · Estimate line of sight'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  TerrainPage(nodes: mapMarkersFromModel(widget.model)),
-            ),
-          ),
-        ),
-        if (error != null)
+        children: [
           Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            strings.fieldLayersFieldLayers,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-        if (busy) const LinearProgressIndicator(),
-        for (final kind in FieldKind.values) ...[
-          SwitchListTile(
+          Text(strings.fieldLayersLocalSnapshotsToggleToRefreshShared),
+          ListTile(
             contentPadding: EdgeInsets.zero,
-            secondary: Icon(kind.icon),
-            title: Text(kind.title),
-            subtitle: selected.containsKey(kind)
-                ? Text('${selected[kind]!.length} points')
-                : null,
-            value: selected.containsKey(kind),
-            onChanged: busy ? null : (value) => _change(kind, value),
-          ),
-          if (kind == FieldKind.waypoint && selected.containsKey(kind)) ...[
-            const SizedBox(height: MeshbaseSpace.md),
-            TextField(
-              controller: name,
-              maxLength: 60,
-              decoration: InputDecoration(
-                labelText: 'Name a pin at map center',
-                helperText: formatMapCoordinates(widget.camera.camera.center),
-                suffixIcon: IconButton(
-                  tooltip: 'Save private waypoint',
-                  icon: const Icon(Icons.add_location_alt_outlined),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final label = name.text.trim();
-                          if (label.isEmpty) {
-                            setState(() => error = 'Enter a waypoint name.');
-                            return;
-                          }
-                          final point = widget.camera.camera.center;
-                          await _change(
-                            kind,
-                            true,
-                            save: (db) => FieldStore.add(db, (
-                              label: label,
-                              point: point,
-                            )),
-                          );
-                          if (mounted && error == null) name.clear();
-                        },
-                ),
+            leading: const Icon(Icons.terrain),
+            title: Text(strings.fieldLayersTerrainProfile),
+            subtitle: Text(strings.fieldLayersExperimentalEstimateLineOfSight),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    TerrainPage(nodes: mapMarkersFromModel(widget.model)),
               ),
             ),
-            const SizedBox(height: MeshbaseSpace.sm),
-          ],
-          if (selected.containsKey(kind))
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('Browse ${kind.title.toLowerCase()}'),
-              children: [
-                for (final pin in selected[kind]!)
-                  ListTile(
-                    title: Text(pin.label),
-                    subtitle: Text(formatMapCoordinates(pin.point)),
-                    onTap: () {
-                      widget.camera.move(pin.point, 15);
-                      Navigator.pop(context);
-                    },
-                    trailing: kind == FieldKind.waypoint
-                        ? IconButton(
-                            tooltip: 'Delete ${pin.label}',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    final ok = await showDialog<bool>(
-                                      context: context,
-                                      builder: (c) => AlertDialog(
-                                        title: const Text('Delete waypoint?'),
-                                        content: Text(pin.label),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.pop(c),
-                                            child: const Text('Cancel'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(c, true),
-                                            child: const Text('Delete'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                    if (ok == true && mounted)
-                                      await _change(
-                                        kind,
-                                        true,
-                                        save: (db) =>
-                                            FieldStore.remove(db, pin),
-                                      );
-                                  },
-                          )
-                        : null,
+          ),
+          if (error != null)
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          if (busy) const LinearProgressIndicator(),
+          for (final kind in FieldKind.values) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(kind.icon),
+              title: Text(kind.title),
+              subtitle: selected.containsKey(kind)
+                  ? Text(strings.fieldLayersPoints(selected[kind]!.length))
+                  : null,
+              value: selected.containsKey(kind),
+              onChanged: busy ? null : (value) => _change(kind, value),
+            ),
+            if (kind == FieldKind.waypoint && selected.containsKey(kind)) ...[
+              const SizedBox(height: MeshbaseSpace.md),
+              TextField(
+                controller: name,
+                maxLength: 60,
+                decoration: InputDecoration(
+                  labelText: strings.fieldLayersNameAPinAtMapCenter,
+                  helperText: formatMapCoordinates(widget.camera.camera.center),
+                  suffixIcon: IconButton(
+                    tooltip: strings.fieldLayersSavePrivateWaypoint,
+                    icon: const Icon(Icons.add_location_alt_outlined),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final label = name.text.trim();
+                            if (label.isEmpty) {
+                              setState(
+                                () => error =
+                                    strings.fieldLayersEnterAWaypointName,
+                              );
+                              return;
+                            }
+                            final point = widget.camera.camera.center;
+                            await _change(
+                              kind,
+                              true,
+                              save: (db) => FieldStore.add(db, (
+                                label: label,
+                                point: point,
+                              )),
+                            );
+                            if (mounted && error == null) name.clear();
+                          },
                   ),
-              ],
+                ),
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+            ],
+            if (selected.containsKey(kind))
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  strings.fieldLayersBrowse(kind.title.toLowerCase()),
+                ),
+                children: [
+                  for (final pin in selected[kind]!)
+                    ListTile(
+                      title: Text(pin.label),
+                      subtitle: Text(formatMapCoordinates(pin.point)),
+                      onTap: () {
+                        widget.camera.move(pin.point, 15);
+                        Navigator.pop(context);
+                      },
+                      trailing: kind == FieldKind.waypoint
+                          ? IconButton(
+                              tooltip: strings.fieldLayersDelete(pin.label),
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final ok = await showDialog<bool>(
+                                        context: context,
+                                        builder: (c) => AlertDialog(
+                                          title: Text(
+                                            strings.fieldLayersDeleteWaypoint,
+                                          ),
+                                          content: Text(pin.label),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(c),
+                                              child: Text(strings.cancelAction),
+                                            ),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(c, true),
+                                              child: Text(
+                                                strings.coverageDelete,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (ok == true && mounted)
+                                        await _change(
+                                          kind,
+                                          true,
+                                          save: (db) =>
+                                              FieldStore.remove(db, pin),
+                                        );
+                                    },
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+          ],
+          if (widget.onDraw != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.draw_outlined),
+              title: Text(strings.fieldDrawingDrawings),
+              subtitle: Text(
+                drawings.isEmpty
+                    ? strings.fieldLayersRoutesBoundariesCirclesAndNotes
+                    : strings.fieldLayersVisible(drawings.length),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: busy ? null : _drawings,
+            ),
+          if (widget.onTrail != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.timeline),
+              title: Text(strings.fieldLayersTrails),
+              subtitle: Text(
+                trail == null
+                    ? strings.fieldLayersRecordImportOrExportGPX
+                    : strings.fieldLayersShowingTrailPoints(trail!.trail.count),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: busy ? null : _trails,
             ),
         ],
-        if (widget.onDraw != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.draw_outlined),
-            title: const Text('Drawings'),
-            subtitle: Text(
-              drawings.isEmpty
-                  ? 'Routes, boundaries, circles and notes'
-                  : '${drawings.length} visible',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: busy ? null : _drawings,
-          ),
-        if (widget.onTrail != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.timeline),
-            title: const Text('Trails'),
-            subtitle: Text(
-              trail == null
-                  ? 'Record, import or export GPX'
-                  : 'Showing ${trail!.trail.count} trail points',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: busy ? null : _trails,
-          ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 Widget fieldMarkers(

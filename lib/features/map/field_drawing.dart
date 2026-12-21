@@ -7,18 +7,24 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
 import 'field_trail.dart';
 import 'trail_page.dart';
 
 enum DrawingKind {
-  route('Route', Icons.route, 2, 128),
-  boundary('Boundary', Icons.pentagon_outlined, 3, 128),
-  circle('Circle', Icons.circle_outlined, 2, 2),
-  note('Annotated point', Icons.place_outlined, 1, 1);
+  route(Icons.route, 2, 128),
+  boundary(Icons.pentagon_outlined, 3, 128),
+  circle(Icons.circle_outlined, 2, 2),
+  note(Icons.place_outlined, 1, 1);
 
-  const DrawingKind(this.title, this.icon, this.min, this.max);
-  final String title;
+  const DrawingKind(this.icon, this.min, this.max);
+  String get title => switch (this) {
+    DrawingKind.route => strings.fieldDrawingRoute,
+    DrawingKind.boundary => strings.fieldDrawingBoundary,
+    DrawingKind.circle => strings.fieldDrawingCircle,
+    DrawingKind.note => strings.fieldDrawingAnnotatedPoint,
+  };
   final IconData icon;
   final int min, max;
 }
@@ -55,12 +61,12 @@ class FieldDrawing {
     if (kind == DrawingKind.note) return kind.title;
     final meters = length;
     final size = meters >= 1000
-        ? '${(meters / 1000).toStringAsFixed(2)} km'
+        ? strings.fieldDrawingKm((meters / 1000).toStringAsFixed(2))
         : '${meters.round()} m';
     return switch (kind) {
-      DrawingKind.circle => 'Radius $size',
-      DrawingKind.boundary => 'Perimeter $size',
-      _ => 'Route $size',
+      DrawingKind.circle => strings.fieldDrawingRadius(size),
+      DrawingKind.boundary => strings.fieldDrawingPerimeter(size),
+      _ => strings.fieldDrawingRoute2(size),
     };
   }
 
@@ -234,7 +240,12 @@ class _DrawingBrowserState extends State<DrawingBrowser> {
   }
 
   Future<void> _remove(FieldDrawing d) async {
-    if (!await confirmField(context, 'Delete drawing?', d.label, 'Delete') ||
+    if (!await confirmField(
+          context,
+          strings.fieldDrawingDeleteDrawing,
+          d.label,
+          strings.coverageDelete,
+        ) ||
         !mounted)
       return;
     try {
@@ -245,92 +256,95 @@ class _DrawingBrowserState extends State<DrawingBrowser> {
     } on Object {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not delete drawing.')),
+          SnackBar(content: Text(strings.fieldDrawingCouldNotDeleteDrawing)),
         );
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Drawings')),
-    body: SafeArea(
-      child: FutureBuilder(
-        future: items,
-        builder: (context, snapshot) {
-          if (snapshot.hasError)
-            return Center(
-              child: TextButton(
-                onPressed: () => setState(() => items = widget.store.list()),
-                child: const Text('Could not load drawings. Retry'),
-              ),
-            );
-          final list = snapshot.data;
-          if (list == null)
-            return const Center(child: CircularProgressIndicator());
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Pan the map and place points at the crosshair. Saved only on this phone.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.fieldDrawingDrawings)),
+      body: SafeArea(
+        child: FutureBuilder(
+          future: items,
+          builder: (context, snapshot) {
+            if (snapshot.hasError)
+              return Center(
+                child: TextButton(
+                  onPressed: () => setState(() => items = widget.store.list()),
+                  child: Text(strings.fieldDrawingCouldNotLoadDrawingsRetry),
                 ),
-              ),
-              const SectionHeader('New drawing'),
-              if (list.length >= DrawingStore.limit)
-                const ListTile(title: Text('Delete a drawing to add another.'))
-              else
-                MeshCard(
-                  children: [
-                    for (final kind in DrawingKind.values)
+              );
+            final list = snapshot.data;
+            if (list == null)
+              return const Center(child: CircularProgressIndicator());
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(strings.fieldDrawingPanTheMapAndPlacePoints),
+                ),
+                SectionHeader(strings.fieldDrawingNewDrawing),
+                if (list.length >= DrawingStore.limit)
+                  ListTile(
+                    title: Text(strings.fieldDrawingDeleteADrawingToAddAnother),
+                  )
+                else
+                  MeshCard(
+                    children: [
+                      for (final kind in DrawingKind.values)
+                        ListTile(
+                          leading: Icon(kind.icon),
+                          title: Text(kind.title),
+                          trailing: const Icon(Icons.add),
+                          onTap: () => Navigator.pop(context, kind),
+                        ),
+                    ],
+                  ),
+                SectionHeader(strings.fieldDrawingSavedDrawings),
+                if (list.isEmpty)
+                  ListTile(title: Text(strings.fieldDrawingNoSavedDrawings)),
+                for (final d in list)
+                  MeshCard(
+                    children: [
                       ListTile(
-                        leading: Icon(kind.icon),
-                        title: Text(kind.title),
-                        trailing: const Icon(Icons.add),
-                        onTap: () => Navigator.pop(context, kind),
+                        title: Text(d.label),
+                        subtitle: Text(d.summary),
+                        leading: Icon(d.kind.icon),
+                        onTap: () {
+                          _toggle(d, true);
+                          widget.focus(d);
+                        },
                       ),
-                  ],
-                ),
-              const SectionHeader('Saved drawings'),
-              if (list.isEmpty)
-                const ListTile(title: Text('No saved drawings')),
-              for (final d in list)
-                MeshCard(
-                  children: [
-                    ListTile(
-                      title: Text(d.label),
-                      subtitle: Text(d.summary),
-                      leading: Icon(d.kind.icon),
-                      onTap: () {
-                        _toggle(d, true);
-                        widget.focus(d);
-                      },
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: SwitchListTile(
-                            title: const Text('Visible'),
-                            value: active.any((x) => x.id == d.id),
-                            onChanged: (v) => _toggle(d, v),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: SwitchListTile(
+                              title: Text(strings.fieldDrawingVisible),
+                              value: active.any((x) => x.id == d.id),
+                              onChanged: (v) => _toggle(d, v),
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete drawing',
-                          onPressed: () => _remove(d),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          );
-        },
+                          IconButton(
+                            tooltip: strings.fieldDrawingDeleteDrawing2,
+                            onPressed: () => _remove(d),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class DrawingTools extends StatefulWidget {
@@ -357,10 +371,12 @@ class _DrawingToolsState extends State<DrawingTools> {
     final draft = widget.draft;
     final label = await promptText(
       context,
-      title: draft.kind == DrawingKind.note ? 'Annotation' : 'Drawing name',
+      title: draft.kind == DrawingKind.note
+          ? strings.fieldDrawingAnnotation
+          : strings.fieldDrawingDrawingName,
       helper: draft.summary,
       validator: (s) => s.trim().isEmpty || s.length > 120
-          ? 'Enter 1 to 120 characters'
+          ? strings.fieldDrawingEnter1To120Characters
           : null,
     );
     if (label == null || !mounted) return;
@@ -372,7 +388,7 @@ class _DrawingToolsState extends State<DrawingTools> {
       if (mounted) {
         setState(() => busy = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save drawing.')),
+          SnackBar(content: Text(strings.fieldDrawingCouldNotSaveDrawing)),
         );
       }
     }
@@ -380,13 +396,16 @@ class _DrawingToolsState extends State<DrawingTools> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final d = widget.draft;
     final points = d.points;
     final full = points.length >= d.kind.max;
     final hint = d.kind == DrawingKind.circle && !full
-        ? (points.isEmpty ? 'Place centre' : 'Place edge')
+        ? (points.isEmpty
+              ? strings.fieldDrawingPlaceCentre
+              : strings.fieldDrawingPlaceEdge)
         : points.length < d.kind.min
-        ? 'Add ${d.kind.min - points.length} more'
+        ? strings.fieldDrawingAddMore(d.kind.min - points.length)
         : d.summary;
     return SafeArea(
       child: Align(
@@ -408,22 +427,22 @@ class _DrawingToolsState extends State<DrawingTools> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         IconButton(
-                          tooltip: 'Cancel drawing',
+                          tooltip: strings.fieldDrawingCancelDrawing,
                           icon: const Icon(Icons.close),
                           onPressed: () async {
                             if (points.isEmpty ||
                                 await confirmField(
                                   context,
-                                  'Discard drawing?',
-                                  'Unsaved points will be lost.',
-                                  'Discard',
+                                  strings.fieldDrawingDiscardDrawing,
+                                  strings.fieldDrawingUnsavedPointsWillBeLost,
+                                  strings.coverageDiscard,
                                 )) {
                               if (mounted) widget.finish(null);
                             }
                           },
                         ),
                         IconButton(
-                          tooltip: 'Undo point',
+                          tooltip: strings.fieldDrawingUndoPoint,
                           icon: const Icon(Icons.undo),
                           onPressed: points.isEmpty
                               ? null
@@ -435,7 +454,7 @@ class _DrawingToolsState extends State<DrawingTools> {
                                 ),
                         ),
                         IconButton.filled(
-                          tooltip: 'Add point',
+                          tooltip: strings.fieldDrawingAddPoint,
                           icon: const Icon(Icons.add),
                           onPressed: full
                               ? null
@@ -444,9 +463,10 @@ class _DrawingToolsState extends State<DrawingTools> {
                                   if (!validFieldPoint(p) ||
                                       points.contains(p)) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
+                                      SnackBar(
                                         content: Text(
-                                          'Move the map to a different point.',
+                                          strings
+                                              .fieldDrawingMoveTheMapToADifferent,
                                         ),
                                       ),
                                     );
@@ -458,7 +478,7 @@ class _DrawingToolsState extends State<DrawingTools> {
                                 },
                         ),
                         IconButton(
-                          tooltip: 'Save drawing',
+                          tooltip: strings.fieldDrawingSaveDrawing,
                           icon: const Icon(Icons.check),
                           onPressed: d.valid ? _save : null,
                         ),

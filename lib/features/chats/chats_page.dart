@@ -44,6 +44,7 @@ class _ChatsPageState extends State<ChatsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final metadata =
         widget.library ??
         controller?.store?.library ??
@@ -87,9 +88,9 @@ class _ChatsPageState extends State<ChatsPage> {
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 12,
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(Strings.tabChats),
+              child: Text(strings.tabChats),
             ),
             actions: [
               MainTabToolbar(
@@ -98,7 +99,7 @@ class _ChatsPageState extends State<ChatsPage> {
                 leading: [
                   if (controller != null) ...[
                     IconButton(
-                      tooltip: Strings.searchMessagesTitle,
+                      tooltip: strings.searchMessagesTitle,
                       icon: const Icon(Icons.search),
                       onPressed: () => Navigator.push(
                         context,
@@ -111,7 +112,7 @@ class _ChatsPageState extends State<ChatsPage> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Outbox',
+                      tooltip: strings.chatsOutbox,
                       icon: Badge(
                         isLabelVisible: model.queuedCount > 0,
                         child: const Icon(Icons.outbox_outlined),
@@ -132,15 +133,15 @@ class _ChatsPageState extends State<ChatsPage> {
             // The thread route's composer FAB uses the default tag too; a
             // hero flight between them would animate two default-tagged heroes.
             heroTag: null,
-            tooltip: Strings.newChatTooltip,
+            tooltip: strings.newChatTooltip,
             onPressed: () => _pickContact(context),
             child: const Icon(Icons.add),
           ),
           body: all.isEmpty
               ? EmptyState(
                   icon: Icons.forum_outlined,
-                  title: Strings.chatsEmptyTitle,
-                  body: Strings.chatsEmptyBody,
+                  title: strings.chatsEmptyTitle,
+                  body: strings.chatsEmptyBody,
                   action: controller == null
                       ? null
                       : FilledButton.icon(
@@ -151,7 +152,7 @@ class _ChatsPageState extends State<ChatsPage> {
                             ),
                           ),
                           icon: const Icon(Icons.bluetooth_searching),
-                          label: const Text(Strings.connectRadio),
+                          label: Text(strings.connectRadio),
                         ),
                 )
               : ListView(
@@ -160,16 +161,16 @@ class _ChatsPageState extends State<ChatsPage> {
                     if (model.connection != RadioConnection.connected)
                       StatusBanner(
                         text: model.reconnectSeconds != null
-                            ? Strings.reconnectingIn(model.reconnectSeconds!)
+                            ? strings.reconnectingIn(model.reconnectSeconds!)
                             : model.queuedCount > 0
-                            ? Strings.queuedMessagesWaiting(model.queuedCount)
-                            : Strings.radioDisconnectedBar,
+                            ? strings.queuedMessagesWaiting(model.queuedCount)
+                            : strings.radioDisconnectedBar,
                         icon: Icons.link_off,
                         action:
                             model.reconnectSeconds != null && controller != null
                             ? TextButton(
                                 onPressed: () => controller!.reconnectNow(),
-                                child: const Text(Strings.connectNowAction),
+                                child: Text(strings.connectNowAction),
                               )
                             : null,
                       ),
@@ -186,7 +187,7 @@ class _ChatsPageState extends State<ChatsPage> {
                                   Icons.mark_chat_unread_outlined,
                                   size: 18,
                                 ),
-                          label: Text('Unread (${unread.length})'),
+                          label: Text(strings.chatsUnread(unread.length)),
                           selected: _unreadOnly,
                           onSelected: (value) =>
                               setState(() => _unreadOnly = value),
@@ -198,15 +199,15 @@ class _ChatsPageState extends State<ChatsPage> {
                         padding: const EdgeInsets.all(MeshbaseSpace.xl),
                         child: Column(
                           children: [
-                            const Text(
-                              'All caught up',
+                            Text(
+                              strings.chatsAllCaughtUp,
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton(
                               onPressed: () =>
                                   setState(() => _unreadOnly = false),
-                              child: const Text('Show all chats'),
+                              child: Text(strings.chatsShowAllChats),
                             ),
                           ],
                         ),
@@ -217,9 +218,9 @@ class _ChatsPageState extends State<ChatsPage> {
                         initiallyExpanded: _unreadOnly,
                         shape: const Border(),
                         leading: const Icon(Icons.archive_outlined),
-                        title: const Text(Strings.archivedChats),
+                        title: Text(strings.archivedChats),
                         subtitle: Text(
-                          Strings.archivedCount(
+                          strings.archivedCount(
                             archived.length,
                             archived.fold<int>(
                               0,
@@ -239,7 +240,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         ],
                       ),
                     if (pins.isNotEmpty) ...[
-                      heading(Strings.pinnedChats, first: true),
+                      heading(strings.pinnedChats, first: true),
                       for (final entry in pins)
                         _ThreadRow(
                           model: model,
@@ -249,7 +250,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         ),
                     ],
                     if (channelEntries.isNotEmpty) ...<Widget>[
-                      heading(Strings.channelsSection, first: pins.isEmpty),
+                      heading(strings.channelsSection, first: pins.isEmpty),
                       for (final entry in channelEntries)
                         _ThreadRow(
                           model: model,
@@ -260,7 +261,7 @@ class _ChatsPageState extends State<ChatsPage> {
                     ],
                     if (directEntries.isNotEmpty) ...<Widget>[
                       heading(
-                        Strings.directMessagesSection,
+                        strings.directMessagesSection,
                         first: pins.isEmpty && channelEntries.isEmpty,
                       ),
                       for (final entry in directEntries)
@@ -279,7 +280,7 @@ class _ChatsPageState extends State<ChatsPage> {
                       Padding(
                         padding: const EdgeInsets.all(MeshbaseSpace.xl),
                         child: Text(
-                          Strings.noChatContacts,
+                          strings.noChatContacts,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: context.palette.textSecondary),
@@ -317,7 +318,7 @@ class _ChatsPageState extends State<ChatsPage> {
                     MeshbaseSpace.sm,
                   ),
                   child: Text(
-                    Strings.newChatTitle,
+                    strings.newChatTitle,
                     style: Theme.of(sheetContext).textTheme.titleMedium,
                   ),
                 ),
@@ -325,7 +326,7 @@ class _ChatsPageState extends State<ChatsPage> {
                   Padding(
                     padding: const EdgeInsets.all(MeshbaseSpace.xl),
                     child: Text(
-                      Strings.noChatContacts,
+                      strings.noChatContacts,
                       style: Theme.of(sheetContext).textTheme.bodyMedium
                           ?.copyWith(color: context.palette.textSecondary),
                     ),
@@ -403,8 +404,8 @@ class _ThreadRow extends StatelessWidget {
                   ),
                   title: Text(
                     contact.favourite
-                        ? Strings.removeFavouriteAction
-                        : Strings.addFavouriteAction,
+                        ? strings.removeFavouriteAction
+                        : strings.addFavouriteAction,
                   ),
                   onTap: () => Navigator.pop(
                     sheet,
@@ -414,7 +415,7 @@ class _ThreadRow extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.push_pin_outlined),
                 title: Text(
-                  data.pinned(key) ? Strings.unpinChat : Strings.pinChat,
+                  data.pinned(key) ? strings.unpinChat : strings.pinChat,
                 ),
                 onTap: () => Navigator.pop(sheet, () => data.togglePin(key)),
               ),
@@ -426,8 +427,8 @@ class _ThreadRow extends StatelessWidget {
                 ),
                 title: Text(
                   data.archived(key)
-                      ? Strings.unarchiveChat
-                      : Strings.archiveChat,
+                      ? strings.unarchiveChat
+                      : strings.archiveChat,
                 ),
                 onTap: () =>
                     Navigator.pop(sheet, () => data.toggleArchive(key)),
@@ -437,32 +438,32 @@ class _ThreadRow extends StatelessWidget {
                   leading: const Icon(Icons.mark_chat_unread_outlined),
                   title: Text(
                     data.marked(key)
-                        ? Strings.removeReminder
-                        : Strings.markUnread,
+                        ? strings.removeReminder
+                        : strings.markUnread,
                   ),
                   onTap: () =>
                       Navigator.pop(sheet, () => data.toggleMarked(key)),
                 ),
               SwitchListTile(
                 secondary: const Icon(Icons.density_small),
-                title: const Text(Strings.compactSpacing),
+                title: Text(strings.compactSpacing),
                 value: data.compact(key),
                 onChanged: (_) =>
                     Navigator.pop(sheet, () => data.toggleCompact(key)),
               ),
-              const SectionHeader(Strings.chatColor),
+              SectionHeader(strings.chatColor),
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
                   IconButton(
-                    tooltip: Strings.autoColor,
+                    tooltip: strings.autoColor,
                     icon: const Icon(Icons.autorenew),
                     onPressed: () =>
                         Navigator.pop(sheet, () => data.setTone(key, null)),
                   ),
                   for (final (i, tone) in context.palette.tones.indexed)
                     IconButton(
-                      tooltip: Strings.colorLabels[i],
+                      tooltip: strings.colorLabels[i],
                       isSelected: data.tone(key) == i,
                       icon: Icon(Icons.circle, color: tone.foreground),
                       selectedIcon: Icon(
@@ -485,9 +486,8 @@ class _ThreadRow extends StatelessWidget {
       await action();
     } on Object {
       if (context.mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(Strings.chatOrganizeError)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.chatOrganizeError)));
     }
   }
 
@@ -502,7 +502,7 @@ class _ThreadRow extends StatelessWidget {
     final radio = controller;
     if (radio == null || model.connection != RadioConnection.connected) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(Strings.noRadioForTools)));
+          .showSnackBar(SnackBar(content: Text(strings.noRadioForTools)));
       return;
     }
     try {
@@ -511,7 +511,7 @@ class _ThreadRow extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            favourite ? Strings.favouriteAdded : Strings.favouriteRemoved,
+            favourite ? strings.favouriteAdded : strings.favouriteRemoved,
           ),
         ),
       );
@@ -524,6 +524,7 @@ class _ThreadRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final key = entry.key;
     final message = entry.value;
@@ -551,17 +552,17 @@ class _ThreadRow extends StatelessWidget {
         ? message?.text ?? ''
         : Reaction.preview(message, channel: isChannel);
     final ownPreview = message == null
-        ? Strings.noMessagesYet
+        ? strings.noMessagesYet
         : message.isOutbound
-        ? '${Strings.you}: $displayText'
+        ? '${strings.you}: $displayText'
         : displayText;
     final preview = message == null
-        ? Strings.noMessagesYet
+        ? strings.noMessagesYet
         : isChannel && message.senderName != null && !message.isOutbound
         ? '${model.channelSenderLabel(message.senderName!)}: $displayText'
         : previewStatus == null || previewStatus == MessageStatus.acknowledged
         ? ownPreview
-        : '$ownPreview · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? ' · Waiting for ACK' : ''}';
+        : '$ownPreview · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? strings.chatsWaitingForACK : ''}';
 
     final marked = library?.marked(key) == true;
     final hasUnread = unread > 0 || marked;
@@ -592,7 +593,7 @@ class _ThreadRow extends StatelessWidget {
           ? MeshAvatar(seed: title, icon: avatarIcon)
           : ExcludeSemantics(
               child: InkWell(
-                key: ValueKey(Strings.organizeChat(title)),
+                key: ValueKey(strings.organizeChat(title)),
                 customBorder: const CircleBorder(),
                 onTap: () => _organize(context, title, library!, contact),
                 child: SizedBox.square(
@@ -664,7 +665,7 @@ class _ThreadRow extends StatelessWidget {
       ),
       trailing: canRetry && !hasUnread
           ? IconButton(
-              tooltip: Strings.unreadPreviewRetry,
+              tooltip: strings.unreadPreviewRetry,
               icon: const Icon(Icons.refresh),
               onPressed: () => reviewRetry(context, model, key, message),
             )
@@ -673,7 +674,7 @@ class _ThreadRow extends StatelessWidget {
               Icons.circle,
               size: 12,
               color: context.palette.accent,
-              semanticLabel: Strings.markedUnread,
+              semanticLabel: strings.markedUnread,
             )
           : hasUnread
           ? UnreadCountBadge(

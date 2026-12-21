@@ -5,6 +5,7 @@ import '../../core/app_model.dart';
 import '../../core/notifications.dart';
 import '../../core/notifications/alert_rules.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 
 class AlertRulesPage extends StatefulWidget {
   const AlertRulesPage({required this.radio, super.key});
@@ -21,7 +22,9 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
     if (saving) return;
     if (rules.enabled.contains('quiet') && rules.start == rules.end) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose different start and end hours.')),
+        SnackBar(
+          content: Text(strings.alertRulesChooseDifferentStartAndEndHours),
+        ),
       );
       return;
     }
@@ -33,7 +36,9 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
       if (mounted) {
         setState(() => saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save notification rules.')),
+          SnackBar(
+            content: Text(strings.alertRulesCouldNotSaveNotificationRules),
+          ),
         );
       }
     }
@@ -68,252 +73,268 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
     ),
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Notification rules'),
-      actions: [
-        TextButton(onPressed: saving ? null : _save, child: const Text('Save')),
-      ],
-    ),
-    body: AbsorbPointer(
-      absorbing: saving,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 36),
-        children: [
-          toggle(
-            'quiet',
-            'Quiet hours',
-            hint: 'Silence alerts and message notifications in local time.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.alertRulesNotificationRules),
+        actions: [
+          TextButton(
+            onPressed: saving ? null : _save,
+            child: Text(strings.saveAction),
           ),
-          if (rules.enabled.contains('quiet')) ...[
-            choose(
-              'From',
-              rules.start,
-              List.generate(24, (i) => i),
-              ':00',
-              (v) => rules.start = v,
-            ),
-            choose(
-              'Until',
-              rules.end,
-              List.generate(24, (i) => i),
-              ':00',
-              (v) => rules.end = v,
-            ),
-          ],
-          choose(
-            'Cooldown per conversation or alert',
-            rules.cooldown,
-            [0, 1, 5, 15, 30, 60],
-            ' min',
-            (v) => rules.cooldown = v,
-          ),
-          toggle(
-            'keywords',
-            'Filter channel alerts by keyword',
-            hint: 'Muted channels stay silent. Mention filters still apply.',
-          ),
-          if (rules.enabled.contains('keywords'))
-            Padding(
-              padding: const EdgeInsets.all(MeshbaseSpace.lg),
-              child: TextFormField(
-                initialValue: rules.words,
-                maxLength: 256,
-                onChanged: (v) => rules.words = v,
-                decoration: const InputDecoration(
-                  labelText: 'Comma-separated words',
-                  helperText: 'Match any substring. Blank allows all.',
-                ),
-              ),
-            ),
-          if (rules.enabled.contains('keywords') &&
-              widget.radio.model.channels.isNotEmpty)
-            ExpansionTile(
-              childrenPadding: const EdgeInsets.only(bottom: MeshbaseSpace.lg),
-              title: const Text('Per-channel keywords'),
-              subtitle: const Text(
-                'Replace the default words for a channel. Leave blank to inherit.',
-              ),
-              children: [
-                for (final channel in widget.radio.model.channels)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: MeshbaseSpace.gutter,
-                      right: MeshbaseSpace.gutter,
-                      top: MeshbaseSpace.lg,
-                    ),
-                    child: Builder(
-                      builder: (_) {
-                        final key = AlertRules.scope(
-                          channel.key,
-                          channel.name,
-                          channel.hash,
-                        );
-                        return TextFormField(
-                          key: ValueKey(key),
-                          initialValue: rules.channelWords[key],
-                          maxLength: 256,
-                          decoration: InputDecoration(
-                            labelText: channel.name,
-                            hintText: 'Comma-separated words',
-                          ),
-                          onChanged: (v) {
-                            if (v.split(',').every((s) => s.trim().isEmpty)) {
-                              rules.channelWords.remove(key);
-                            } else {
-                              rules.channelWords[key] = v;
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ExpansionTile(
-            title: const Text('Conversation sounds'),
-            subtitle: const Text(
-              'Open Android settings for a conversation. Changes apply immediately.',
-            ),
-            children: [
-              if (widget.radio.model.chatList.isEmpty)
-                const ListTile(title: Text('No conversations')),
-              for (final entry in widget.radio.model.chatList)
-                if (!entry.key.startsWith('cli:'))
-                  ListTile(
-                    title: Text(widget.radio.model.displayTitleFor(entry.key)),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () async {
-                      final opened = await ChatNotifications.configureSound(
-                        entry.key,
-                      );
-                      if (!opened && context.mounted)
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Conversation sounds require Android 8 or later.',
-                            ),
-                          ),
-                        );
-                    },
-                  ),
-            ],
-          ),
-          ExpansionTile(
-            title: const Text('Priority contacts'),
-            subtitle: const Text(
-              'Allow direct messages during quiet hours and cooldowns. Mutes still apply.',
-            ),
-            children: [
-              if (widget.radio.model.contacts.isEmpty)
-                const ListTile(title: Text('No contacts')),
-              for (final c in widget.radio.model.contacts)
-                CheckboxListTile(
-                  title: Text(c.displayName),
-                  subtitle: Text(c.publicKeyPrefix),
-                  value: rules.priority.contains(c.publicKeyHex),
-                  onChanged: (v) => setState(
-                    () => v == true
-                        ? rules.priority.add(c.publicKeyHex)
-                        : rules.priority.remove(c.publicKeyHex),
-                  ),
-                ),
-            ],
-          ),
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Local alerts use observations while Meshbase runs. No extra radio requests are made.',
-            ),
-          ),
-          const ListTile(
-            title: Text('Activity summary'),
-            subtitle: Text(
-              'Previous day or Monday–Sunday. After 09:00 local time when the app runs. Muted chats are excluded.',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final entry in const {
-                  'off': 'Off',
-                  'day': 'Daily',
-                  'week': 'Weekly',
-                }.entries)
-                  ChoiceChip(
-                    label: Text(entry.value),
-                    selected: rules.digest == entry.key,
-                    onSelected: (_) => setState(() => rules.digest = entry.key),
-                  ),
-              ],
-            ),
-          ),
-          toggle('favourite', 'Favourite advert received'),
-          toggle('repeater', 'Repeater advert received'),
-          if (rules.enabled.contains('repeater')) ...[
+        ],
+      ),
+      body: AbsorbPointer(
+        absorbing: saving,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 36),
+          children: [
             toggle(
-              'selectedRepeaters',
-              'Only specific repeaters',
-              hint: 'Favourite alerts remain separate.',
+              'quiet',
+              strings.alertRulesQuietHours,
+              hint: strings.alertRulesSilenceAlertsAndMessageNotificationsIn,
             ),
-            if (rules.enabled.contains('selectedRepeaters'))
+            if (rules.enabled.contains('quiet')) ...[
+              choose(
+                strings.messageInfoFromLabel,
+                rules.start,
+                List.generate(24, (i) => i),
+                ':00',
+                (v) => rules.start = v,
+              ),
+              choose(
+                strings.alertRulesUntil,
+                rules.end,
+                List.generate(24, (i) => i),
+                ':00',
+                (v) => rules.end = v,
+              ),
+            ],
+            choose(
+              strings.alertRulesCooldownPerConversationOrAlert,
+              rules.cooldown,
+              [0, 1, 5, 15, 30, 60],
+              strings.alertRulesMin,
+              (v) => rules.cooldown = v,
+            ),
+            toggle(
+              'keywords',
+              strings.alertRulesFilterChannelAlertsByKeyword,
+              hint: strings.alertRulesMutedChannelsStaySilentMentionFilters,
+            ),
+            if (rules.enabled.contains('keywords'))
+              Padding(
+                padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                child: TextFormField(
+                  initialValue: rules.words,
+                  maxLength: 256,
+                  onChanged: (v) => rules.words = v,
+                  decoration: InputDecoration(
+                    labelText: strings.alertRulesCommaSeparatedWords,
+                    helperText:
+                        strings.alertRulesMatchAnySubstringBlankAllowsAll,
+                  ),
+                ),
+              ),
+            if (rules.enabled.contains('keywords') &&
+                widget.radio.model.channels.isNotEmpty)
               ExpansionTile(
-                title: Text('Selected repeaters (${rules.repeaters.length})'),
+                childrenPadding: const EdgeInsets.only(
+                  bottom: MeshbaseSpace.lg,
+                ),
+                title: Text(strings.alertRulesPerChannelKeywords),
+                subtitle: Text(strings.alertRulesReplaceTheDefaultWordsForA),
                 children: [
-                  if (!widget.radio.model.contacts.any(
-                    (c) => c.type == ContactType.repeater,
-                  ))
-                    const ListTile(title: Text('No saved repeaters')),
-                  for (final c in widget.radio.model.contacts.where(
-                    (c) => c.type == ContactType.repeater,
-                  ))
-                    CheckboxListTile(
-                      value: rules.repeaters.contains(c.publicKeyHex),
-                      title: Text(c.displayName),
-                      subtitle: Text(c.publicKeyPrefix),
-                      onChanged: (v) => setState(
-                        () => v == true
-                            ? rules.repeaters.add(c.publicKeyHex)
-                            : rules.repeaters.remove(c.publicKeyHex),
+                  for (final channel in widget.radio.model.channels)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        left: MeshbaseSpace.gutter,
+                        right: MeshbaseSpace.gutter,
+                        top: MeshbaseSpace.lg,
                       ),
-                    ),
-                  if (rules.repeaters.isNotEmpty)
-                    TextButton(
-                      onPressed: () => setState(rules.repeaters.clear),
-                      child: const Text('Clear selection'),
+                      child: Builder(
+                        builder: (_) {
+                          final key = AlertRules.scope(
+                            channel.key,
+                            channel.name,
+                            channel.hash,
+                          );
+                          return TextFormField(
+                            key: ValueKey(key),
+                            initialValue: rules.channelWords[key],
+                            maxLength: 256,
+                            decoration: InputDecoration(
+                              labelText: channel.name,
+                              hintText: strings.alertRulesCommaSeparatedWords,
+                            ),
+                            onChanged: (v) {
+                              if (v.split(',').every((s) => s.trim().isEmpty)) {
+                                rules.channelWords.remove(key);
+                              } else {
+                                rules.channelWords[key] = v;
+                              }
+                            },
+                          );
+                        },
+                      ),
                     ),
                 ],
               ),
+            ExpansionTile(
+              title: Text(strings.alertRulesConversationSounds),
+              subtitle: Text(
+                strings.alertRulesOpenAndroidSettingsForAConversation,
+              ),
+              children: [
+                if (widget.radio.model.chatList.isEmpty)
+                  ListTile(title: Text(strings.alertRulesNoConversations)),
+                for (final entry in widget.radio.model.chatList)
+                  if (!entry.key.startsWith('cli:'))
+                    ListTile(
+                      title: Text(
+                        widget.radio.model.displayTitleFor(entry.key),
+                      ),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () async {
+                        final opened = await ChatNotifications.configureSound(
+                          entry.key,
+                        );
+                        if (!opened && context.mounted)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                strings
+                                    .alertRulesConversationSoundsRequireAndroid8Or,
+                              ),
+                            ),
+                          );
+                      },
+                    ),
+              ],
+            ),
+            ExpansionTile(
+              title: Text(strings.alertRulesPriorityContacts),
+              subtitle: Text(
+                strings.alertRulesAllowDirectMessagesDuringQuietHours,
+              ),
+              children: [
+                if (widget.radio.model.contacts.isEmpty)
+                  ListTile(title: Text(strings.alertRulesNoContacts)),
+                for (final c in widget.radio.model.contacts)
+                  CheckboxListTile(
+                    title: Text(c.displayName),
+                    subtitle: Text(c.publicKeyPrefix),
+                    value: rules.priority.contains(c.publicKeyHex),
+                    onChanged: (v) => setState(
+                      () => v == true
+                          ? rules.priority.add(c.publicKeyHex)
+                          : rules.priority.remove(c.publicKeyHex),
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                strings.alertRulesLocalAlertsUseObservationsWhileMeshbase,
+              ),
+            ),
+            ListTile(
+              title: Text(strings.alertRulesActivitySummary),
+              subtitle: Text(
+                strings.alertRulesPreviousDayOrMondaySundayAfter0900,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final entry in {
+                    'off': strings.outboxOff,
+                    'day': strings.alertRulesDaily,
+                    'week': strings.alertRulesWeekly,
+                  }.entries)
+                    ChoiceChip(
+                      label: Text(entry.value),
+                      selected: rules.digest == entry.key,
+                      onSelected: (_) =>
+                          setState(() => rules.digest = entry.key),
+                    ),
+                ],
+              ),
+            ),
+            toggle('favourite', strings.alertRulesFavouriteAdvertReceived),
+            toggle('repeater', strings.alertRulesRepeaterAdvertReceived),
+            if (rules.enabled.contains('repeater')) ...[
+              toggle(
+                'selectedRepeaters',
+                strings.alertRulesOnlySpecificRepeaters,
+                hint: strings.alertRulesFavouriteAlertsRemainSeparate,
+              ),
+              if (rules.enabled.contains('selectedRepeaters'))
+                ExpansionTile(
+                  title: Text(
+                    strings.alertRulesSelectedRepeaters(rules.repeaters.length),
+                  ),
+                  children: [
+                    if (!widget.radio.model.contacts.any(
+                      (c) => c.type == ContactType.repeater,
+                    ))
+                      ListTile(title: Text(strings.alertRulesNoSavedRepeaters)),
+                    for (final c in widget.radio.model.contacts.where(
+                      (c) => c.type == ContactType.repeater,
+                    ))
+                      CheckboxListTile(
+                        value: rules.repeaters.contains(c.publicKeyHex),
+                        title: Text(c.displayName),
+                        subtitle: Text(c.publicKeyPrefix),
+                        onChanged: (v) => setState(
+                          () => v == true
+                              ? rules.repeaters.add(c.publicKeyHex)
+                              : rules.repeaters.remove(c.publicKeyHex),
+                        ),
+                      ),
+                    if (rules.repeaters.isNotEmpty)
+                      TextButton(
+                        onPressed: () => setState(rules.repeaters.clear),
+                        child: Text(strings.alertRulesClearSelection),
+                      ),
+                  ],
+                ),
+            ],
+            toggle(
+              'battery',
+              strings.alertRulesLowRadioVoltage,
+              hint: strings.alertRulesCheckedOnConnectionAndDeviceRefresh,
+            ),
+            if (rules.enabled.contains('battery'))
+              choose(
+                strings.alertRulesAtOrBelow,
+                rules.battery,
+                [for (var i = 2800; i <= 4200; i += 100) i],
+                strings.alertRulesMV,
+                (v) => rules.battery = v,
+              ),
+            toggle('lost', strings.alertRulesConnectionLost),
+            if (rules.enabled.contains('lost'))
+              choose(
+                strings.alertRulesDisconnectedFor,
+                rules.disconnect,
+                [1, 5, 15, 30, 60],
+                strings.alertRulesMin,
+                (v) => rules.disconnect = v,
+              ),
+            toggle('expiry', strings.alertRulesQueuedMessageExpired),
+            toggle(
+              'telemetry',
+              strings.alertRulesSensorThresholdOrStaleReading,
+            ),
           ],
-          toggle(
-            'battery',
-            'Low radio voltage',
-            hint: 'Checked on connection and device refresh. Set a threshold appropriate for your radio.',
-          ),
-          if (rules.enabled.contains('battery'))
-            choose(
-              'At or below',
-              rules.battery,
-              [for (var i = 2800; i <= 4200; i += 100) i],
-              ' mV',
-              (v) => rules.battery = v,
-            ),
-          toggle('lost', 'Connection lost'),
-          if (rules.enabled.contains('lost'))
-            choose(
-              'Disconnected for',
-              rules.disconnect,
-              [1, 5, 15, 30, 60],
-              ' min',
-              (v) => rules.disconnect = v,
-            ),
-          toggle('expiry', 'Queued message expired'),
-          toggle('telemetry', 'Sensor threshold or stale reading'),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

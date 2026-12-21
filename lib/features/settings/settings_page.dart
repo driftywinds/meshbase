@@ -107,17 +107,18 @@ class _SettingsPageState extends State<SettingsPage>
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.tabSettings),
+        title: Text(strings.tabSettings),
         actions: <Widget>[
           MainTabToolbar(model: widget.model, controller: widget.controller),
         ],
         bottom: TabBar(
           controller: _tabs,
-          tabs: const <Widget>[
-            Tab(text: Strings.meshCoreTab),
-            Tab(text: Strings.appTab),
+          tabs: <Widget>[
+            Tab(text: strings.meshCoreTab),
+            Tab(text: strings.appTab),
           ],
         ),
       ),
@@ -190,18 +191,18 @@ class _AppTabState extends State<_AppTab> {
   }
 
   String _themeModeLabel(AppThemeMode mode) => switch (mode) {
-    AppThemeMode.dark => Strings.themeDark,
-    AppThemeMode.light => Strings.themeLight,
-    AppThemeMode.system => Strings.themeSystem,
+    AppThemeMode.dark => strings.themeDark,
+    AppThemeMode.light => strings.themeLight,
+    AppThemeMode.system => strings.themeSystem,
   };
 
   String _accentLabel(MeshbaseAccent accent) => switch (accent) {
-    MeshbaseAccent.green => Strings.accentGreen,
-    MeshbaseAccent.blue => Strings.accentBlue,
-    MeshbaseAccent.teal => Strings.accentTeal,
-    MeshbaseAccent.amber => Strings.accentAmber,
-    MeshbaseAccent.rose => Strings.accentRose,
-    MeshbaseAccent.violet => Strings.accentViolet,
+    MeshbaseAccent.green => strings.accentGreen,
+    MeshbaseAccent.blue => strings.accentBlue,
+    MeshbaseAccent.teal => strings.accentTeal,
+    MeshbaseAccent.amber => strings.accentAmber,
+    MeshbaseAccent.rose => strings.accentRose,
+    MeshbaseAccent.violet => strings.accentViolet,
   };
 
   Widget _accentSwatch(BuildContext context, MeshbaseAccent accent) {
@@ -319,29 +320,29 @@ class _AppTabState extends State<_AppTab> {
   };
 
   String _toolbarLabel(ToolbarAction action) => switch (action) {
-    ToolbarAction.bluetooth => Strings.toolbarBluetoothLabel,
-    ToolbarAction.signalInfo => Strings.toolbarSignalLabel,
-    ToolbarAction.loraScan => Strings.toolbarScanLabel,
+    ToolbarAction.bluetooth => strings.toolbarBluetoothLabel,
+    ToolbarAction.signalInfo => strings.toolbarSignalLabel,
+    ToolbarAction.loraScan => strings.toolbarScanLabel,
   };
 
   String _toolbarHintFor(ToolbarAction action) => switch (action) {
-    ToolbarAction.bluetooth => Strings.toolbarBluetoothHint,
-    ToolbarAction.signalInfo => Strings.toolbarSignalHint,
-    ToolbarAction.loraScan => Strings.toolbarScanHint,
+    ToolbarAction.bluetooth => strings.toolbarBluetoothHint,
+    ToolbarAction.signalInfo => strings.toolbarSignalHint,
+    ToolbarAction.loraScan => strings.toolbarScanHint,
   };
 
   String _chatTextSizeLabel(ChatTextSize size) => switch (size) {
-    ChatTextSize.small => Strings.chatTextSizeSmall,
-    ChatTextSize.defaultSize => Strings.chatTextSizeDefault,
-    ChatTextSize.large => Strings.chatTextSizeLarge,
-    ChatTextSize.extraLarge => Strings.chatTextSizeExtraLarge,
+    ChatTextSize.small => strings.chatTextSizeSmall,
+    ChatTextSize.defaultSize => strings.chatTextSizeDefault,
+    ChatTextSize.large => strings.chatTextSizeLarge,
+    ChatTextSize.extraLarge => strings.chatTextSizeExtraLarge,
   };
 
   String _deliveryStatusDisplayLabel(DeliveryStatusDisplay display) =>
       switch (display) {
-        DeliveryStatusDisplay.compact => Strings.deliveryStatusDisplayCompact,
+        DeliveryStatusDisplay.compact => strings.deliveryStatusDisplayCompact,
         DeliveryStatusDisplay.descriptive =>
-          Strings.deliveryStatusDisplayDescriptive,
+          strings.deliveryStatusDisplayDescriptive,
       };
 
   Future<void> _confirmClearHistory() async {
@@ -351,17 +352,17 @@ class _AppTabState extends State<_AppTab> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.clearHistoryConfirmTitle),
-        content: const Text(Strings.clearHistoryConfirmBody),
+        title: Text(strings.clearHistoryConfirmTitle),
+        content: Text(strings.clearHistoryConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             key: const ValueKey<String>('clear-history-confirm'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.clearHistoryConfirmAction),
+            child: Text(strings.clearHistoryConfirmAction),
           ),
         ],
       ),
@@ -370,19 +371,18 @@ class _AppTabState extends State<_AppTab> {
     try {
       await controller.clearAllHistory();
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(Strings.clearHistoryDone)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.clearHistoryDone)));
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(Strings.clearHistoryFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.clearHistoryFailed)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
@@ -406,11 +406,11 @@ class _AppTabState extends State<_AppTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          Strings.appName,
+                          strings.appName,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
-                          Strings.appTagline,
+                          strings.appTagline,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: context.palette.textSecondary),
                         ),
@@ -420,15 +420,15 @@ class _AppTabState extends State<_AppTab> {
                 ],
               ),
             ),
-            const SectionHeader(Strings.sectionAppearance),
+            SectionHeader(strings.sectionAppearance),
             MeshCard(
               children: <Widget>[
                 if (widget.controller case final radio?)
                   ListTile(
                     leading: const Icon(Icons.notifications_active_outlined),
-                    title: const Text('Notification rules'),
-                    subtitle: const Text(
-                      'Quiet hours, priorities and radio alerts',
+                    title: Text(strings.alertRulesNotificationRules),
+                    subtitle: Text(
+                      strings.settingsQuietHoursPrioritiesAndRadioAlerts,
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
@@ -440,9 +440,9 @@ class _AppTabState extends State<_AppTab> {
                 if (widget.controller?.store case final store?)
                   ListTile(
                     leading: const Icon(Icons.filter_alt_outlined),
-                    title: const Text('Message filters'),
-                    subtitle: const Text(
-                      'Blocked senders, spam rules and hidden messages',
+                    title: Text(strings.channelPreferencesMessageFilters),
+                    subtitle: Text(
+                      strings.settingsBlockedSendersSpamRulesAndHidden,
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
@@ -456,8 +456,8 @@ class _AppTabState extends State<_AppTab> {
                   ),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_off_outlined),
-                  title: const Text(Strings.hidePreviewsLabel),
-                  subtitle: const Text(Strings.hidePreviewsHint),
+                  title: Text(strings.hidePreviewsLabel),
+                  subtitle: Text(strings.hidePreviewsHint),
                   value: _hidePreviews,
                   onChanged: _setHidePreviews,
                 ),
@@ -467,12 +467,12 @@ class _AppTabState extends State<_AppTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        Strings.themeLabel,
+                        strings.themeLabel,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       Text(
-                        Strings.themeModeHint,
+                        strings.themeModeHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.sm),
@@ -493,16 +493,16 @@ class _AppTabState extends State<_AppTab> {
                       ),
                       const SizedBox(height: MeshbaseSpace.lg),
                       Text(
-                        Strings.accentLabel,
+                        strings.accentLabel,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       if (widget.model.accentSeed != null)
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Use Android colours'),
-                          subtitle: const Text(
-                            'Follow your Material You palette.',
+                          title: Text(strings.settingsUseAndroidColours),
+                          subtitle: Text(
+                            strings.settingsFollowYourMaterialYouPalette,
                           ),
                           value: widget.model.systemAccent,
                           onChanged: (value) async {
@@ -514,8 +514,10 @@ class _AppTabState extends State<_AppTab> {
                             } on Object {
                               if (mounted)
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Could not save appearance.'),
+                                  SnackBar(
+                                    content: Text(
+                                      strings.settingsCouldNotSaveAppearance,
+                                    ),
                                   ),
                                 );
                             }
@@ -524,7 +526,7 @@ class _AppTabState extends State<_AppTab> {
                       if (!widget.model.systemAccent ||
                           widget.model.accentSeed == null) ...[
                         Text(
-                          Strings.accentHint,
+                          strings.accentHint,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: MeshbaseSpace.sm),
@@ -542,7 +544,7 @@ class _AppTabState extends State<_AppTab> {
                 ),
               ],
             ),
-            const SectionHeader(Strings.sectionChat),
+            SectionHeader(strings.sectionChat),
             MeshCard(
               children: <Widget>[
                 Padding(
@@ -551,12 +553,12 @@ class _AppTabState extends State<_AppTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        Strings.deliveryStatusDisplayLabel,
+                        strings.deliveryStatusDisplayLabel,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       Text(
-                        Strings.deliveryStatusDisplayHint,
+                        strings.deliveryStatusDisplayHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.sm),
@@ -587,12 +589,12 @@ class _AppTabState extends State<_AppTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        Strings.chatTextSizeLabel,
+                        strings.chatTextSizeLabel,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       Text(
-                        Strings.chatTextSizeHint,
+                        strings.chatTextSizeHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.sm),
@@ -620,11 +622,11 @@ class _AppTabState extends State<_AppTab> {
                 if (widget.controller?.store != null)
                   ListTile(
                     leading: const Icon(Icons.backup_outlined),
-                    title: const Text('Backup and restore'),
+                    title: Text(strings.backupBackupAndRestore),
                     subtitle: Text(
                       widget.model.device == null
-                          ? 'Connect your radio first'
-                          : 'Encrypted local files for this radio',
+                          ? strings.settingsConnectYourRadioFirst
+                          : strings.settingsEncryptedLocalFilesForThisRadio,
                     ),
                     enabled: widget.model.device != null,
                     onTap: widget.model.device == null
@@ -644,13 +646,13 @@ class _AppTabState extends State<_AppTab> {
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,
                   leading: const Icon(Icons.delete_sweep_outlined),
-                  title: const Text(Strings.clearHistoryLabel),
-                  subtitle: const Text(Strings.clearHistoryHint),
+                  title: Text(strings.clearHistoryLabel),
+                  subtitle: Text(strings.clearHistoryHint),
                   onTap: canClear ? _confirmClearHistory : null,
                 ),
               ],
             ),
-            const SectionHeader(Strings.sectionToolbar),
+            SectionHeader(strings.sectionToolbar),
             MeshCard(
               children: <Widget>[
                 Padding(
@@ -659,17 +661,17 @@ class _AppTabState extends State<_AppTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        Strings.toolbarTitle,
+                        strings.toolbarTitle,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       Text(
-                        Strings.toolbarHint,
+                        strings.toolbarHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
                       Text(
-                        Strings.toolbarDefaultsHint,
+                        strings.toolbarDefaultsHint,
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: context.palette.textSecondary),
                       ),
@@ -706,7 +708,7 @@ class _AppTabState extends State<_AppTab> {
               ],
             ),
             if (widget.controller?.store?.library case final library?) ...[
-              const SectionHeader('Composer'),
+              SectionHeader(strings.settingsComposer),
               MeshCard(
                 children: <Widget>[
                   ListenableBuilder(
@@ -718,9 +720,9 @@ class _AppTabState extends State<_AppTab> {
                         } on Object {
                           if (context.mounted)
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Could not save composer setting',
+                                  strings.settingsCouldNotSaveComposerSetting,
                                 ),
                               ),
                             );
@@ -730,9 +732,9 @@ class _AppTabState extends State<_AppTab> {
                       return Column(
                         children: [
                           SwitchListTile(
-                            title: const Text('Open keyboard in chats'),
-                            subtitle: const Text(
-                              'Focus the message field when you open a conversation.',
+                            title: Text(strings.settingsOpenKeyboardInChats),
+                            subtitle: Text(
+                              strings.settingsFocusTheMessageFieldWhenYou,
                             ),
                             value: library.focusComposer,
                             onChanged: (v) =>
@@ -740,9 +742,9 @@ class _AppTabState extends State<_AppTab> {
                           ),
                           Divider(height: 1, color: context.palette.outline),
                           SwitchListTile(
-                            title: const Text('Capitalize sentences'),
-                            subtitle: const Text(
-                              'Ask your keyboard to capitalize new sentences in chat.',
+                            title: Text(strings.settingsCapitalizeSentences),
+                            subtitle: Text(
+                              strings.settingsAskYourKeyboardToCapitalizeNew,
                             ),
                             value: library.capitalize,
                             onChanged: (v) => update(library.setCapitalize(v)),
@@ -754,8 +756,8 @@ class _AppTabState extends State<_AppTab> {
                   ),
                   ListTile(
                     leading: const Icon(Icons.short_text),
-                    title: const Text(Strings.templateTitle),
-                    subtitle: const Text(Strings.templateSettingsHint),
+                    title: Text(strings.templateTitle),
+                    subtitle: Text(strings.templateSettingsHint),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -766,21 +768,21 @@ class _AppTabState extends State<_AppTab> {
                 ],
               ),
             ],
-            const SectionHeader(Strings.sectionAbout),
+            SectionHeader(strings.sectionAbout),
             MeshCard(
               children: <Widget>[
-                const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text(Strings.versionLabel),
-                  subtitle: Text(SettingsPage.appVersion),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(strings.versionLabel),
+                  subtitle: const Text(SettingsPage.appVersion),
                 ),
                 ListTile(
                   leading: const Icon(Icons.description_outlined),
-                  title: const Text(Strings.licencesLabel),
+                  title: Text(strings.licencesLabel),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showLicensePage(
                     context: context,
-                    applicationName: Strings.appName,
+                    applicationName: strings.appName,
                     applicationVersion: SettingsPage.appVersion,
                   ),
                 ),
@@ -794,7 +796,7 @@ class _AppTabState extends State<_AppTab> {
                 0,
               ),
               child: Text(
-                Strings.aboutBody,
+                strings.aboutBody,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -834,36 +836,35 @@ class _ToolbarIconRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final moveUp = selected && index > 0;
     final moveDown = selected && index < selectedCount - 1;
     void move(int delta) => onMove(index + delta);
     final menu = MeshbasePopupMenuButton<int>(
       key: ValueKey<String>('toolbar-move-${action.name}'),
-      tooltip: Strings.moreTooltip,
+      tooltip: strings.moreTooltip,
       padding: EdgeInsets.zero,
       iconSize: MeshbaseTarget.minSize,
       onSelected: move,
       itemBuilder: (BuildContext menuContext) => <PopupMenuEntry<int>>[
         if (moveDown)
-          const PopupMenuItem<int>(
+          PopupMenuItem<int>(
             value: 1,
-            child: _MoveMenuItem(label: Strings.moveDownAction),
+            child: _MoveMenuItem(label: strings.moveDownAction),
           ),
         if (moveUp)
-          const PopupMenuItem<int>(
+          PopupMenuItem<int>(
             value: -1,
-            child: _MoveMenuItem(label: Strings.moveUpAction),
+            child: _MoveMenuItem(label: strings.moveUpAction),
           ),
       ],
     );
     return Semantics(
       customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
         if (moveUp)
-          const CustomSemanticsAction(label: Strings.moveUpAction): () =>
-              move(-1),
+          CustomSemanticsAction(label: strings.moveUpAction): () => move(-1),
         if (moveDown)
-          const CustomSemanticsAction(label: Strings.moveDownAction): () =>
-              move(1),
+          CustomSemanticsAction(label: strings.moveDownAction): () => move(1),
       },
       child: ListTile(
         onTap: () => onChanged(action, !selected),
@@ -891,7 +892,7 @@ class _ToolbarIconRow extends StatelessWidget {
                       child: Icon(
                         Icons.drag_handle,
                         key: ValueKey<String>('toolbar-handle-${action.name}'),
-                        semanticLabel: Strings.toolbarReorderHint,
+                        semanticLabel: strings.toolbarReorderHint,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
@@ -936,6 +937,7 @@ class _MeshCoreTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: model,
       builder: (BuildContext context, Widget? _) {
@@ -948,17 +950,17 @@ class _MeshCoreTab extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
           children: <Widget>[
             if (device == null)
-              const StatusBanner(text: Strings.settingsEmptyBody)
+              StatusBanner(text: strings.settingsEmptyBody)
             else if (!connected)
               StatusBanner(
                 text: model.reconnectSeconds != null
-                    ? Strings.reconnectingIn(model.reconnectSeconds!)
-                    : Strings.radioDisconnectedBar,
+                    ? strings.reconnectingIn(model.reconnectSeconds!)
+                    : strings.radioDisconnectedBar,
                 icon: Icons.link_off,
                 action: model.reconnectSeconds != null && controller != null
                     ? TextButton(
                         onPressed: () => unawaited(controller!.reconnectNow()),
-                        child: const Text(Strings.connectNowAction),
+                        child: Text(strings.connectNowAction),
                       )
                     : null,
               ),
@@ -989,7 +991,7 @@ class _MeshCoreTab extends StatelessWidget {
                         const SizedBox(width: MeshbaseSpace.md),
                         Expanded(
                           child: Text(
-                            Strings.connectedTo(nodeName ?? device.name),
+                            strings.connectedTo(nodeName ?? device.name),
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
@@ -998,7 +1000,7 @@ class _MeshCoreTab extends StatelessWidget {
                           key: const ValueKey<String>(
                             'connected-card-disconnect',
                           ),
-                          tooltip: Strings.disconnectAction,
+                          tooltip: strings.disconnectAction,
                           constraints: const BoxConstraints(
                             minWidth: MeshbaseTarget.minSize,
                             minHeight: MeshbaseTarget.minSize,
@@ -1029,11 +1031,11 @@ class _MeshCoreTab extends StatelessWidget {
                       horizontal: MeshbaseSpace.lg,
                       vertical: MeshbaseSpace.xs,
                     ),
-                    leading: const MeshAvatar(
-                      seed: Strings.connectRadio,
+                    leading: MeshAvatar(
+                      seed: strings.connectRadio,
                       icon: Icons.bluetooth,
                     ),
-                    title: const Text(Strings.connectRadio),
+                    title: Text(strings.connectRadio),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -1045,110 +1047,110 @@ class _MeshCoreTab extends StatelessWidget {
                 ],
               ),
             if (device != null) ...<Widget>[
-              const SectionHeader(Strings.sectionDevice),
+              SectionHeader(strings.sectionDevice),
               MeshCard(
                 children: <Widget>[
-                  ValueRow(label: Strings.deviceLabel, value: device.name),
+                  ValueRow(label: strings.deviceLabel, value: device.name),
                   ValueRow(
-                    label: Strings.firmwareLabel,
+                    label: strings.firmwareLabel,
                     value: device.firmware,
                   ),
                   ValueRow(
-                    label: Strings.nodeNameLabel,
+                    label: strings.nodeNameLabel,
                     value: device.nodeName,
                   ),
                   ValueRow(
-                    label: Strings.publicKeyLabel,
+                    label: strings.publicKeyLabel,
                     value: device.publicKeyPrefix,
                     monospace: true,
                   ),
                   ValueRow(
-                    label: Strings.connectionLabel,
+                    label: strings.connectionLabel,
                     value: switch (model.connection) {
-                      RadioConnection.connected => Strings.connected,
-                      RadioConnection.disconnected => Strings.disconnected,
-                      RadioConnection.connecting => Strings.connecting,
+                      RadioConnection.connected => strings.connected,
+                      RadioConnection.disconnected => strings.disconnected,
+                      RadioConnection.connecting => strings.connecting,
                     },
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionRadio),
+              SectionHeader(strings.sectionRadio),
               MeshCard(
                 children: <Widget>[
                   ValueRow(
-                    label: Strings.frequencyLabel,
+                    label: strings.frequencyLabel,
                     value: device.frequencyLabel,
                   ),
                   ValueRow(
-                    label: Strings.bandwidthLabel,
+                    label: strings.bandwidthLabel,
                     value: device.bandwidthLabel,
                   ),
                   ValueRow(
-                    label: Strings.spreadingFactorLabel,
-                    value: 'SF${device.sf}',
+                    label: strings.spreadingFactorLabel,
+                    value: strings.settingsSF(device.sf),
                   ),
                   ValueRow(
-                    label: Strings.codingRateLabel,
+                    label: strings.codingRateLabel,
                     value: '${device.cr}/5',
                   ),
                   ValueRow(
-                    label: Strings.txPowerLabel,
-                    value: '${device.txPowerDbm} dBm',
+                    label: strings.txPowerLabel,
+                    value: strings.settingsDBm(device.txPowerDbm),
                   ),
                   ValueRow(
-                    label: Strings.pathHashModeLabel,
-                    value: '${device.pathHashMode + 1} byte',
+                    label: strings.pathHashModeLabel,
+                    value: strings.settingsByte(device.pathHashMode + 1),
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionBatteryStorage),
+              SectionHeader(strings.sectionBatteryStorage),
               MeshCard(
                 children: <Widget>[
                   ValueRow(
-                    label: Strings.batteryLabel,
+                    label: strings.batteryLabel,
                     value: device.batteryLabel,
                   ),
                   ValueRow(
-                    label: Strings.storageLabel,
+                    label: strings.storageLabel,
                     value: device.storageLabel,
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionNetwork),
+              SectionHeader(strings.sectionNetwork),
               MeshCard(
                 children: <Widget>[
                   ValueRow(
-                    label: Strings.channelSlotsLabel,
+                    label: strings.channelSlotsLabel,
                     value: '${device.channelSlots}',
                   ),
                   ValueRow(
-                    label: Strings.contactCapLabel,
+                    label: strings.contactCapLabel,
                     value: '${device.contactCap}',
                   ),
                 ],
               ),
             ],
             if (controller != null) ...<Widget>[
-              const SectionHeader(Strings.sectionTools),
+              SectionHeader(strings.sectionTools),
               MeshCard(
                 children: <Widget>[
                   if (openFieldMode case final open?)
                     _ActionTile(
                       icon: Icons.explore_outlined,
-                      title: 'Field mode',
+                      title: strings.settingsFieldMode,
                       enabled: true,
                       onTap: open,
                     ),
                   _ActionTile(
                     icon: Icons.monitor_heart_outlined,
-                    title: 'Meshbase Insights',
+                    title: strings.settingsMeshbaseInsights,
                     enabled: true,
                     onTap: () =>
                         _push(context, InsightsPage(radio: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.tune,
-                    title: Strings.radioSettingsTitle,
+                    title: strings.radioSettingsTitle,
                     enabled: connected,
                     onTap: () => _push(
                       context,
@@ -1161,35 +1163,35 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                   _ActionTile(
                     icon: Icons.terminal,
-                    title: Strings.cliConsoleTitle,
+                    title: strings.cliConsoleTitle,
                     enabled: connected && (device?.supports(14) ?? false),
                     onTap: () =>
                         _push(context, CliConsolePage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.insights,
-                    title: Strings.statsTitle,
+                    title: strings.statsTitle,
                     enabled: connected && (device?.supports(8) ?? false),
                     onTap: () =>
                         _push(context, StatsPage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.settings_input_component,
-                    title: Strings.customVarsTitle,
+                    title: strings.customVarsTitle,
                     enabled: connected,
                     onTap: () =>
                         _push(context, CustomVarsPage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.forum_outlined,
-                    title: Strings.channelsTitle,
+                    title: strings.channelsTitle,
                     enabled: connected,
                     onTap: () =>
                         _push(context, ChannelsPage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.build_outlined,
-                    title: Strings.advancedToolsTitle,
+                    title: strings.advancedToolsTitle,
                     enabled: connected,
                     onTap: () => _push(
                       context,
@@ -1198,47 +1200,47 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                   _ActionTile(
                     icon: Icons.receipt_long_outlined,
-                    title: Strings.activityTitle,
+                    title: strings.activityTitle,
                     enabled: true,
                     onTap: () =>
                         _push(context, ActivityPage(controller: controller!)),
                   ),
                 ],
               ),
-              const SectionHeader(Strings.sectionMaintenance),
+              SectionHeader(strings.sectionMaintenance),
               MeshCard(
                 children: <Widget>[
                   _ActionTile(
                     icon: Icons.password,
-                    title: Strings.pinRow,
+                    title: strings.pinRow,
                     enabled: connected,
                     chevron: false,
                     onTap: () => _editPin(context, controller!),
                   ),
                   _ActionTile(
                     icon: Icons.key,
-                    title: Strings.exportPrivateKeyRow,
+                    title: strings.exportPrivateKeyRow,
                     enabled: connected,
                     chevron: false,
                     onTap: () => _exportKey(context, controller!),
                   ),
                   _ActionTile(
                     icon: Icons.vpn_key_outlined,
-                    title: Strings.importPrivateKeyRow,
+                    title: strings.importPrivateKeyRow,
                     enabled: connected,
                     chevron: false,
                     onTap: () => _importKey(context, controller!),
                   ),
                   _ActionTile(
                     icon: Icons.restart_alt,
-                    title: Strings.rebootRow,
+                    title: strings.rebootRow,
                     enabled: connected,
                     chevron: false,
                     onTap: () => _confirmReboot(context, controller!),
                   ),
                   _ActionTile(
                     icon: Icons.delete_forever,
-                    title: Strings.factoryResetRow,
+                    title: strings.factoryResetRow,
                     enabled: connected,
                     chevron: false,
                     destructive: true,
@@ -1269,8 +1271,8 @@ class _MeshCoreTab extends StatelessWidget {
   ) async {
     final text = await promptText(
       context,
-      title: Strings.pinRow,
-      hint: Strings.pinHint,
+      title: strings.pinRow,
+      hint: strings.pinHint,
       keyboardType: TextInputType.number,
       obscureText: true,
       enableSuggestions: false,
@@ -1278,7 +1280,7 @@ class _MeshCoreTab extends StatelessWidget {
       validator: (String value) {
         final pin = int.tryParse(value);
         if (pin == null || (pin != 0 && (pin < 100000 || pin > 999999))) {
-          return Strings.invalidValue;
+          return strings.invalidValue;
         }
         return null;
       },
@@ -1287,18 +1289,18 @@ class _MeshCoreTab extends StatelessWidget {
     if (!context.mounted) return;
     final pin = int.tryParse(text);
     if (pin == null || (pin != 0 && (pin < 100000 || pin > 999999))) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     final confirm = await promptText(
       context,
-      title: Strings.confirmPinTitle,
-      hint: Strings.pinHint,
+      title: strings.confirmPinTitle,
+      hint: strings.pinHint,
       keyboardType: TextInputType.number,
       obscureText: true,
       enableSuggestions: false,
       autocorrect: false,
-      validator: (String value) => value != text ? Strings.pinMismatch : null,
+      validator: (String value) => value != text ? strings.pinMismatch : null,
     );
     if (confirm == null || !context.mounted) return;
     if (pin == 0) {
@@ -1306,19 +1308,19 @@ class _MeshCoreTab extends StatelessWidget {
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
           scrollable: true,
-          title: const Text(Strings.disablePinTitle),
-          content: const Text(Strings.disablePinBody),
+          title: Text(strings.disablePinTitle),
+          content: Text(strings.disablePinBody),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.disablePinAction),
+              child: Text(strings.disablePinAction),
             ),
           ],
         ),
@@ -1327,7 +1329,7 @@ class _MeshCoreTab extends StatelessWidget {
     }
     try {
       await controller.setPin(pin);
-      if (context.mounted) _snack(context, Strings.pinTakesEffectAtBoot);
+      if (context.mounted) _snack(context, strings.pinTakesEffectAtBoot);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }
@@ -1341,7 +1343,7 @@ class _MeshCoreTab extends StatelessWidget {
       final key = await controller.exportPrivateKey();
       if (!context.mounted) return;
       if (key == null) {
-        _snack(context, Strings.disabledFeature);
+        _snack(context, strings.disabledFeature);
         return;
       }
       final hex = hexOfBytes(key);
@@ -1349,26 +1351,26 @@ class _MeshCoreTab extends StatelessWidget {
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
           scrollable: true,
-          title: const Text(Strings.exportPrivateKeyConfirmTitle),
-          content: const Text(Strings.exportPrivateKeyConfirmBody),
+          title: Text(strings.exportPrivateKeyConfirmTitle),
+          content: Text(strings.exportPrivateKeyConfirmBody),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.exportPrivateKeyAction),
+              child: Text(strings.exportPrivateKeyAction),
             ),
           ],
         ),
       );
       if (confirmed != true || !context.mounted) return;
-      if (!await SecureDisplay.authenticate(Strings.exportedKeyTitle)) {
-        if (context.mounted) _snack(context, Strings.screenLockFailed);
+      if (!await SecureDisplay.authenticate(strings.exportedKeyTitle)) {
+        if (context.mounted) _snack(context, strings.screenLockFailed);
         return;
       }
       if (!context.mounted) return;
@@ -1382,12 +1384,12 @@ class _MeshCoreTab extends StatelessWidget {
           context: context,
           builder: (BuildContext dialogContext) => AlertDialog(
             scrollable: true,
-            title: const Text(Strings.exportedKeyTitle),
+            title: Text(strings.exportedKeyTitle),
             content: SensitiveHex(hex: hex),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text(Strings.closeAction),
+                child: Text(strings.closeAction),
               ),
             ],
           ),
@@ -1406,39 +1408,39 @@ class _MeshCoreTab extends StatelessWidget {
   ) async {
     final text = await promptText(
       context,
-      title: Strings.importPrivateKeyRow,
-      hint: Strings.privateKeyHint,
+      title: strings.importPrivateKeyRow,
+      hint: strings.privateKeyHint,
       obscureText: true,
       enableSuggestions: false,
       autocorrect: false,
       validator: (String value) => parseHexBytes(value, length: 64) == null
-          ? Strings.invalidValue
+          ? strings.invalidValue
           : null,
     );
     if (text == null) return;
     if (!context.mounted) return;
     final key = parseHexBytes(text, length: 64);
     if (key == null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.importPrivateKeyConfirmTitle),
-        content: const Text(Strings.importPrivateKeyConfirmBody),
+        title: Text(strings.importPrivateKeyConfirmTitle),
+        content: Text(strings.importPrivateKeyConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.importPrivateKeyAction),
+            child: Text(strings.importPrivateKeyAction),
           ),
         ],
       ),
@@ -1447,7 +1449,7 @@ class _MeshCoreTab extends StatelessWidget {
     try {
       final ok = await controller.importPrivateKey(key);
       if (context.mounted) {
-        _snack(context, ok ? Strings.changeApplied : Strings.disabledFeature);
+        _snack(context, ok ? strings.changeApplied : strings.disabledFeature);
       }
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
@@ -1462,19 +1464,19 @@ class _MeshCoreTab extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.rebootConfirmTitle),
-        content: const Text(Strings.rebootConfirmBody),
+        title: Text(strings.rebootConfirmTitle),
+        content: Text(strings.rebootConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.rebootRow),
+            child: Text(strings.rebootRow),
           ),
         ],
       ),
@@ -1482,7 +1484,7 @@ class _MeshCoreTab extends StatelessWidget {
     if (ok != true) return;
     try {
       await controller.reboot();
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }
@@ -1496,19 +1498,19 @@ class _MeshCoreTab extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.factoryResetConfirmTitle),
-        content: const Text(Strings.factoryResetConfirmBody),
+        title: Text(strings.factoryResetConfirmTitle),
+        content: Text(strings.factoryResetConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.factoryResetRow),
+            child: Text(strings.factoryResetRow),
           ),
         ],
       ),
@@ -1516,7 +1518,7 @@ class _MeshCoreTab extends StatelessWidget {
     if (ok != true) return;
     try {
       await controller.factoryReset();
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }

@@ -23,7 +23,7 @@ void main() {
         home: SavedMessages(library: library, insert: true),
       ),
     );
-    final save = tester.getRect(find.byTooltip(Strings.saveNote));
+    final save = tester.getRect(find.byTooltip(strings.saveNote));
     final field = tester.getRect(find.byType(TextField));
     expect(save.left - field.right, greaterThanOrEqualTo(8));
     expect(save.bottom, lessThanOrEqualTo(415));
@@ -32,7 +32,7 @@ void main() {
       greaterThanOrEqualTo(12),
     );
     expect(
-      tester.getTopLeft(find.byTooltip(Strings.deleteNote)).dy -
+      tester.getTopLeft(find.byTooltip(strings.deleteNote)).dy -
           tester.getBottomLeft(find.text('Field notes')).dy,
       greaterThanOrEqualTo(8),
     );
@@ -75,7 +75,7 @@ void main() {
     );
     scroll.position.jumpTo(600);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.jumpToLatestTooltip));
+    await tester.tap(find.byTooltip(strings.jumpToLatestTooltip));
     expect(scroll.position.pixels, 0);
   });
   testWidgets(
@@ -101,11 +101,11 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip(Strings.collapseParts));
+      await tester.tap(find.byTooltip(strings.collapseParts));
       await tester.pumpAndSettle();
       expect(find.text('first second'), findsOneWidget);
       expect(find.text('[2/2] second'), findsNothing);
-      await tester.tap(find.text(Strings.expandParts));
+      await tester.tap(find.text(strings.expandParts));
       await tester.pumpAndSettle();
       expect(find.text('[2/2] second'), findsOneWidget);
     },
@@ -134,11 +134,11 @@ void main() {
     );
     await tester.longPress(find.text('second'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.selectMessages));
+    await tester.tap(find.byTooltip(strings.selectMessages));
     await tester.pumpAndSettle();
     await tester.tap(find.text('first'));
     await tester.pump();
-    await tester.tap(find.byTooltip(Strings.saveNote));
+    await tester.tap(find.byTooltip(strings.saveNote));
     await tester.pumpAndSettle();
     expect(library.notes.single.value, 'first\nsecond');
   });
@@ -163,7 +163,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('composer-byte-counter')));
       await tester.pumpAndSettle();
       expect(find.textContaining('17 text bytes +'), findsOneWidget);
-      expect(find.textContaining(Strings.extraWhitespace(2)), findsOneWidget);
+      expect(find.textContaining(strings.extraWhitespace(2)), findsOneWidget);
       expect(library.draft('contact:x'), 'hello   test here');
     },
   );
@@ -188,7 +188,7 @@ void main() {
         ),
       ),
     );
-    for (final action in [Strings.closeAction, Strings.insertText]) {
+    for (final action in [strings.closeAction, strings.insertText]) {
       await tester.tap(find.text('pick'));
       await tester.pumpAndSettle();
       expect(find.text('-12.250000, 34.123456'), findsOneWidget);
@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         result,
-        action == Strings.closeAction ? null : '-12.250000, 34.123456',
+        action == strings.closeAction ? null : '-12.250000, 34.123456',
       );
     }
   });
@@ -218,17 +218,17 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.tap(find.byTooltip(strings.insertReply));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.quickReplies.first));
+    await tester.tap(find.text(strings.quickReplies.first));
     await tester.pumpAndSettle();
-    expect(library.draft('contact:x'), Strings.quickReplies.first);
+    expect(library.draft('contact:x'), strings.quickReplies.first);
     await tester.enterText(find.byType(TextField), 'Draft: ');
-    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.tap(find.byTooltip(strings.insertReply));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.savedMessages));
+    await tester.tap(find.text(strings.savedMessages));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.insertText));
+    await tester.tap(find.text(strings.insertText));
     await tester.pumpAndSettle();
     expect(library.draft('contact:x'), 'Draft: my response');
     expect(sent, isEmpty);
@@ -262,7 +262,7 @@ void main() {
       expect(library.draft('contact:x'), '> Ready?\n> 🌎\nyes');
       await tester.longPress(find.text('Ready?\n🌎'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip(Strings.quoteReply), findsOneWidget);
+      expect(find.byTooltip(strings.quoteReply), findsOneWidget);
     },
   );
 }

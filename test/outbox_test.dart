@@ -55,8 +55,8 @@ void main() {
       expect(writes, isEmpty);
       await tester.tap(find.text('Discover route'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.applyPathAction), findsOneWidget);
-      await tester.tap(find.text(Strings.cancelAction));
+      expect(find.text(strings.applyPathAction), findsOneWidget);
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(writes, [Command.sendPathDiscoveryReq]);
     },

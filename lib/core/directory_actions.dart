@@ -1,6 +1,7 @@
 import 'app_model.dart';
 import 'contact_directory.dart';
 import 'radio/radio_controller.dart';
+import 'strings.dart';
 
 /// A confirmation applies to one link generation only. Stop a batch at
 /// the first failed read-back so remaining contacts are never silently lost.
@@ -17,7 +18,7 @@ class DirectoryActions {
     if (model.connection != RadioConnection.connected ||
         owner != model.device?.publicKeyHex ||
         generation != model.linkGeneration) {
-      throw StateError('Connection changed');
+      throw StateError(strings.directoryActionsConnectionChanged);
     }
   }
 
@@ -28,7 +29,7 @@ class DirectoryActions {
     if (current == null ||
         current.favourite ||
         current.type == ContactType.unknown)
-      throw StateError('Contact changed');
+      throw StateError(strings.directoryActionsContactChanged);
     await directory.save(owner, item.update(current, archived: true));
     check();
     final latest = model.contactByPublicKey(key);
@@ -36,11 +37,11 @@ class DirectoryActions {
         latest.favourite ||
         latest.name != current.name ||
         latest.localName != current.localName)
-      throw StateError('Contact changed');
+      throw StateError(strings.directoryActionsContactChanged);
     await radio.removeContact(bytesFromHex(key));
     check();
     if (model.contactByPublicKey(key) != null)
-      throw StateError('Removal unconfirmed');
+      throw StateError(strings.directoryActionsRemovalUnconfirmed);
   }
 
   Future<void> restore(DirectoryEntry item) async {
@@ -51,14 +52,15 @@ class DirectoryActions {
         c.type == ContactType.unknown ||
         model.contactByPublicKey(c.publicKeyHex) != null ||
         model.contacts.any((v) => v.publicKeyPrefix == c.publicKeyPrefix))
-      throw StateError('No eligible slot');
+      throw StateError(strings.directoryActionsNoEligibleSlot);
     // Never restore stale permission flags or routes.
     await radio.addUpdateContact(
       radio.contactFrameFor(c, flags: 0, outPathLen: 0xff, outPathHex: ''),
     );
     check();
     final added = model.contactByPublicKey(c.publicKeyHex);
-    if (added == null) throw StateError('Restore unconfirmed');
+    if (added == null)
+      throw StateError(strings.directoryActionsRestoreUnconfirmed);
     if (c.localName.isNotEmpty)
       await radio.setContactLocalName(added.id, c.localName);
     check();

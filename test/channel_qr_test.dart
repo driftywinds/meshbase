@@ -59,8 +59,8 @@ void main() {
       await tester.tap(find.text('Public'));
       await tester.pumpAndSettle();
       expect(find.byType(ContactQrImage), findsNothing);
-      await tester.ensureVisible(find.text(Strings.shareChannelQr));
-      await tester.tap(find.text(Strings.shareChannelQr));
+      await tester.ensureVisible(find.text(strings.shareChannelQr));
+      await tester.tap(find.text(strings.shareChannelQr));
       await tester.pumpAndSettle();
       expect(calls.map((e) => e.method), [
         'authenticate',
@@ -72,10 +72,10 @@ void main() {
       )!;
       expect(qr.name, 'Public');
       expect(qr.secretHex, '11' * 16);
-      expect(find.text(Strings.channelQrWarning), findsOneWidget);
-      await tester.tap(find.text(Strings.closeAction));
+      expect(find.text(strings.channelQrWarning), findsOneWidget);
+      await tester.tap(find.text(strings.closeAction));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.cancelAction));
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(calls.last.method, 'unprotect');
     },
@@ -142,18 +142,18 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip(Strings.scanChannelQr));
+      await tester.tap(find.byTooltip(strings.scanChannelQr));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simulate scan'));
       await tester.pumpAndSettle();
       expect(writes, isEmpty);
       expect(find.textContaining(secret), findsNothing);
       if (mode != 'duplicate')
-        expect(find.text(Strings.channelQrScope('West')), findsOneWidget);
+        expect(find.text(strings.channelQrScope('West')), findsOneWidget);
       await tester.tap(
         mode == 'cancel'
-            ? find.text(Strings.cancelAction)
-            : find.widgetWithText(FilledButton, Strings.addChannelAction),
+            ? find.text(strings.cancelAction)
+            : find.widgetWithText(FilledButton, strings.addChannelAction),
       );
       await tester.pumpAndSettle();
       if (mode == 'add') {

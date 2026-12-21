@@ -168,36 +168,54 @@ class RadioController implements RadioLink {
   }
 
   String _describeEvent(RadioEvent event) => switch (event) {
-    TelemetryReceived e =>
-      'Telemetry ${hexOf(e.response.pubkeyPrefix)} '
-          '(${e.response.data.length} bytes)',
-    TraceReceived e =>
-      'Trace tag 0x${e.data.tag.toRadixString(16)}: ${e.data.hopCount} hops, '
-          '${e.data.snrToNode.toStringAsFixed(2)} dB to node',
-    LoginSucceeded e => 'Login success ${hexOf(e.info.pubkeyPrefix)}',
-    LoginFailed e => 'Login failed ${hexOf(e.info.pubkeyPrefix)}',
-    StatusReceived e =>
-      'Status ${hexOf(e.response.pubkeyPrefix)} (${e.response.data.length} bytes)',
-    BinaryReceived e =>
-      'Binary response tag 0x${e.response.tag.toRadixString(16)} '
-          '(${e.response.data.length} bytes)',
-    PathDiscovered e =>
-      'Path ${hexOf(e.response.pubkeyPrefix)}: out '
-          '${hexOf(e.response.outPath)}, in ${hexOf(e.response.inPath)}',
-    RawDataReceived e =>
-      'Raw data SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI ${e.push.rssi} '
-          'dBm (${e.push.data.length} bytes)',
-    ControlDataReceived e =>
-      'Control data SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI '
-          '${e.push.rssi} dBm (${e.push.data.length} bytes)',
-    LogRxReceived e =>
-      'Log RX SNR ${e.push.snr.toStringAsFixed(2)} dB, RSSI ${e.push.rssi} '
-          'dBm (${e.push.data.length} bytes)',
+    TelemetryReceived e => strings.radioControllerTelemetryBytes(
+      hexOf(e.response.pubkeyPrefix),
+      e.response.data.length,
+    ),
+    TraceReceived e => strings.radioControllerTraceTag0xHopsDB(
+      e.data.tag.toRadixString(16),
+      e.data.hopCount,
+      e.data.snrToNode.toStringAsFixed(2),
+    ),
+    LoginSucceeded e => strings.radioControllerLoginSuccess(
+      hexOf(e.info.pubkeyPrefix),
+    ),
+    LoginFailed e => strings.radioControllerLoginFailed(
+      hexOf(e.info.pubkeyPrefix),
+    ),
+    StatusReceived e => strings.radioControllerStatusBytes(
+      hexOf(e.response.pubkeyPrefix),
+      e.response.data.length,
+    ),
+    BinaryReceived e => strings.radioControllerBinaryResponseTag0xBytes(
+      e.response.tag.toRadixString(16),
+      e.response.data.length,
+    ),
+    PathDiscovered e => strings.radioControllerPathOutIn(
+      hexOf(e.response.pubkeyPrefix),
+      hexOf(e.response.outPath),
+      hexOf(e.response.inPath),
+    ),
+    RawDataReceived e => strings.radioControllerRawDataSNRDBRSSIDBm(
+      e.push.snr.toStringAsFixed(2),
+      e.push.rssi,
+      e.push.data.length,
+    ),
+    ControlDataReceived e => strings.radioControllerControlDataSNRDBRSSIDBm(
+      e.push.snr.toStringAsFixed(2),
+      e.push.rssi,
+      e.push.data.length,
+    ),
+    LogRxReceived e => strings.radioControllerLogRXSNRDBRSSIDBm(
+      e.push.snr.toStringAsFixed(2),
+      e.push.rssi,
+      e.push.data.length,
+    ),
     AdvertReceived e =>
       'Advert from ${hexOf(e.pubkey)}${e.isNew ? ' (not stored)' : ''}',
-    PathUpdated e => 'Path updated ${hexOf(e.pubkey)}',
-    ContactDeleted e => 'Contact deleted ${hexOf(e.pubkey)}',
-    ContactsFull() => 'Contact table full',
+    PathUpdated e => strings.radioControllerPathUpdated(hexOf(e.pubkey)),
+    ContactDeleted e => strings.radioControllerContactDeleted(hexOf(e.pubkey)),
+    ContactsFull() => strings.radioControllerContactTableFull,
     RadioHistoryArchived e =>
       'Archived ${e.previousRadioName} history before ${e.newRadioName}',
   };
@@ -433,7 +451,7 @@ class RadioController implements RadioLink {
     _ambiguousTags.clear();
     _resetOutbox();
     _loggedIn.clear();
-    loraScan.abort(Strings.loraScanInterrupted);
+    loraScan.abort(strings.loraScanInterrupted);
     await _failUnconfirmedSends(persist: notifyModel);
     unawaited(LinkService.stop());
     final session = _session;
@@ -481,7 +499,9 @@ class RadioController implements RadioLink {
     final version = device.version ?? '';
     final deviceView = RadioDevice(
       name: modelName.isEmpty ? 'MeshCore radio' : modelName,
-      firmware: version.isEmpty ? 'code ${device.firmwareVersion}' : version,
+      firmware: version.isEmpty
+          ? strings.radioControllerCode(device.firmwareVersion)
+          : version,
       nodeName: self.nodeName,
       publicKeyHex: self.publicKeyHex,
       channelSlots: device.maxChannels ?? channels.length,
@@ -1764,7 +1784,7 @@ class RadioController implements RadioLink {
             before.index != index ||
             before.name.isNotEmpty ||
             !identical(client, _client))) {
-      throw StateError(Strings.channelQrUnread);
+      throw StateError(strings.channelQrUnread);
     }
     await client.setChannel(index: index, name: name, secret: secret);
     final info = await client.getChannel(index);
@@ -1853,8 +1873,8 @@ class RadioController implements RadioLink {
             alertRules.alert(
               'lost',
               'radio',
-              'Radio disconnected',
-              'Open Meshbase to check your connection.',
+              strings.radioControllerRadioDisconnected,
+              strings.radioControllerOpenMeshbaseToCheckYourConnection,
             ),
           );
       });
@@ -1879,7 +1899,7 @@ class RadioController implements RadioLink {
     _ambiguousTags.clear();
     _resetOutbox();
     _loggedIn.clear();
-    loraScan.abort(Strings.loraScanInterrupted);
+    loraScan.abort(strings.loraScanInterrupted);
     final canReconnect =
         !_manualDisconnect &&
         reconnect != null &&
@@ -1888,7 +1908,7 @@ class RadioController implements RadioLink {
       unawaited(
         LinkService.start(
           _linkLabel(),
-          status: Strings.linkStatusReconnectingTo(_linkLabel()),
+          status: strings.linkStatusReconnectingTo(_linkLabel()),
         ),
       );
     } else {
@@ -2774,9 +2794,9 @@ class RadioController implements RadioLink {
           final label = contact?.displayName ?? model.heardNodeFor(key)?.name;
           await ChatNotifications.show(
             threadKey: NodeWatchlist.notificationId(radio),
-            title: 'Watchlist advert received',
+            title: strings.radioControllerWatchlistAdvertReceived,
             body: ChatNotifications.hidePreviews
-                ? 'Preview hidden'
+                ? strings.radioControllerPreviewHidden
                 : label == null || label.trim().isEmpty
                 ? key.substring(0, 12)
                 : label,
@@ -2800,7 +2820,7 @@ class RadioController implements RadioLink {
         alertRules.alert(
           event,
           contact.publicKeyHex,
-          'Advert received',
+          strings.radioControllerAdvertReceived,
           contact.displayName,
         ),
       );
@@ -2924,8 +2944,8 @@ class RadioController implements RadioLink {
           alertRules.alert(
             'expiry',
             'outbox',
-            'Message expired',
-            'Queued text expired before it was sent.',
+            strings.radioControllerMessageExpired,
+            strings.radioControllerQueuedTextExpiredBeforeItWas,
           ),
         );
     } finally {

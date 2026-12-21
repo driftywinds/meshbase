@@ -22,12 +22,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Net check at 20:00'), findsOneWidget);
 
-    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.tap(find.byTooltip(strings.moreTooltip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.clearAllMessages));
+    await tester.tap(find.text(strings.clearAllMessages));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.clearMessagesConfirmTitle), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, Strings.clearAllMessages));
+    expect(find.text(strings.clearMessagesConfirmTitle), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, strings.clearAllMessages));
     await tester.pumpAndSettle();
 
     expect(model.messagesFor('channel:ops'), isEmpty);
@@ -42,12 +42,12 @@ void main() {
       _app(ThreadRoute(model: model, threadKey: 'channel:public')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.participantsTooltip));
+    await tester.tap(find.byTooltip(strings.participantsTooltip));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.participantCount(1)), findsOneWidget);
+    expect(find.text(strings.participantCount(1)), findsOneWidget);
     expect(find.text('anne'), findsWidgets);
-    expect(find.text(Strings.participantsClaimedNote), findsOneWidget);
+    expect(find.text(strings.participantsClaimedNote), findsOneWidget);
   });
 
   testWidgets('tapping a direct chat title opens contact details', (
@@ -62,8 +62,8 @@ void main() {
     await tester.tap(find.text('MC C'));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.nodeNameLabel), findsOneWidget);
-    expect(find.text(Strings.messageAction), findsOneWidget);
+    expect(find.text(strings.nodeNameLabel), findsOneWidget);
+    expect(find.text(strings.messageAction), findsOneWidget);
   });
 
   for (final avatar in [false, true]) {
@@ -82,10 +82,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(Strings.channelInfoClaimedNamesTitle), findsOneWidget);
-        expect(find.text(Strings.channelNotificationsTitle), findsOneWidget);
-        expect(find.text(Strings.nodeNameLabel), findsNothing);
-        await tester.tap(find.text(Strings.closeAction));
+        expect(find.text(strings.channelInfoClaimedNamesTitle), findsOneWidget);
+        expect(find.text(strings.channelNotificationsTitle), findsOneWidget);
+        expect(find.text(strings.nodeNameLabel), findsNothing);
+        await tester.tap(find.text(strings.closeAction));
         await tester.pumpAndSettle();
         expect(find.text('Net check at 20:00'), findsOneWidget);
       },
@@ -109,10 +109,10 @@ void main() {
       expect(find.text('anne'), findsNothing);
       expect(find.byIcon(Icons.gpp_bad_outlined), findsOneWidget);
       expect(
-        find.byTooltip(Strings.channelClaimedSenderTooltip),
+        find.byTooltip(strings.channelClaimedSenderTooltip),
         findsOneWidget,
       );
-      await tester.tap(find.byTooltip(Strings.participantsTooltip));
+      await tester.tap(find.byTooltip(strings.participantsTooltip));
       await tester.pumpAndSettle();
       expect(find.text('Annie'), findsWidgets);
     },
@@ -125,20 +125,20 @@ void main() {
       _app(ThreadRoute(model: model, threadKey: 'channel:public')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.tap(find.byTooltip(strings.moreTooltip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.channelInfo));
+    await tester.tap(find.text(strings.channelInfo));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.channelInfoClaimedNamesTitle), findsOneWidget);
-    expect(find.text(Strings.channelInfoClaimedNamesBody), findsOneWidget);
-    expect(find.text(Strings.channelInfoDirectNamesTitle), findsOneWidget);
-    expect(find.text(Strings.channelInfoDirectNamesBody), findsOneWidget);
-    expect(find.text(Strings.channelWarning), findsOneWidget);
+    expect(find.text(strings.channelInfoClaimedNamesTitle), findsOneWidget);
+    expect(find.text(strings.channelInfoClaimedNamesBody), findsOneWidget);
+    expect(find.text(strings.channelInfoDirectNamesTitle), findsOneWidget);
+    expect(find.text(strings.channelInfoDirectNamesBody), findsOneWidget);
+    expect(find.text(strings.channelWarning), findsOneWidget);
     expect(find.byIcon(Icons.gpp_bad_outlined), findsWidgets);
     expect(find.byIcon(Icons.verified), findsNothing);
     expect(find.byIcon(Icons.gpp_good), findsNothing);
-    await tester.tap(find.text(Strings.closeAction));
+    await tester.tap(find.text(strings.closeAction));
     await tester.pumpAndSettle();
   });
 
@@ -158,19 +158,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final subtitle = find.text(Strings.channelWarningShort);
+      final subtitle = find.text(strings.channelWarningShort);
       expect(subtitle, findsOneWidget);
       final paragraph = tester.renderObject<RenderParagraph>(subtitle);
       expect(paragraph.didExceedMaxLines, isFalse);
-      expect(find.text(Strings.channelWarning), findsNothing);
+      expect(find.text(strings.channelWarning), findsNothing);
 
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(find.byTooltip(strings.moreTooltip));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.channelInfo));
+      await tester.tap(find.text(strings.channelInfo));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text(Strings.channelWarning), findsOneWidget);
-      await tester.tap(find.text(Strings.closeAction));
+      expect(find.text(strings.channelWarning), findsOneWidget);
+      await tester.tap(find.text(strings.closeAction));
       await tester.pumpAndSettle();
     },
   );
@@ -197,7 +197,7 @@ void main() {
       ),
     );
     expect(find.text('hello'), findsOneWidget);
-    expect(find.text('${Strings.signedSenderLabel}: a1b2c3d4'), findsOneWidget);
+    expect(find.text('${strings.signedSenderLabel}: a1b2c3d4'), findsOneWidget);
   });
 
   testWidgets('signed messages menu explains the protocol limit', (
@@ -208,10 +208,10 @@ void main() {
       _app(ThreadRoute(model: model, threadKey: 'channel:public')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.moreTooltip));
+    await tester.tap(find.byTooltip(strings.moreTooltip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.signedMessages));
+    await tester.tap(find.text(strings.signedMessages));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.signedMessagesNote), findsOneWidget);
+    expect(find.text(strings.signedMessagesNote), findsOneWidget);
   });
 }

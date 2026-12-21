@@ -62,7 +62,7 @@ class _CliConsolePageState extends State<CliConsolePage> {
     try {
       entry.reply = await widget.controller.runCli(text);
     } on Object catch (error) {
-      entry.reply = '${Strings.cliErrorPrefix}$error';
+      entry.reply = '${strings.cliErrorPrefix}$error';
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -70,18 +70,19 @@ class _CliConsolePageState extends State<CliConsolePage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final answered = _entries.where((_CliEntry e) => e.reply != null).length;
     return Scaffold(
       backgroundColor: context.palette.terminal,
       appBar: AppBar(
         backgroundColor: context.palette.terminal,
-        title: const Text(Strings.cliConsoleTitle),
+        title: Text(strings.cliConsoleTitle),
       ),
       body: Column(
         children: <Widget>[
           Expanded(
             child: _entries.isEmpty
-                ? const TerminalEmpty(text: Strings.cliWelcome)
+                ? TerminalEmpty(text: strings.cliWelcome)
                 : TerminalLog(
                     itemCount: _entries.length,
                     revision: _entries.length + answered,
@@ -97,7 +98,7 @@ class _CliConsolePageState extends State<CliConsolePage> {
           ),
           TerminalInput(
             controller: _input,
-            hint: Strings.cliHint,
+            hint: strings.cliHint,
             enabled: !_busy,
             canSend: !_busy,
             maxBytes: maxTextLength,

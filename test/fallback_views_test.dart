@@ -40,7 +40,7 @@ void main() {
       expect(find.textContaining('433.000 MHz'), findsOneWidget);
       expect(find.textContaining('rx 500, airtime 1500'), findsOneWidget);
       expect(find.textContaining('mask 31'), findsNothing);
-      expect(find.textContaining(Strings.loadFailed), findsNothing);
+      expect(find.textContaining(strings.loadFailed), findsNothing);
     },
   );
 
@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('4100 mV'), findsOneWidget);
-    expect(find.text(Strings.notAvailableOnFirmware), findsOneWidget);
-    expect(find.text(Strings.loadFailed), findsNothing);
+    expect(find.text(strings.notAvailableOnFirmware), findsOneWidget);
+    expect(find.text(strings.loadFailed), findsNothing);
   });
 }

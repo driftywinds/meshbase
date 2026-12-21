@@ -70,22 +70,22 @@ void main() {
     _bigScreen(tester);
     final (controller, transport) = await menuRadio();
     await _pumpSettings(tester, controller, FakeDeviceLocationService());
-    expect(find.text(Strings.locationRow), findsOneWidget);
+    expect(find.text(strings.locationRow), findsOneWidget);
 
     controller.model.updateDevice(_device(latE6: 0, lonE6: 0));
     await tester.pump();
-    expect(find.text(Strings.locationNotSet), findsOneWidget);
+    expect(find.text(strings.locationNotSet), findsOneWidget);
 
     controller.model.updateDevice(_device(latE6: 12345678, lonE6: -77001234));
     await tester.pump();
 
     expect(find.text('12.34568, -77.00123'), findsOneWidget);
-    expect(find.text(Strings.locationNotSet), findsNothing);
+    expect(find.text(strings.locationNotSet), findsNothing);
 
     controller.model.updateDevice(_device(latE6: 0, lonE6: 0));
     await tester.pump();
 
-    expect(find.text(Strings.locationNotSet), findsOneWidget);
+    expect(find.text(strings.locationNotSet), findsOneWidget);
     expect(find.text('12.34568, -77.00123'), findsNothing);
   });
 
@@ -99,10 +99,10 @@ void main() {
       await _pumpSettings(tester, controller, service);
 
       expect(find.text('12.00000, 77.00000'), findsOneWidget);
-      await tester.tap(find.text(Strings.locationRow));
+      await tester.tap(find.text(strings.locationRow));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+      expect(find.text(strings.locationPickerTitle), findsOneWidget);
       expect(find.text('12.00000, 77.00000'), findsOneWidget);
       expect(service.calls, 0);
       expect(
@@ -121,8 +121,8 @@ void main() {
         frames.single,
         Commands.setAdvertLatLon(latE6: 12000000, lonE6: 77000000).encode(),
       );
-      expect(find.text(Strings.locationPickerTitle), findsNothing);
-      expect(find.text(Strings.changeApplied), findsOneWidget);
+      expect(find.text(strings.locationPickerTitle), findsNothing);
+      expect(find.text(strings.changeApplied), findsOneWidget);
     },
   );
 
@@ -133,7 +133,7 @@ void main() {
       final (controller, transport) = await menuRadio();
       controller.model.updateDevice(_device(latE6: 0, lonE6: 0));
       await _pumpSettings(tester, controller, FakeDeviceLocationService());
-      expect(find.text(Strings.locationNotSet), findsOneWidget);
+      expect(find.text(strings.locationNotSet), findsOneWidget);
       expect(find.text('0.00000, 0.00000'), findsNothing);
 
       // SELF_INFO reports the advertised position; keep its scripted reply in
@@ -155,9 +155,9 @@ void main() {
         _device(latE6: advertisedLatE6, lonE6: advertisedLonE6),
       );
 
-      await tester.tap(find.text(Strings.locationRow));
+      await tester.tap(find.text(strings.locationRow));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+      expect(find.text(strings.locationPickerTitle), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('location-enter-manually')),
       );
@@ -197,10 +197,10 @@ void main() {
             )
             .decoration!
             .errorText,
-        Strings.locationLatitudeHelper,
+        strings.locationLatitudeHelper,
       );
       expect(
-        find.text(Strings.locationManualTitle),
+        find.text(strings.locationManualTitle),
         findsOneWidget,
         reason: 'an invalid coordinate stays in the dialog',
       );
@@ -231,8 +231,8 @@ void main() {
             .single,
         Commands.setAdvertLatLon(latE6: 10500000, lonE6: 20250000).encode(),
       );
-      expect(find.text(Strings.locationNotSet), findsNothing);
-      expect(find.text(Strings.locationPickerTitle), findsNothing);
+      expect(find.text(strings.locationNotSet), findsNothing);
+      expect(find.text(strings.locationPickerTitle), findsNothing);
       // The row reflects SELF_INFO after a refresh; model the refreshed
       // advertised position the radio now reports.
       controller.model.updateDevice(
@@ -256,14 +256,14 @@ void main() {
     final service = FakeDeviceLocationService();
     await _pumpSettings(tester, controller, service);
 
-    await tester.tap(find.text(Strings.locationRow));
+    await tester.tap(find.text(strings.locationRow));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+    expect(find.text(strings.locationPickerTitle), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.locationPickerTitle), findsNothing);
+    expect(find.text(strings.locationPickerTitle), findsNothing);
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.setAdvertLatLon),
       isEmpty,

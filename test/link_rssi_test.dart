@@ -247,7 +247,7 @@ void main() {
     test('names the bars qualitatively', () {
       expect(
         <String>[
-          for (var bars = 1; bars <= 4; bars++) Strings.signalBleQuality(bars),
+          for (var bars = 1; bars <= 4; bars++) strings.signalBleQuality(bars),
         ],
         <String>['Weak', 'Fair', 'Good', 'Strong'],
       );

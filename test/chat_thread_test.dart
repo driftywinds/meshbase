@@ -125,12 +125,12 @@ void main() {
         'half-written',
       );
       expect(
-        find.text(Strings.chatByteCounter(12, maxDirectTextBytes)),
+        find.text(strings.chatByteCounter(12, maxDirectTextBytes)),
         findsOneWidget,
       );
 
       // Sending A discards its draft; Bob's is untouched.
-      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.tap(find.byTooltip(strings.sendTooltip));
       await tester.pump();
       expect(sent, <String>['half-written']);
       await tester.pumpWidget(_app(page('Bob', 'contact:bob')));
@@ -261,7 +261,7 @@ void main() {
             threadKey: 'channel:public',
             title: '# public',
             isChannel: true,
-            subtitle: Strings.channelWarningShort,
+            subtitle: strings.channelWarningShort,
             messages: <ChatMessageView>[
               ChatMessageView(
                 id: 'in-1',
@@ -282,18 +282,18 @@ void main() {
         ),
       );
 
-      expect(find.text(Strings.channelWarningShort), findsOneWidget);
+      expect(find.text(strings.channelWarningShort), findsOneWidget);
       expect(find.text('anna'), findsOneWidget);
       expect(find.text('unverified'), findsNothing);
       final shield = find.byIcon(Icons.gpp_bad_outlined);
       expect(shield, findsOneWidget);
       expect(tester.widget<Icon>(shield).color, MeshbasePalette.dark.danger);
       expect(
-        find.byTooltip(Strings.channelClaimedSenderTooltip),
+        find.byTooltip(strings.channelClaimedSenderTooltip),
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(Strings.channelClaimedSenderSemantics),
+        find.bySemanticsLabel(strings.channelClaimedSenderSemantics),
         findsOneWidget,
       );
       // No channel message may ever carry a green verified shield.
@@ -308,11 +308,11 @@ void main() {
       expect(find.text('hello mesh'), findsOneWidget);
       // Channel messages show their local send state, not a receipt.
       expect(find.byIcon(Icons.check), findsOneWidget);
-      expect(find.byTooltip(Strings.statusSent), findsOneWidget);
-      expect(find.byTooltip(Strings.statusAcknowledged), findsNothing);
+      expect(find.byTooltip(strings.statusSent), findsOneWidget);
+      expect(find.byTooltip(strings.statusAcknowledged), findsNothing);
       // Channel threads carry the avatar and the participants action.
       expect(find.byIcon(Icons.group_outlined), findsOneWidget);
-      expect(find.byTooltip(Strings.participantsTooltip), findsOneWidget);
+      expect(find.byTooltip(strings.participantsTooltip), findsOneWidget);
       semantics.dispose();
     });
 
@@ -345,7 +345,7 @@ void main() {
         expect(find.text('goreth'), findsNothing);
         expect(find.byIcon(Icons.gpp_bad_outlined), findsOneWidget);
         expect(
-          find.byTooltip(Strings.channelClaimedSenderTooltip),
+          find.byTooltip(strings.channelClaimedSenderTooltip),
           findsOneWidget,
         );
       },
@@ -377,16 +377,16 @@ void main() {
       );
 
       expect(find.text('Path: Direct'), findsOneWidget);
-      expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
-      expect(find.byTooltip(Strings.statusSent), findsOneWidget);
-      expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+      expect(find.byTooltip(strings.statusQueued), findsOneWidget);
+      expect(find.byTooltip(strings.statusSent), findsOneWidget);
+      expect(find.byTooltip(strings.statusAcknowledged), findsOneWidget);
       // Compact failure keeps the cross; its semantics still name the state.
       expect(find.byIcon(Icons.close), findsOneWidget);
       final semantics = tester.ensureSemantics();
       for (final label in <String>[
-        Strings.statusSentSemantics,
-        Strings.statusAcknowledgedSemantics,
-        Strings.statusFailedSemantics,
+        strings.statusSentSemantics,
+        strings.statusAcknowledgedSemantics,
+        strings.statusFailedSemantics,
       ]) {
         expect(find.bySemanticsLabel(label), findsOneWidget);
       }
@@ -416,7 +416,7 @@ void main() {
       );
 
       expect(find.text('hello from a direct contact'), findsOneWidget);
-      expect(find.byTooltip(Strings.channelClaimedSenderTooltip), findsNothing);
+      expect(find.byTooltip(strings.channelClaimedSenderTooltip), findsNothing);
       for (final icon in <IconData>[
         Icons.gpp_bad_outlined,
         Icons.verified,
@@ -455,10 +455,10 @@ void main() {
       expect(retried, <String>['msg-1']);
       expect(find.text('14:00'), findsNothing);
       expect(
-        find.bySemanticsLabel(Strings.statusFailedSemantics),
+        find.bySemanticsLabel(strings.statusFailedSemantics),
         findsOneWidget,
       );
-      expect(find.byTooltip(Strings.retryTooltip), findsOneWidget);
+      expect(find.byTooltip(strings.retryTooltip), findsOneWidget);
       expect(
         tester
             .binding
@@ -468,7 +468,7 @@ void main() {
             .semanticsOwner!
             .rootSemanticsNode!
             .toStringDeep(),
-        contains('tooltip: "${Strings.retryTooltip}"'),
+        contains('tooltip: "${strings.retryTooltip}"'),
       );
       expect(retried, <String>['msg-1']);
       semantics.dispose();
@@ -545,8 +545,8 @@ void main() {
         expect(find.text('Today'), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.done_all), findsOneWidget);
-        expect(find.byTooltip(Strings.statusSent), findsOneWidget);
-        expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+        expect(find.byTooltip(strings.statusSent), findsOneWidget);
+        expect(find.byTooltip(strings.statusAcknowledged), findsOneWidget);
 
         await tester.tap(find.text('first message'));
         await tester.pump();
@@ -568,8 +568,8 @@ void main() {
 
         await tester.longPress(find.text('third message'));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.copyAction), findsOneWidget);
-        expect(find.text(Strings.messageInfoTimeLabel), findsOneWidget);
+        expect(find.text(strings.copyAction), findsOneWidget);
+        expect(find.text(strings.messageInfoTimeLabel), findsOneWidget);
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
       },
@@ -609,9 +609,9 @@ void main() {
         );
 
         for (final label in <String>[
-          Strings.statusSent,
-          Strings.statusAcknowledged,
-          Strings.statusFailed,
+          strings.statusSent,
+          strings.statusAcknowledged,
+          strings.statusFailed,
         ]) {
           expect(
             find.text(label),
@@ -619,7 +619,7 @@ void main() {
             reason: 'status label $label remains visible',
           );
         }
-        expect(find.text(Strings.statusQueued), findsNWidgets(2));
+        expect(find.text(strings.statusQueued), findsNWidgets(2));
         expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.done_all), findsOneWidget);
@@ -632,13 +632,13 @@ void main() {
         await tester.pump();
         expect(find.text('12:01'), findsOneWidget);
         expect(find.text('12:00'), findsNothing);
-        expect(find.text(Strings.statusSent), findsOneWidget);
+        expect(find.text(strings.statusSent), findsOneWidget);
 
         await tester.tap(find.text('message failed'));
         await tester.pump();
         expect(retried, <String>['failed']);
         expect(find.text('12:03'), findsNothing);
-        expect(find.text(Strings.statusFailed), findsWidgets);
+        expect(find.text(strings.statusFailed), findsWidgets);
         expect(find.byIcon(Icons.error_outline), findsOneWidget);
       },
     );
@@ -671,7 +671,7 @@ void main() {
         );
 
         expect(find.text('12:00'), findsNothing);
-        await tester.tap(find.text(Strings.contactCardReceivedBody));
+        await tester.tap(find.text(strings.contactCardReceivedBody));
         await tester.pump();
 
         expect(find.text('12:00'), findsOneWidget);
@@ -733,11 +733,11 @@ void main() {
         final text = 'é' * 110;
         await tester.enterText(find.byType(TextField), text);
         await tester.pump();
-        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
-        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        expect(find.text(strings.multipartHint(2)), findsOneWidget);
+        await tester.tap(find.byTooltip(strings.sendTooltip));
         await tester.pumpAndSettle();
         expect(sent, ['[1/2] ${"é" * 56}', '[2/2] ${"é" * 54}']);
-        expect(find.text(Strings.multipartAccepted(2)), findsOneWidget);
+        expect(find.text(strings.multipartAccepted(2)), findsOneWidget);
         expect(
           tester.widget<TextField>(find.byType(TextField)).controller!.text,
           isEmpty,
@@ -764,9 +764,9 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), text);
       await tester.pump();
-      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.tap(find.byTooltip(strings.sendTooltip));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.multipartAccepted(2)), findsNothing);
+      expect(find.text(strings.multipartAccepted(2)), findsNothing);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         text,
@@ -791,11 +791,11 @@ void main() {
         await tester.enterText(field, 'hello');
         await tester.pump();
         expect(
-          find.text(Strings.chatByteCounter(5, maxDirectTextBytes)),
+          find.text(strings.chatByteCounter(5, maxDirectTextBytes)),
           findsOneWidget,
         );
         expect(
-          find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+          find.text(strings.directBudgetExplanation(maxDirectTextBytes)),
           findsNothing,
         );
 
@@ -804,7 +804,7 @@ void main() {
 
         expect(
           find.text(
-            Strings.chatByteCounter(maxDirectTextBytes, maxDirectTextBytes),
+            strings.chatByteCounter(maxDirectTextBytes, maxDirectTextBytes),
           ),
           findsOneWidget,
         );
@@ -812,7 +812,7 @@ void main() {
 
         await tester.enterText(field, 'a' * 160);
         await tester.pump();
-        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
+        expect(find.text(strings.multipartHint(2)), findsOneWidget);
         expect(_sendButton(tester).onPressed, isNotNull);
 
         // A multi-byte character counts for more than one byte, and the
@@ -820,7 +820,7 @@ void main() {
         await tester.enterText(field, '${'a' * 159}é');
         await tester.pump();
 
-        expect(find.text(Strings.multipartHint(2)), findsOneWidget);
+        expect(find.text(strings.multipartHint(2)), findsOneWidget);
         expect(_sendButton(tester).onPressed, isNotNull);
         expect(
           tester.widget<TextField>(field).controller!.text,
@@ -843,9 +843,9 @@ void main() {
         ),
       );
 
-      expect(find.text(Strings.messageShortPlaceholder), findsOneWidget);
+      expect(find.text(strings.messageShortPlaceholder), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.messageFieldSemantics('# public')),
+        find.bySemanticsLabel(strings.messageFieldSemantics('# public')),
         findsOneWidget,
       );
       semantics.dispose();
@@ -866,9 +866,9 @@ void main() {
       );
       await tester.enterText(find.byType(TextField), '123456');
       await tester.pump();
-      expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+      expect(find.text(strings.bytesOverShorten(1)), findsOneWidget);
       expect(
-        find.text(Strings.channelBudgetExplanation(5, 155)),
+        find.text(strings.channelBudgetExplanation(5, 155)),
         findsOneWidget,
       );
     });
@@ -888,11 +888,11 @@ void main() {
       await tester.enterText(find.byType(TextField), 'hello');
       await tester.pump();
       expect(
-        find.text(Strings.chatByteCounter(5, maxDirectTextBytes)),
+        find.text(strings.chatByteCounter(5, maxDirectTextBytes)),
         findsOneWidget,
       );
       expect(
-        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+        find.text(strings.directBudgetExplanation(maxDirectTextBytes)),
         findsNothing,
       );
 
@@ -909,7 +909,7 @@ void main() {
       );
       await tester.pump();
       expect(
-        find.text(Strings.directBudgetExplanation(maxDirectTextBytes)),
+        find.text(strings.directBudgetExplanation(maxDirectTextBytes)),
         findsOneWidget,
       );
     });
@@ -934,14 +934,14 @@ void main() {
 
         await tester.enterText(find.byType(TextField), '  first contact   ');
         await tester.pump();
-        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        await tester.tap(find.byTooltip(strings.sendTooltip));
         await tester.pump();
 
         expect(sent, <String>['first contact']);
         expect(find.text('first contact'), findsNothing);
         // The byte budget readout stays visible for the empty draft.
         expect(
-          find.text(Strings.chatByteCounter(0, maxDirectTextBytes)),
+          find.text(strings.chatByteCounter(0, maxDirectTextBytes)),
           findsOneWidget,
         );
       },
@@ -958,7 +958,7 @@ void main() {
         ),
       );
 
-      expect(find.text(Strings.threadEmpty('# public')), findsOneWidget);
+      expect(find.text(strings.threadEmpty('# public')), findsOneWidget);
     });
 
     testWidgets('a disconnected radio warns without blocking the composer', (
@@ -975,7 +975,7 @@ void main() {
         ),
       );
 
-      expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+      expect(find.text(strings.radioDisconnectedBar), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
     });
 
@@ -994,7 +994,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text(Strings.connectNowAction));
+      await tester.tap(find.text(strings.connectNowAction));
       expect(actions, 1);
       await tester.pumpWidget(
         _app(
@@ -1010,9 +1010,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
-      expect(find.text(Strings.queuedMessagesWaiting(2)), findsNothing);
-      await tester.tap(find.text(Strings.reconnectNowAction));
+      expect(find.text(strings.reconnectingIn(8)), findsOneWidget);
+      expect(find.text(strings.queuedMessagesWaiting(2)), findsNothing);
+      await tester.tap(find.text(strings.reconnectNowAction));
       expect(actions, 2);
     });
 
@@ -1034,8 +1034,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
-      await tester.tap(find.text(Strings.reconnectNowAction));
+      expect(find.text(strings.reconnectingIn(8)), findsOneWidget);
+      await tester.tap(find.text(strings.reconnectNowAction));
       await tester.pump();
       expect(model.reconnectSeconds, isNull);
     });
@@ -1054,7 +1054,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text(Strings.queuedMessagesWaiting(2)), findsOneWidget);
+      expect(find.text(strings.queuedMessagesWaiting(2)), findsOneWidget);
     });
 
     testWidgets('consecutive messages from one sender share a single name', (
@@ -1159,16 +1159,16 @@ void main() {
 
       await tester.longPress(find.text('delivered text'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.copyAction), findsOneWidget);
-      expect(find.text(Strings.retryInlineAction), findsOneWidget);
+      expect(find.text(strings.copyAction), findsOneWidget);
+      expect(find.text(strings.retryInlineAction), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
       await tester.longPress(find.text('failed text'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.retryInlineAction), findsOneWidget);
-      expect(find.text(Strings.retrySendAction), findsOneWidget);
-      await tester.tap(find.text(Strings.retrySendAction));
+      expect(find.text(strings.retryInlineAction), findsOneWidget);
+      expect(find.text(strings.retrySendAction), findsOneWidget);
+      await tester.tap(find.text(strings.retrySendAction));
       await tester.pumpAndSettle();
       expect(retried, <String>['bad']);
     });
@@ -1201,10 +1201,10 @@ void main() {
           ),
         );
 
-        expect(find.text(Strings.statusFailed), findsOneWidget);
-        expect(find.text(Strings.retryInlineAction), findsOneWidget);
+        expect(find.text(strings.statusFailed), findsOneWidget);
+        expect(find.text(strings.retryInlineAction), findsOneWidget);
         expect(
-          tester.getSize(find.byTooltip(Strings.sendTooltip)),
+          tester.getSize(find.byTooltip(strings.sendTooltip)),
           const Size.square(48),
         );
         final captionRow = find.byKey(
@@ -1223,7 +1223,7 @@ void main() {
         expect(retried, <String>['bad', 'bad']);
         await tester.enterText(find.byType(TextField), 'draft');
         await tester.pump();
-        await tester.tap(find.byTooltip(Strings.sendTooltip));
+        await tester.tap(find.byTooltip(strings.sendTooltip));
         await tester.pump();
         expect(sent, <String>['draft']);
         semantics.dispose();
@@ -1418,7 +1418,7 @@ void main() {
           failedRect.height,
           closeTo(naturalPaintedHeight(failedBubble), 0.01),
         );
-        expect(find.text(Strings.statusFailed), findsOneWidget);
+        expect(find.text(strings.statusFailed), findsOneWidget);
         final retry = find.byKey(
           const ValueKey<String>('failed-message-retry'),
         );
@@ -1437,7 +1437,7 @@ void main() {
     testWidgets('the overflow menu offers the right actions per thread kind', (
       tester,
     ) async {
-      final selected = <String>[];
+      final selected = <ThreadMenuAction>[];
       await tester.pumpWidget(
         _app(
           ChatThreadPage(
@@ -1449,13 +1449,13 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(find.byTooltip(strings.moreTooltip));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.channelInfo), findsOneWidget);
-      expect(find.text(Strings.clearAllMessages), findsOneWidget);
-      await tester.tap(find.text(Strings.channelInfo));
+      expect(find.text(strings.channelInfo), findsOneWidget);
+      expect(find.text(strings.clearAllMessages), findsOneWidget);
+      await tester.tap(find.text(strings.channelInfo));
       await tester.pumpAndSettle();
-      expect(selected, <String>[Strings.channelInfo]);
+      expect(selected, <ThreadMenuAction>[ThreadMenuAction.channelInfo]);
 
       await tester.pumpWidget(
         _app(
@@ -1467,25 +1467,25 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(find.byTooltip(strings.moreTooltip));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.requestTelemetry), findsOneWidget);
-      expect(find.text(Strings.fixFloodMode), findsOneWidget);
-      expect(find.text(Strings.channelInfo), findsNothing);
+      expect(find.text(strings.requestTelemetry), findsOneWidget);
+      expect(find.text(strings.fixFloodMode), findsOneWidget);
+      expect(find.text(strings.channelInfo), findsNothing);
     });
 
     testWidgets(
       'the direct overflow menu puts mute/unmute first and keeps every '
       'existing action',
       (tester) async {
-        final selected = <String>[];
+        final selected = <ThreadMenuAction>[];
         final labels = <String>[
-          Strings.muteConversation,
-          Strings.requestTelemetry,
-          Strings.setPath,
-          Strings.resetOutgoingPath,
-          Strings.pathHashSize,
-          Strings.fixFloodMode,
+          strings.muteConversation,
+          strings.requestTelemetry,
+          strings.setPath,
+          strings.resetOutgoingPath,
+          strings.pathHashSize,
+          strings.fixFloodMode,
         ];
         await tester.pumpWidget(
           _app(
@@ -1497,7 +1497,7 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byTooltip(Strings.moreTooltip));
+        await tester.tap(find.byTooltip(strings.moreTooltip));
         await tester.pumpAndSettle();
         for (final label in labels) {
           expect(find.text(label), findsOneWidget);
@@ -1509,9 +1509,9 @@ void main() {
             reason: '${labels[i]} must come before ${labels[i + 1]}',
           );
         }
-        await tester.tap(find.text(Strings.muteConversation));
+        await tester.tap(find.text(strings.muteConversation));
         await tester.pumpAndSettle();
-        expect(selected, <String>[Strings.muteConversation]);
+        expect(selected, <ThreadMenuAction>[ThreadMenuAction.muteConversation]);
 
         await tester.pumpWidget(
           _app(
@@ -1524,15 +1524,18 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.byTooltip(Strings.moreTooltip));
+        await tester.tap(find.byTooltip(strings.moreTooltip));
         await tester.pumpAndSettle();
-        final unmute = find.text(Strings.unmuteConversation);
+        final unmute = find.text(strings.unmuteConversation);
         expect(unmute, findsOneWidget);
         expect(
           tester.getTopLeft(unmute).dy,
-          lessThan(tester.getTopLeft(find.text(Strings.requestTelemetry)).dy),
+          lessThan(tester.getTopLeft(find.text(strings.requestTelemetry)).dy),
         );
-        expect(find.text(Strings.muteConversation), findsNothing);
+        expect(find.text(strings.muteConversation), findsNothing);
+        await tester.tap(unmute);
+        await tester.pumpAndSettle();
+        expect(selected.last, ThreadMenuAction.unmuteConversation);
       },
     );
 
@@ -1572,7 +1575,7 @@ void main() {
         AnimatedOpacity jumpOpacity() => tester
             .widgetList<AnimatedOpacity>(
               find.ancestor(
-                of: find.byTooltip(Strings.jumpToLatestTooltip),
+                of: find.byTooltip(strings.jumpToLatestTooltip),
                 matching: find.byType(AnimatedOpacity),
               ),
             )
@@ -1593,7 +1596,7 @@ void main() {
         expect(scrollable.position.pixels, 481);
         expect(jumpOpacity().opacity, 1);
 
-        await tester.tap(find.byTooltip(Strings.jumpToLatestTooltip));
+        await tester.tap(find.byTooltip(strings.jumpToLatestTooltip));
         await tester.pumpAndSettle();
         expect(scrollable.position.pixels, 0);
         expect(jumpOpacity().opacity, 0);
@@ -1611,7 +1614,7 @@ DateTime _today(int hour) {
 IconButton _sendButton(WidgetTester tester) {
   return tester.widget<IconButton>(
     find.ancestor(
-      of: find.byTooltip(Strings.sendTooltip),
+      of: find.byTooltip(strings.sendTooltip),
       matching: find.byType(IconButton),
     ),
   );

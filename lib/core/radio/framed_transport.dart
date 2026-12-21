@@ -4,12 +4,14 @@ import 'dart:typed_data';
 
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
+import '../strings.dart';
+
 /// companion-v1.19.0 examples/companion_radio/main.cpp, TCP_PORT override.
 const defaultCompanionPort = 5000;
 
 Future<FramedTransport> connectTcp(String host, int port) async {
   if (host.trim().isEmpty || port < 1 || port > 65535) {
-    throw ArgumentError('Enter a host and a valid TCP port.');
+    throw ArgumentError(strings.framedTransportEnterAHostAndAValid);
   }
   // Bound the initial dial by the same app policy as session requests.
   final socket = await Socket.connect(

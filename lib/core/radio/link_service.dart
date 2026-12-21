@@ -13,7 +13,7 @@ class LinkService {
     try {
       await linkServiceChannel.invokeMethod<void>('start', <String, Object?>{
         'name': radioName,
-        'status': status ?? Strings.linkStatusConnectedTo(radioName),
+        'status': status ?? strings.linkStatusConnectedTo(radioName),
       });
     } on Object {
       // No native service here (tests without a binding, desktop, or a

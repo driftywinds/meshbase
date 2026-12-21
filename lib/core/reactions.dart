@@ -5,6 +5,7 @@ import 'package:characters/characters.dart';
 import 'package:crypto/crypto.dart';
 
 import 'chat_message.dart';
+import 'strings.dart';
 
 /// Client conventions only. No firmware identifiers or authenticated names.
 /// https://github.com/Avi0n/MeshCoreOne/blob/main/docs/Reactions.md
@@ -91,9 +92,9 @@ class Reaction {
   static bool isUndo(ChatMessageView m) =>
       m.txtType == 0 && _undo.hasMatch(m.text);
   static String preview(ChatMessageView m, {required bool channel}) {
-    if (isUndo(m)) return 'Reaction removal';
+    if (isUndo(m)) return strings.reactionsReactionRemoval;
     final reaction = parse(m, channel: channel);
-    return reaction == null ? m.text : 'Reacted ${reaction.emoji}';
+    return reaction == null ? m.text : strings.reactionsReacted(reaction.emoji);
   }
 }
 
@@ -191,7 +192,7 @@ class ReactionThread {
       final actor = row.isOutbound
           ? null
           : channel
-          ? row.senderName ?? 'Unknown'
+          ? row.senderName ?? strings.mapUnknownLabel
           : peer;
       ((byId[target] ??= {})[reaction.emoji] ??= {}).add(actor);
     }

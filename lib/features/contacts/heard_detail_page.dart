@@ -37,6 +37,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
@@ -44,10 +45,10 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
         if (node == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(
+            body: EmptyState(
               icon: Icons.hearing_disabled,
-              title: Strings.heardUnavailableTitle,
-              body: Strings.heardUnavailableBody,
+              title: strings.heardUnavailableTitle,
+              body: strings.heardUnavailableBody,
             ),
           );
         }
@@ -93,20 +94,20 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                         MeshChip(label: node.typeLabel),
                         if (node.appObserved)
                           MeshChip(
-                            label: Strings.heardAppObserved,
+                            label: strings.heardAppObserved,
                             icon: Icons.hearing,
                             color: context.palette.onAccentContainer,
                             background: context.palette.accentContainer,
                           ),
                         if (node.radioRetained)
-                          const MeshChip(
-                            label: Strings.heardRadioRetained,
+                          MeshChip(
+                            label: strings.heardRadioRetained,
                             icon: Icons.contacts_outlined,
                           ),
                         MeshChip(
                           label: contact != null
-                              ? Strings.heardInContacts
-                              : Strings.heardNotInContacts,
+                              ? strings.heardInContacts
+                              : strings.heardNotInContacts,
                           icon: contact != null
                               ? Icons.check
                               : Icons.person_add_alt,
@@ -124,85 +125,88 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                 ),
               ),
               if (contact == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: MeshbaseSpace.gutter,
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.all(
+                    borderRadius: const BorderRadius.all(
                       Radius.circular(MeshbaseRadius.lg),
                     ),
                     child: StatusBanner(
-                      text: Strings.heardUnsavedNote,
+                      text: strings.heardUnsavedNote,
                       icon: Icons.info_outline,
                     ),
                   ),
                 ),
-              const SectionHeader(Strings.heardDetailsSection),
+              SectionHeader(strings.heardDetailsSection),
               MeshCard(
                 children: <Widget>[
-                  _InfoRow(label: Strings.contactType, value: node.typeLabel),
+                  _InfoRow(label: strings.contactType, value: node.typeLabel),
                   _InfoRow(
-                    label: Strings.lastHeardLabel,
+                    label: strings.lastHeardLabel,
                     value:
                         '${node.lastHeardAgeLabel} · '
                         '${node.lastHeardSourceLabel}',
                   ),
                   _InfoRow(
-                    label: Strings.heardAdvertTimeLabel,
+                    label: strings.heardAdvertTimeLabel,
                     value: node.advertTime == null
                         ? '—'
                         : _formatDateTime(node.advertTime!),
                   ),
                   _InfoRow(
-                    label: Strings.heardLastmodLabel,
+                    label: strings.heardLastmodLabel,
                     value: node.lastmodTime == null
                         ? '—'
                         : _formatDateTime(node.lastmodTime!),
                   ),
                   _InfoRow(
-                    label: Strings.heardFirstRecordedLabel,
+                    label: strings.heardFirstRecordedLabel,
                     value: _formatDateTime(node.firstObservedTime),
                   ),
                   _InfoRow(
-                    label: Strings.heardLastObservedLabel,
+                    label: strings.heardLastObservedLabel,
                     value: node.appObserved
                         ? _formatDateTime(node.lastObservedTime)
-                        : Strings.heardNeverObserved,
+                        : strings.heardNeverObserved,
                   ),
                   RawValueRow(
-                    label: Strings.publicKeyLabel,
+                    label: strings.publicKeyLabel,
                     value: node.publicKeyHex,
                     monospace: true,
-                    caption: Strings.heardPublicKeyCaption,
+                    caption: strings.heardPublicKeyCaption,
                   ),
                   RawValueRow(
-                    label: Strings.heardPositionLabel,
+                    label: strings.heardPositionLabel,
                     value: node.locationLabel,
                     caption: node.hasPosition
-                        ? Strings.heardPositionCaption
+                        ? strings.heardPositionCaption
                         : null,
                   ),
                   RawValueRow(
-                    label: Strings.heardContactRouteLabel,
+                    label: strings.heardContactRouteLabel,
                     value: !node.hasSnapshot
                         ? null
                         : node.pathUnknown || node.hopCount == 0
                         ? node.routeLabel
                         : node.outPathHex.isEmpty
                         ? null
-                        : '${node.routeLabel} · ${node.pathHashSize}-byte hashes',
+                        : strings.heardDetailByteHashes(
+                            node.routeLabel,
+                            node.pathHashSize,
+                          ),
                     caption: node.radioRetained
-                        ? Strings.heardRouteCaption
+                        ? strings.heardRouteCaption
                         : null,
                   ),
                   RawValueRow(
-                    label: Strings.heardInboundPathLabel,
+                    label: strings.heardInboundPathLabel,
                     value: node.inboundPathLabel,
                     monospace: true,
                     caption: node.hasInboundPath
-                        ? Strings.pathBytesCaption
-                        : Strings.heardInboundPathUnknown,
+                        ? strings.pathBytesCaption
+                        : strings.heardInboundPathUnknown,
                   ),
                 ],
               ),
@@ -215,7 +219,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                   key: const ValueKey<String>('heard-copy-pubkey'),
                   onPressed: () => _copyPubkey(node),
                   icon: const Icon(Icons.copy),
-                  label: const Text(Strings.heardCopyPubkeyAction),
+                  label: Text(strings.heardCopyPubkeyAction),
                 ),
               ),
               if (contact != null) ...<Widget>[
@@ -228,7 +232,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                     key: const ValueKey<String>('heard-open-contact'),
                     onPressed: () => _openContact(context, contact),
                     icon: const Icon(Icons.person_outline),
-                    label: const Text(Strings.heardOpenContactAction),
+                    label: Text(strings.heardOpenContactAction),
                   ),
                 ),
               ] else if (node.canAddToContacts) ...<Widget>[
@@ -247,7 +251,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.person_add),
-                    label: const Text(Strings.heardAddToContactsAction),
+                    label: Text(strings.heardAddToContactsAction),
                   ),
                 ),
                 if (!connected)
@@ -259,7 +263,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                       0,
                     ),
                     child: Text(
-                      Strings.heardAddNeedsRadio,
+                      strings.heardAddNeedsRadio,
                       textAlign: TextAlign.center,
                       style: secondary,
                     ),
@@ -273,7 +277,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                     0,
                   ),
                   child: Text(
-                    Strings.heardAddUnavailable,
+                    strings.heardAddUnavailable,
                     textAlign: TextAlign.center,
                     style: secondary,
                   ),
@@ -294,7 +298,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
 
   void _copyPubkey(HeardNode node) {
     Clipboard.setData(ClipboardData(text: node.publicKeyHex));
-    _snack(Strings.copiedToClipboard);
+    _snack(strings.copiedToClipboard);
   }
 
   void _openContact(BuildContext context, ContactView contact) {
@@ -326,7 +330,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
         return;
       }
       setState(() => _adding = false);
-      _snack(Strings.heardAddFailed);
+      _snack(strings.heardAddFailed);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _adding = false);

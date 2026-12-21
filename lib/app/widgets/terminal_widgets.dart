@@ -243,6 +243,7 @@ class TerminalInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     const none = InputBorder.none;
     final maxBytes = this.maxBytes;
     final usedBytes = maxBytes == null
@@ -256,10 +257,10 @@ class TerminalInput extends StatelessWidget {
     final counterText = maxBytes == null
         ? null
         : tooLong
-        ? Strings.bytesOverShorten(-remaining)
+        ? strings.bytesOverShorten(-remaining)
         : nearLimit
-        ? Strings.bytesLeftShorten(remaining)
-        : Strings.messageByteCounter(usedBytes, maxBytes);
+        ? strings.bytesLeftShorten(remaining)
+        : strings.messageByteCounter(usedBytes, maxBytes);
     return ColoredBox(
       color: context.palette.surface,
       child: SafeArea(
@@ -320,7 +321,7 @@ class TerminalInput extends StatelessWidget {
                       disabledForegroundColor: context.palette.textSecondary,
                     ),
                     onPressed: canSend && !tooLong ? onSubmit : null,
-                    child: const Text(Strings.sendAction),
+                    child: Text(strings.sendAction),
                   ),
                 ],
               ),

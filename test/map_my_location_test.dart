@@ -136,13 +136,13 @@ void main() {
       );
 
       expect(_myLocationButton, findsOneWidget);
-      expect(find.byTooltip(Strings.mapGoToMyLocationTooltip), findsOneWidget);
+      expect(find.byTooltip(strings.mapGoToMyLocationTooltip), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapGoToMyLocationTooltip),
+        find.bySemanticsLabel(strings.mapGoToMyLocationTooltip),
         findsOneWidget,
       );
       final button = tester.getRect(_myLocationButton);
-      final attribution = tester.getRect(find.text(Strings.mapAttribution));
+      final attribution = tester.getRect(find.text(strings.mapAttribution));
       expect(button.bottom, lessThanOrEqualTo(attribution.top));
       expect(button.right, greaterThan(180));
       expect(button.width, greaterThanOrEqualTo(48));
@@ -275,7 +275,7 @@ void main() {
 
     await _tapMyLocation(tester);
 
-    expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
+    expect(find.text(strings.locationPermissionDenied), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('map-phone-location-marker')),
       findsNothing,
@@ -299,9 +299,9 @@ void main() {
       );
 
       await _tapMyLocation(tester);
-      expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
-      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
-      await tester.tap(find.text(Strings.locationSettingsAction));
+      expect(find.text(strings.locationPermissionDenied), findsOneWidget);
+      expect(find.text(strings.locationSettingsAction), findsOneWidget);
+      await tester.tap(find.text(strings.locationSettingsAction));
       await tester.pump();
       expect(service.openAppSettingsCalls, 1);
     },
@@ -323,9 +323,9 @@ void main() {
       );
 
       await _tapMyLocation(tester);
-      expect(find.text(Strings.locationServicesDisabled), findsOneWidget);
-      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
-      await tester.tap(find.text(Strings.locationSettingsAction));
+      expect(find.text(strings.locationServicesDisabled), findsOneWidget);
+      expect(find.text(strings.locationSettingsAction), findsOneWidget);
+      await tester.tap(find.text(strings.locationSettingsAction));
       await tester.pump();
       expect(service.openLocationSettingsCalls, 1);
       expect(service.openAppSettingsCalls, 0);

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../core/location/device_location.dart';
+import '../../core/strings.dart';
 import 'location_picker_page.dart';
 import 'offline_region.dart';
 import 'quick_region.dart';
@@ -108,13 +109,9 @@ class _RegionPageState extends State<RegionPage> {
       ));
     } on Object catch (error) {
       if (current.cancelled) return;
-      if (error is FormatException && error.message.contains('too large'))
-        throw const FormatException(
-          'Map data too large. Try less detail or a different center.',
-        );
-      throw const FormatException(
-        'Could not save this area. Check your connection and storage, or try another map center.',
-      );
+      if (error is AreaSizeException)
+        throw FormatException(strings.regionMapDataTooLargeTryLess);
+      throw FormatException(strings.regionCouldNotSaveThisAreaCheck);
     } finally {
       if (mounted)
         setState(() {
@@ -146,9 +143,7 @@ class _RegionPageState extends State<RegionPage> {
       });
     } on Object {
       if (current.cancelled) return;
-      throw const FormatException(
-        'Download failed. Check your connection and direct HTTPS link. Maximum size is 8 MiB.',
-      );
+      throw FormatException(strings.regionDownloadFailedCheckYourConnectionAnd);
     } finally {
       if (mounted) setState(() => transfer = null);
     }
@@ -171,7 +166,7 @@ class _RegionPageState extends State<RegionPage> {
           () => problem =
               e is FormatException && e.source == null && e.message.isNotEmpty
               ? e.message
-              : 'Could not open or save this region. Check the file and storage, then try again.',
+              : strings.regionCouldNotOpenOrSaveThis,
         );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -229,9 +224,7 @@ class _RegionPageState extends State<RegionPage> {
     } on Object catch (error) {
       if (cancelled) return;
       if (error is FormatException && error.source == null) rethrow;
-      throw const FormatException(
-        'Could not import this map. Check the file format and available storage.',
-      );
+      throw FormatException(strings.regionCouldNotImportThisMapCheck);
     } finally {
       if (mounted) setState(() => importing = false);
     }
@@ -241,7 +234,7 @@ class _RegionPageState extends State<RegionPage> {
     final file = await openFile();
     if (file == null || !mounted) return;
     if (await file.length() > regionLimit)
-      throw const FormatException('Use a file up to 8 MiB.');
+      throw FormatException(strings.offlineRegionUseAFileUpTo8);
     if (!mounted) return;
     final source = await showDialog<(String, String)>(
       context: context,
@@ -264,16 +257,16 @@ class _RegionPageState extends State<RegionPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete offline map?'),
-        content: Text('Remove “${r.name}” from Meshbase on this phone?'),
+        title: Text(strings.regionDeleteOfflineMap),
+        content: Text(strings.regionRemoveFromMeshbaseOn(r.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text(strings.coverageDelete),
           ),
         ],
       ),
@@ -284,227 +277,243 @@ class _RegionPageState extends State<RegionPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Offline maps')),
-    body: SafeArea(
-      child: FutureBuilder<List<RegionInfo>>(
-        future: items,
-        builder: (context, snapshot) {
-          if (snapshot.hasError)
-            return const Center(
-              child: Text('Offline maps unavailable. Reopen to retry.'),
-            );
-          if (!snapshot.hasData)
-            return const Center(child: CircularProgressIndicator());
-          final maps = snapshot.requireData;
-          final size = maps.fold<int>(0, (a, b) => a + b.bytes);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (widget.onLive != null) ...[
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    const ButtonSegment(value: false, label: Text('Live')),
-                    ButtonSegment(
-                      value: true,
-                      label: const Text('Downloaded'),
-                      enabled: maps.isNotEmpty,
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.mapOfflineMaps)),
+      body: SafeArea(
+        child: FutureBuilder<List<RegionInfo>>(
+          future: items,
+          builder: (context, snapshot) {
+            if (snapshot.hasError)
+              return Center(
+                child: Text(strings.regionOfflineMapsUnavailableReopenToRetry),
+              );
+            if (!snapshot.hasData)
+              return const Center(child: CircularProgressIndicator());
+            final maps = snapshot.requireData;
+            final size = maps.fold<int>(0, (a, b) => a + b.bytes);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (widget.onLive != null) ...[
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(strings.regionLive),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(strings.regionDownloaded),
+                        enabled: maps.isNotEmpty,
+                      ),
+                    ],
+                    selected: {widget.activeId != null},
+                    onSelectionChanged: busy
+                        ? null
+                        : (choice) => _run(
+                            choice.single ? () => _select(maps.first) : _live,
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.activeId != null
+                        ? strings.regionUsingASavedMapLiveSends
+                        : maps.isEmpty
+                        ? strings.regionDownloadAnAreaToUseThe
+                        : strings.regionDownloadedOpensYourNewestAreaChoose,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (selection case final center?) ...[
+                  Text(
+                    strings.regionDownloadArea,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(areaName(center)),
+                  const SizedBox(height: 8),
+                  Text(plan.summary(center)),
+                  const SizedBox(height: 8),
+                  Text(
+                    strings.regionDownloadsShareTileCoordinatesWithOpenFreeMap,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(
+                      strings.regionAreaZ(
+                        areaSize.label,
+                        detail.label,
+                        detail.zoom,
+                      ),
                     ),
-                  ],
-                  selected: {widget.activeId != null},
-                  onSelectionChanged: busy
-                      ? null
-                      : (choice) => _run(
-                          choice.single ? () => _select(maps.first) : _live,
-                        ),
-                ),
-                const SizedBox(height: 8),
+                    childrenPadding: const EdgeInsets.only(bottom: 16),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : _pickCenter,
+                        icon: const Icon(Icons.center_focus_strong),
+                        label: Text(strings.regionChooseOnLiveMap),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(strings.regionAreaSize),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final value in AreaSize.values)
+                            ChoiceChip(
+                              selected: value == areaSize,
+                              label: Text(value.label),
+                              onSelected: busy
+                                  ? null
+                                  : (_) => setState(() => areaSize = value),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(strings.regionMapDetail),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final value in AreaDetail.values)
+                            ChoiceChip(
+                              selected: value == detail,
+                              label: Text('${value.label} · z${value.zoom}'),
+                              onSelected: busy
+                                  ? null
+                                  : (_) => setState(() => detail = value),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.regionMoreDetailCoversASmallerArea,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: busy ? null : () => _run(_nearby),
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(strings.regionDownloadThisArea),
+                  ),
+                  const Divider(height: 32),
+                ],
+                if (problem != null)
+                  Text(
+                    problem!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                if (busy)
+                  LinearProgressIndicator(
+                    value: completedTiles != null && selection != null
+                        ? completedTiles! /
+                              areaTiles(selection!, plan: plan).length
+                        : transfer != null && total > 0
+                        ? (received / total).clamp(0.0, 1.0)
+                        : null,
+                  ),
+                if (transfer != null)
+                  TextButton(
+                    onPressed: transfer!.cancel,
+                    child: Text(
+                      strings.regionCancelDownloadKiB((received / 1024).ceil()),
+                    ),
+                  ),
                 Text(
-                  widget.activeId != null
-                      ? 'Using a saved map. Live sends map requests to OpenStreetMap.'
-                      : maps.isEmpty
-                      ? 'Download an area to use the map offline.'
-                      : 'Downloaded opens your newest area. Choose any saved map below.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 20),
-              ],
-              if (selection case final center?) ...[
-                Text(
-                  'Download area',
+                  strings.regionSavedOnThisPhone,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                Text(areaName(center)),
-                const SizedBox(height: 8),
-                Text(plan.summary(center)),
+                Text(
+                  strings.regionMiBOfMapData(
+                    maps.length,
+                    (size / 1048576).toStringAsFixed(2),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (maps.isEmpty)
+                  Text(strings.regionSaveAnAreaBeforeHeadingOut),
+                for (final r in maps)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    selected: widget.activeId == r.id,
+                    leading: Icon(
+                      widget.activeId == r.id
+                          ? Icons.offline_pin_outlined
+                          : Icons.map_outlined,
+                    ),
+                    title: Text(r.name),
+                    subtitle: Text(
+                      strings.regionKiB(r.credit, (r.bytes / 1024).ceil()),
+                    ),
+                    onTap: busy ? null : () => _run(() => _select(r)),
+                    trailing: widget.activeId == r.id
+                        ? Tooltip(
+                            message:
+                                strings.regionSwitchMapsBeforeDeletingThisArea,
+                            child: const Icon(Icons.check),
+                          )
+                        : IconButton(
+                            tooltip: strings.regionDelete(r.name),
+                            onPressed: busy
+                                ? null
+                                : () => _run(() => _delete(r)),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                  ),
+                const Divider(height: 32),
+                Text(strings.regionGeoJSONFeatureCollectionsUpTo8),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _run(_download),
+                  icon: const Icon(Icons.download_outlined),
+                  label: Text(strings.regionImportFromLink),
+                ),
+                const SizedBox(height: MeshbaseSpace.md),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _run(_import),
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(strings.regionImportGeoJSON),
+                ),
+                const SizedBox(height: MeshbaseSpace.md),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _run(_importRaster),
+                  icon: const Icon(Icons.layers_outlined),
+                  label: Text(strings.regionImportMBTiles),
+                ),
                 const SizedBox(height: 8),
                 Text(
-                  'Downloads share tile coordinates with OpenFreeMap. The live picker uses OpenStreetMap.',
+                  strings.regionFlatRasterMBTilesPNGOr,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 12),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text(
-                    '${areaSize.label} area · ${detail.label} (z${detail.zoom})',
+                if (importing) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: received / total),
+                  TextButton(
+                    onPressed: () => cancelled = true,
+                    child: Text(
+                      strings.regionCancelImportOfTiles(received, total),
+                    ),
                   ),
-                  childrenPadding: const EdgeInsets.only(bottom: 16),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : _pickCenter,
-                      icon: const Icon(Icons.center_focus_strong),
-                      label: const Text('Choose on live map'),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('Area size'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final value in AreaSize.values)
-                          ChoiceChip(
-                            selected: value == areaSize,
-                            label: Text(value.label),
-                            onSelected: busy
-                                ? null
-                                : (_) => setState(() => areaSize = value),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('Map detail'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final value in AreaDetail.values)
-                          ChoiceChip(
-                            selected: value == detail,
-                            label: Text('${value.label} · z${value.zoom}'),
-                            onSelected: busy
-                                ? null
-                                : (_) => setState(() => detail = value),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'More detail covers a smaller area. Detailed includes available buildings and named places. Dense areas may omit smaller features.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: busy ? null : () => _run(_nearby),
-                  icon: const Icon(Icons.download_outlined),
-                  label: const Text('Download this area'),
-                ),
-                const Divider(height: 32),
+                ],
               ],
-              if (problem != null)
-                Text(
-                  problem!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              const SizedBox(height: 16),
-              if (busy)
-                LinearProgressIndicator(
-                  value: completedTiles != null && selection != null
-                      ? completedTiles! /
-                            areaTiles(selection!, plan: plan).length
-                      : transfer != null && total > 0
-                      ? (received / total).clamp(0.0, 1.0)
-                      : null,
-                ),
-              if (transfer != null)
-                TextButton(
-                  onPressed: transfer!.cancel,
-                  child: Text(
-                    'Cancel download · ${(received / 1024).ceil()} KiB',
-                  ),
-                ),
-              Text(
-                'Saved on this phone',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(
-                '${maps.length} ${maps.length == 1 ? "region" : "regions"} · ${(size / 1048576).toStringAsFixed(2)} MiB of map data',
-              ),
-              const SizedBox(height: 16),
-              if (maps.isEmpty)
-                const Text(
-                  'Save an area before heading out. Open a saved region to replace live tiles with its points, lines and polygon outlines.',
-                ),
-              for (final r in maps)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  selected: widget.activeId == r.id,
-                  leading: Icon(
-                    widget.activeId == r.id
-                        ? Icons.offline_pin_outlined
-                        : Icons.map_outlined,
-                  ),
-                  title: Text(r.name),
-                  subtitle: Text(
-                    '${r.credit} · ${(r.bytes / 1024).ceil()} KiB',
-                  ),
-                  onTap: busy ? null : () => _run(() => _select(r)),
-                  trailing: widget.activeId == r.id
-                      ? const Tooltip(
-                          message: 'Switch maps before deleting this area',
-                          child: Icon(Icons.check),
-                        )
-                      : IconButton(
-                          tooltip: 'Delete ${r.name}',
-                          onPressed: busy ? null : () => _run(() => _delete(r)),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                ),
-              const Divider(height: 32),
-              const Text(
-                'GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.',
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _run(_download),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Import from link'),
-              ),
-              const SizedBox(height: MeshbaseSpace.md),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _run(_import),
-                icon: const Icon(Icons.file_open_outlined),
-                label: const Text('Import GeoJSON'),
-              ),
-              const SizedBox(height: MeshbaseSpace.md),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _run(_importRaster),
-                icon: const Icon(Icons.layers_outlined),
-                label: const Text('Import MBTiles'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Flat raster MBTiles · PNG or JPEG · 256 or 512 px. Up to 128 MiB and 10,000 tiles. Use trusted files only.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              if (importing) ...[
-                const SizedBox(height: 12),
-                LinearProgressIndicator(value: received / total),
-                TextButton(
-                  onPressed: () => cancelled = true,
-                  child: Text('Cancel import · $received of $total tiles'),
-                ),
-              ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class RegionSourceDialog extends StatefulWidget {
@@ -526,7 +535,8 @@ class _SourceDialogState extends State<RegionSourceDialog> {
   late String name = widget.name;
   late String credit = widget.credit;
   String url = '';
-  String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
+  String? _required(String? v) =>
+      (v ?? '').trim().isEmpty ? strings.regionRequired : null;
 
   InputDecoration _field(String label) => InputDecoration(
     labelText: label,
@@ -538,68 +548,71 @@ class _SourceDialogState extends State<RegionSourceDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => MeshAlertDialog(
-    title: const Text('Save region'),
-    content: Form(
-      key: form,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: MeshbaseSpace.lg,
-        children: [
-          if (widget.online) ...[
-            const Text(
-              'Use a trusted GeoJSON source that permits offline use. Meshbase won’t save the link.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return MeshAlertDialog(
+      title: Text(strings.regionSaveRegion),
+      content: Form(
+        key: form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: MeshbaseSpace.lg,
+          children: [
+            if (widget.online) ...[
+              Text(strings.regionUseATrustedGeoJSONSourceThat),
+              TextFormField(
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: _field(strings.regionHTTPSLink),
+                validator: (v) => regionUri(v ?? '') == null
+                    ? strings.regionEnterADirectHTTPSLink
+                    : null,
+                onChanged: (v) => url = v,
+              ),
+            ],
+            TextFormField(
+              initialValue: name,
+              textInputAction: TextInputAction.next,
+              maxLength: 60,
+              decoration: _field(strings.regionRegionName),
+              validator: _required,
+              onChanged: (v) => name = v,
             ),
             TextFormField(
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: _field('HTTPS link'),
-              validator: (v) => regionUri(v ?? '') == null
-                  ? 'Enter a direct HTTPS link'
-                  : null,
-              onChanged: (v) => url = v,
+              initialValue: credit,
+              maxLength: 100,
+              decoration: _field(strings.regionMapAttribution),
+              validator: _required,
+              onChanged: (v) => credit = v,
             ),
           ],
-          TextFormField(
-            initialValue: name,
-            textInputAction: TextInputAction.next,
-            maxLength: 60,
-            decoration: _field('Region name'),
-            validator: _required,
-            onChanged: (v) => name = v,
-          ),
-          TextFormField(
-            initialValue: credit,
-            maxLength: 100,
-            decoration: _field('Map attribution'),
-            validator: _required,
-            onChanged: (v) => credit = v,
-          ),
-        ],
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (form.currentState!.validate()) {
-            if (widget.online) {
-              Navigator.pop(context, (name, credit, url));
-            } else {
-              Navigator.pop(context, (name, credit));
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancelAction),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (form.currentState!.validate()) {
+              if (widget.online) {
+                Navigator.pop(context, (name, credit, url));
+              } else {
+                Navigator.pop(context, (name, credit));
+              }
             }
-          }
-        },
-        child: Text(widget.online ? 'Download' : 'Save'),
-      ),
-    ],
-  );
+          },
+          child: Text(
+            widget.online ? strings.regionDownload : strings.saveAction,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 Widget regionLayer(BuildContext context, FieldRegion data) =>

@@ -24,7 +24,7 @@ void _bigScreen(WidgetTester tester) {
 }
 
 Future<void> _openMenu(WidgetTester tester) async {
-  await tester.tap(find.byTooltip(Strings.moreTooltip));
+  await tester.tap(find.byTooltip(strings.moreTooltip));
   await tester.pumpAndSettle();
 }
 
@@ -49,7 +49,7 @@ void main() {
 
     // Path hash size writes the chosen mode (1-indexed on screen).
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.pathHashSize));
+    await tester.tap(find.text(strings.pathHashSize));
     await tester.pumpAndSettle();
     expect(find.text('3 byte'), findsOneWidget);
     await tester.tap(find.text('3 byte'));
@@ -59,33 +59,33 @@ void main() {
     );
     expect(hashFrames, hasLength(1));
     expect(hashFrames.single[2], 2);
-    expect(find.text(Strings.pathHashModeSaved), findsOneWidget);
+    expect(find.text(strings.pathHashModeSaved), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // Region scope: the dialog reads the default, then sets unscoped.
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.regionScope));
+    await tester.tap(find.text(strings.regionScope));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.floodScopeAction), findsOneWidget);
-    await tester.tap(find.text(Strings.unscopedAction));
+    expect(find.text(strings.floodScopeAction), findsOneWidget);
+    await tester.tap(find.text(strings.unscopedAction));
     await tester.pumpAndSettle();
     final scopeFrames = transport.sent.where(
       (Uint8List f) => f[0] == Command.setFloodScopeKey,
     );
     expect(scopeFrames, hasLength(1));
     expect(scopeFrames.single[1], 1);
-    expect(find.text(Strings.scopeApplied), findsOneWidget);
+    expect(find.text(strings.scopeApplied), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // Share my LoRa contact confirms, then posts the documented contact link
     // as a normal channel message. No advert is sent.
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.shareMyContact));
+    await tester.tap(find.text(strings.shareMyContact));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.shareContactDialogTitle), findsOneWidget);
-    await tester.tap(find.text(Strings.shareAction));
+    expect(find.text(strings.shareContactDialogTitle), findsOneWidget);
+    await tester.tap(find.text(strings.shareAction));
     await tester.pumpAndSettle();
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.sendSelfAdvert),
@@ -103,23 +103,23 @@ void main() {
     );
     expect(String.fromCharCodes(linkFrames.single.sublist(7)), expectedLink);
     expect(
-      find.text(Strings.contactCardSubtitle(1, device.publicKeyHex)),
+      find.text(strings.contactCardSubtitle(1, device.publicKeyHex)),
       findsOneWidget,
     );
-    expect(find.text(Strings.contactCardOwnBody), findsOneWidget);
-    expect(find.text(Strings.advertQueuedZeroHop), findsNothing);
+    expect(find.text(strings.contactCardOwnBody), findsOneWidget);
+    expect(find.text(strings.advertQueuedZeroHop), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // Channel info reads the slot key and shows it.
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.channelInfo));
+    await tester.tap(find.text(strings.channelInfo));
     await tester.pumpAndSettle();
     expect(find.text('11' * 16), findsNothing);
-    await tester.tap(find.text(Strings.revealAction));
+    await tester.tap(find.text(strings.revealAction));
     await tester.pump();
     expect(find.text('11111111 11111111 11111111 11111111'), findsOneWidget);
-    await tester.tap(find.text(Strings.closeAction));
+    await tester.tap(find.text(strings.closeAction));
     await tester.pumpAndSettle();
   });
 
@@ -153,15 +153,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.contactCardSubtitle(1, key)), findsOneWidget);
-    expect(find.text(Strings.contactCardReceivedBody), findsOneWidget);
-    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    expect(find.text(strings.contactCardSubtitle(1, key)), findsOneWidget);
+    expect(find.text(strings.contactCardReceivedBody), findsOneWidget);
+    await tester.tap(find.text(strings.contactCardReceivedBody));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text(Strings.addContactTitle), findsNWidgets(2));
-    expect(find.text(Strings.addContactFromCardBody('Alice')), findsOneWidget);
+    expect(find.text(strings.addContactTitle), findsNWidgets(2));
+    expect(find.text(strings.addContactFromCardBody('Alice')), findsOneWidget);
     await tester.tap(
-      find.widgetWithText(TextButton, Strings.addScannedContactAction),
+      find.widgetWithText(TextButton, strings.addScannedContactAction),
     );
     await tester.pumpAndSettle();
     expect(
@@ -170,7 +170,7 @@ void main() {
       ),
       hasLength(1),
     );
-    expect(find.text(Strings.contactQrAdded), findsOneWidget);
+    expect(find.text(strings.contactQrAdded), findsOneWidget);
   });
 
   testWidgets('a card with an existing name and a new key warns', (
@@ -202,14 +202,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    await tester.tap(find.text(strings.contactCardReceivedBody));
     await tester.pumpAndSettle();
     expect(
-      find.text(Strings.contactCardSameNameWarning('drifty')),
+      find.text(strings.contactCardSameNameWarning('drifty')),
       findsOneWidget,
     );
     expect(find.textContaining('cdcdcdcd…'), findsOneWidget);
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pumpAndSettle();
     expect(
       transport.sent.where(
@@ -254,14 +254,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.contactCardReceivedBody));
+    await tester.tap(find.text(strings.contactCardReceivedBody));
     await tester.pumpAndSettle();
     expect(
-      find.text(Strings.contactCardSameKeyUpdate('Renamed')),
+      find.text(strings.contactCardSameKeyUpdate('Renamed')),
       findsOneWidget,
     );
     await tester.tap(
-      find.widgetWithText(TextButton, Strings.addScannedContactAction),
+      find.widgetWithText(TextButton, strings.addScannedContactAction),
     );
     await tester.pumpAndSettle();
     final frame = transport.sent
@@ -303,13 +303,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.channelInfo));
+    await tester.tap(find.text(strings.channelInfo));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.removeChannelAction));
+    await tester.tap(find.text(strings.removeChannelAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.removeChannelConfirmTitle), findsOneWidget);
+    expect(find.text(strings.removeChannelConfirmTitle), findsOneWidget);
     await tester.tap(
-      find.widgetWithText(TextButton, Strings.removeChannelAction),
+      find.widgetWithText(TextButton, strings.removeChannelAction),
     );
     await tester.pumpAndSettle();
 
@@ -362,7 +362,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.cliNeedsLogin), findsOneWidget);
+    expect(find.text(strings.cliNeedsLogin), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
   });
 
@@ -385,39 +385,39 @@ void main() {
 
     await _openMenu(tester);
     for (final item in <String>[
-      Strings.requestTelemetry,
-      Strings.setPath,
-      Strings.resetOutgoingPath,
-      Strings.pathHashSize,
-      Strings.fixFloodMode,
+      strings.requestTelemetry,
+      strings.setPath,
+      strings.resetOutgoingPath,
+      strings.pathHashSize,
+      strings.fixFloodMode,
     ]) {
       expect(find.text(item), findsOneWidget);
     }
 
-    await tester.tap(find.text(Strings.requestTelemetry));
+    await tester.tap(find.text(strings.requestTelemetry));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(find.byType(ResultSheet), findsOneWidget);
-    expect(find.textContaining(Strings.telemetryTitle), findsWidgets);
-    await tester.tap(find.byTooltip(Strings.closeAction));
+    expect(find.textContaining(strings.telemetryTitle), findsWidgets);
+    await tester.tap(find.byTooltip(strings.closeAction));
     await tester.pumpAndSettle();
 
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.setPath));
+    await tester.tap(find.text(strings.setPath));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.editContactAction), findsOneWidget);
+    expect(find.text(strings.editContactAction), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.resetOutgoingPath));
+    await tester.tap(find.text(strings.resetOutgoingPath));
     await tester.pumpAndSettle();
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.resetPath),
       hasLength(1),
     );
-    expect(find.text(Strings.commandSent), findsOneWidget);
+    expect(find.text(strings.commandSent), findsOneWidget);
   });
 
   testWidgets('tool items refuse to run while the radio is away', (
@@ -439,15 +439,15 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final item in <String>[
-      Strings.pathHashSize,
-      Strings.regionScope,
-      Strings.shareMyContact,
+      strings.pathHashSize,
+      strings.regionScope,
+      strings.shareMyContact,
     ]) {
       await _openMenu(tester);
       await tester.tap(find.text(item));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(Strings.noRadioForTools), findsOneWidget);
+      expect(find.text(strings.noRadioForTools), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     }
     expect(
@@ -466,9 +466,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _openMenu(tester);
-    await tester.tap(find.text(Strings.requestTelemetry));
+    await tester.tap(find.text(strings.requestTelemetry));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(Strings.noRadioForTools), findsOneWidget);
+    expect(find.text(strings.noRadioForTools), findsOneWidget);
   });
 }

@@ -1,0 +1,4195 @@
+{
+  "@@locale": "en",
+  "archivedChats": "Archived",
+  "archiveChat": "Archive chat",
+  "unarchiveChat": "Unarchive chat",
+  "markUnread": "Mark as unread",
+  "markedUnread": "Marked unread",
+  "removeReminder": "Clear unread reminder",
+  "starMessage": "Star message",
+  "unstar": "Remove star",
+  "starredMessages": "Starred messages",
+  "searchThread": "Search in chat",
+  "searchDay": "Jump to date",
+  "searchChannelSender": "Channel sender name",
+  "applySender": "Apply",
+  "quoteReply": "Reply with quote",
+  "savedMessages": "Saved Messages",
+  "savedNotice": "Only on this phone. Clearing all chat history also removes saved messages.",
+  "emptySaved": "Save a private note or reusable reply below.",
+  "savedCopied": "Copied",
+  "copyFailedNote": "Could not copy message.",
+  "deleteNote": "Delete note",
+  "confirmDeleteNote": "Delete this saved message?",
+  "insertText": "Insert",
+  "newNote": "Private note",
+  "saveNote": "Save on phone",
+  "insertReply": "Insert quick reply or saved message",
+  "templateTitle": "Quick replies",
+  "templateHint": "These are the templates shown in chat. Saving replaces the list on this phone. Remove all to hide the replies.",
+  "templateNotice": "Customize quick replies in Settings → App → Quick replies.",
+  "templateSettingsHint": "Edit the templates in the chat menu.",
+  "emptyTemplate": "Enter a reply or remove this row.",
+  "addTemplate": "Add reply",
+  "removeTemplate": "Remove reply",
+  "resetTemplates": "Restore defaults",
+  "saveTemplates": "Save replies",
+  "quickReplyArrived": "Arrived safely.",
+  "quickReplyReturning": "Heading back now.",
+  "quickReplyConfirm": "Please confirm receipt.",
+  "quickReplyBattery": "Battery low, going offline.",
+  "insertLocation": "Choose coordinates",
+  "previewLocation": "Insert coordinates into draft?",
+  "selectMessages": "Select messages",
+  "messagesSaved": "Added to Saved Messages",
+  "collapseParts": "Collapse numbered parts",
+  "expandParts": "Show original parts",
+  "compactSpacing": "Compact message spacing",
+  "chatColor": "Avatar colour",
+  "autoColor": "Automatic colour",
+  "colorBlue": "Blue",
+  "colorViolet": "Violet",
+  "colorPink": "Pink",
+  "colorCoral": "Coral",
+  "colorGold": "Gold",
+  "colorGreen": "Green",
+  "colorCyan": "Cyan",
+  "colorGrey": "Grey",
+  "pinnedChats": "Pinned",
+  "pinChat": "Pin chat",
+  "unpinChat": "Unpin chat",
+  "chatOrganizeError": "Could not save the chat change.",
+  "appName": "Meshbase",
+  "appTagline": "MeshCore companion for Android",
+  "tabChats": "Chats",
+  "tabContacts": "Contacts",
+  "tabMap": "Map",
+  "tabSettings": "Settings",
+  "chatsEmptyTitle": "No conversations yet",
+  "chatsEmptyBody": "Connect a radio to sync channels and messages. History is kept on this device, because the radio stores none.",
+  "contactsEmptyTitle": "No contacts yet",
+  "contactsEmptyBody": "Contacts appear here when a node is heard or added by its public key.",
+  "settingsEmptyTitle": "No radio connected",
+  "settingsEmptyBody": "Pair a MeshCore radio to configure its frequency, identity and network settings over Bluetooth.",
+  "mapAttribution": "© OpenStreetMap contributors",
+  "mapCopyrightUrl": "https://www.openstreetmap.org/copyright",
+  "mapTileError": "Map tiles could not load. Check your connection.",
+  "mapTileLoading": "Loading map…",
+  "mapStateLoadError": "Saved map view could not be loaded. Showing the default view.",
+  "mapRetryAction": "Retry",
+  "mapEmptyTitle": "No node locations yet",
+  "mapEmptyBody": "Advert locations appear here when your radio or contacts report them.",
+  "mapSelfLabel": "You",
+  "mapOpenChatAction": "Open chat",
+  "mapCenterAction": "Center",
+  "mapFiltersTooltip": "Filter nodes",
+  "mapFilterTypesHeading": "Node types",
+  "mapFilterLastSeenHeading": "Last seen",
+  "mapFilterAllTime": "All time",
+  "mapFilterOneHour": "1 hour",
+  "mapFilterOneDay": "24 hours",
+  "mapFilterSevenDays": "7 days",
+  "mapFilterThirtyDays": "30 days",
+  "mapFilterSixMonths": "6 months",
+  "mapFilterLastSeenHint": "Contacts without a last-heard time are hidden while a limit is active.",
+  "mapClearFiltersAction": "Clear filters",
+  "mapFilteredEmptyTitle": "No nodes match these filters",
+  "mapFilteredEmptyBody": "Adjust or clear the filters to see reported locations.",
+  "mapZoomInTooltip": "Zoom in",
+  "mapZoomOutTooltip": "Zoom out",
+  "mapFitMarkersTooltip": "Fit plotted nodes",
+  "mapCenterOnSelfTooltip": "Center on your radio",
+  "mapGoToMyLocationTooltip": "Go to my location",
+  "mapPhoneLocationSemantics": "Your location (phone)",
+  "mapChatLabel": "Chat",
+  "mapRepeaterLabel": "Repeater",
+  "mapRoomServerLabel": "Room server",
+  "mapSensorLabel": "Sensor",
+  "mapUnknownLabel": "Unknown",
+  "mapSearchTooltip": "Search nodes",
+  "mapSearchHint": "Search name or public-key prefix",
+  "mapSearchNoResults": "No matching contacts",
+  "mapSearchNoLocation": "No reported position",
+  "mapSearchNoLocationContext": "No reported position · node is in contacts",
+  "mapSearchHiddenByFilters": "Hidden by filters",
+  "mapAppliedFiltersLabel": "Applied filters",
+  "mapStackChooserHint": "Choose a node to open its card.",
+  "mapStackChooserEmpty": "No nodes here now",
+  "mapFilterKeyPrefixTitle": "Public-key prefix",
+  "mapFilterKeyPrefixHint": "2–64 hex characters",
+  "mapFilterKeyPrefixInvalid": "Enter 2–64 hex characters",
+  "mapLegendTitle": "Map legend",
+  "mapMarkerCardTitle": "Selected node",
+  "shareMeAction": "Share me",
+  "contactSortTooltip": "Sort contacts",
+  "contactSortLastHeard": "Last heard",
+  "contactSortName": "A–Z",
+  "contactSortLastModified": "Last modified",
+  "contactSortAscending": "Ascending",
+  "contactSortDescending": "Descending",
+  "moveUpAction": "Move up",
+  "moveDownAction": "Move down",
+  "toolbarReorderHint": "Drag to reorder",
+  "retryInlineAction": "Retry",
+  "retryTooltip": "Not sent. Tap to retry.",
+  "comingSoon": "Coming soon",
+  "messageShortPlaceholder": "Message…",
+  "channelWarning": "Names in channels are claimed, not verified.",
+  "channelWarningShort": "Unverified names",
+  "channelSettings": "Channel settings",
+  "channelInfoWarningTitle": "Channel warning",
+  "channelClaimedSenderTooltip": "Claimed sender name — not verified",
+  "channelClaimedSenderSemantics": "Claimed sender name, not verified",
+  "channelInfoClaimedNamesTitle": "Channel sender names",
+  "channelInfoClaimedNamesBody": "Channel messages carry only a name from the message text; there is no sender signature. The red shield-with-cross marks that claimed name as not verified.",
+  "channelInfoDirectNamesTitle": "Direct message names",
+  "channelInfoDirectNamesBody": "Direct messages have no verification badge: the companion protocol exposes no signature or other proof that the sender is verified, so Meshbase never shows a green verified shield.",
+  "sendTooltip": "Send",
+  "radioDisconnectedBar": "Radio not connected; messages will queue.",
+  "catchingUp": "Catching up…",
+  "participantsTooltip": "Participants",
+  "noParticipantsFound": "No participants found",
+  "participantsClaimedNote": "Names are claimed by senders and not verified. Only messages seen on this device are listed.",
+  "moreTooltip": "More",
+  "advertZeroHopOption": "Advert · Zero Hop",
+  "advertFloodRoutedOption": "Advert · Flood Routed",
+  "advertToClipboardOption": "Advert · To Clipboard",
+  "advertQueuedZeroHop": "Queued with radio — zero-hop",
+  "advertQueuedZeroHopBody": "The radio accepted the request into its outbound queue. Nearby reception is not confirmed.",
+  "advertFloodScope": "default",
+  "advertQueuedFloodBody": "The radio accepted the request into its outbound queue. Scope controls which repeaters forward the advert; reception is not confirmed.",
+  "advertActionsTooltip": "Advert actions",
+  "clipboardSuccessTitle": "Success",
+  "clipboardSuccessBody": "Copied to Clipboard",
+  "jumpToLatestTooltip": "Jump to latest",
+  "retrySendAction": "Retry sending",
+  "unreadAbovePage": "Unread messages above",
+  "threadEmptyHint": "Send the first message below.",
+  "loadOlderMessages": "Load older messages",
+  "channelInfo": "Channel info",
+  "pathHashSize": "Path hash size",
+  "regionScope": "Region scope",
+  "shareMyContact": "Share my LoRa contact",
+  "shareContactDialogTitle": "Share your LoRa contact?",
+  "shareAction": "Share",
+  "contactShareNoName": "Set a node name on the radio before sharing your contact.",
+  "contactShareTooLong": "The contact link plus your node name is too long for one channel message. Shorten the node name and try again.",
+  "contactCardOwnBody": "Your LoRa contact card: people here can add your radio",
+  "contactCardReceivedBody": "LoRa contact card — tap to add this radio",
+  "contactCardPrefixCollision": "Another contact already uses this key prefix on the radio, so both cannot be stored. Nothing was changed.",
+  "signedMessages": "Signed messages",
+  "clearAllMessages": "Clear all messages",
+  "muteConversation": "Mute conversation",
+  "unmuteConversation": "Unmute conversation",
+  "channelNotificationsTitle": "Channel notifications",
+  "channelNotificationsNote": "Local only. Mentions only checks the message body after the claimed sender for @[your node name] or @your node name at a word boundary (case-insensitive). Names in channels are unauthenticated, so a match is spoofable and not proof you were addressed. Unread counts are unchanged.",
+  "notificationModeAll": "All messages",
+  "notificationModeMentions": "Mentions only",
+  "notificationModeMuted": "Muted",
+  "requestTelemetry": "Request telemetry",
+  "setPath": "Set path",
+  "resetOutgoingPath": "Reset outgoing path",
+  "fixFloodMode": "Flood scope",
+  "messageTooLong": "Message is longer than 160 bytes",
+  "statusQueued": "Waiting to send",
+  "queuedWaitingLabel": "Waiting to send",
+  "statusSent": "Sent to radio",
+  "statusAcknowledged": "Acknowledged (ACK)",
+  "statusFailed": "No ACK",
+  "statusQueuedSemantics": "Waiting to send — not accepted by the radio yet",
+  "statusSentSemantics": "Sent to radio — accepted by the radio; no ACK matched yet",
+  "statusAcknowledgedSemantics": "Acknowledged (ACK) — radio matched an ACK; not a read receipt",
+  "statusFailedSemantics": "No ACK — no acknowledgement matched or the radio did not accept it",
+  "notReported": "Not reported",
+  "readParts": "Read together",
+  "partsHint": "Grouped by numbering and sender details. The original messages are still in the chat.",
+  "messageInfoTimeLabel": "Time",
+  "messageInfoStatusLabel": "Status",
+  "messageInfoAttemptLabel": "Attempt",
+  "messageInfoFromLabel": "From",
+  "messageInfoToLabel": "To",
+  "messageInfoClaimedSenderLabel": "Claimed sender",
+  "messageInfoSenderLabel": "Sender",
+  "messageInfoYou": "You (this radio)",
+  "messageInfoSenderPrefixLabel": "Sender prefix",
+  "messageInfoClaimedSenderProvenance": "Claimed name in the channel text; not verified.",
+  "messageInfoClaimedSenderUnavailable": "No claimed name was present in the channel text.",
+  "messageInfoChannelOutboundProvenance": "Sent from this radio through the channel; channel messages have no recipient ACK.",
+  "messageInfoDirectProvenance": "Direct thread for this radio contact; no signature is displayed here.",
+  "messageInfoSenderPrefixProvenance": "Four-byte prefix carried by the signed plaintext; the host frame exposes no signature.",
+  "messageInfoUnknownSender": "Unknown sender",
+  "messageInfoUnknownRecipient": "Unresolved recipient",
+  "messageInfoFrameSenderProvenance": "Peer public-key prefix carried by the received frame. It is not a saved radio contact.",
+  "messageInfoFrameSenderMissing": "This message view has no received frame prefix available.",
+  "messageInfoUnresolvedRecipientProvenance": "No matching radio contact is present in this app. The recipient cannot be identified from the thread title.",
+  "messageInfoSnrLabel": "Received SNR",
+  "messageInfoSnrProvenance": "Measured by this radio on the received V3 or channel-data frame.",
+  "messageInfoSnrUnavailable": "Only received V3 contact/channel messages and channel-data frames carry SNR; sent and legacy frames do not.",
+  "messageInfoPathLabel": "Incoming path metadata",
+  "messageInfoPathProvenance": "Encoded receive path_len from the flooded packet; metadata only, not the path bytes.",
+  "messageInfoPathDirect": "Direct route (0xFF)",
+  "messageInfoPathDirectProvenance": "Receive path_len 0xFF: the radio reported a direct route; no flooded path metadata is present.",
+  "messageInfoPathUnavailable": "This legacy or non-V3 frame did not report incoming path metadata.",
+  "messageInfoAckTripLabel": "ACK trip time",
+  "messageInfoAckTripProvenance": "Reported by the radio in SEND_CONFIRMED for the matched direct ACK.",
+  "messageInfoAckTripUnavailable": "Only a direct acknowledged message with a matched radio ACK reports a trip time. Channels and CLI have no recipient ACK.",
+  "messageInfoStatusQueuedProvenance": "Waiting to send; the radio has not accepted it yet.",
+  "messageInfoStatusSentProvenance": "Accepted by the radio; no direct ACK has matched yet.",
+  "messageInfoStatusAcknowledgedProvenance": "The radio matched an ACK for this direct send; not a read receipt.",
+  "messageInfoStatusFailedProvenance": "No confirmation by the radio timeout or a local send failure.",
+  "messageInfoChannelStatusProvenance": "Local radio send state only; channel messages have no recipient ACK.",
+  "messageInfoCliStatusProvenance": "Local radio send state only; CLI commands have no recipient ACK.",
+  "messageInfoChannelNoAck": "Channel messages have no recipient ACK.",
+  "messageInfoCliNoAck": "CLI commands have no recipient ACK.",
+  "channelsSection": "Channels",
+  "directMessagesSection": "Direct messages",
+  "noMessagesYet": "No messages yet",
+  "newChatTooltip": "New chat",
+  "newChatTitle": "New direct message",
+  "searchMatch": "Matching message",
+  "clearSearch": "Clear search",
+  "missingSearchHit": "This message is no longer available.",
+  "searchMessagesTitle": "Search messages",
+  "searchMessagesHint": "Words in a message",
+  "noMessagesMatch": "No messages match",
+  "noMessagesMatchBody": "Try a different word. Search covers the history stored on this phone.",
+  "searchUnavailableTitle": "Search unavailable",
+  "searchUnavailableBody": "This session has no local history store to search.",
+  "noChatContacts": "No contacts to message yet.",
+  "unknownNode": "Unknown node",
+  "you": "You",
+  "clearContactSearch": "Clear search",
+  "contactsSearchHint": "Search contacts",
+  "noContactsMatch": "No contacts match that search",
+  "contactType": "Type",
+  "publicKeyLabel": "Public key",
+  "lastHeardLabel": "Last heard",
+  "positionLabel": "Position",
+  "messageAction": "Message",
+  "messageUnavailable": "Chat unavailable for this contact type",
+  "resetPathAction": "Reset path",
+  "contactInfoAction": "Contact info",
+  "removeContactAction": "Remove contact",
+  "cancelAction": "Cancel",
+  "removeAction": "Remove",
+  "removeContactConfirmTitle": "Remove this contact?",
+  "removeContactConfirmBody": "The contact is removed from the radio and this device. Its message history stays on this device.",
+  "copiedToClipboard": "Copied",
+  "copiedClearsIn": "Copied. Clipboard clears in 30 s.",
+  "copyAction": "Copy",
+  "copyFailed": "Could not copy to clipboard",
+  "copyAllAction": "Copy all",
+  "closeAction": "Close",
+  "revealAction": "Reveal",
+  "hideAction": "Hide",
+  "screenLockFailed": "Screen lock was not confirmed. Nothing sensitive was shown.",
+  "screenLockRequired": "Set a screen lock on this phone before viewing private keys.",
+  "pathUnknown": "Path: Flood (unknown)",
+  "appTab": "App",
+  "meshCoreTab": "MeshCore",
+  "sectionDevice": "Device",
+  "sectionRadio": "Radio",
+  "sectionBatteryStorage": "Battery & storage",
+  "sectionNetwork": "Network",
+  "sectionAppearance": "Appearance",
+  "sectionChat": "Chat",
+  "sectionToolbar": "Main tab toolbar",
+  "toolbarTitle": "Toolbar icons",
+  "toolbarHint": "Optional icons shown beside the advert menu on Chats, Contacts, Map and Settings. The three-dot advert menu always stays and is not reorderable.",
+  "toolbarDefaultsHint": "Defaults: Bluetooth and Signal info on, LoRa scan off.",
+  "toolbarBluetoothLabel": "Bluetooth",
+  "toolbarBluetoothHint": "Connect or disconnect the radio",
+  "toolbarSignalLabel": "Signal info",
+  "toolbarSignalHint": "BLE link, radio RF stats and battery",
+  "toolbarScanLabel": "LoRa scan",
+  "toolbarScanHint": "Scan nearby repeaters and sensors",
+  "clearHistoryLabel": "Clear message history",
+  "clearHistoryHint": "Delete all local messages and queued sends. Contacts, channels and settings stay.",
+  "clearHistoryConfirmTitle": "Clear all message history?",
+  "clearHistoryConfirmBody": "This deletes every local message, unread mark and queued send on this device. Contacts, channels and settings are kept. This cannot be undone.",
+  "clearHistoryConfirmAction": "Clear history",
+  "clearHistoryDone": "Message history cleared",
+  "clearHistoryFailed": "Could not clear message history. Nothing was deleted.",
+  "sectionAbout": "About",
+  "themeLabel": "Theme",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "themeModeHint": "Dark is the default. System follows the phone.",
+  "accentLabel": "Accent colour",
+  "accentHint": "Curated highlight colours tuned for both light and dark themes.",
+  "accentGreen": "Green (default)",
+  "accentBlue": "Blue",
+  "accentTeal": "Teal",
+  "accentAmber": "Amber",
+  "accentRose": "Rose",
+  "accentViolet": "Violet",
+  "hidePreviewsLabel": "Hide message previews",
+  "hidePreviewsHint": "Notifications only say \"New message\"; sender and text stay in the app.",
+  "chatTextSizeLabel": "Text size",
+  "chatTextSizeHint": "Only message text inside chat bubbles changes.",
+  "chatTextSizeSmall": "Small",
+  "chatTextSizeDefault": "Default",
+  "chatTextSizeLarge": "Large",
+  "chatTextSizeExtraLarge": "Extra large",
+  "deliveryStatusDisplayLabel": "Delivery status display",
+  "deliveryStatusDisplayHint": "Compact keeps the current icons. Descriptive adds an explicit label and larger, distinct icons for every delivery state.",
+  "deliveryStatusDisplayCompact": "Compact",
+  "deliveryStatusDisplayDescriptive": "Descriptive",
+  "versionLabel": "Version",
+  "licencesLabel": "Licences",
+  "firmwareLabel": "Firmware",
+  "nodeNameLabel": "Node name",
+  "localNameLabel": "Local name",
+  "localNameEditAction": "Edit local name",
+  "nodeNameEditAction": "Edit node name",
+  "nodeNameSaveHint": "Saved to the radio contact list. A newer advert can replace it.",
+  "contactPartialSave": "Radio changes saved. The local name could not be saved. Tap Save again to retry.",
+  "localNameHint": "Shown only on this phone; overrides the node name in the app.",
+  "deviceLabel": "Device",
+  "connectionLabel": "Connection",
+  "connected": "Connected",
+  "disconnected": "Disconnected",
+  "connecting": "Connecting",
+  "frequencyLabel": "Frequency",
+  "bandwidthLabel": "Bandwidth",
+  "spreadingFactorLabel": "Spreading factor",
+  "codingRateLabel": "Coding rate",
+  "txPowerLabel": "TX power",
+  "pathHashModeLabel": "Path hash mode",
+  "batteryLabel": "Battery",
+  "storageLabel": "Storage",
+  "channelSlotsLabel": "Channel slots",
+  "contactCapLabel": "Contact cap",
+  "aboutBody": "Meshbase is an open-source Android client for MeshCore mesh radios.",
+  "usbExperimental": "USB serial · Experimental",
+  "usbNotice": "Choose your USB companion and allow access when Android asks. Reconnect manually after unplugging. Connecting replaces the remembered Bluetooth link.",
+  "usbEmpty": "No USB devices found. Connect a USB companion with a data cable and refresh.",
+  "usbFailed": "Could not read USB devices. Check USB host support and retry.",
+  "tcpExperimental": "TCP / Wi-Fi · Experimental",
+  "tcpNotice": "Use a companion with TCP enabled on a trusted network. This link sends data without encryption. Reconnect manually if the link drops. Connecting replaces the remembered Bluetooth link.",
+  "tcpHost": "Host or IP address",
+  "tcpPort": "Port",
+  "transportFailed": "Could not connect. Check the radio and connection settings, then try again.",
+  "connectRadio": "Connect radio",
+  "skipOnboarding": "Continue without a radio",
+  "onboardingSaveFailed": "Could not save setup progress. Retry to save this step without repeating any radio changes.",
+  "onboardingTitle": "Set up your radio",
+  "onboardingSkipAction": "Skip setup",
+  "onboardingRadioTitle": "Choose radio settings",
+  "onboardingRadioBody": "Pick a starter preset for your local mesh, keep the radio as it is, or open Custom to edit the settings yourself.",
+  "onboardingPresetSnapshot": "MeshCore docs snapshot (2026-12-18) plus the Meshbase India preset. Suggestions only — not a legal, regulatory or network check. Check the preset for your local mesh before applying.",
+  "onboardingRadioReadback": "Radio reports",
+  "onboardingApplyPresetAction": "Apply preset",
+  "onboardingKeepCurrentAction": "Keep current",
+  "onboardingCustomAction": "Custom…",
+  "onboardingPresetApplied": "Preset applied and read back.",
+  "onboardingPresetNotApplied": "The radio still reports different settings. The preset was not confirmed; check the read-back above before trying again.",
+  "onboardingPresetUnconfirmed": "The radio did not confirm the preset. It may already be applied; check the read-back above before trying again.",
+  "onboardingPresetPathHashUnsupported": "Preset applied and read back. This firmware does not support path-hash settings, so the path hash was left unchanged.",
+  "onboardingPresetPathHashUnconfirmed": "Preset applied and read back. The path-hash setting was not confirmed; check it in Radio settings.",
+  "onboardingNameTitle": "Name this node",
+  "onboardingNameBody": "Other nodes see this name, 1–31 UTF-8 bytes. Saving writes the name and sends one zero-hop advert after it.",
+  "onboardingSaveNameAction": "Save name and continue",
+  "onboardingNameSaved": "Name saved.",
+  "onboardingNameUnconfirmed": "The radio did not confirm the new name. It may already be saved; check Radio settings before trying again.",
+  "onboardingNameAdvertUnconfirmed": "The name was read back, but the advert was not confirmed. You can send an advert from Radio settings.",
+  "onboardingNameBytes": "1 to 31 UTF-8 bytes",
+  "onboardingChannelTitle": "Join the Public channel",
+  "onboardingChannelBody": "Public is the shared MeshCore channel. Meshbase reads every channel slot first and never overwrites a slot that already has content.",
+  "onboardingChannelReading": "Checking channel slots…",
+  "onboardingChannelReadFailed": "Could not read the channel slots. Nothing was changed.",
+  "onboardingChannelCheckAgainAction": "Check again",
+  "onboardingChannelAddAction": "Add Public channel",
+  "onboardingChannelAdded": "Public added and read back.",
+  "onboardingChannelUnconfirmed": "The radio did not confirm the Public channel. It may already be applied; check Channels before trying again.",
+  "onboardingChannelSlotTaken": "That channel slot is no longer empty. Nothing was written; check the slots again.",
+  "onboardingChannelFull": "Every channel slot is in use. Public was not added.",
+  "onboardingChannelUnknown": "Some channel slots could not be read, so Public was not changed. Check again, or manage channels later.",
+  "onboardingAddContactAction": "Add a first contact (optional)",
+  "onboardingAddContactHint": "Opens the same contact form as Contacts. You can skip this and add contacts later.",
+  "onboardingFinishTitle": "Ready to go",
+  "onboardingContinueAction": "Continue",
+  "onboardingFinishBody": "Setup is complete. You can change radio settings, the node name and channels later.",
+  "onboardingFinishAction": "Finish",
+  "connectRadioBody": "Pair a MeshCore companion radio over Bluetooth. Chats, contacts and history are kept on this phone.",
+  "scanForRadios": "Scan for radios",
+  "scanningForRadios": "Scanning…",
+  "advancedToolsNote": "These talk to the radio directly. Every input is checked against the firmware limits before anything is sent.",
+  "contactDetailsSection": "Details",
+  "radiosNearby": "Radios nearby",
+  "noRadiosFound": "No MeshCore radios found. Check the radio runs BLE companion firmware and is close to the phone (the Heltec V3 Bluetooth range is short).",
+  "bluetoothPermissionDenied": "Bluetooth permission is needed to scan for radios.",
+  "bluetoothOff": "Bluetooth is off. Turn it on to scan for radios.",
+  "scanFailed": "Could not start scanning. Check Bluetooth and try again.",
+  "scanWhileConnected": "Already connected to a radio. Disconnect it before scanning for another.",
+  "pairingHint": "If your phone asks to pair, enter the radio's PIN. The default is 123456; a radio with a screen shows its own code.",
+  "connectFailed": "Could not connect",
+  "disconnectAction": "Disconnect",
+  "disconnectConfirmTitle": "Disconnect from radio?",
+  "disconnectConfirmBody": "Sent messages with no ACK will not be retried, and new messages will queue on this device until you reconnect to the radio.",
+  "connectNowAction": "Connect now",
+  "reconnectNowAction": "Reconnect now",
+  "radioConnectionTooltip": "Radio connection",
+  "radioConnectingTooltip": "Radio connection: connecting",
+  "radioConnectedState": "Connected",
+  "radioNotConnectedState": "Not connected",
+  "jumpToUnreadTooltip": "Jump to unread",
+  "endOfHistory": "End of history",
+  "olderMessagesFailed": "Could not load older messages.",
+  "retryOlderAction": "Retry",
+  "unreadPreviewRetry": "Retry",
+  "sectionTools": "Tools",
+  "sectionMaintenance": "Maintenance",
+  "sectionAdvanced": "Advanced",
+  "radioSettingsTitle": "Radio settings",
+  "cliConsoleTitle": "CLI console",
+  "statsTitle": "Statistics",
+  "customVarsTitle": "Custom variables",
+  "saveAction": "Save",
+  "sendAction": "Send",
+  "refreshAction": "Refresh",
+  "cliHint": "CLI command",
+  "cliWelcome": "Commands run on the radio; replies appear here.",
+  "cliErrorPrefix": "Error: ",
+  "repeatRow": "Client repeat",
+  "txPowerRow": "TX power (dBm)",
+  "locationRow": "Location",
+  "locationNotSet": "Not set",
+  "locationPickerTitle": "Choose location",
+  "locationPickerCentreLabel": "Map centre",
+  "locationUseCurrentAction": "Use current location",
+  "locationEnterManuallyAction": "Enter manually",
+  "locationSetAction": "Set location",
+  "locationManualTitle": "Enter coordinates",
+  "locationManualApplyAction": "Apply",
+  "latitudeLabel": "Latitude",
+  "longitudeLabel": "Longitude",
+  "locationPermissionDenied": "Location permission denied",
+  "locationServicesDisabled": "Turn on location services",
+  "locationUnavailable": "Couldn't get current location",
+  "locationSettingsAction": "Settings",
+  "sendAdvertZeroHop": "Send advert (zero-hop)",
+  "sendAdvertFlood": "Send advert (flood)",
+  "pathHashModeRow": "Path hash mode",
+  "pathHashModeHint": "0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes",
+  "floodScopeRow": "Default flood scope",
+  "floodScopeNotReported": "Not reported",
+  "floodScopeHint": "Name,16-byte key in hex (empty clears)",
+  "autoAddRow": "Auto-add config",
+  "autoAddHint": "Mask (bit0 overwrite, bit1 chat, bit2 repeater, bit3 room, bit4 sensor), max hops",
+  "otherParamsRow": "Other parameters",
+  "otherParamsHint": "manual add (0/1), telemetry mode, advert location policy, multi-acks",
+  "tuningRow": "Tuning parameters",
+  "tuningHint": "RX delay, airtime factor (milli-units)",
+  "allowedRepeatRow": "Allowed repeat frequencies",
+  "noRepeatRanges": "No repeat ranges reported",
+  "pinRow": "BLE PIN",
+  "pinHint": "Six digits, or 0",
+  "confirmPinTitle": "Confirm the BLE PIN",
+  "pinMismatch": "The two PINs do not match.",
+  "disablePinTitle": "Remove the BLE pairing PIN?",
+  "disablePinBody": "With a PIN of 0, any phone within Bluetooth range can connect to this radio without pairing. Anyone who connects can also reach the identity key export in the maintenance menu. Only continue if you trust everyone nearby.",
+  "disablePinAction": "Remove PIN",
+  "exportPrivateKeyRow": "Export private key",
+  "importPrivateKeyRow": "Import private key",
+  "privateKeyHint": "128 hex characters",
+  "importPrivateKeyConfirmTitle": "Replace the radio identity?",
+  "importPrivateKeyConfirmBody": "The radio will adopt this private key as its node identity. Every contact that knows the current identity will see a different node, and the old identity cannot be recovered from the app.",
+  "importPrivateKeyAction": "Replace identity",
+  "exportedKeyTitle": "Private key",
+  "exportPrivateKeyConfirmTitle": "Export the private key?",
+  "exportPrivateKeyConfirmBody": "This shows the radio's private identity key. Anyone who sees it can impersonate this node permanently, and the clipboard keeps it until it is cleared. Only continue if nobody else can see your screen.",
+  "exportPrivateKeyAction": "Export key",
+  "disabledFeature": "This radio firmware disables that feature.",
+  "rebootRow": "Reboot radio",
+  "rebootConfirmTitle": "Reboot the radio?",
+  "rebootConfirmBody": "The radio restarts and the Bluetooth link drops.",
+  "factoryResetRow": "Factory reset",
+  "factoryResetConfirmTitle": "Factory-reset the radio?",
+  "factoryResetConfirmBody": "This erases the radio's contacts, channels and settings.",
+  "customVarsEmpty": "The radio reports no custom variables.",
+  "statsCore": "Core",
+  "statsRadio": "Radio",
+  "statsPackets": "Packets",
+  "uptimeRow": "Uptime",
+  "errFlagsRow": "Error flags",
+  "outboundQueueRow": "Outbound queue",
+  "noiseFloorRow": "Noise floor",
+  "lastRssiRow": "Last RSSI",
+  "lastSnrRow": "Last SNR",
+  "txAirRow": "TX airtime",
+  "rxAirRow": "RX airtime",
+  "recvRow": "Received",
+  "sentRow": "Sent",
+  "sentFloodRow": "Sent flood",
+  "sentDirectRow": "Sent direct",
+  "recvFloodRow": "Received flood",
+  "recvDirectRow": "Received direct",
+  "recvErrorsRow": "Receive errors",
+  "invalidValue": "Not a valid value",
+  "firmwareUnsupported": "This radio's firmware does not support this.",
+  "noRadioForTools": "Connect a radio to use its tools.",
+  "changeApplied": "Saved",
+  "nodeNameSaved": "Node name saved",
+  "localNameSaved": "Local name saved",
+  "loading": "Loading…",
+  "loadFailed": "Could not read that from the radio",
+  "notAvailableOnFirmware": "Not available on this firmware",
+  "commandSent": "Command sent",
+  "historyRecoveredNotice": "The history database could not be opened. A fresh one was started and the old file was kept as a backup.",
+  "contactToolsSection": "Node tools",
+  "adminSection": "Admin",
+  "repeaterManagedNote": "Repeaters and sensors cannot receive chat messages. Log in with the node password, then send CLI commands.",
+  "roomPostNeedsLogin": "Room servers ignore posts until you log in with the room password.",
+  "cliOnlyThreadNotice": "This node only accepts CLI commands after login. Use its contact page to log in and send commands.",
+  "sendCommandAction": "Send CLI command",
+  "remoteCliHint": "CLI command (replies appear in the conversation)",
+  "telemetryAction": "Request telemetry",
+  "telemetryHistory": "Telemetry history",
+  "telemetryClearTitle": "Clear telemetry history?",
+  "telemetryNoHistory": "No readings yet",
+  "telemetryStart": "Request telemetry to start a local history. Readings may include location.",
+  "telemetryReceipts": "Received on this phone",
+  "telemetryNeedMore": "Request another reading to see a trend.",
+  "telemetryTitle": "Telemetry",
+  "pathDiscoveryAction": "Discover path",
+  "advertPathAction": "Advert path",
+  "statusAction": "Request status",
+  "loginAction": "Log in",
+  "logoutAction": "Log out",
+  "binaryAction": "Binary request",
+  "anonAction": "Anonymous request",
+  "shareContactAction": "Share contact",
+  "exportContactAction": "Export contact",
+  "importContactAction": "Import advert packet",
+  "addContactAction": "Add by public key",
+  "noResponse": "No reply from the radio",
+  "responseTitle": "Response",
+  "rawHexLabel": "Raw data (hex)",
+  "passwordHint": "Password (max 15 characters)",
+  "rememberPasswordLabel": "Remember password",
+  "rememberPasswordHint": "Save this password securely on this phone for the next login.",
+  "passwordRememberFailed": "Could not remember the password",
+  "loginSuccess": "Logged in",
+  "loginFailed": "Login failed",
+  "loggedOut": "Logged out",
+  "sharedAction": "Contact advert sent",
+  "packetHexHint": "Hex packet bytes (at least 98)",
+  "publicKeyHexHint": "64 hex characters (32 bytes)",
+  "contactNameHint": "Contact name",
+  "contactTypeHint": "Type: 1 chat, 2 repeater, 3 room, 4 sensor",
+  "exportedContactTitle": "Contact packet",
+  "pathOutLabel": "Out path",
+  "pathInLabel": "In path",
+  "advertPathReceivedLabel": "Received",
+  "importSent": "Import sent",
+  "addContactTitle": "Add contact",
+  "importContactTitle": "Import contact",
+  "scanContactQr": "Scan contact QR",
+  "showMyContactQr": "Show my contact QR",
+  "contactQrTitle": "Contact QR",
+  "scanQrTab": "Scan",
+  "myQrTab": "My QR",
+  "scanQrInstruction": "Point the camera at a MeshCore contact QR code.",
+  "scanAgainAction": "Scan again",
+  "addScannedContactAction": "Add contact",
+  "contactQrAdded": "Contact added",
+  "contactQrUpdated": "Contact updated",
+  "myQrNote": "Scan this from Meshbase or the MeshCore app to add this node.",
+  "myQrNeedsRadioTitle": "No node identity yet",
+  "myQrNeedsRadioBody": "Connect a MeshCore radio to show your contact QR code.",
+  "myQrUnusable": "The radio did not report a usable node name and public key.",
+  "cameraAccessTitle": "Camera access needed",
+  "cameraAccessBody": "Meshbase uses the camera only to scan contact QR codes.",
+  "allowCameraAction": "Allow camera",
+  "openSettingsAction": "Open settings",
+  "cameraUnavailable": "Camera unavailable",
+  "cameraTryAgainAction": "Try again",
+  "qrNotContact": "That QR code is not a MeshCore contact code.",
+  "qrChannelNotSupported": "To add this channel, open Channels and tap Scan channel QR.",
+  "scanChannelQr": "Scan channel QR",
+  "shareChannelQr": "Show saved channel QR",
+  "channelQrInvalid": "This isn’t a valid MeshCore channel QR code.",
+  "channelQrConfirm": "Add this channel to an empty slot on the connected radio?",
+  "channelQrWarning": "Anyone who scans this code can read and send channel messages. Share it only with people you trust.",
+  "channelQrDuplicate": "This channel name or key is already on the radio.",
+  "channelQrUnread": "Couldn’t verify an empty channel slot. Refresh and try again.",
+  "qrMissingField": "That contact QR code is missing a name, public key or type.",
+  "qrNameTooLong": "That contact name is longer than the radio's 31-byte limit.",
+  "qrInvalidPublicKey": "That contact QR code has an invalid public key.",
+  "qrInvalidType": "That contact QR code has an unsupported contact type.",
+  "dataHexHint": "Hex data",
+  "channelsTitle": "Channels",
+  "addChannelAction": "Add channel",
+  "channelsEmpty": "No channels on the radio yet.",
+  "noFreeChannel": "No free channel slot on the radio",
+  "channelSendData": "Send channel data",
+  "channelSendDataKey": "Key",
+  "channelEditTitle": "Edit channel",
+  "channelNameHint": "Channel name",
+  "channelKeyHint": "16-byte key in hex",
+  "replaceChannelKeyAction": "Replace key",
+  "channelKeyStoredHint": "The key is hidden. Use Replace key or Generate key.",
+  "generateKeyAction": "Generate key",
+  "hashtagKeyAction": "Hashtag key",
+  "invalidHashtagName": "A hashtag channel name starts with #",
+  "invalidChannelName": "Name must be 1..31 bytes",
+  "invalidChannelKey": "Key must be 32 hex characters",
+  "channelDataType": "Data type",
+  "channelDataTypeHint": "Hex, 1..FFFF",
+  "channelDataPayload": "Payload",
+  "editContactAction": "Edit contact",
+  "contactFlagsSection": "Flags",
+  "favouriteLabel": "Favourite",
+  "addFavouriteAction": "Add to favourites",
+  "removeFavouriteAction": "Remove from favourites",
+  "favouriteAdded": "Added to favourites",
+  "favouriteRemoved": "Removed from favourites",
+  "telemetryBaseLabel": "Allow base telemetry",
+  "telemetryLocationLabel": "Allow location telemetry",
+  "telemetryEnvironmentLabel": "Allow environment telemetry",
+  "remoteCliLabel": "Allow remote CLI",
+  "pathSection": "Path",
+  "pathUnknownLabel": "Path unknown (flood sends)",
+  "pathHashSizeLabel": "Path hash size",
+  "pathHexLabel": "Path bytes (hex)",
+  "pathHexHint": "Empty means a direct zero-hop path",
+  "refreshContactAction": "Refresh from radio",
+  "lastModifiedLabel": "Last modified (radio clock)",
+  "pathBytesLabel": "Path bytes",
+  "pathBytesCaption": "Radio-reported contact route",
+  "flagsLabel": "Flags",
+  "flagsCaption": "App controls on this phone",
+  "positionCaption": "Most recent advert position",
+  "tracePathAction": "Trace path",
+  "tracePathNeedsPath": "Set a known path on this contact before tracing it.",
+  "traceHopsLabel": "Hops",
+  "traceFinalLabel": "SNR to node",
+  "applyPathAction": "Use this path",
+  "pathApplied": "Path saved on the radio",
+  "cliTranscriptAction": "CLI transcript",
+  "telemetryEmpty": "The response carried no telemetry.",
+  "selfTelemetryAction": "Self telemetry",
+  "selfTelemetryTitle": "Self telemetry",
+  "cliNeedsLogin": "Log in to this node to send CLI commands.",
+  "cliPageTitle": "CLI",
+  "cliEmpty": "No CLI commands or replies yet.",
+  "cliPlaceholder": "Command...",
+  "signedSenderLabel": "Sender prefix",
+  "signedMessagesNote": "The companion protocol can receive signed direct messages but cannot send them, so there is nothing to switch on here.",
+  "removeChannelAction": "Remove channel",
+  "removeChannelConfirmTitle": "Remove this channel?",
+  "removeChannelConfirmBody": "The radio slot is cleared. Message history stays on this device.",
+  "clearMessagesConfirmTitle": "Clear all messages?",
+  "clearMessagesConfirmBody": "This deletes the conversation from this device. It cannot be undone.",
+  "channelKeyLabel": "Channel key",
+  "channelHashLabel": "Channel hash",
+  "slotLabel": "Slot",
+  "sessionScopeRow": "Session flood scope",
+  "defaultScopeLabel": "Default flood scope",
+  "useDefaultScopeAction": "Use default scope",
+  "unscopedAction": "Send unscoped",
+  "setSessionKeyAction": "Set session key",
+  "sessionKeyHint": "16-byte key in hex",
+  "scopeApplied": "Scope set for this session",
+  "floodScopeAction": "Flood scope",
+  "pathHashModeSaved": "Path hash mode saved",
+  "pinTakesEffectAtBoot": "The new PIN is saved and becomes active after the radio reboots.",
+  "deviceTimeRow": "Device time",
+  "setTimeToNowAction": "Set to phone time",
+  "timeReadTitle": "Radio clock",
+  "timeZeroLabel": "The radio reported 1970-01-01 00:00:00 (not set).",
+  "timeNotReadLabel": "The radio acknowledged the set, but no clock was read back.",
+  "timeSet": "Radio clock set",
+  "timeSetClosedAck": "The radio acknowledged the set, but the link closed before the clock could be read back.",
+  "repeatNeedsAllowedFrequency": "Repeat is only allowed on an allowed repeat frequency.",
+  "freqRangeHint": "150.000 to 2500.000 MHz",
+  "bwRangeHint": "7.000 to 500.000 kHz",
+  "sfRangeHint": "SF 5 to 12",
+  "crRangeHint": "CR 5 to 8",
+  "radioParamsWarningTitle": "Change radio parameters?",
+  "radioParamsWarningBody": "Changing frequency, bandwidth, spreading factor, coding rate or TX power can cut this radio off from the local mesh and the current network. Bluetooth stays connected. The firmware applies the new parameters immediately, without a reboot or flash. The accepted ranges are firmware bounds only, not regulatory or regional approval.",
+  "radioParamsWarningAction": "Apply parameters",
+  "radioParamsUnconfirmed": "The radio did not confirm the new parameters. They may already be applied. Check the radio settings before trying again.",
+  "locationRangeHint": "Latitude ±90, longitude ±180 degrees",
+  "txPowerRangeError": "TX power is outside the radio range",
+  "txPowerUnit": "dBm",
+  "frequencyUnit": "MHz",
+  "bandwidthUnit": "kHz",
+  "spreadingFactorUnit": "SF",
+  "codingRateUnit": "CR",
+  "pathHashModeUnit": "bytes",
+  "frequencyRangeInUnit": "150.000 to 2500.000",
+  "bandwidthRangeInUnit": "7.000 to 500.000",
+  "spreadingFactorRangeInUnit": "5 to 12",
+  "codingRateRangeInUnit": "5 to 8",
+  "pathHashModeRangeInUnit": "1, 2 or 3 bytes",
+  "locationCoordinatesHelper": "Latitude, longitude in decimal degrees · e.g. 30.78838, -97.44500",
+  "locationLatitudeHelper": "Latitude · -90 to 90, e.g. 30.78838",
+  "locationLongitudeHelper": "Longitude · -180 to 180, e.g. -97.44500",
+  "locationNotAdvertised": "Not advertised",
+  "advancedToolsTitle": "Advanced tools",
+  "signDataAction": "Sign data",
+  "signDataHint": "Data bytes in hex (up to the radio signing limit)",
+  "signResultTitle": "Signature",
+  "signatureLabel": "Signature",
+  "signatureCaption": "Radio signing result",
+  "rawDataAction": "Send raw data",
+  "rawPacketAction": "Send raw packet",
+  "controlDataAction": "Send control data",
+  "pathHexOptionalHint": "Path bytes in hex (empty for zero hops)",
+  "hashSizeHint": "Hash size: 1, 2 or 3",
+  "priorityHint": "Priority 0..255",
+  "rawPacketHint": "Serialised MESH packet bytes in hex",
+  "controlPayloadHint": "Payload bytes in hex; first byte must have bit 7 set",
+  "hexNeedWholeBytes": "Need whole bytes: an even number of hex digits",
+  "hexControlFirstByteBit7": "First byte must have bit 7 set (0x80–0xFF)",
+  "selfTelemetryEmpty": "No self telemetry arrived.",
+  "activityTitle": "Radio activity",
+  "activityEmpty": "No asynchronous radio events yet.",
+  "activityEmptyBody": "Telemetry, trace, status, raw frames and advert pushes appear here as the radio sends them.",
+  "activityRecent": "Recent events",
+  "activityClearAction": "Clear",
+  "contactsFullNotice": "The radio's contact list is full; a new advert was not stored.",
+  "contactDeletedNotice": "A contact was overwritten to make room for a new advert.",
+  "signalInfoTitle": "Signal info",
+  "signalReading": "Reading BLE link and radio stats…",
+  "signalNoRadioTitle": "No radio connected",
+  "signalNoRadioBody": "Connect a MeshCore radio over Bluetooth to read the phone-to-radio BLE link RSSI and the radio’s latest LoRa RF stats. Battery voltage is shown only while a radio is connected.",
+  "signalBleSection": "Phone-to-radio connection",
+  "signalBleRssiRow": "BLE link RSSI",
+  "signalBatteryProvenance": "Radio-reported · last device info",
+  "signalBleRssiUnavailable": "BLE link RSSI unavailable",
+  "signalRssiUnsupported": "This connection type does not report Bluetooth link RSSI.",
+  "signalRssiDisconnected": "No live BLE reading: the radio is disconnected.",
+  "signalRssiReadError": "The Bluetooth link RSSI could not be read. Refresh to try again.",
+  "signalBleScope": "Measures the Bluetooth connection between your phone and radio. LoRa signal readings appear separately.",
+  "signalBleBarsNote": "Bars are a qualitative UI scale for this dBm reading, not a calibrated link-quality score.",
+  "signalRfSection": "Radio latest LoRa RF stats",
+  "signalRfUnavailable": "Radio RF stats unavailable",
+  "signalRfReadError": "The radio did not return its RF stats. Refresh to try again.",
+  "signalRfScope": "Latest LoRa packet reported by the radio. Radio-wide only; not per contact or per hop.",
+  "signalBatterySection": "Radio battery",
+  "signalBatteryRow": "Battery voltage",
+  "signalBatteryUnavailableTitle": "Battery voltage unavailable",
+  "signalBatteryUnavailable": "The radio has not reported a battery voltage yet.",
+  "signalBatteryScope": "Latest battery voltage reported by the radio, shown in volts. The radio reports no percentage.",
+  "signalBatteryFreshness": "Not a live reading: refreshed when the radio connects or its settings change.",
+  "loraScanTitle": "LoRa nearby scan",
+  "loraScanIntro": "Sends one zero-hop discovery request and listens for replies for 12 seconds. Only nodes that answer appear in Answered scan.",
+  "loraScanStart": "Scan nearby",
+  "loraScanAgain": "Scan again",
+  "loraScanCancel": "Cancel scan",
+  "loraScanDisconnected": "Connect a radio to scan nearby nodes.",
+  "loraScanConnecting": "Connecting to the radio…",
+  "loraScanDeviceUnknown": "The radio has not reported its device information yet.",
+  "loraScanUnsupported": "Nearby scan needs a radio with firmware code 8 or newer.",
+  "loraScanScanning": "Listening for replies…",
+  "loraScanFinished": "Scan finished.",
+  "loraScanCancelled": "Scan cancelled.",
+  "loraScanInterrupted": "Scan stopped: the radio disconnected.",
+  "loraScanFailed": "The scan could not start. Try again.",
+  "loraScanAnsweredTitle": "Answered scan",
+  "loraScanAnsweredNote": "Repeaters, room servers and sensors that answered this request. Local SNR is measured by this radio; remote SNR is the answerer's reported SNR for the request.",
+  "loraScanAnsweredIdle": "Start a scan to see which nearby nodes answer.",
+  "loraScanAnsweredWaiting": "Waiting for answers…",
+  "loraScanAnsweredCancelled": "No answers were received before the scan was cancelled.",
+  "loraScanAnsweredFailed": "No answers were received for this scan.",
+  "loraScanAnsweredEmpty": "No repeaters or sensors answered this scan.",
+  "loraScanRecentlyHeardTitle": "Recently heard",
+  "loraScanRecentlyHeardNote": "Saved contacts and their last advert. These nodes did not necessarily answer this scan.",
+  "loraScanRecentlyHeardEmpty": "No saved contact has a recorded advert yet.",
+  "loraScanUnknownNode": "Unknown node",
+  "loraScanAddContactTooltip": "Add contact",
+  "loraScanShowOnMapTooltip": "Show on map",
+  "loraScanPrefixOnly": "Prefix-only reply: not enough of the key to add this node as a contact.",
+  "loraScanDirectPath": "Reply path: direct (0 hops)",
+  "heardAction": "Heard",
+  "heardTitle": "Heard devices",
+  "heardScopeNote": "Adverts accepted while this app is connected, plus contacts the radio retained. The radio does not queue advert pushes, so this is not a complete reception history.",
+  "heardEmptyTitle": "No heard devices yet",
+  "heardEmptyBody": "Adverts accepted while this app is connected to a radio appear here, along with radio contacts that carry an advert timestamp. The radio does not queue advert pushes, so earlier adverts are not recovered.",
+  "heardClearAction": "Clear heard devices",
+  "heardClearConfirmTitle": "Clear heard devices?",
+  "heardClearConfirmBody": "This deletes the heard-device history stored on this phone for this radio. Contacts, messages and settings stay. Radio-retained contacts reappear the next time the radio’s contacts are synced. This cannot be undone.",
+  "heardClearConfirmAction": "Clear heard",
+  "heardClearDone": "Heard devices cleared",
+  "heardAppObserved": "Heard by this app",
+  "heardRadioRetained": "Cached by radio",
+  "heardInContacts": "In radio contacts",
+  "heardNotInContacts": "Not in contacts",
+  "heardObservedByPhone": "Observed by this phone",
+  "heardSenderClock": "Sender clock",
+  "heardScopeCaveat": "Not a complete reception history",
+  "heardRecordedOnPhone": "Recorded on this phone",
+  "heardNotRecorded": "Not recorded",
+  "heardNotAdvertised": "Not advertised",
+  "heardRouteUnknown": "Flood (unknown)",
+  "heardRouteDirect": "Direct",
+  "heardUnsavedNote": "This node is not in your radio’s contacts. These details come from the advert this phone observed.",
+  "heardDetailsSection": "Heard record",
+  "heardLastHeardLabel": "Last heard",
+  "heardAdvertTimeLabel": "Advert time (sender clock)",
+  "heardLastmodLabel": "Radio last modified (radio clock)",
+  "heardFirstRecordedLabel": "First recorded on this phone",
+  "heardLastObservedLabel": "Last app observation",
+  "heardNeverObserved": "Never",
+  "heardPositionLabel": "Advertised position",
+  "heardContactRouteLabel": "Contact route (outbound)",
+  "heardInboundPathLabel": "Inbound advert path",
+  "heardInboundPathUnknown": "Not recorded by advert pushes",
+  "heardPublicKeyCaption": "Recorded advert identity",
+  "heardPositionCaption": "Advertised position",
+  "heardRouteCaption": "Radio contact table",
+  "heardCopyPubkeyAction": "Copy public key",
+  "heardAddToContactsAction": "Add to contacts",
+  "heardAddNeedsRadio": "Connect a radio to add this node to its contacts.",
+  "heardAddUnavailable": "This advert did not include a name and type, so it cannot be added as a contact.",
+  "heardAddFailed": "The radio did not confirm this contact. It was not added.",
+  "heardAdded": "Added to contacts",
+  "heardUnavailableTitle": "Heard record unavailable",
+  "heardUnavailableBody": "This heard record is no longer stored on this phone.",
+  "heardOpenContactAction": "Open contact",
+  "archivedCount": "{count, plural, one{1 chat} other{{count} chats}} · {unread} unread",
+  "@archivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unread": {
+        "type": "int"
+      }
+    }
+  },
+  "templateNumber": "Reply {n}",
+  "@templateNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "partOverhead": "{bytes} text bytes + {extra} numbering bytes.",
+  "@partOverhead": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "extra": {
+        "type": "int"
+      }
+    }
+  },
+  "extraWhitespace": "Single spaces could save {bytes, plural, one{1 byte} other{{bytes} bytes}}.",
+  "@extraWhitespace": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "selectedCount": "{n} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "organizeChat": "Organize {title}",
+  "@organizeChat": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mapVisibleCount": "{count, plural, one{1 shown} other{{count} shown}}",
+  "@mapVisibleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapSelfCount": "{count, plural, one{1 self} other{{count} self}}",
+  "@mapSelfCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPhoneLocationAge": "phone location · {age}",
+  "@mapPhoneLocationAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "mapFilterRemoveSemantics": "Remove filter {label}",
+  "@mapFilterRemoveSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "mapClusterSemantics": "{count} nodes in this area. Tap to zoom in.",
+  "@mapClusterSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapStackSemantics": "{count} overlapping nodes. Tap to choose a node.",
+  "@mapStackSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapStackChooserTitle": "{count, plural, one{1 overlapping node} other{{count} overlapping nodes}}",
+  "@mapStackChooserTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "threadEmpty": "No messages in {title}",
+  "@threadEmpty": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePlaceholder": "Message {title}...",
+  "@messagePlaceholder": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "messageFieldSemantics": "Message for {title}",
+  "@messageFieldSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "multipartHint": "Too long for one message. Will split into {parts} parts.",
+  "@multipartHint": {
+    "placeholders": {
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "multipartAccepted": "Long message split into {parts} numbered parts. Each sends separately.",
+  "@multipartAccepted": {
+    "placeholders": {
+      "parts": {
+        "type": "int"
+      }
+    }
+  },
+  "partBytesLeft": "{left} B left in one message",
+  "@partBytesLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "messageByteCounter": "{used} / {max} B",
+  "@messageByteCounter": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatByteCounter": "{used}/{max}",
+  "@chatByteCounter": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messageByteCounterSemantics": "{used} of {max} bytes used",
+  "@messageByteCounterSemantics": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "bytesLeftShorten": "{left} B left — shorten to send",
+  "@bytesLeftShorten": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "bytesOverShorten": "{over} B over — shorten to send",
+  "@bytesOverShorten": {
+    "placeholders": {
+      "over": {
+        "type": "int"
+      }
+    }
+  },
+  "directBudgetExplanation": "Direct messages allow {maxBytes} bytes: the 160-byte text limit leaves room for the companion frame header.",
+  "@directBudgetExplanation": {
+    "placeholders": {
+      "maxBytes": {
+        "type": "int"
+      }
+    }
+  },
+  "channelBudgetExplanation": "Channel messages allow {maxBytes} bytes because your node name and colon take {prefixBytes} bytes of the 160-byte text limit.",
+  "@channelBudgetExplanation": {
+    "placeholders": {
+      "maxBytes": {
+        "type": "int"
+      },
+      "prefixBytes": {
+        "type": "int"
+      }
+    }
+  },
+  "cliBudgetExplanation": "CLI commands allow {maxBytes} bytes of their own text, sent with the command type flag rather than as a direct message.",
+  "@cliBudgetExplanation": {
+    "placeholders": {
+      "maxBytes": {
+        "type": "int"
+      }
+    }
+  },
+  "queuedMessagesWaiting": "{count, plural, one{1 message is waiting to send.} other{{count} messages are waiting to send.}}",
+  "@queuedMessagesWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "participantCount": "{count, plural, one{1 participant} other{{count} participants}}",
+  "@participantCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "advertQueuedFlood": "Queued with radio — flood (scope {scope})",
+  "@advertQueuedFlood": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "unreadMessages": "{count, plural, one{1 unread message} other{{count} unread messages}}",
+  "@unreadMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareContactDialogBody": "Everyone in this channel can add {name} to their radio’s contacts with one tap. It goes out as a MeshCore contact link that other MeshCore apps can read.",
+  "@shareContactDialogBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardKindRadio": "radio",
+  "cardKindRepeater": "repeater",
+  "cardKindRoom": "room server",
+  "cardKindSensor": "sensor",
+  "cardKindOther": "contact",
+  "cardSubtitle": "LoRa contact ({kind}) · {prefix}",
+  "@cardSubtitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "prefix": {
+        "type": "String"
+      }
+    }
+  },
+  "addContactFromCardBody": "Add {name} to your contacts? Contact cards travel as unsigned channel messages, so verify the name and public key first.",
+  "@addContactFromCardBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactCardVerifyKey": "Public key: {first}…{last}. Compare this with the sender's own contact screen before adding.",
+  "@contactCardVerifyKey": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "contactCardSameNameWarning": "A different contact named \"{name}\" already exists with another key. This card may be an impersonation.",
+  "@contactCardSameNameWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactCardSameKeyUpdate": "This key is already saved. Confirm to rename that contact to {name}; its type and history are kept.",
+  "@contactCardSameKeyUpdate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bytesLeft": "{left} bytes left",
+  "@bytesLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "messageTooLongFor": "Message is longer than {maxBytes} bytes",
+  "@messageTooLongFor": {
+    "placeholders": {
+      "maxBytes": {
+        "type": "int"
+      }
+    }
+  },
+  "signalDecibels": "{value} dB",
+  "@signalDecibels": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePath": "{hops, plural, one{1 hop} other{{hops} hops}} · {hashSize, plural, one{1-byte hash} other{{hashSize}-byte hashes}} · pathLength 0x{hex}",
+  "@messagePath": {
+    "placeholders": {
+      "hops": {
+        "type": "int"
+      },
+      "hashSize": {
+        "type": "int"
+      },
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "messageInfoAckTripValue": "{milliseconds} ms",
+  "@messageInfoAckTripValue": {
+    "placeholders": {
+      "milliseconds": {
+        "type": "int"
+      }
+    }
+  },
+  "copyFieldValue": "Copy {label}",
+  "@copyFieldValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "contactCount": "{count, plural, one{1 contact} other{{count} contacts}}",
+  "@contactCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSignal": "last msg SNR {value} dB",
+  "@lastSignal": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingStep": "Step {step} of {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingChannelJoined": "Public is already on this radio in slot {slot}.",
+  "@onboardingChannelJoined": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingChannelOtherPublic": "A different channel named Public already exists in slot {slot}; it was left unchanged.",
+  "@onboardingChannelOtherPublic": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingChannelFree": "Public is not set up. Slot {slot} is empty and can hold it.",
+  "@onboardingChannelFree": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "connectingTo": "Connecting to {name}…",
+  "@connectingTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reconnectingIn": "Reconnecting in {seconds} s",
+  "@reconnectingIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "connectedTo": "Connected to {name}",
+  "@connectedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unreadCountSemantics": "{count, plural, one{1 unread message} other{{count} unread messages}}",
+  "@unreadCountSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "radioHistoryArchived": "History from {oldRadio} was archived before connecting to {newRadio}.",
+  "@radioHistoryArchived": {
+    "placeholders": {
+      "oldRadio": {
+        "type": "String"
+      },
+      "newRadio": {
+        "type": "String"
+      }
+    }
+  },
+  "linkStatusConnectedTo": "Connected to {name}",
+  "@linkStatusConnectedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkStatusReconnectingTo": "Reconnecting to {name}…",
+  "@linkStatusReconnectingTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "telemetryClearBody": "Delete saved telemetry for {name} from this phone?",
+  "@telemetryClearBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "telemetryRange": "Low {min}  ·  High {max}",
+  "@telemetryRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "telemetryGraphDescription": "{count} readings, from {start} to {end}",
+  "@telemetryGraphDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "channelQrScope": "Region scope: {scope}. Adding this channel leaves the radio’s flood scope unchanged.",
+  "@channelQrScope": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "contactQrSemantics": "Contact QR code for {name}",
+  "@contactQrSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelSlot": "slot {index}",
+  "@channelSlot": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "hexByteNotHex": "Byte {byte} is not hex",
+  "@hexByteNotHex": {
+    "placeholders": {
+      "byte": {
+        "type": "int"
+      }
+    }
+  },
+  "hexBytesCount": "{bytes, plural, one{1 byte} other{{bytes} bytes}}",
+  "@hexBytesCount": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "hexNeedExactly": "Need exactly {bytes} bytes; currently {current}",
+  "@hexNeedExactly": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "hexNeedAtLeast": "Need at least {bytes} bytes; currently {current}",
+  "@hexNeedAtLeast": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "hexNeedAtMost": "Need at most {bytes} bytes; currently {current}",
+  "@hexNeedAtMost": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "hexPathNotMultiple": "Path bytes ({pathBytes}) must be a multiple of the hash size ({hashSize})",
+  "@hexPathNotMultiple": {
+    "placeholders": {
+      "pathBytes": {
+        "type": "int"
+      },
+      "hashSize": {
+        "type": "int"
+      }
+    }
+  },
+  "statsSeconds": "{seconds}s",
+  "@statsSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "signalBleProvenance": "BLE only · read {time}",
+  "@signalBleProvenance": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signalLastPacket": "Radio-wide · last packet",
+  "signalRead": "Radio-wide · read {time}",
+  "@signalRead": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "signalCaveatsLabel": "{group} caveats",
+  "@signalCaveatsLabel": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "signalBleCapturedAt": "BLE link read at {time}; not continuous. Refresh to read again.",
+  "@signalBleCapturedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityStrong": "Strong",
+  "qualityGood": "Good",
+  "qualityFair": "Fair",
+  "qualityWeak": "Weak",
+  "signalBleBarsSemantics": "Signal bars: {bars} of 4, {quality}",
+  "@signalBleBarsSemantics": {
+    "placeholders": {
+      "bars": {
+        "type": "int"
+      },
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "signalRfCapturedAt": "Stats read at {time}; not continuous. Refresh to read again.",
+  "@signalRfCapturedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "loraScanRssi": "{value} dBm",
+  "@loraScanRssi": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "loraScanHeard": "Heard {age}",
+  "@loraScanHeard": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "loraScanPathLength": "Reply path length {value}",
+  "@loraScanPathLength": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "appExitMeshbase": "Exit Meshbase?",
+  "appExitingWillStopTheConnectionService": "Exiting will stop the connection service and disconnect your radio.",
+  "appOK": "OK",
+  "appMeshCoreRadio": "MeshCore radio",
+  "appModelMHz": "{value} MHz",
+  "@appModelMHz": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "appModelKHz": "{value} kHz",
+  "@appModelKHz": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "appModelKB": "{storageUsedKb} / {storageTotalKb} KB",
+  "@appModelKB": {
+    "placeholders": {
+      "storageUsedKb": {
+        "type": "Object"
+      },
+      "storageTotalKb": {
+        "type": "Object"
+      }
+    }
+  },
+  "appModelPathDirect": "Path: Direct",
+  "appModelPathDirect2": "Path: Direct · {hopCount, plural, one{1 hop} other{{hopCount} hops}}",
+  "@appModelPathDirect2": {
+    "placeholders": {
+      "hopCount": {
+        "type": "int"
+      }
+    }
+  },
+  "appModelFlood": "Flood",
+  "appModelDirect": "Direct · {hopCount, plural, one{1 hop} other{{hopCount} hops}}",
+  "@appModelDirect": {
+    "placeholders": {
+      "hopCount": {
+        "type": "int"
+      }
+    }
+  },
+  "appModelCLI": "{unknownNode} · CLI",
+  "@appModelCLI": {
+    "placeholders": {
+      "unknownNode": {
+        "type": "Object"
+      }
+    }
+  },
+  "appModelCLI2": "{name} · CLI",
+  "@appModelCLI2": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatMessageMon": "Mon",
+  "chatMessageTue": "Tue",
+  "chatMessageWed": "Wed",
+  "chatMessageThu": "Thu",
+  "chatMessageFri": "Fri",
+  "chatMessageSat": "Sat",
+  "chatMessageSun": "Sun",
+  "chatMessageJan": "Jan",
+  "chatMessageFeb": "Feb",
+  "chatMessageMar": "Mar",
+  "chatMessageApr": "Apr",
+  "chatMessageMay": "May",
+  "chatMessageJun": "Jun",
+  "chatMessageJul": "Jul",
+  "chatMessageAug": "Aug",
+  "chatMessageSep": "Sep",
+  "chatMessageOct": "Oct",
+  "chatMessageNov": "Nov",
+  "chatMessageDec": "Dec",
+  "chatMessageToday": "Today",
+  "chatMessageYesterday": "Yesterday",
+  "chatMessageJustNow": "just now",
+  "chatMessageMAgo": "{inMinutes}m ago",
+  "@chatMessageMAgo": {
+    "placeholders": {
+      "inMinutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatMessageHAgo": "{inHours}h ago",
+  "@chatMessageHAgo": {
+    "placeholders": {
+      "inHours": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryActionsConnectionChanged": "Connection changed",
+  "directoryActionsContactChanged": "Contact changed",
+  "directoryActionsRemovalUnconfirmed": "Removal unconfirmed",
+  "directoryActionsNoEligibleSlot": "No eligible slot",
+  "directoryActionsRestoreUnconfirmed": "Restore unconfirmed",
+  "errorTextTheRadioDidNotAnswerMove": "The radio did not answer. Move closer and try again.",
+  "errorTextConnectARadioFirst": "Connect a radio first.",
+  "errorTextThatNodeOrChannelIsNo": "That node or channel is no longer on the radio.",
+  "errorTextThatValueIsOutsideTheRange": "That value is outside the range this radio accepts.",
+  "errorTextBluetoothIsUnavailableCheckTheRadio": "Bluetooth is unavailable. Check the radio is on and nearby.",
+  "errorTextTheRadioDidNotCompleteThat": "The radio did not complete that. Try again.",
+  "heardNodeDirect": "Direct · {hopCount, plural, one{1 hop} other{{hopCount} hops}}",
+  "@heardNodeDirect": {
+    "placeholders": {
+      "hopCount": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceLocationPermissionStateUnknown": "permission state unknown",
+  "deviceLocationTimedOutWaitingForAFix": "timed out waiting for a fix",
+  "messageFiltersBlockedContact": "Blocked contact",
+  "messageFiltersBlockedChannelName": "Blocked channel name",
+  "messageFiltersFilteredPhrase": "Filtered phrase",
+  "messageFiltersRepeatedMessage": "Repeated message",
+  "activityDigestLastWeekSMeshActivity": "Last week's mesh activity",
+  "activityDigestYesterdaySMeshActivity": "Yesterday's mesh activity",
+  "activityDigestReceivedDirectMessagesAcknowledged": "{incoming} received · {acknowledged} direct messages acknowledged",
+  "@activityDigestReceivedDirectMessagesAcknowledged": {
+    "placeholders": {
+      "incoming": {
+        "type": "Object"
+      },
+      "acknowledged": {
+        "type": "Object"
+      }
+    }
+  },
+  "alertRulesLowRadioBattery": "Low radio battery",
+  "alertRulesLastReportedVoltageMV": "Last reported voltage: {mv} mV",
+  "@alertRulesLastReportedVoltageMV": {
+    "placeholders": {
+      "mv": {
+        "type": "Object"
+      }
+    }
+  },
+  "bleTransportThisDeviceDoesNotOfferThe": "This device does not offer the MeshCore service {meshcoreServiceUuid}; is it running companion firmware?",
+  "@bleTransportThisDeviceDoesNotOfferThe": {
+    "placeholders": {
+      "meshcoreServiceUuid": {
+        "type": "Object"
+      }
+    }
+  },
+  "bleTransportMeshCoreServiceFoundButRXTXCharacteristics": "MeshCore service found but RX/TX characteristics are missing",
+  "bleTransportBLE": "BLE {remoteId}",
+  "@bleTransportBLE": {
+    "placeholders": {
+      "remoteId": {
+        "type": "Object"
+      }
+    }
+  },
+  "framedTransportEnterAHostAndAValid": "Enter a host and a valid TCP port.",
+  "linkHistoryLinkLost": "Link lost",
+  "linkHistoryReconnectAttempt": "Reconnect attempt",
+  "linkHistoryReconnectFailed": "Reconnect failed",
+  "linkHistorySessionError": "Session error",
+  "radioControllerTelemetryBytes": "Telemetry {hexOf} ({length} bytes)",
+  "@radioControllerTelemetryBytes": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerTraceTag0xHopsDB": "Trace tag 0x{tag}: {hopCount} hops, {snrToNode} dB to node",
+  "@radioControllerTraceTag0xHopsDB": {
+    "placeholders": {
+      "tag": {
+        "type": "Object"
+      },
+      "hopCount": {
+        "type": "Object"
+      },
+      "snrToNode": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerLoginSuccess": "Login success {hexOf}",
+  "@radioControllerLoginSuccess": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerLoginFailed": "Login failed {hexOf}",
+  "@radioControllerLoginFailed": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerStatusBytes": "Status {hexOf} ({length} bytes)",
+  "@radioControllerStatusBytes": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerBinaryResponseTag0xBytes": "Binary response tag 0x{tag} ({length} bytes)",
+  "@radioControllerBinaryResponseTag0xBytes": {
+    "placeholders": {
+      "tag": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerPathOutIn": "Path {hexOf}: out {hexOf2}, in {hexOf3}",
+  "@radioControllerPathOutIn": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      },
+      "hexOf2": {
+        "type": "Object"
+      },
+      "hexOf3": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerRawDataSNRDBRSSIDBm": "Raw data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "@radioControllerRawDataSNRDBRSSIDBm": {
+    "placeholders": {
+      "snr": {
+        "type": "Object"
+      },
+      "rssi": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerControlDataSNRDBRSSIDBm": "Control data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "@radioControllerControlDataSNRDBRSSIDBm": {
+    "placeholders": {
+      "snr": {
+        "type": "Object"
+      },
+      "rssi": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerLogRXSNRDBRSSIDBm": "Log RX SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "@radioControllerLogRXSNRDBRSSIDBm": {
+    "placeholders": {
+      "snr": {
+        "type": "Object"
+      },
+      "rssi": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerPathUpdated": "Path updated {hexOf}",
+  "@radioControllerPathUpdated": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerContactDeleted": "Contact deleted {hexOf}",
+  "@radioControllerContactDeleted": {
+    "placeholders": {
+      "hexOf": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerContactTableFull": "Contact table full",
+  "radioControllerCode": "code {firmwareVersion}",
+  "@radioControllerCode": {
+    "placeholders": {
+      "firmwareVersion": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioControllerRadioDisconnected": "Radio disconnected",
+  "radioControllerOpenMeshbaseToCheckYourConnection": "Open Meshbase to check your connection.",
+  "radioControllerWatchlistAdvertReceived": "Watchlist advert received",
+  "radioControllerPreviewHidden": "Preview hidden",
+  "radioControllerAdvertReceived": "Advert received",
+  "radioControllerMessageExpired": "Message expired",
+  "radioControllerQueuedTextExpiredBeforeItWas": "Queued text expired before it was sent.",
+  "reactionsReactionRemoval": "Reaction removal",
+  "reactionsReacted": "Reacted {emoji}",
+  "@reactionsReacted": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryMonitorBelow": "below {low}",
+  "@telemetryMonitorBelow": {
+    "placeholders": {
+      "low": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryMonitorAbove": "above {high}",
+  "@telemetryMonitorAbove": {
+    "placeholders": {
+      "high": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryMonitorIsObserved": "{label} is {side} (observed {value}).",
+  "@telemetryMonitorIsObserved": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "side": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryMonitorNoNewReadingInHours": "No new {label} reading in {hours} hours.",
+  "@telemetryMonitorNoNewReadingInHours": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "hours": {
+        "type": "Object"
+      }
+    }
+  },
+  "channelPreferencesThisChannelHasChangedReopenIt": "This channel has changed. Reopen it from Chats.",
+  "channelPreferencesCouldNotSaveChannelNotifications": "Could not save channel notifications",
+  "channelPreferencesMessageFilters": "Message filters",
+  "channelPreferencesManageHiddenMessagesAndBlockedNames": "Manage hidden messages and blocked names across all channels.",
+  "channelRetentionKeepForever": "Keep forever",
+  "channelRetentionDays": "{days} days",
+  "@channelRetentionDays": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "channelRetentionMessageRetention": "Message retention",
+  "channelRetentionCouldNotLoadTapToRetry": "Could not load. Tap to retry.",
+  "channelRetentionCouldNotSaveMessageRetention": "Could not save message retention.",
+  "channelRetentionChooseHowLongToKeepMessages": "Choose how long to keep messages from this channel on this phone.",
+  "channelRetentionAutomaticDeletionIsOff": "Automatic deletion is off.",
+  "channelRetentionStartingAtTheNextAppLaunch": "Starting at the next app launch or radio sync, messages older than {days} days will be permanently deleted, including unread, hidden and restored messages. Starred messages and active sends are kept.",
+  "@channelRetentionStartingAtTheNextAppLaunch": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      }
+    }
+  },
+  "channelRetentionTurnOff": "Turn off",
+  "channelRetentionEnableDeletion": "Enable deletion",
+  "chatsOutbox": "Outbox",
+  "chatsUnread": "Unread ({length})",
+  "@chatsUnread": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatsAllCaughtUp": "All caught up",
+  "chatsShowAllChats": "Show all chats",
+  "chatsWaitingForACK": " · Waiting for ACK",
+  "chatThreadRemoveYourReaction": "Remove your reaction?",
+  "chatThreadThisSendsAnotherShortRadioMessage": "This sends another short radio message and uses airtime. Only Meshbase understands removal. Other apps may keep your reaction and show the removal as text. Channel names are unverified.",
+  "chatThreadRemoveReaction": "Remove reaction",
+  "chatThreadCouldNotRemoveReaction": "Could not remove reaction",
+  "chatThreadRemovalQueued": "Removal queued",
+  "chatThreadCancelQueued": "Cancel queued {emoji}",
+  "@chatThreadCancelQueued": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadReactWith": "React with {emoji}",
+  "@chatThreadReactWith": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadRemove": "Remove {emoji}",
+  "@chatThreadRemove": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadSendAReaction": "Send a reaction?",
+  "chatThreadEachReactionSendsAShortRadio": "Each reaction sends a short radio message. Compatible apps attach it to the original. Others may display the emoji and a code. Channel names are unverified.",
+  "chatThreadSendReaction": "Send reaction",
+  "chatThreadCouldNotQueueReaction": "Could not queue reaction",
+  "chatThreadTheSenderSClockCanDifferFrom": "The sender’s clock can differ from this phone.",
+  "chatThreadMessageText": "Message text",
+  "chatThreadBytes": "{encode} bytes",
+  "@chatThreadBytes": {
+    "placeholders": {
+      "encode": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadUTF8TextOnlyExcludingRadioHeaders": "UTF-8 text only, excluding radio headers.",
+  "chatThreadViewInOutbox": "View in outbox",
+  "chatThreadShowWhoReacted": "{emoji}, {count, plural, one{1 reaction} other{{count} reactions}}. Show who reacted.",
+  "@chatThreadShowWhoReacted": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatThreadReactions": "{key} Reactions",
+  "@chatThreadReactions": {
+    "placeholders": {
+      "key": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadClaimedName": "Claimed name · {actor}",
+  "@chatThreadClaimedName": {
+    "placeholders": {
+      "actor": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatThreadRemoveMyReaction": "Remove my reaction",
+  "chatThreadSending": "Sending",
+  "chatThreadUnconfirmed": "Unconfirmed",
+  "chatThreadFailedLocally": "Failed locally",
+  "chatThreadRejected": "Rejected",
+  "chatThreadCancelled": "Cancelled",
+  "chatThreadExpired": "Expired",
+  "chatThreadSendingSubmittingToTheRadio": "Sending. Submitting to the radio.",
+  "chatThreadUnconfirmedTheRadioMayHaveTransmitted": "Unconfirmed. The radio may have transmitted this message. Retrying could send a duplicate.",
+  "chatThreadFailedLocallySubmissionFailedOnThis": "Failed locally. Submission failed on this phone.",
+  "chatThreadRejectedTheRadioRejectedThisRequest": "Rejected. The radio rejected this request.",
+  "chatThreadCancelledCancelledBeforeTransmission": "Cancelled. Cancelled before transmission.",
+  "chatThreadExpiredTheDeadlinePassedBeforeSubmission": "Expired. The deadline passed before submission.",
+  "messageShortcutsPreviewOnMap": "Preview on map",
+  "outboxCouldNotCompleteTheActionTry": "Could not complete the action. Try again.",
+  "outboxCancelRemainingParts": "Cancel remaining parts?",
+  "outboxOnlyWaitingPartsCanBeCancelled": "Only waiting parts can be cancelled. Transmitted parts cannot be recalled.",
+  "outboxKeepSending": "Keep sending",
+  "outboxCancelRemaining": "Cancel remaining",
+  "outboxPauseChatSends": "Pause chat sends",
+  "outboxNewMessagesWillWaitHere": "New messages will wait here.",
+  "outboxWaitingForARadioConnection": "Waiting for a radio connection.",
+  "outboxWaitingForAnAcknowledgementSlotIf": "Waiting for an acknowledgement slot. If the radio gives no timeout, reconnect to reset the window.",
+  "outboxOnlyWaitingMessagesCanBeChanged": "Only waiting messages can be changed.",
+  "outboxBusyRadioRetries": "Busy radio retries",
+  "outboxDirectMessagesOnlyWhenTheRadio": "Direct messages only, when the radio explicitly reports a full queue.",
+  "outboxOff": "Off",
+  "outboxNoPendingMessages": "No pending messages",
+  "outboxQueuePosition": "Queue position {pos}",
+  "@outboxQueuePosition": {
+    "placeholders": {
+      "pos": {
+        "type": "Object"
+      }
+    }
+  },
+  "outboxWaitingForACK": "Waiting for ACK",
+  "outboxExpires": "Expires {of}",
+  "@outboxExpires": {
+    "placeholders": {
+      "of": {
+        "type": "Object"
+      }
+    }
+  },
+  "outboxOfPartsAcceptedOrAcknowledged": "{accepted} of {length} parts accepted or acknowledged",
+  "@outboxOfPartsAcceptedOrAcknowledged": {
+    "placeholders": {
+      "accepted": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "outboxMayHaveArrived": "May have arrived",
+  "outboxDiscoverRoute": "Discover route",
+  "outboxMessageOptions": "Message options",
+  "outboxMoveDraftToFront": "Move draft to front",
+  "outboxMoveToFront": "Move to front",
+  "outboxExpireDraftIn15Min": "Expire draft in 15 min",
+  "outboxExpireIn15Min": "Expire in 15 min",
+  "outboxExpireDraftIn1Hour": "Expire draft in 1 hour",
+  "outboxExpireIn1Hour": "Expire in 1 hour",
+  "outboxRemoveExpiry": "Remove expiry",
+  "outboxCancelThisPart": "Cancel this part",
+  "outboxCancelSend": "Cancel send",
+  "outboxCancelRemainingParts2": "Cancel remaining parts",
+  "retryDeliverySendAgain": "Send again?",
+  "retryDeliveryThisMessageMightAlreadyHaveArrived": "This message might already have arrived. Sending again could create a duplicate.",
+  "retryDeliverySendAgain2": "Send again",
+  "shareContactPickerNameOrPublicKey": "Name or public key",
+  "shareContactPickerUnavailableAsASingleContactCard": "Unavailable as a single contact card",
+  "shareContactPickerSendTo": "Send to {destination}?",
+  "@shareContactPickerSendTo": {
+    "placeholders": {
+      "destination": {
+        "type": "Object"
+      }
+    }
+  },
+  "shareContactPickerThisSharesTheRadioNameType": "This shares the radio name, type and public key as a separate message.",
+  "shareTextShareText": "Share text",
+  "shareTextAddAChatContactOrChannel": "Add a chat contact or channel first.",
+  "shareTextChooseAConversationToReviewThe": "Choose a conversation to review the draft.",
+  "shareTextAppendToExistingDraft": "Append to existing draft",
+  "threadRouteByte": "{value} byte",
+  "@threadRouteByte": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "contactsArchive": "Archive",
+  "contactsHeard": "heard {formatShortAge}",
+  "@contactsHeard": {
+    "placeholders": {
+      "formatShortAge": {
+        "type": "Object"
+      }
+    }
+  },
+  "contactDetailHeard": "Heard {formatAge}",
+  "@contactDetailHeard": {
+    "placeholders": {
+      "formatAge": {
+        "type": "Object"
+      }
+    }
+  },
+  "contactDetailDeliveryInsights": "Delivery insights",
+  "contactDetailTraceReceivedLocalHistoryCouldNot": "Trace received. Local history could not be saved.",
+  "contactDetailDB": "{snr} dB",
+  "@contactDetailDB": {
+    "placeholders": {
+      "snr": {
+        "type": "Object"
+      }
+    }
+  },
+  "contactDetailSNRDB": "{traceHopsLabel}: {hopCount}\n{hexOrDash}\nSNR: {isEmpty}\n{traceFinalLabel}: {snrToNode} dB",
+  "@contactDetailSNRDB": {
+    "placeholders": {
+      "traceHopsLabel": {
+        "type": "Object"
+      },
+      "hopCount": {
+        "type": "Object"
+      },
+      "hexOrDash": {
+        "type": "Object"
+      },
+      "isEmpty": {
+        "type": "Object"
+      },
+      "traceFinalLabel": {
+        "type": "Object"
+      },
+      "snrToNode": {
+        "type": "Object"
+      }
+    }
+  },
+  "contactEdit1Byte": "1 byte",
+  "contactEdit2Bytes": "2 bytes",
+  "contactEdit3Bytes": "3 bytes",
+  "directoryAll": "All",
+  "directoryForget": "Forget",
+  "directoryRestore": "Restore",
+  "directoryDeleteThesePrivateNotesAndPhone": "Delete these private notes and phone snapshots. Chats and heard records stay on the phone.",
+  "directoryAddToThisRadioWithPermissions": "Add to this radio with permissions off and no saved route. Review permissions after restoring.",
+  "directoryRemoveFromThisRadioAndKeep": "Remove from this radio and keep a local copy. Conversation history stays on the phone.",
+  "directoryComplete": "{label} complete · {completed}",
+  "@directoryComplete": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "completed": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryStoppedAfterOfCheckThe": "Stopped after {completed} of {length}. Check the connection and radio contacts before trying again.",
+  "@directoryStoppedAfterOfCheckThe": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryPreviouslySavedAs": "Previously saved as {name}",
+  "@directoryPreviouslySavedAs": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryAdvertName": "Advert name · {advertName}",
+  "@directoryAdvertName": {
+    "placeholders": {
+      "advertName": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryFirstRecorded": "First recorded {formatAge}",
+  "@directoryFirstRecorded": {
+    "placeholders": {
+      "formatAge": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryLastObserved": "Last observed {formatAge}",
+  "@directoryLastObserved": {
+    "placeholders": {
+      "formatAge": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryGroups": "Groups",
+  "directoryFamilyFieldTeam": "Family, Field team",
+  "directoryPrivateNotes": "Private notes",
+  "directorySaveLocally": "Save locally",
+  "directoryCouldnTSaveTheLocalEntry": "Couldn’t save the local entry.",
+  "directoryContactDirectory": "Contact directory",
+  "directoryRadioChanged": "Radio changed",
+  "directoryCouldnTLoadDirectory": "Couldn’t load directory",
+  "directoryRadioSlots": "Radio slots · {length} / {contactCap}",
+  "@directoryRadioSlots": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      },
+      "contactCap": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryNameGroupOrPublicKey": "Name, group or public key",
+  "directoryOnRadio": "On radio",
+  "directoryLocalOnly": "Local only",
+  "directoryReview": "Review",
+  "directoryNonFavouritesWithAnAdvertTimestampOlder": "Non-favourites with an advert timestamp older than 90 days. Check before archiving.",
+  "directorySharedName": "Shared name",
+  "directoryNotesAndGroups": "Notes and groups",
+  "directoryContactDetails": "Contact details",
+  "directoryRestoreToRadio": "Restore to radio",
+  "directoryForgetLocalCopy": "Forget local copy",
+  "directoryArchiveSelected": "Archive selected ({length})",
+  "@directoryArchiveSelected": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "heardDetailByteHashes": "{routeLabel} · {pathHashSize}-byte hashes",
+  "@heardDetailByteHashes": {
+    "placeholders": {
+      "routeLabel": {
+        "type": "Object"
+      },
+      "pathHashSize": {
+        "type": "Object"
+      }
+    }
+  },
+  "heardNodeWatchlist": "Node watchlist",
+  "heardRouteLocation": "Route: {routeLabel} · Location: {locationLabel}",
+  "@heardRouteLocation": {
+    "placeholders": {
+      "routeLabel": {
+        "type": "Object"
+      },
+      "locationLabel": {
+        "type": "Object"
+      }
+    }
+  },
+  "nodeToolsByte": "{mode} byte",
+  "@nodeToolsByte": {
+    "placeholders": {
+      "mode": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardSaveCSV": "Save CSV?",
+  "telemetryDashboardCopyCSV": "Copy CSV?",
+  "telemetryDashboardSaveAllReadingsAsAPlain": "Save all {length} readings as a plain CSV file? This may include precise locations and timestamps. Choose a trusted destination.",
+  "@telemetryDashboardSaveAllReadingsAsAPlain": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardCopyAllSavedSamplesForThis": "Copy all {length} saved samples for this node to the clipboard? This may include precise locations and timestamps. Other apps may be able to read your clipboard.",
+  "@telemetryDashboardCopyAllSavedSamplesForThis": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardSaveCSV2": "Save CSV",
+  "telemetryDashboardCopyCSV2": "Copy CSV",
+  "telemetryDashboardTelemetryCSVSaved": "Telemetry CSV saved.",
+  "telemetryDashboardTelemetryCSVCopied": "Telemetry CSV copied.",
+  "telemetryDashboardCouldNotSaveTelemetry": "Could not save telemetry.",
+  "telemetryDashboardCouldNotCopyTelemetry": "Could not copy telemetry.",
+  "telemetryDashboardNoOtherNodesWithSavedReadings": "No other nodes with saved readings.",
+  "telemetryDashboardNoMatchingNumericMeasurements": "No matching numeric measurements.",
+  "telemetryDashboardUnableToLoadComparison": "Unable to load comparison.",
+  "telemetryDashboardCompareReadings": "Compare readings",
+  "telemetryDashboardNoNumericSensorsInThisHistory": "No numeric sensors in this history.",
+  "telemetryDashboardCompareAnotherNode": "Compare another node",
+  "telemetryDashboardCSVExportsOnly": "CSV exports only {name}.",
+  "@telemetryDashboardCSVExportsOnly": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardRemoveComparison": "Remove comparison",
+  "telemetryDashboardChooseUpToThreeSensorsMatching": "Choose up to three sensors. Matching measurements share a scale and timeline.",
+  "telemetryDashboardMarkGapsAfterH": "Mark gaps after {h} h",
+  "@telemetryDashboardMarkGapsAfterH": {
+    "placeholders": {
+      "h": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardChooseASensorToCompareReadings": "Choose a sensor to compare readings.",
+  "telemetryDashboardNoReadingsInThisRange": "No readings in this range.",
+  "telemetryDashboardTo": "{label} · {s} to {s3}",
+  "@telemetryDashboardTo": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "s": {
+        "type": "Object"
+      },
+      "s3": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardMinMax": "Min {s} · Max {s2}",
+  "@telemetryDashboardMinMax": {
+    "placeholders": {
+      "s": {
+        "type": "Object"
+      },
+      "s2": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardAverage": "Average {s}",
+  "@telemetryDashboardAverage": {
+    "placeholders": {
+      "s": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardChange": "Change {change}{s}",
+  "@telemetryDashboardChange": {
+    "placeholders": {
+      "change": {
+        "type": "Object"
+      },
+      "s": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardStaleLastReceived": "Stale · last received {toLocal}",
+  "@telemetryDashboardStaleLastReceived": {
+    "placeholders": {
+      "toLocal": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardLongerThanH": "{gaps, plural, one{1 gap} other{{gaps} gaps}} longer than {hours} h",
+  "@telemetryDashboardLongerThanH": {
+    "placeholders": {
+      "gaps": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryDashboardNoSamplesInRange": "{key} · no samples in range",
+  "@telemetryDashboardNoSamplesInRange": {
+    "placeholders": {
+      "key": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatCh": "ch {channel} {metric}",
+  "@telemetryFormatCh": {
+    "placeholders": {
+      "channel": {
+        "type": "Object"
+      },
+      "metric": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatCh2": "ch {channel}",
+  "@telemetryFormatCh2": {
+    "placeholders": {
+      "channel": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatAccelerometerXYZG": "{prefix} accelerometer: x {number} y {number3} z {number4} g",
+  "@telemetryFormatAccelerometerXYZG": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "number": {
+        "type": "Object"
+      },
+      "number3": {
+        "type": "Object"
+      },
+      "number4": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatGyrometerXYZS": "{prefix} gyrometer: x {number} y {number3} z {number4} °/s",
+  "@telemetryFormatGyrometerXYZS": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "number": {
+        "type": "Object"
+      },
+      "number3": {
+        "type": "Object"
+      },
+      "number4": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatColourRGB": "{prefix} colour: r {values} g {values3} b {values4}",
+  "@telemetryFormatColourRGB": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "values": {
+        "type": "Object"
+      },
+      "values3": {
+        "type": "Object"
+      },
+      "values4": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatGpsM": "{prefix} gps: {values}, {values3}, {number} m",
+  "@telemetryFormatGpsM": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "values": {
+        "type": "Object"
+      },
+      "values3": {
+        "type": "Object"
+      },
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatPolylinePoints": "{prefix} polyline: {length} points\n{join}",
+  "@telemetryFormatPolylinePoints": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      },
+      "join": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryFormatType0x": "{prefix} type 0x{type}: {hex}",
+  "@telemetryFormatType0x": {
+    "placeholders": {
+      "prefix": {
+        "type": "Object"
+      },
+      "type": {
+        "type": "Object"
+      },
+      "hex": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryHistoryKeepSamples": "Keep samples",
+  "telemetryHistoryCurrent": "{n} · current",
+  "@telemetryHistoryCurrent": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryHistoryKeepOnlySamples": "Keep only {selected} samples?",
+  "@telemetryHistoryKeepOnlySamples": {
+    "placeholders": {
+      "selected": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryHistoryOlderReadingsForWillBePermanently": "Older readings for {name} will be permanently deleted.",
+  "@telemetryHistoryOlderReadingsForWillBePermanently": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryHistoryThisAlsoRemovesTheSensorRule": "{telemetryClearBody} This also removes the sensor rule for this node.",
+  "@telemetryHistoryThisAlsoRemovesTheSensorRule": {
+    "placeholders": {
+      "telemetryClearBody": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryHistoryHistoryRetention": "History retention",
+  "telemetryHistorySensorAlert": "Sensor alert",
+  "telemetryRuleSensorUnavailable": "Sensor unavailable",
+  "telemetryRuleNoRetainedSamplesForRemove": "No retained samples for {label}. Remove the existing alert to select another sensor?",
+  "@telemetryRuleNoRetainedSamplesForRemove": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryRuleKeep": "Keep",
+  "telemetryRuleNoNumericSensorsAvailable": "No numeric sensors available.",
+  "telemetryRuleSensorAlertRemoved": "Sensor alert removed.",
+  "telemetryRuleSensorRuleSavedEnableSensorAlerts": "Sensor rule saved. Enable sensor alerts in Notification rules.",
+  "telemetryRuleCouldNotUpdateTheSensorRule": "Could not update the sensor rule.",
+  "telemetryRuleEnterAValidRangeASingle": "Enter a valid range, a single limit, or an interval. Lower limit must be less than upper limit.",
+  "telemetryRuleOneRulePerNodeAlertsFollow": "One rule per node. Alerts follow new readings and local time while the app runs. No radio polling. Enable sensor alerts in Notification rules.",
+  "telemetryRuleLatest": "Latest: {series}",
+  "@telemetryRuleLatest": {
+    "placeholders": {
+      "series": {
+        "type": "Object"
+      }
+    }
+  },
+  "telemetryRuleAlertBelow": "Alert below",
+  "telemetryRuleAlertAbove": "Alert above",
+  "telemetryRuleNoStaleAlert": "No stale alert",
+  "telemetryRuleNoReadingForH": "No reading for {h} h",
+  "@telemetryRuleNoReadingForH": {
+    "placeholders": {
+      "h": {
+        "type": "Object"
+      }
+    }
+  },
+  "watchlistCouldNotSaveWatchlistChanges": "Could not save watchlist changes.",
+  "watchlistRadioChangedReopenTheWatchlist": "Radio changed. Reopen the watchlist.",
+  "watchlistCouldNotLoadWatchlistRetry": "Could not load watchlist. Retry",
+  "watchlistUnnamedNode": "Unnamed node",
+  "watchlistNoAdvertRecordedByThisPhone": "No advert recorded by this phone",
+  "watchlistAdvertReceived": "Advert received · {formatShortDate} {formatTimeOfDay}",
+  "@watchlistAdvertReceived": {
+    "placeholders": {
+      "formatShortDate": {
+        "type": "Object"
+      },
+      "formatTimeOfDay": {
+        "type": "Object"
+      }
+    }
+  },
+  "watchlistDisableAdvertAlerts": "Disable advert alerts",
+  "watchlistEnableAdvertAlerts": "Enable advert alerts",
+  "watchlistWatchNode": "Watch node",
+  "watchlistRemoveFromWatchlist": "Remove from watchlist",
+  "watchlistSavedOnThisPhoneForThis": "Saved on this phone for this radio. Receiving an advert does not mean a node is still online.",
+  "watchlistUseTheBellForAlertsQuiet": "Use the bell for alerts. Quiet hours apply, with at least five minutes between alerts per node.",
+  "watchlistSearchByNameOrPublicKey": "Search by name or public key",
+  "watchlistWatching": "Watching · {length}",
+  "@watchlistWatching": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "watchlistNoMatchingWatchedNodes": "No matching watched nodes.",
+  "watchlistAddASavedOrHeardNode": "Add a saved or heard node below.",
+  "watchlistAvailable": "Available · {length}",
+  "@watchlistAvailable": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "watchlistNoOtherSavedOrHeardNodes": "No other saved or heard nodes.",
+  "coverageHeatmapDBmDBObservationsGPS": "{rssi} dBm · {snr} dB\n{count} observations · GPS up to ±{ceil} m\nLast heard {fromMillisecondsSinceEpoch}",
+  "@coverageHeatmapDBmDBObservationsGPS": {
+    "placeholders": {
+      "rssi": {
+        "type": "Object"
+      },
+      "snr": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      },
+      "ceil": {
+        "type": "Object"
+      },
+      "fromMillisecondsSinceEpoch": {
+        "type": "Object"
+      }
+    }
+  },
+  "coverageHeatmapSelectedCell": "Selected cell",
+  "coverageHeatmapNoSamplesHere": "No samples here",
+  "coverageHeatmapLatestSessionAtThisLocation": "Latest session at this location",
+  "coverageHeatmapCoverageHeatmap": "Coverage heatmap",
+  "coverageHeatmapCouldNotReadCoverage": "Could not read coverage.",
+  "coverageHeatmapFitSession": "Fit session",
+  "coverageHeatmapSessionUnavailable": "Session unavailable",
+  "coverageHeatmapNoSamples": "No samples",
+  "coverageHeatmapTapA100MCellFor": "Tap a 100 m cell for averages. Blank areas have no samples.",
+  "coverageHeatmapChooseAnEarlierSessionToCompare": "Choose an earlier session to compare it with the latest at the same location.",
+  "coverageNoForegroundPhoneLocationCheckPermissions": "No foreground phone location. Check permissions and try again.",
+  "coverageLocationUpdatesStopped": "Location updates stopped.",
+  "coverageSessionFullSaveToBeginAnother": "Session full. Save to begin another.",
+  "coverageRadioStreamClosed": "Radio stream closed.",
+  "coverageUnableToStartLocationUpdates": "Unable to start location updates.",
+  "coverageCouldNotUpdateSavedCoverage": "Could not update saved coverage.",
+  "coverageCoverageSessions": "Coverage sessions",
+  "coverageSessionStorageUnavailable": "Session storage unavailable.",
+  "coverageKeepThisPageOpenToMatch": "Keep this page open to match received radio packet logs with recent phone GPS fixes. Records time, accuracy, signal and phone position only. Up to 500 samples. Leaving discards unsaved points.",
+  "coverageRecordingSamples": "Recording · {length} samples",
+  "@coverageRecordingSamples": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "coverageWaitingForGPSUpdates": "Waiting for GPS updates",
+  "coverageWaitingForPacketLogsWithA": "Waiting for packet logs with a fix less than 30 seconds old",
+  "coverageStopRecording": "Stop recording",
+  "coverageSaveSamplesOnPhone": "Save {length} samples on phone",
+  "@coverageSaveSamplesOnPhone": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "coverageDiscard": "Discard",
+  "coverageConnectARadioToRecord": "Connect a radio to record.",
+  "coverageStartRecording": "Start recording",
+  "coverageNoSavedSessions": "No saved sessions",
+  "coverageObservationsShowOnMap": "{row} observations · Show on map",
+  "@coverageObservationsShowOnMap": {
+    "placeholders": {
+      "row": {
+        "type": "Object"
+      }
+    }
+  },
+  "coverageDeleteSession": "Delete session",
+  "coverageDeleteSession2": "Delete session?",
+  "coverageDelete": "Delete",
+  "fieldDrawingRoute": "Route",
+  "fieldDrawingBoundary": "Boundary",
+  "fieldDrawingCircle": "Circle",
+  "fieldDrawingAnnotatedPoint": "Annotated point",
+  "fieldDrawingKm": "{value} km",
+  "@fieldDrawingKm": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldDrawingRadius": "Radius {size}",
+  "@fieldDrawingRadius": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldDrawingPerimeter": "Perimeter {size}",
+  "@fieldDrawingPerimeter": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldDrawingRoute2": "Route {size}",
+  "@fieldDrawingRoute2": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldDrawingDeleteDrawing": "Delete drawing?",
+  "fieldDrawingCouldNotDeleteDrawing": "Could not delete drawing.",
+  "fieldDrawingDrawings": "Drawings",
+  "fieldDrawingCouldNotLoadDrawingsRetry": "Could not load drawings. Retry",
+  "fieldDrawingPanTheMapAndPlacePoints": "Pan the map and place points at the crosshair. Saved only on this phone.",
+  "fieldDrawingNewDrawing": "New drawing",
+  "fieldDrawingDeleteADrawingToAddAnother": "Delete a drawing to add another.",
+  "fieldDrawingSavedDrawings": "Saved drawings",
+  "fieldDrawingNoSavedDrawings": "No saved drawings",
+  "fieldDrawingVisible": "Visible",
+  "fieldDrawingDeleteDrawing2": "Delete drawing",
+  "fieldDrawingAnnotation": "Annotation",
+  "fieldDrawingDrawingName": "Drawing name",
+  "fieldDrawingEnter1To120Characters": "Enter 1 to 120 characters",
+  "fieldDrawingCouldNotSaveDrawing": "Could not save drawing.",
+  "fieldDrawingPlaceCentre": "Place centre",
+  "fieldDrawingPlaceEdge": "Place edge",
+  "fieldDrawingAddMore": "Add {min} more",
+  "@fieldDrawingAddMore": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldDrawingCancelDrawing": "Cancel drawing",
+  "fieldDrawingDiscardDrawing": "Discard drawing?",
+  "fieldDrawingUnsavedPointsWillBeLost": "Unsaved points will be lost.",
+  "fieldDrawingUndoPoint": "Undo point",
+  "fieldDrawingAddPoint": "Add point",
+  "fieldDrawingMoveTheMapToADifferent": "Move the map to a different point.",
+  "fieldDrawingSaveDrawing": "Save drawing",
+  "fieldLayersPrivateWaypoints": "Private waypoints",
+  "fieldLayersSharedCoordinates": "Shared coordinates",
+  "fieldLayersAdvertsInTheLastHour": "Adverts in the last hour",
+  "fieldLayersTelemetryGPS": "Telemetry GPS",
+  "fieldLayersCoverageSession": "Coverage session",
+  "fieldLayersObservedPaths": "Observed paths",
+  "fieldLayersUnverifiedChannel": "{name} · unverified channel",
+  "@fieldLayersUnverifiedChannel": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersAdvert": "{label} · advert {time}",
+  "@fieldLayersAdvert": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersNoSavedRadio": "No saved radio",
+  "fieldLayersSelf": "Self",
+  "fieldLayersGPS": "{value} · GPS {time}",
+  "@fieldLayersGPS": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersCouldNotOpenDrawings": "Could not open drawings.",
+  "fieldLayersCouldNotOpenTrails": "Could not open trails.",
+  "fieldLayersRadioUnavailable": "Radio unavailable",
+  "fieldLayersPhoneMFixHeard": "Phone ±{row} m · fix {fromMillisecondsSinceEpoch}\nHeard {fromMillisecondsSinceEpoch3} · {row4} dB · {row5} dBm",
+  "@fieldLayersPhoneMFixHeard": {
+    "placeholders": {
+      "row": {
+        "type": "Object"
+      },
+      "fromMillisecondsSinceEpoch": {
+        "type": "Object"
+      },
+      "fromMillisecondsSinceEpoch3": {
+        "type": "Object"
+      },
+      "row4": {
+        "type": "Object"
+      },
+      "row5": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersLayerUnavailableCheckLocalStorageAnd": "Layer unavailable. Check local storage and radio details.",
+  "fieldLayersFieldLayers": "Field layers",
+  "fieldLayersLocalSnapshotsToggleToRefreshShared": "Local snapshots. Toggle to refresh. Shared coordinates come from loaded messages and are unverified.",
+  "fieldLayersTerrainProfile": "Terrain profile",
+  "fieldLayersExperimentalEstimateLineOfSight": "Experimental · Estimate line of sight",
+  "fieldLayersPoints": "{selected} points",
+  "@fieldLayersPoints": {
+    "placeholders": {
+      "selected": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersNameAPinAtMapCenter": "Name a pin at map center",
+  "fieldLayersSavePrivateWaypoint": "Save private waypoint",
+  "fieldLayersEnterAWaypointName": "Enter a waypoint name.",
+  "fieldLayersBrowse": "Browse {toLowerCase}",
+  "@fieldLayersBrowse": {
+    "placeholders": {
+      "toLowerCase": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersDelete": "Delete {label}",
+  "@fieldLayersDelete": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersDeleteWaypoint": "Delete waypoint?",
+  "fieldLayersRoutesBoundariesCirclesAndNotes": "Routes, boundaries, circles and notes",
+  "fieldLayersVisible": "{length} visible",
+  "@fieldLayersVisible": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldLayersTrails": "Trails",
+  "fieldLayersRecordImportOrExportGPX": "Record, import or export GPX",
+  "fieldLayersShowingTrailPoints": "Showing {trail} trail points",
+  "@fieldLayersShowingTrailPoints": {
+    "placeholders": {
+      "trail": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTracePossible": "Possible {displayName}",
+  "@fieldTracePossible": {
+    "placeholders": {
+      "displayName": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTraceNoLocalMatch": "No local match",
+  "fieldTracePossibleMatches": "{length} possible matches",
+  "@fieldTracePossibleMatches": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTraceDB": "{i}. {hash} · {snrs} dB · {candidate}",
+  "@fieldTraceDB": {
+    "placeholders": {
+      "i": {
+        "type": "Object"
+      },
+      "hash": {
+        "type": "Object"
+      },
+      "snrs": {
+        "type": "Object"
+      },
+      "candidate": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTraceHopOf": "{name} · Hop {index} of {length}",
+  "@fieldTraceHopOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "index": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTraceEndReplay": "End replay",
+  "fieldTracePositionUnknownMapUnchanged": "Position unknown · map unchanged",
+  "fieldTracePreviousHop": "Previous hop",
+  "fieldTraceCenterOnCandidate": "Center on candidate",
+  "fieldTraceNextHop": "Next hop",
+  "fieldTraceCompareUpTo30RecentTrace": "Compare up to 30 recent trace replies. Expand two traces to compare hops. Positions use current contacts matching a hash and may be wrong. Unknown or ambiguous hops stay off the map.",
+  "fieldTraceRunTracePathFromAContact": "Run Trace path from a contact with a configured route to see a reply here.",
+  "fieldTraceHops": "{name} · {length} hops",
+  "@fieldTraceHops": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTraceFinalDB": "{when} · Final {finalSnr} dB",
+  "@fieldTraceFinalDB": {
+    "placeholders": {
+      "when": {
+        "type": "Object"
+      },
+      "finalSnr": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldTracePositionUnknown": "Position unknown",
+  "fieldTraceShowNumberedHops": "Show numbered hops",
+  "fieldTraceClearAllSavedTracesForThis": "Clear all saved traces for this radio?",
+  "fieldTraceCouldNotClearTraces": "Could not clear traces.",
+  "fieldTraceClearTraceHistory": "Clear trace history",
+  "locationPickerUseThisCenter": "Use this center",
+  "locationPickerChooseMapCenter": "Choose map center",
+  "mapFiltersKey": "Key {trim}",
+  "@mapFiltersKey": {
+    "placeholders": {
+      "trim": {
+        "type": "Object"
+      }
+    }
+  },
+  "mapCouldNotRestoreYourMapSelect": "Could not restore your map. Select a source in Offline maps.",
+  "mapKey": "Key {trimmedKey}",
+  "@mapKey": {
+    "placeholders": {
+      "trimmedKey": {
+        "type": "Object"
+      }
+    }
+  },
+  "mapOfflineMaps": "Offline maps",
+  "mapObservedPath": "Observed path",
+  "mapMinAgo": "{inMinutes} min ago",
+  "@mapMinAgo": {
+    "placeholders": {
+      "inMinutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "mapHAgo": "{inHours} h ago",
+  "@mapHAgo": {
+    "placeholders": {
+      "inHours": {
+        "type": "Object"
+      }
+    }
+  },
+  "mapDAgo": "{inDays} d ago",
+  "@mapDAgo": {
+    "placeholders": {
+      "inDays": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineRegionUseAFileUpTo8": "Use a file up to 8 MiB.",
+  "offlineRegionChooseAGeoJSONFeatureCollectionWith": "Choose a GeoJSON feature collection with valid WGS84 coordinates.",
+  "offlineRegionUseASmallerAreaWithUp": "Use a smaller area with up to 50,000 coordinates.",
+  "offlineRegionMapPoint": "Map point",
+  "offlineRegionOnlyPointsLinesAndPolygonOutlines": "Only points, lines and polygon outlines are supported.",
+  "offlineRegionUseUpTo500PinsAnd": "Use up to 500 pins and 5,000 lines.",
+  "quickRegionOverview": "Overview",
+  "quickRegionStandard": "Standard",
+  "quickRegionDetailed": "Detailed",
+  "quickRegionMedium": "Medium",
+  "quickRegionAboutKmAcrossUp": "About {widthKm} km across · {tiles, plural, one{1 tile} other{{tiles} tiles}} · up to {max} MB",
+  "@quickRegionAboutKmAcrossUp": {
+    "placeholders": {
+      "widthKm": {
+        "type": "String"
+      },
+      "tiles": {
+        "type": "int"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "quickRegionArea": "Area · {latitude}, {longitude}",
+  "@quickRegionArea": {
+    "placeholders": {
+      "latitude": {
+        "type": "Object"
+      },
+      "longitude": {
+        "type": "Object"
+      }
+    }
+  },
+  "quickRegionExtractTooLarge": "Extract too large.",
+  "quickRegionTileTooLargeChooseLessDetail": "Tile too large. Choose less detail.",
+  "quickRegionInvalidMapSource": "Invalid map source.",
+  "quickRegionEmptyArea": "Empty area.",
+  "quickRegionNoMappedRoadsRiversOrPlaces": "No mapped roads, rivers or places here.",
+  "rasterRegionChooseAFlatRasterMBTilesFile": "Choose a flat raster MBTiles file with 256 or 512 pixel PNG or JPEG tiles.",
+  "rasterRegionChooseAnMBTilesFileUpTo": "Choose an MBTiles file up to 128 MiB.",
+  "rasterRegionUseASmallerArchiveWithUp": "Use a smaller archive with up to 10,000 tiles.",
+  "rasterRegionProvideANameAndAttribution": "Provide a name and attribution.",
+  "rasterRegionZoomInToLevelToSee": "Zoom in to level {minZoom} to see this map.",
+  "@rasterRegionZoomInToLevelToSee": {
+    "placeholders": {
+      "minZoom": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionDownloadUseADirectHTTPSLink": "Use a direct HTTPS link.",
+  "regionDownloadCouldNotDownloadCheckTheDirect": "Could not download. Check the direct HTTPS link.",
+  "regionMapDataTooLargeTryLess": "Map data too large. Try less detail or a different center.",
+  "regionCouldNotSaveThisAreaCheck": "Could not save this area. Check your connection and storage, or try another map center.",
+  "regionDownloadFailedCheckYourConnectionAnd": "Download failed. Check your connection and direct HTTPS link. Maximum size is 8 MiB.",
+  "regionCouldNotOpenOrSaveThis": "Could not open or save this region. Check the file and storage, then try again.",
+  "regionCouldNotImportThisMapCheck": "Could not import this map. Check the file format and available storage.",
+  "regionDeleteOfflineMap": "Delete offline map?",
+  "regionRemoveFromMeshbaseOn": "Remove “{name}” from Meshbase on this phone?",
+  "@regionRemoveFromMeshbaseOn": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionOfflineMapsUnavailableReopenToRetry": "Offline maps unavailable. Reopen to retry.",
+  "regionLive": "Live",
+  "regionDownloaded": "Downloaded",
+  "regionUsingASavedMapLiveSends": "Using a saved map. Live sends map requests to OpenStreetMap.",
+  "regionDownloadAnAreaToUseThe": "Download an area to use the map offline.",
+  "regionDownloadedOpensYourNewestAreaChoose": "Downloaded opens your newest area. Choose any saved map below.",
+  "regionDownloadArea": "Download area",
+  "regionDownloadsShareTileCoordinatesWithOpenFreeMap": "Downloads share tile coordinates with OpenFreeMap. The live picker uses OpenStreetMap.",
+  "regionAreaZ": "{label} area · {label2} (z{zoom})",
+  "@regionAreaZ": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "label2": {
+        "type": "Object"
+      },
+      "zoom": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionChooseOnLiveMap": "Choose on live map",
+  "regionAreaSize": "Area size",
+  "regionMapDetail": "Map detail",
+  "regionMoreDetailCoversASmallerArea": "More detail covers a smaller area. Detailed includes available buildings and named places. Dense areas may omit smaller features.",
+  "regionDownloadThisArea": "Download this area",
+  "regionCancelDownloadKiB": "Cancel download · {value} KiB",
+  "@regionCancelDownloadKiB": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionSavedOnThisPhone": "Saved on this phone",
+  "regionMiBOfMapData": "{count, plural, one{1 region} other{{count} regions}} · {size} MiB of map data",
+  "@regionMiBOfMapData": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "regionSaveAnAreaBeforeHeadingOut": "Save an area before heading out. Open a saved region to replace live tiles with its points, lines and polygon outlines.",
+  "regionKiB": "{credit} · {value} KiB",
+  "@regionKiB": {
+    "placeholders": {
+      "credit": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionSwitchMapsBeforeDeletingThisArea": "Switch maps before deleting this area",
+  "regionDelete": "Delete {name}",
+  "@regionDelete": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionGeoJSONFeatureCollectionsUpTo8": "GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.",
+  "regionImportFromLink": "Import from link",
+  "regionImportGeoJSON": "Import GeoJSON",
+  "regionImportMBTiles": "Import MBTiles",
+  "regionFlatRasterMBTilesPNGOr": "Flat raster MBTiles · PNG or JPEG · 256 or 512 px. Up to 128 MiB and 10,000 tiles. Use trusted files only.",
+  "regionCancelImportOfTiles": "Cancel import · {received} of {total} tiles",
+  "@regionCancelImportOfTiles": {
+    "placeholders": {
+      "received": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "regionRequired": "Required",
+  "regionSaveRegion": "Save region",
+  "regionUseATrustedGeoJSONSourceThat": "Use a trusted GeoJSON source that permits offline use. Meshbase won’t save the link.",
+  "regionHTTPSLink": "HTTPS link",
+  "regionEnterADirectHTTPSLink": "Enter a direct HTTPS link",
+  "regionRegionName": "Region name",
+  "regionMapAttribution": "Map attribution",
+  "regionDownload": "Download",
+  "terrainChooseAnUnzippedHGTFileNamed": "Choose an unzipped HGT file named like N12E077.hgt.",
+  "terrainTheHGTFilenameHasInvalidCoordinates": "The HGT filename has invalid coordinates.",
+  "terrainUseAnUncompressed1201Or3601": "Use an uncompressed 1201 or 3601 square HGT grid.",
+  "terrainMissingElevationInTryA": "Missing elevation in {name}. Try a void-filled tile.",
+  "@terrainMissingElevationInTryA": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainCheckBothCoordinates": "Check both coordinates.",
+  "terrainEnterAntennaHeightsFrom0To": "Enter antenna heights from 0 to 1000 m above ground.",
+  "terrainAddToCoverThisPath": "Add {nameAt} to cover this path.",
+  "@terrainAddToCoverThisPath": {
+    "placeholders": {
+      "nameAt": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainChoosePoints1MTo500": "Choose points 1 m to 500 km apart.",
+  "terrainThisFileExceedsTheLargestSupported": "This file exceeds the largest supported HGT grid.",
+  "terrainTheHGTFileIsTooLarge": "The HGT file is too large.",
+  "terrainCouldNotOpenThatFileChoose": "Could not open that file. Choose a local, unzipped HGT tile.",
+  "terrainEnterLatitudeLongitudeForBothPoints": "Enter latitude, longitude for both points.",
+  "terrainStart": "Start",
+  "terrainEnd": "End",
+  "terrainLatitudeLongitude": "Latitude, longitude",
+  "terrainDecimalDegrees": "Decimal degrees",
+  "terrainChooseNode": "Choose {label} node",
+  "@terrainChooseNode": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainAntennaAboveGround": "Antenna above ground",
+  "terrainExperimental": "Experimental",
+  "terrainEstimateGeometricLineOfSightOffline": "Estimate geometric line of sight offline. Terrain, antenna heights and reported positions may be inaccurate. This is not a radio measurement.",
+  "terrainTapAPinIconToUse": "Tap a pin icon to use a known node, or enter coordinates.",
+  "terrainElevationTiles": "Elevation tiles",
+  "terrainAddUpToFourUnzippedSRTM": "Add up to four unzipped SRTM .hgt files covering the entire path. Tiles stay in memory until you leave.",
+  "terrainRemove": "Remove {name}",
+  "@terrainRemove": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainAddHGTTile": "Add HGT tile",
+  "terrainEstimateLineOfSight": "Estimate line of sight",
+  "terrainNoSampledObstruction": "No sampled obstruction",
+  "terrainPossibleTerrainObstruction": "Possible terrain obstruction",
+  "terrainKm": "{value} km",
+  "@terrainKm": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainLowestSampledClearanceMAt": "{distance} · Lowest sampled clearance {clearance} m at {low} from start",
+  "@terrainLowestSampledClearanceMAt": {
+    "placeholders": {
+      "distance": {
+        "type": "Object"
+      },
+      "clearance": {
+        "type": "Object"
+      },
+      "low": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainStartAndEndElevationsM": "Start and end elevations · {round} m to {round2} m",
+  "@terrainStartAndEndElevationsM": {
+    "placeholders": {
+      "round": {
+        "type": "Object"
+      },
+      "round2": {
+        "type": "Object"
+      }
+    }
+  },
+  "terrainLineSightPathDot": "Line · sight path    Dot · lowest clearance",
+  "terrainEstimateOnlyIncludesEarthCurvatureExcludes": "Estimate only. Includes Earth curvature. Excludes refraction, Fresnel clearance and obstacles missing from the elevation grid.",
+  "trailRecordingStoppedWhenYouLeftThe": "Recording stopped when you left the app.",
+  "trailCouldNotReadOrSaveThis": "Could not read or save this trail. Check storage and GPX format.",
+  "trailRecordPhoneLocation": "Record phone location?",
+  "trailOnlyWhileThisScreenStaysOpen": "Only while this screen stays open in the foreground. Up to 5,000 positions with times and available elevation. Save locally or discard. Nothing is sent to the radio.",
+  "trailRecord": "Record",
+  "trailNoForegroundLocationCheckAppPermissions": "No foreground location. Check app permissions and phone location.",
+  "trailPhonePositionOutsideTheMapArea": "Phone position outside the map area.",
+  "trailTrailFullSaveOrDiscardTo": "Trail full. Save or discard to continue.",
+  "trailPhoneLocationUnavailable": "Phone location unavailable.",
+  "trailLocationStreamEnded": "Location stream ended.",
+  "trailSaveTrail": "Save trail",
+  "trailPointsWithAnyTimesAndElevations": "{count} points with any times and elevations. Stored on this phone.",
+  "@trailPointsWithAnyTimesAndElevations": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "trailEnter1To60Characters": "Enter 1 to 60 characters",
+  "trailExportGPX": "Export GPX?",
+  "trailTheFileContainsPreciseLocationsAnd": "The file contains precise locations and any recorded timestamps and elevation. Only share with people you trust.",
+  "trailChooseFile": "Choose file",
+  "trailGPXSaved": "GPX saved",
+  "trailDeleteTrail": "Delete trail?",
+  "trailSaveOrDiscardYourTrailBefore": "Save or discard your trail before leaving.",
+  "trail5000Points": "{length} / 5,000 points",
+  "@trail5000Points": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "trailTrail": "Trail {now}",
+  "@trailTrail": {
+    "placeholders": {
+      "now": {
+        "type": "Object"
+      }
+    }
+  },
+  "trailDiscardRecording": "Discard recording?",
+  "trailUnsavedLocationsWillBeLost": "Unsaved locations will be lost.",
+  "trailDiscardTrail": "Discard trail",
+  "trailImportGPXUpTo2MiB": "Import GPX up to 2 MiB, 5,000 points and 256 segments. Each route or waypoint counts as one segment. Trails stay on this phone until exported.",
+  "trailRecordTrail": "Record trail",
+  "trailImportGPX": "Import GPX",
+  "trailNoSavedTrails": "No saved trails",
+  "trailPointsKm": "{count} points · {value} km",
+  "@trailPointsKm": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "trailExportGPX2": "Export GPX",
+  "trailDeleteTrail2": "Delete trail",
+  "onboardingFlowByte": "{pathHashMode} byte",
+  "@onboardingFlowByte": {
+    "placeholders": {
+      "pathHashMode": {
+        "type": "Object"
+      }
+    }
+  },
+  "loraScanRSSI": "{scanNodeTypeLabel} · RSSI {loraScanRssi}",
+  "@loraScanRSSI": {
+    "placeholders": {
+      "scanNodeTypeLabel": {
+        "type": "Object"
+      },
+      "loraScanRssi": {
+        "type": "Object"
+      }
+    }
+  },
+  "loraScanLocalSNRRemoteSNR": "Local SNR {loraScanSnr} · Remote SNR {loraScanSnr2}",
+  "@loraScanLocalSNRRemoteSNR": {
+    "placeholders": {
+      "loraScanSnr": {
+        "type": "Object"
+      },
+      "loraScanSnr2": {
+        "type": "Object"
+      }
+    }
+  },
+  "loraScanUnknownNodeType": "Unknown node type",
+  "alertRulesChooseDifferentStartAndEndHours": "Choose different start and end hours.",
+  "alertRulesCouldNotSaveNotificationRules": "Could not save notification rules.",
+  "alertRulesNotificationRules": "Notification rules",
+  "alertRulesQuietHours": "Quiet hours",
+  "alertRulesSilenceAlertsAndMessageNotificationsIn": "Silence alerts and message notifications in local time.",
+  "alertRulesUntil": "Until",
+  "alertRulesCooldownPerConversationOrAlert": "Cooldown per conversation or alert",
+  "alertRulesMin": " min",
+  "alertRulesFilterChannelAlertsByKeyword": "Filter channel alerts by keyword",
+  "alertRulesMutedChannelsStaySilentMentionFilters": "Muted channels stay silent. Mention filters still apply.",
+  "alertRulesCommaSeparatedWords": "Comma-separated words",
+  "alertRulesMatchAnySubstringBlankAllowsAll": "Match any substring. Blank allows all.",
+  "alertRulesPerChannelKeywords": "Per-channel keywords",
+  "alertRulesReplaceTheDefaultWordsForA": "Replace the default words for a channel. Leave blank to inherit.",
+  "alertRulesConversationSounds": "Conversation sounds",
+  "alertRulesOpenAndroidSettingsForAConversation": "Open Android settings for a conversation. Changes apply immediately.",
+  "alertRulesNoConversations": "No conversations",
+  "alertRulesConversationSoundsRequireAndroid8Or": "Conversation sounds require Android 8 or later.",
+  "alertRulesPriorityContacts": "Priority contacts",
+  "alertRulesAllowDirectMessagesDuringQuietHours": "Allow direct messages during quiet hours and cooldowns. Mutes still apply.",
+  "alertRulesNoContacts": "No contacts",
+  "alertRulesLocalAlertsUseObservationsWhileMeshbase": "Local alerts use observations while Meshbase runs. No extra radio requests are made.",
+  "alertRulesActivitySummary": "Activity summary",
+  "alertRulesPreviousDayOrMondaySundayAfter0900": "Previous day or Monday–Sunday. After 09:00 local time when the app runs. Muted chats are excluded.",
+  "alertRulesDaily": "Daily",
+  "alertRulesWeekly": "Weekly",
+  "alertRulesFavouriteAdvertReceived": "Favourite advert received",
+  "alertRulesRepeaterAdvertReceived": "Repeater advert received",
+  "alertRulesOnlySpecificRepeaters": "Only specific repeaters",
+  "alertRulesFavouriteAlertsRemainSeparate": "Favourite alerts remain separate.",
+  "alertRulesSelectedRepeaters": "Selected repeaters ({length})",
+  "@alertRulesSelectedRepeaters": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      }
+    }
+  },
+  "alertRulesNoSavedRepeaters": "No saved repeaters",
+  "alertRulesClearSelection": "Clear selection",
+  "alertRulesLowRadioVoltage": "Low radio voltage",
+  "alertRulesCheckedOnConnectionAndDeviceRefresh": "Checked on connection and device refresh. Set a threshold appropriate for your radio.",
+  "alertRulesAtOrBelow": "At or below",
+  "alertRulesMV": " mV",
+  "alertRulesConnectionLost": "Connection lost",
+  "alertRulesDisconnectedFor": "Disconnected for",
+  "alertRulesQueuedMessageExpired": "Queued message expired",
+  "alertRulesSensorThresholdOrStaleReading": "Sensor threshold or stale reading",
+  "appFontTilePreviewAppFont": "Preview app font",
+  "appFontTileMeshbaseChatsMeetAt0845": "Meshbase · Chats\nMeet at 08:45\n0123456789  #public",
+  "appFontTileCheckThatLettersAndNumbersAre": "Check that letters and numbers are readable. A copy stays on this phone.",
+  "appFontTileApplyFont": "Apply font",
+  "appFontTileChooseATextFontWithLatin": "Choose a text font with Latin letters and digits in TTF or OTF format, up to 16 MiB.",
+  "appFontTileCouldNotChangeTheAppFont": "Could not change the app font. Try again.",
+  "appFontTileAppFont": "App font",
+  "appFontTileCustomTapToReplace": "Custom · Tap to replace",
+  "appFontTileDefaultChooseATrustedTTF": "Default · Choose a trusted TTF or OTF file",
+  "appFontTileRestoreDefaultFont": "Restore default font",
+  "backupRepeatPassphrase": "Repeat passphrase",
+  "backupBackupPassphrase": "Backup passphrase",
+  "backupUseAtLeast12CharactersKeep": "Use at least 12 characters. Keep this passphrase safe.",
+  "backupUse12To512Characters": "Use 12 to 512 characters",
+  "backupPassphrasesDidnTMatchNoFileWas": "Passphrases didn’t match. No file was saved.",
+  "backupEncryptedBackupSaved": "Encrypted backup saved.",
+  "backupThisBackupBelongsToADifferent": "This backup belongs to a different radio.",
+  "backupNoSelectedSectionsInThisBackup": "No selected sections in this backup.",
+  "backupRestoreOnThisPhone": "Restore on this phone?",
+  "backupExistingEntriesTakePrioritySensorsWith": "Existing entries take priority. Sensors with local readings are skipped. Restored messages won’t be sent. Contacts go to your local directory.",
+  "backupRestoredCloseAndReopenMeshbaseTo": "Restored. Close and reopen Meshbase to reload your history and preferences.",
+  "backupCouldnTRestoreCheckTheFileSize": "Couldn’t restore. Check the file, size and passphrase.",
+  "backupCouldnTSaveTheBackupCheckStorage": "Couldn’t save the backup. Check storage or select fewer sections.",
+  "backupBackupAndRestore": "Backup and restore",
+  "backupCreateAnEncryptedFileForThis": "Create an encrypted file for this radio or restore selected sections from a trusted Meshbase backup. Files up to 32 MiB. Lost passphrases cannot be recovered.",
+  "backupExcludesCLITranscriptsRadioCredentialsPrivate": "Excludes CLI transcripts, radio credentials, private keys, channel configuration, offline maps and coverage logs. Chat text, drafts and notes may contain sensitive information.",
+  "backupProcessingBackup": "Processing backup",
+  "backupCreateEncryptedBackup": "Create encrypted backup",
+  "backupRestoreFromFile": "Restore from file",
+  "inputDialogNow": "{unit}, {range} · now {current}",
+  "@inputDialogNow": {
+    "placeholders": {
+      "unit": {
+        "type": "Object"
+      },
+      "range": {
+        "type": "Object"
+      },
+      "current": {
+        "type": "Object"
+      }
+    }
+  },
+  "messageFiltersCouldNotSaveFilters": "Could not save filters.",
+  "messageFiltersBlockChannelName": "Block channel name",
+  "messageFiltersHidePhrase": "Hide phrase",
+  "messageFiltersClaimedSenderName": "Claimed sender name",
+  "messageFiltersTextToMatch": "Text to match",
+  "messageFiltersEnter1To80Characters": "Enter 1 to 80 characters",
+  "messageFiltersBlockContact": "Block contact",
+  "messageFiltersNoMatchingChatContacts": "No matching chat contacts",
+  "messageFiltersCouldNotUpdateHiddenMessages": "Could not update hidden messages.",
+  "messageFiltersHiddenMessages": "Hidden messages",
+  "messageFiltersCouldNotLoadFiltersRetry": "Could not load filters. Retry",
+  "messageFiltersReviewUpTo200RecentMatches": "Review up to 200 recent matches. Older matches are discarded.",
+  "messageFiltersHideFutureMessagesFromThisContact": "Hide future messages from this contact on this phone.",
+  "messageFiltersUnblockContact": "Unblock contact",
+  "messageFiltersAllChannels": "All channels",
+  "messageFiltersMatchesAClaimedNameExactlyIgnoring": "Matches a claimed name exactly, ignoring case. Names can be spoofed.",
+  "messageFiltersUnblockName": "Unblock name",
+  "messageFiltersMatchesAnywhereInAMessageIgnoring": "Matches anywhere in a message, ignoring case.",
+  "messageFiltersRemovePhrase": "Remove phrase",
+  "messageFiltersHideRepeats": "Hide repeats",
+  "messageFiltersSameTextAndClaimedNameOn": "Same text and claimed name on the same channel within a minute. May hide genuine repeats.",
+  "messageFiltersNoHiddenMessages": "No hidden messages",
+  "messageFiltersRestoringAddsAMessageToChats": "Restoring adds a message to Chats without a notification.",
+  "profileTransferThisProfileCannotBeSharedCheck": "This profile cannot be shared. Check its name and tuning.",
+  "profileTransferShareTuningProfile": "Share tuning profile",
+  "profileTransferSelectTheLinkToCopyIt": "Select the link to copy it manually.",
+  "profileTransferCopyLink": "Copy link",
+  "profileTransferShareProfile": "Share profile",
+  "profileTransferDeleteProfile": "Delete profile",
+  "profileTransferImportedTuning": "Imported tuning",
+  "profileTransferChooseANameOf160Characters": "Choose a name of 1–60 characters.",
+  "profileTransferAProfileWithThisNameAlready": "A profile with this name already exists.",
+  "profileTransferProfileImportedRadioTuningIsUnchanged": "Profile imported. Radio tuning is unchanged.",
+  "profileTransferCouldNotSaveThisProfileCheck": "Could not save this profile. Check the radio and storage.",
+  "profileTransferImportProfile": "Import profile",
+  "profileTransferProfileLink": "Profile link",
+  "profileTransferInvalidOrUnsupportedTuningLink": "Invalid or unsupported tuning link.",
+  "profileTransferSharedTuning": "Shared tuning",
+  "profileTransferLastKnownTuning": "Last known tuning · {nodeName}",
+  "@profileTransferLastKnownTuning": {
+    "placeholders": {
+      "nodeName": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileTransferOnlySaveProfilesFromSourcesYou": "Only save profiles from sources you trust. Import stores a local copy. To apply it later, open Tuning profiles and review the radio settings.",
+  "profileTransferRepeatRequiresAPermittedFrequencyOn": "Repeat requires a permitted frequency on the target radio.",
+  "profileTransferProfileName": "Profile name",
+  "profileTransferConnectARadioFirstThenReopen": "Connect a radio first, then reopen or paste this link.",
+  "profileTransferSaving": "Saving…",
+  "profileTransferSaveProfile": "Save profile",
+  "radioSettingsSaveCurrentTuning": "Save current tuning",
+  "radioSettingsImportProfileLink": "Import profile link",
+  "radioSettingsBuiltInSuggestionCheckLocalSettingsBefore": "{summary}\nBuilt-in suggestion. Check local settings before use.",
+  "@radioSettingsBuiltInSuggestionCheckLocalSettingsBefore": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsUseAUniqueNameUpTo": "Use a unique name up to 60 characters",
+  "radioSettingsProfileSavedOnThisPhone": "Profile saved on this phone",
+  "radioSettingsAlreadyUsingTheseSettings": "Already using these settings",
+  "radioSettingsRepeatIsUnavailableOnThisFirmware": "Repeat is unavailable on this firmware",
+  "radioSettingsDelete": "Delete {name}?",
+  "@radioSettingsDelete": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsApply": "Apply {name}?",
+  "@radioSettingsApply": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsTheRadioWillKeepItsCurrent": "The radio will keep its current settings.",
+  "radioSettingsCurrentProfile": "Current\n{summary}\n\nProfile\n{summary2}\n\n{name}",
+  "@radioSettingsCurrentProfile": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      },
+      "summary2": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsProfileDeleted": "Profile deleted",
+  "radioSettingsCouldnTUpdateLocalProfilesCheckStorage": "Couldn’t update local profiles. Check storage and reconnect.",
+  "radioSettingsTuningWasNotConfirmed": "Tuning was not confirmed",
+  "radioSettingsTuningProfiles": "Tuning profiles",
+  "radioSettingsSaveOrApply": "Save or apply",
+  "radioSettingsSF": "SF{sf}",
+  "@radioSettingsSF": {
+    "placeholders": {
+      "sf": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsDBm": "{txPowerDbm} dBm",
+  "@radioSettingsDBm": {
+    "placeholders": {
+      "txPowerDbm": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsByte": "{pathHashMode} byte",
+  "@radioSettingsByte": {
+    "placeholders": {
+      "pathHashMode": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsMaskHops": "mask {autoAdd}, {autoAdd2} hops",
+  "@radioSettingsMaskHops": {
+    "placeholders": {
+      "autoAdd": {
+        "type": "Object"
+      },
+      "autoAdd2": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsManualAdd": "manual add {manualAddContacts}",
+  "@radioSettingsManualAdd": {
+    "placeholders": {
+      "manualAddContacts": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsRxAirtime": "rx {tuning}, airtime {tuning2}",
+  "@radioSettingsRxAirtime": {
+    "placeholders": {
+      "tuning": {
+        "type": "Object"
+      },
+      "tuning2": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsBytes": "{currentBytes} bytes",
+  "@radioSettingsBytes": {
+    "placeholders": {
+      "currentBytes": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsBoardMax": "board max",
+  "radioSettings9To": "-9 to {maxLabel}",
+  "@radioSettings9To": {
+    "placeholders": {
+      "maxLabel": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsMHz": "{value} MHz",
+  "@radioSettingsMHz": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioSettingsMHz2": "{value}–{value2} MHz",
+  "@radioSettingsMHz2": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      },
+      "value2": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsQuietHoursPrioritiesAndRadioAlerts": "Quiet hours, priorities and radio alerts",
+  "settingsBlockedSendersSpamRulesAndHidden": "Blocked senders, spam rules and hidden messages",
+  "settingsUseAndroidColours": "Use Android colours",
+  "settingsFollowYourMaterialYouPalette": "Follow your Material You palette.",
+  "settingsCouldNotSaveAppearance": "Could not save appearance.",
+  "settingsConnectYourRadioFirst": "Connect your radio first",
+  "settingsEncryptedLocalFilesForThisRadio": "Encrypted local files for this radio",
+  "settingsComposer": "Composer",
+  "settingsCouldNotSaveComposerSetting": "Could not save composer setting",
+  "settingsOpenKeyboardInChats": "Open keyboard in chats",
+  "settingsFocusTheMessageFieldWhenYou": "Focus the message field when you open a conversation.",
+  "settingsCapitalizeSentences": "Capitalize sentences",
+  "settingsAskYourKeyboardToCapitalizeNew": "Ask your keyboard to capitalize new sentences in chat.",
+  "settingsSF": "SF{sf}",
+  "@settingsSF": {
+    "placeholders": {
+      "sf": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsDBm": "{txPowerDbm} dBm",
+  "@settingsDBm": {
+    "placeholders": {
+      "txPowerDbm": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsByte": "{pathHashMode} byte",
+  "@settingsByte": {
+    "placeholders": {
+      "pathHashMode": {
+        "type": "Object"
+      }
+    }
+  },
+  "settingsFieldMode": "Field mode",
+  "settingsMeshbaseInsights": "Meshbase Insights",
+  "advancedToolsDataBytes": "Data bytes",
+  "advancedToolsPayloadBytes": "Payload bytes",
+  "advancedToolsPacketBytes": "Packet bytes",
+  "advancedToolsAHostFrameIsAtMost": "a host frame is at most {maxFrameSize} bytes including the type byte",
+  "@advancedToolsAHostFrameIsAtMost": {
+    "placeholders": {
+      "maxFrameSize": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldAwakeCouldnTChangeTheScreenTimeout": "Couldn’t change the screen timeout.",
+  "fieldModeInvalidCoordinates": "Invalid coordinates",
+  "fieldModeCouldNotReadPhonePosition": "Could not read phone position",
+  "fieldModeCouldNotSaveTheWaypointTry": "Could not save the waypoint. Try again.",
+  "fieldModeSharePhoneCoordinates": "Share phone coordinates?",
+  "fieldModeChooseAChatToSaveThese": "{coords}\n\nChoose a chat to save these coordinates as a draft. Anyone with access to that chat could see your position if you send it.",
+  "@fieldModeChooseAChatToSaveThese": {
+    "placeholders": {
+      "coords": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeChooseChat": "Choose chat",
+  "fieldModeNoVoltage": "No voltage",
+  "fieldModeCouldNotRefreshRadioVoltage": "Could not refresh radio voltage.",
+  "fieldModeUSB": "USB",
+  "fieldModeTCP": "TCP",
+  "fieldModeConnected": "Connected · {link}",
+  "@fieldModeConnected": {
+    "placeholders": {
+      "link": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeConnecting": "Connecting…",
+  "fieldModeVoltageUnavailable": "Voltage unavailable",
+  "fieldModeRadioBatteryLastDeviceInfo": "Radio battery · last device info",
+  "fieldModeRadioBattery": "Radio battery · {time}",
+  "@fieldModeRadioBattery": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeReadingVoltage": "Reading voltage…",
+  "fieldModeRefreshVoltage": "Refresh voltage",
+  "fieldModeLiveRadioReadingsUnavailableSavedMaps": "Live radio readings unavailable. Saved maps and phone tools still work.",
+  "fieldModePhoneLocation": "Phone location",
+  "fieldModeReportedAccuracyM": "Reported accuracy ±{ceil} m",
+  "@fieldModeReportedAccuracyM": {
+    "placeholders": {
+      "ceil": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeAccuracyUnavailable": "Accuracy unavailable",
+  "fieldModeFix": "Fix · {time}",
+  "@fieldModeFix": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeOutsideTheSupportedMapArea": "Outside the supported map area.",
+  "fieldModeSavedOnThisPhone": "Saved on this phone · {saved}",
+  "@fieldModeSavedOnThisPhone": {
+    "placeholders": {
+      "saved": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeShareCoordinates": "Share coordinates",
+  "fieldModeOneReadingOnRequestNoTracking": "One reading on request. No tracking or automatic sharing.",
+  "fieldModeLocating": "Locating…",
+  "fieldModeGetLocation": "Get location",
+  "fieldModeUpdateLocation": "Update location",
+  "fieldModeClearLocation": "Clear location",
+  "fieldModeMeshActivity": "Mesh activity",
+  "fieldModeNoAdvertsRecordedByThisPhone": "No adverts recorded by this phone.",
+  "fieldModeLatestAdvert": "Latest advert · {time}",
+  "@fieldModeLatestAdvert": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "fieldModeMapTools": "Map tools",
+  "fieldModeCoverage": "Coverage",
+  "fieldModeFavourites": "Favourites",
+  "fieldModeStarAContactToSeeIt": "Star a contact to see it here.",
+  "fieldModeExitFieldMode": "Exit field mode",
+  "fieldModeKeepScreenAwake": "Keep screen awake",
+  "fieldModeOnlyWhileThisDashboardIsVisible": "Only while this dashboard is visible. Uses more battery.",
+  "insightsTimeUnavailableCheckThePhoneClock": "Time unavailable. Check the phone clock.",
+  "insightsNotEnoughRecentHistory": "Not enough recent history",
+  "insightsEstimatedACKLikelihoodForTheNext": "{percent} estimated ACK likelihood for the next part",
+  "@insightsEstimatedACKLikelihoodForTheNext": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsOfEligiblePartsAcknowledgedInThis": "{acks} of {parts} eligible parts acknowledged in this chat over the last {inDays} days.",
+  "@insightsOfEligiblePartsAcknowledgedInThis": {
+    "placeholders": {
+      "acks": {
+        "type": "Object"
+      },
+      "parts": {
+        "type": "Object"
+      },
+      "inDays": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsConditionsCanChangeDeliveryIsNever": "Conditions can change. Delivery is never guaranteed.",
+  "insightsHowTheEstimateWorks": "How the estimate works",
+  "insightsEachPartCountsSeparatelyOnlyAcknowledged": "Each part counts separately. Only acknowledged or unconfirmed parts with a recorded ACK request count. Retried parts are excluded. Frequent retries can make the estimate look too optimistic. A message can arrive even if its ACK is missing.",
+  "insightsWeEstimateACKLikelihoodFromObserved": "We estimate ACK likelihood from observed chat history. Adding one success and one miss pulls small samples toward 50%. This chat can include nodes with the same key prefix.",
+  "insightsNeedsPartsSpanningAtLeastHours": "Needs {minimumParts} parts spanning at least {inHours} hours, with one in the last {inHours3} hours.",
+  "@insightsNeedsPartsSpanningAtLeastHours": {
+    "placeholders": {
+      "minimumParts": {
+        "type": "Object"
+      },
+      "inHours": {
+        "type": "Object"
+      },
+      "inHours3": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsCouldnTSaveThePredictionSetting": "Couldn’t save the prediction setting.",
+  "insightsCouldnTLoadLocalHistory": "Couldn’t load local history",
+  "insightsRefreshToTryAgain": "Refresh to try again.",
+  "insightsDirectMessagesLast7Days": "Direct messages · Last 7 days",
+  "insightsNoDirectSends": "No direct sends",
+  "insightsOfAcknowledged": "{acknowledged} of {submitted} acknowledged",
+  "@insightsOfAcknowledged": {
+    "placeholders": {
+      "acknowledged": {
+        "type": "Object"
+      },
+      "submitted": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsAcknowledgedShare": "Acknowledged share",
+  "insightsEachPartCountsOnceIncludingRetries": "Each part counts once, including retries. A missing acknowledgement does not prove a message was lost.",
+  "insightsMedianRoundTripTimed": "Median round trip · {timed} timed",
+  "@insightsMedianRoundTripTimed": {
+    "placeholders": {
+      "timed": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsMs": "{medianMs} ms",
+  "@insightsMs": {
+    "placeholders": {
+      "medianMs": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsRetriedMessagesWithACK": "Retried messages with ACK",
+  "insightsOf": "{retryAcks} of {retried}",
+  "@insightsOf": {
+    "placeholders": {
+      "retryAcks": {
+        "type": "Object"
+      },
+      "retried": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsStillQueued": "Still queued",
+  "insightsNoMatchingAcknowledgementsThisWeekCheck": "No matching acknowledgements this week. Check the saved route before retrying.",
+  "insightsDeliveryPredictionsExperimental": "Delivery predictions · Experimental",
+  "insightsEstimateAcknowledgementsLocallyForAllDirect": "Estimate acknowledgements locally for all direct chats.",
+  "insightsLast7Days": "Last 7 days",
+  "insightsPrevious7Days": "Previous 7 days",
+  "insightsLatestThisWeek": "Latest this week",
+  "insightsBusiestLocalHourThisWeek": "Busiest local hour this week",
+  "insights00Messages": "{first}:00 · {busiest} messages",
+  "@insights00Messages": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "busiest": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsNoMessagesRecordedThisWeekA": "No messages recorded this week. A quiet history can also mean the phone was disconnected.",
+  "insightsHistorySnapshotAtTimesUse": "History snapshot at {formatMessageTime}. Times use this phone’s clock. Clearing history removes the corresponding observations.",
+  "@insightsHistorySnapshotAtTimesUse": {
+    "placeholders": {
+      "formatMessageTime": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsMeshHealth": "Mesh health",
+  "insightsPhoneDisconnectedFromRadio": "Phone disconnected from radio",
+  "insightsConnectingToRadio": "Connecting to radio…",
+  "insightsPhoneConnectedToRadio": "Phone connected to radio",
+  "insightsNoRadioReplyRecordedThisSession": "No radio reply recorded this session.",
+  "insightsLastRadioReply": "Last radio reply: {reply}",
+  "@insightsLastRadioReply": {
+    "placeholders": {
+      "reply": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsIncomingMessagesOrAdvertsRecordedIn": "Incoming messages or adverts recorded in the last 24 hours.",
+  "insightsNoIncomingMessagesOrAdvertsRecorded": "No incoming messages or adverts recorded in 24 hours. The mesh may still be active.",
+  "insightsUnconfirmedDirectMessagePartsInThe": "Unconfirmed direct message parts in the last 7 days: {unconfirmed}. They may still have arrived.",
+  "@insightsUnconfirmedDirectMessagePartsInThe": {
+    "placeholders": {
+      "unconfirmed": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsTroubleshoot": "Troubleshoot",
+  "insightsWaitForTheConnectionToFinish": "Wait for the connection to finish before checking signal levels.",
+  "insightsCheckRadioPowerAndThePhone": "Check radio power and the phone connection. Reconnect before testing the mesh.",
+  "insightsCheckTheConnectionLogBelowIf": "Check the connection log below. If Signal info still gets no response, check power and reconnect.",
+  "insightsLastBatteryReadingMVIsAt": "Last battery reading {battery} mV is at or below the {threshold} mV alert threshold. Check the power supply and charge the radio if needed.",
+  "@insightsLastBatteryReadingMVIsAt": {
+    "placeholders": {
+      "battery": {
+        "type": "Object"
+      },
+      "threshold": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsCheckTheAntennaAndCompareYour": "Check the antenna and compare your tuning profile with a nearby node. A quiet channel alone does not indicate a fault.",
+  "insightsCheckBluetoothStrengthIfUsingBluetooth": "Check Bluetooth strength if using Bluetooth. Compare the noise floor with your usual readings at this location. If higher, move away from nearby electronics and check again.",
+  "insightsOpenSignalInfo": "Open Signal info",
+  "insightsRadioContactSlotsAreFullReview": "Radio contact slots are full. Review saved contacts before archiving any.",
+  "insightsReviewContactDirectory": "Review contact directory",
+  "insightsCheckDeliveryDetailsBeforeRetryingA": "Check delivery details before retrying. A retry can duplicate a message. If the same contact repeatedly misses acknowledgements, review their saved path.",
+  "insightsTheQueueIsPausedReviewWaiting": "The queue is paused. Review waiting messages before resuming.",
+  "insightsQueuedMessagesAreWaitingForA": "Queued messages are waiting for a radio connection.",
+  "insightsWaitingForAnAcknowledgementSlotCheck": "Waiting for an acknowledgement slot. Check earlier sends before retrying.",
+  "insightsReviewQueueOrderExpiryAndProgress": "Review queue order, expiry and progress in Outbox.",
+  "insightsReviewOutbox": "Review Outbox",
+  "insightsAdvertObservationsLast24Hours": "Advert observations · Last 24 hours",
+  "insightsDistinctNodes": "Distinct nodes",
+  "insightsRepeaters": "Repeaters",
+  "insightsPhoneAndRadio": "Phone and radio",
+  "insightsLink": "Link",
+  "insightsUSBSerial": "USB serial",
+  "insightsTCPWiFi": "TCP / Wi-Fi",
+  "insightsLastBatteryReading": "Last battery reading",
+  "insightsContactSlotsUsed": "Contact slots used",
+  "insightsOf2": "{length} of {contactCap}",
+  "@insightsOf2": {
+    "placeholders": {
+      "length": {
+        "type": "Object"
+      },
+      "contactCap": {
+        "type": "Object"
+      }
+    }
+  },
+  "insightsProtocolVersion": "Protocol version",
+  "insightsConnectionLogThisAppSession": "Connection log · This app session",
+  "insightsLastRadioResponse": "Last radio response",
+  "insightsLinkLosses": "Link losses",
+  "insightsReconnectAttempts": "Reconnect attempts",
+  "insightsSessionErrors": "Session errors",
+  "insightsUptimeAndRadioStatistics": "Uptime and radio statistics",
+  "insightsCopyDiagnostics": "Copy diagnostics",
+  "insightsProtocolCountsAndEventsOnly": "Protocol, counts and events only",
+  "insightsDiagnosticsCopied": "Diagnostics copied",
+  "insightsContactStorageIsFullReviewInactive": "Contact storage is full. Review inactive contacts before adding another.",
+  "radioTrendsConnectionChangedReopenStatistics": "Connection changed. Reopen Statistics.",
+  "radioTrendsStoppedWhenYouLeftThisScreen": "Stopped when you left this screen.",
+  "radioTrendsStoppedWhenTheAppBecameInactive": "Stopped when the app became inactive.",
+  "radioTrendsNoReadingsAvailableCheckTheRadio": "No readings available. Check the radio and try again.",
+  "radioTrendsLiveRadioTrends": "Live radio trends",
+  "radioTrendsSampleTheConnectedRadioAboutEvery": "Sample the connected radio about every 10 seconds while this screen is open. Only the last 120 readings stay in memory. Starting again clears them.",
+  "radioTrendsStopSampling": "Stop sampling",
+  "radioTrendsStartSampling": "Start sampling",
+  "radioTrendsStartNewSession": "Start new session",
+  "radioTrendsWaitingForTheRadio": "Waiting for the radio…",
+  "radioTrendsReadingsS": "{active} · {length} readings · {difference} s",
+  "@radioTrendsReadingsS": {
+    "placeholders": {
+      "active": {
+        "type": "Object"
+      },
+      "length": {
+        "type": "Object"
+      },
+      "difference": {
+        "type": "Object"
+      }
+    }
+  },
+  "radioTrendsRadioNoiseFloor": "Radio noise floor",
+  "radioTrendsRadioBatteryVoltage": "Radio battery voltage",
+  "radioTrendsNoSamplesYet": "No samples yet",
+  "radioTrendsLatestReadingUnavailable": "Latest reading unavailable",
+  "radioTrendsLowHighMean": "Low {low} · High {high} · Mean {mean} {unit}",
+  "@radioTrendsLowHighMean": {
+    "placeholders": {
+      "low": {
+        "type": "Object"
+      },
+      "high": {
+        "type": "Object"
+      },
+      "mean": {
+        "type": "Object"
+      },
+      "unit": {
+        "type": "Object"
+      }
+    }
+  },
+  "signalInfoDBm": "{dbm} dBm",
+  "@signalInfoDBm": {
+    "placeholders": {
+      "dbm": {
+        "type": "Object"
+      }
+    }
+  },
+  "signalInfoWeakBluetoothSignalMoveThePhone": "Weak Bluetooth signal. Move the phone closer to the radio and refresh. This reading only covers the phone link.",
+  "signalInfoDBm2": "{lastRssi} dBm",
+  "@signalInfoDBm2": {
+    "placeholders": {
+      "lastRssi": {
+        "type": "Object"
+      }
+    }
+  },
+  "signalInfoDB": "{lastSnr} dB",
+  "@signalInfoDB": {
+    "placeholders": {
+      "lastSnr": {
+        "type": "Object"
+      }
+    }
+  },
+  "signalInfoDBm3": "{noiseFloor} dBm",
+  "@signalInfoDBm3": {
+    "placeholders": {
+      "noiseFloor": {
+        "type": "Object"
+      }
+    }
+  },
+  "statsNoiseFloorAndBatteryVoltage": "Noise floor and battery voltage",
+  "statsMV": "{core} mV",
+  "@statsMV": {
+    "placeholders": {
+      "core": {
+        "type": "Object"
+      }
+    }
+  },
+  "statsDBm": "{link} dBm",
+  "@statsDBm": {
+    "placeholders": {
+      "link": {
+        "type": "Object"
+      }
+    }
+  },
+  "statsDB": "{link} dB",
+  "@statsDB": {
+    "placeholders": {
+      "link": {
+        "type": "Object"
+      }
+    }
+  },
+  "directoryConfirmAction": "{action} {count, plural, one{1 contact} other{{count} contacts}}?",
+  "@directoryConfirmAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "telemetrySamples": "{reading} · {count, plural, one{1 sample} other{{count} samples}}",
+  "@telemetrySamples": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "metricTemperature": "temperature",
+  "metricHumidity": "humidity",
+  "metricVoltage": "voltage",
+  "metricCurrent": "current",
+  "metricPower": "power",
+  "metricPressure": "pressure",
+  "metricLuminosity": "luminosity",
+  "metricAltitude": "altitude",
+  "metricDistance": "distance",
+  "metricEnergy": "energy",
+  "metricFrequency": "frequency",
+  "metricConcentration": "concentration",
+  "metricPercentage": "percentage",
+  "metricDirection": "direction",
+  "metricUnixTime": "unix time",
+  "metricGeneric": "generic",
+  "metricAnalogInput": "analog input",
+  "metricAnalogOutput": "analog output",
+  "metricDigitalInput": "digital input",
+  "metricDigitalOutput": "digital output",
+  "metricPresence": "presence",
+  "metricSwitch": "switch",
+  "samplingActive": "Sampling",
+  "samplingStopped": "Stopped",
+  "optionOn": "on",
+  "optionOff": "off",
+  "profileUndoName": "Before last change",
+  "profilePreserveUndo": "This keeps the saved recovery profile.",
+  "profileReplaceUndo": "The previous tuning will be saved as “{name}”.",
+  "@profileReplaceUndo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tuningSummary": "{mhz} MHz · {hz} Hz · SF{sf} · CR {cr} · Repeat {repeat}",
+  "@tuningSummary": {
+    "placeholders": {
+      "mhz": {
+        "type": "String"
+      },
+      "hz": {
+        "type": "int"
+      },
+      "sf": {
+        "type": "int"
+      },
+      "cr": {
+        "type": "int"
+      },
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
+  "presetPathHash": " · {bytes}B path hash",
+  "@presetPathHash": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "presetIndiaMeshbase": "India (Meshbase)",
+  "presetAustraliaNarrow": "Australia (Narrow)",
+  "presetNewZealandNarrow": "New Zealand (Narrow)",
+  "presetPortugal868": "Portugal 868",
+  "presetUsaCanada": "USA/Canada (Recommended)"
+}

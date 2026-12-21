@@ -73,18 +73,16 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
         builder: (dialog) => AlertDialog(
           scrollable: true,
           actionsOverflowButtonSpacing: MeshbaseSpace.md,
-          title: const Text('Exit Meshbase?'),
-          content: const Text(
-            'Exiting will stop the connection service and disconnect your radio.',
-          ),
+          title: Text(strings.appExitMeshbase),
+          content: Text(strings.appExitingWillStopTheConnectionService),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('OK'),
+              child: Text(strings.appOK),
             ),
           ],
         ),
@@ -114,7 +112,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     reconnect: (String id) => BleRadioScanner().connect(
       DiscoveredRadio(
         id: id,
-        name: 'MeshCore radio',
+        name: strings.appMeshCoreRadio,
         device: BluetoothDevice.fromId(id),
       ),
     ),
@@ -221,9 +219,9 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   void _onRadioEvent(RadioEvent event) {
     final message = switch (event) {
-      ContactsFull() => Strings.contactsFullNotice,
-      ContactDeleted() => Strings.contactDeletedNotice,
-      RadioHistoryArchived e => Strings.radioHistoryArchived(
+      ContactsFull() => strings.contactsFullNotice,
+      ContactDeleted() => strings.contactDeletedNotice,
+      RadioHistoryArchived e => strings.radioHistoryArchived(
         e.previousRadioName,
         e.newRadioName,
       ),
@@ -269,7 +267,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     final recovered = widget.store?.recoveryBackupPath;
     if (recovered != null) {
       _messengerKey.currentState?.showSnackBar(
-        const SnackBar(content: Text(Strings.historyRecoveredNotice)),
+        SnackBar(content: Text(strings.historyRecoveredNotice)),
       );
     }
     setState(() => _booting = false);
@@ -440,11 +438,13 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       builder: (BuildContext context, Widget? _) {
         final seed = _model.systemAccent ? _model.accentSeed : null;
         return MaterialApp(
+          localizationsDelegates: meshbaseDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           themeAnimationDuration: motionDuration(
             context,
             kThemeAnimationDuration,
           ),
-          title: Strings.appName,
+          title: strings.appName,
           navigatorKey: _navigatorKey,
           builder: usableScreen,
           navigatorObservers: <NavigatorObserver>[threadRouteObserver],

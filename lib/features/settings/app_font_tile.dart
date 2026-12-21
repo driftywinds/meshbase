@@ -37,14 +37,14 @@ class _AppFontTileState extends State<AppFontTile> {
           context: context,
           builder: (dialog) => AlertDialog(
             scrollable: true,
-            title: const Text('Preview app font'),
+            title: Text(strings.appFontTilePreviewAppFont),
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(file.name),
                 const SizedBox(height: MeshbaseSpace.lg),
                 Text(
-                  'Meshbase · Chats\nMeet at 08:45\n0123456789  #public',
+                  strings.appFontTileMeshbaseChatsMeetAt0845,
                   style: TextStyle(
                     fontFamily: family,
                     fontSize: 20,
@@ -52,20 +52,18 @@ class _AppFontTileState extends State<AppFontTile> {
                   ),
                 ),
                 const SizedBox(height: MeshbaseSpace.lg),
-                const Text(
-                  'Check that letters and numbers are readable. A copy stays on this phone.',
-                ),
+                Text(strings.appFontTileCheckThatLettersAndNumbersAre),
               ],
             ),
             actionsOverflowButtonSpacing: MeshbaseSpace.md,
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialog),
-                child: const Text(Strings.cancelAction),
+                child: Text(strings.cancelAction),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Apply font'),
+                child: Text(strings.appFontTileApplyFont),
               ),
             ],
           ),
@@ -80,8 +78,8 @@ class _AppFontTileState extends State<AppFontTile> {
           SnackBar(
             content: Text(
               error is FormatException
-                  ? 'Choose a text font with Latin letters and digits in TTF or OTF format, up to 16 MiB.'
-                  : 'Could not change the app font. Try again.',
+                  ? strings.appFontTileChooseATextFontWithLatin
+                  : strings.appFontTileCouldNotChangeTheAppFont,
             ),
           ),
         );
@@ -93,18 +91,19 @@ class _AppFontTileState extends State<AppFontTile> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final custom = widget.model.appFont != null;
     return ListTile(
       leading: const Icon(Icons.font_download_outlined),
-      title: const Text('App font'),
+      title: Text(strings.appFontTileAppFont),
       subtitle: Text(
         custom
-            ? 'Custom · Tap to replace'
-            : 'Default · Choose a trusted TTF or OTF file',
+            ? strings.appFontTileCustomTapToReplace
+            : strings.appFontTileDefaultChooseATrustedTTF,
       ),
       trailing: custom
           ? IconButton(
-              tooltip: 'Restore default font',
+              tooltip: strings.appFontTileRestoreDefaultFont,
               onPressed: busy ? null : () => change(true),
               icon: const Icon(Icons.restore),
             )

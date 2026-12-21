@@ -6,6 +6,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../strings.dart';
 import 'link_rssi.dart';
 
 /// The BLE service and characteristics a MeshCore companion radio exposes.
@@ -135,7 +136,7 @@ class BleRadioScanner implements RadioScanner {
           out.add(
             DiscoveredRadio(
               id: device.remoteId.toString(),
-              name: name.isEmpty ? 'MeshCore radio' : name,
+              name: name.isEmpty ? strings.appMeshCoreRadio : name,
               device: device,
             ),
           );
@@ -226,8 +227,9 @@ final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
       }
       if (service == null) {
         throw StateError(
-          'This device does not offer the MeshCore service '
-          '${meshcoreServiceUuid.toString()}; is it running companion firmware?',
+          strings.bleTransportThisDeviceDoesNotOfferThe(
+            meshcoreServiceUuid.toString(),
+          ),
         );
       }
 
@@ -243,7 +245,7 @@ final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
       }
       if (rx == null || tx == null) {
         throw StateError(
-          'MeshCore service found but RX/TX characteristics are missing',
+          strings.bleTransportMeshCoreServiceFoundButRXTXCharacteristics,
         );
       }
 
@@ -332,7 +334,7 @@ final class BleMeshcoreTransport implements MeshcoreTransport, LinkRssiSource {
   }
 
   @override
-  String get description => 'BLE ${_device.remoteId}';
+  String get description => strings.bleTransportBLE(_device.remoteId);
 
   /// FlutterBluePlus reads the RSSI of the connected peripheral. The result
   /// is a phone↔radio Bluetooth measurement only; there is no LoRa RF claim

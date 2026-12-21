@@ -98,11 +98,11 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pump(const Duration(milliseconds: 100));
     expect(
-      tester.getSize(find.byTooltip(Strings.sendTooltip)),
+      tester.getSize(find.byTooltip(strings.sendTooltip)),
       const Size.square(48),
     );
     final send = find.ancestor(
-      of: find.byTooltip(Strings.sendTooltip),
+      of: find.byTooltip(strings.sendTooltip),
       matching: find.byType(IconButton),
     );
     await tester.tap(send);
@@ -250,7 +250,7 @@ void main() {
     await tester.tap(_suggestion(0));
     await tester.pump();
     expect(_controller(tester).text, 'ab @al');
-    expect(find.text(Strings.messageTooLongFor(10)), findsOneWidget);
+    expect(find.text(strings.messageTooLongFor(10)), findsOneWidget);
     expect(
       _controller(tester).selection,
       const TextSelection.collapsed(offset: 6),
@@ -348,6 +348,6 @@ void main() {
     await tester.tap(_suggestion(0));
     await tester.pump();
     expect(_controller(tester).text, '${'x' * 108} @[Alice] ');
-    expect(find.text(Strings.messageTooLongFor(118)), findsNothing);
+    expect(find.text(strings.messageTooLongFor(118)), findsNothing);
   });
 }

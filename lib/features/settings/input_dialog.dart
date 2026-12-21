@@ -73,6 +73,7 @@ class _PromptDialogState extends State<_PromptDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return MeshAlertDialog(
       title: Text(widget.title),
       content: TextField(
@@ -102,9 +103,9 @@ class _PromptDialogState extends State<_PromptDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
-        TextButton(onPressed: _submit, child: const Text(Strings.saveAction)),
+        TextButton(onPressed: _submit, child: Text(strings.saveAction)),
       ],
     );
   }
@@ -153,12 +154,12 @@ String hexOfBytes(List<int> bytes) =>
 String hexOrDash(String hex) => hex.isEmpty ? '—' : hex;
 
 /// Builds a dialog validator from a rule that returns null when accepted:
-/// any refusal is shown as [Strings.invalidValue] beside the field and keeps
+/// any refusal is shown as [strings.invalidValue] beside the field and keeps
 /// the dialog open so the draft is not lost.
 String? Function(String value) fieldValidator(
   String? Function(String value) rule,
 ) =>
-    (String value) => rule(value) == null ? null : Strings.invalidValue;
+    (String value) => rule(value) == null ? null : strings.invalidValue;
 
 /// Range hint plus the value the radio currently holds, e.g.
 /// `MHz, 150.000–2500.000 · now 867.200`.
@@ -166,7 +167,7 @@ String unitHelper({
   required String unit,
   required String range,
   required String current,
-}) => '$unit, $range · now $current';
+}) => strings.inputDialogNow(unit, range, current);
 
 /// MHz range exactly as the firmware bounds in `Commands.setRadioParams`
 /// (`MyMesh.cpp:1415-1450`): 150000..2500000 kHz.

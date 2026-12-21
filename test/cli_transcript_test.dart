@@ -71,7 +71,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.cliNeedsLogin), findsOneWidget);
+      expect(find.text(strings.cliNeedsLogin), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
 
       transport.emit(<int>[
@@ -84,7 +84,7 @@ void main() {
       ]);
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
-      final send = find.widgetWithText(TextButton, Strings.sendAction);
+      final send = find.widgetWithText(TextButton, strings.sendAction);
       expect(tester.getSize(send).height, greaterThanOrEqualTo(48));
       await tester.tapAt(tester.getRect(send).bottomLeft + const Offset(2, 2));
       await tester.pump();
@@ -92,7 +92,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'ver');
       await tester.pump();
-      await tester.tap(find.text(Strings.sendAction));
+      await tester.tap(find.text(strings.sendAction));
       await tester.pumpAndSettle();
 
       final sent = transport.sent.firstWhere(
@@ -145,7 +145,7 @@ void main() {
     await tester.enterText(field, 'ver');
     await tester.pump();
     expect(
-      find.text(Strings.messageByteCounter(3, maxTextLength)),
+      find.text(strings.messageByteCounter(3, maxTextLength)),
       findsOneWidget,
     );
 
@@ -154,11 +154,11 @@ void main() {
     final tooLong = '${'a' * 157}🛰';
     await tester.enterText(field, tooLong);
     await tester.pump();
-    expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+    expect(find.text(strings.bytesOverShorten(1)), findsOneWidget);
     expect(
       tester
           .widget<TextButton>(
-            find.widgetWithText(TextButton, Strings.sendAction),
+            find.widgetWithText(TextButton, strings.sendAction),
           )
           .onPressed,
       isNull,
@@ -172,13 +172,13 @@ void main() {
     await tester.enterText(field, fits);
     await tester.pump();
     expect(
-      find.text(Strings.messageByteCounter(maxTextLength, maxTextLength)),
+      find.text(strings.messageByteCounter(maxTextLength, maxTextLength)),
       findsOneWidget,
     );
     expect(
       tester
           .widget<TextButton>(
-            find.widgetWithText(TextButton, Strings.sendAction),
+            find.widgetWithText(TextButton, strings.sendAction),
           )
           .onPressed,
       isNotNull,
@@ -251,7 +251,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
       expect(
-        find.text(Strings.chatByteCounter(3, maxTextLength)),
+        find.text(strings.chatByteCounter(3, maxTextLength)),
         findsOneWidget,
       );
       final semantics = tester.ensureSemantics();

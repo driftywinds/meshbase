@@ -1,0 +1,67 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/core/chat_library.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/saved_messages.dart';
+import 'package:meshbase/l10n/generated/app_localizations_en.dart';
+
+// Prove a replacement catalog reaches an actual screen without shipping a
+// partial second language.
+class _TestMessages extends AppLocalizationsEn {
+  @override
+  String get savedMessages => 'Test catalog title';
+}
+
+class _TestDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _TestDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_TestMessages());
+
+  @override
+  bool shouldReload(_TestDelegate old) => false;
+}
+
+void main() {
+  test('English messages preserve plurals, data and radio formatting', () {
+    final en = AppLocalizationsEn();
+    expect(en.archivedCount(1, 0), '1 chat · 0 unread');
+    expect(en.archivedCount(2, 1), '2 chats · 1 unread');
+    expect(en.unreadMessages(0), '0 unread messages');
+    expect(
+      en.messageInfoPathValue(1, 2, 65),
+      '1 hop · 2-byte hashes · pathLength 0x41',
+    );
+    expect(en.connectedTo(r'{test} $1'), r'Connected to {test} $1');
+  });
+
+  testWidgets(
+    'unsupported locales fall back to English and a delegate can replace labels',
+    (tester) async {
+      final library = ChatLibrary();
+      addTearDown(library.dispose);
+      final page = SavedMessages(library: library);
+      Widget app({bool overrideTitle = false}) => MaterialApp(
+        locale: const Locale('zz'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          if (overrideTitle) const _TestDelegate(),
+          ...meshbaseDelegates,
+        ],
+        home: page,
+      );
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.text('Saved Messages'), findsOneWidget);
+      await tester.pumpWidget(app(overrideTitle: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Test catalog title'), findsOneWidget);
+      expect(find.text('Saved Messages'), findsNothing);
+    },
+  );
+}

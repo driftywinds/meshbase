@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import 'map_markers.dart';
 
 typedef TraceHop = ({String label, LatLng? point});
@@ -83,12 +84,12 @@ class FieldTrace {
           ? null
           : markers.where((m) => m.id == contact.id).firstOrNull;
       final candidate = contact != null
-          ? 'Possible ${contact.displayName}'
+          ? strings.fieldTracePossible(contact.displayName)
           : matches.isEmpty
-          ? 'No local match'
-          : '${matches.length} possible matches';
+          ? strings.fieldTraceNoLocalMatch
+          : strings.fieldTracePossibleMatches(matches.length);
       hops.add((
-        label: '${i + 1}. $hash · ${snrs[i]} dB · $candidate',
+        label: strings.fieldTraceDB(i + 1, hash, snrs[i], candidate),
         point: marker?.point,
       ));
     }
@@ -116,6 +117,7 @@ class _ReplayState extends State<TraceReplay> {
   int index = 0;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final hops = widget.trace.resolve(widget.model);
     final hop = hops[index];
     void go(int target) {
@@ -134,12 +136,16 @@ class _ReplayState extends State<TraceReplay> {
               children: [
                 Expanded(
                   child: Text(
-                    '${widget.trace.name} · Hop ${index + 1} of ${hops.length}',
+                    strings.fieldTraceHopOf(
+                      widget.trace.name,
+                      index + 1,
+                      hops.length,
+                    ),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'End replay',
+                  tooltip: strings.fieldTraceEndReplay,
                   icon: const Icon(Icons.close),
                   onPressed: widget.close,
                 ),
@@ -148,7 +154,7 @@ class _ReplayState extends State<TraceReplay> {
             Semantics(liveRegion: true, child: Text(hop.label)),
             Text(
               hop.point == null
-                  ? 'Position unknown · map unchanged'
+                  ? strings.fieldTracePositionUnknownMapUnchanged
                   : formatMapCoordinates(hop.point!),
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -156,17 +162,17 @@ class _ReplayState extends State<TraceReplay> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  tooltip: 'Previous hop',
+                  tooltip: strings.fieldTracePreviousHop,
                   onPressed: index == 0 ? null : () => go(index - 1),
                   icon: const Icon(Icons.chevron_left),
                 ),
                 IconButton(
-                  tooltip: 'Center on candidate',
+                  tooltip: strings.fieldTraceCenterOnCandidate,
                   onPressed: hop.point == null ? null : () => go(index),
                   icon: const Icon(Icons.center_focus_strong),
                 ),
                 IconButton(
-                  tooltip: 'Next hop',
+                  tooltip: strings.fieldTraceNextHop,
                   onPressed: index + 1 == hops.length
                       ? null
                       : () => go(index + 1),
@@ -192,84 +198,89 @@ class TraceBrowser extends StatelessWidget {
   final List<FieldTrace> items;
   final Future<void> Function() clear;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Observed paths')),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Compare up to 30 recent trace replies. Expand two traces to compare hops. Positions use current contacts matching a hash and may be wrong. Unknown or ambiguous hops stay off the map.',
-          ),
-          if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'Run Trace path from a contact with a configured route to see a reply here.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.fieldLayersObservedPaths)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(strings.fieldTraceCompareUpTo30RecentTrace),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(strings.fieldTraceRunTracePathFromAContact),
               ),
-            ),
-          for (final trace in items)
-            Builder(
-              builder: (context) {
-                final hops = trace.resolve(model);
-                return ExpansionTile(
-                  title: Text('${trace.name} · ${hops.length} hops'),
-                  subtitle: Text('${trace.when} · Final ${trace.finalSnr} dB'),
-                  children: [
-                    for (final hop in hops)
-                      ListTile(
-                        title: Text(hop.label),
-                        subtitle: Text(
-                          hop.point == null
-                              ? 'Position unknown'
-                              : formatMapCoordinates(hop.point!),
-                        ),
-                      ),
-                    TextButton.icon(
-                      icon: const Icon(Icons.route_outlined),
-                      label: const Text('Show numbered hops'),
-                      onPressed: hops.any((h) => h.point != null)
-                          ? () => Navigator.pop(context, trace)
-                          : null,
+            for (final trace in items)
+              Builder(
+                builder: (context) {
+                  final hops = trace.resolve(model);
+                  return ExpansionTile(
+                    title: Text(
+                      strings.fieldTraceHops(trace.name, hops.length),
                     ),
-                  ],
-                );
-              },
-            ),
-          if (items.isNotEmpty)
-            TextButton(
-              onPressed: () async {
-                final yes = await showDialog<bool>(
-                  context: context,
-                  builder: (c) => AlertDialog(
-                    title: const Text('Clear all saved traces for this radio?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(c),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(c, true),
-                        child: const Text('Clear'),
+                    subtitle: Text(
+                      strings.fieldTraceFinalDB(trace.when, trace.finalSnr),
+                    ),
+                    children: [
+                      for (final hop in hops)
+                        ListTile(
+                          title: Text(hop.label),
+                          subtitle: Text(
+                            hop.point == null
+                                ? strings.fieldTracePositionUnknown
+                                : formatMapCoordinates(hop.point!),
+                          ),
+                        ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.route_outlined),
+                        label: Text(strings.fieldTraceShowNumberedHops),
+                        onPressed: hops.any((h) => h.point != null)
+                            ? () => Navigator.pop(context, trace)
+                            : null,
                       ),
                     ],
-                  ),
-                );
-                if (yes != true || !context.mounted) return;
-                try {
-                  await clear();
-                  if (context.mounted) Navigator.pop(context);
-                } on Object {
-                  if (context.mounted)
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not clear traces.')),
-                    );
-                }
-              },
-              child: const Text('Clear trace history'),
-            ),
-        ],
+                  );
+                },
+              ),
+            if (items.isNotEmpty)
+              TextButton(
+                onPressed: () async {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text(strings.fieldTraceClearAllSavedTracesForThis),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c),
+                          child: Text(strings.cancelAction),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(c, true),
+                          child: Text(strings.activityClearAction),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yes != true || !context.mounted) return;
+                  try {
+                    await clear();
+                    if (context.mounted) Navigator.pop(context);
+                  } on Object {
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(strings.fieldTraceCouldNotClearTraces),
+                        ),
+                      );
+                  }
+                },
+                child: Text(strings.fieldTraceClearTraceHistory),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

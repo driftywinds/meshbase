@@ -10,14 +10,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/strings.dart';
 import 'offline_region.dart';
 import 'quick_region.dart';
 
 const rasterLimit = 128 * 1024 * 1024;
 const rasterTileLimit = 512 * 1024;
 const rasterCountLimit = 10000;
-const _invalid = FormatException(
-  'Choose a flat raster MBTiles file with 256 or 512 pixel PNG or JPEG tiles.',
+final _invalid = FormatException(
+  strings.rasterRegionChooseAFlatRasterMBTilesFile,
 );
 
 /// MBTiles 1.3 stores TMS rows, counted from the south.
@@ -33,7 +34,7 @@ Future<void> withRasterFile(
   Future<void> Function(Database, RasterSource) use,
 ) async {
   if (await file.length() > rasterLimit)
-    throw const FormatException('Choose an MBTiles file up to 128 MiB.');
+    throw FormatException(strings.rasterRegionChooseAnMBTilesFileUpTo);
   final temp = await Directory.systemTemp.createTemp('meshbase-maps-');
   try {
     final target = File(path.join(temp.path, 'import.mbtiles'));
@@ -43,7 +44,7 @@ Future<void> withRasterFile(
       await for (final chunk in file.openRead()) {
         length += chunk.length;
         if (length > rasterLimit)
-          throw const FormatException('Choose an MBTiles file up to 128 MiB.');
+          throw FormatException(strings.rasterRegionChooseAnMBTilesFileUpTo);
         await writer.writeFrom(chunk);
       }
     } finally {
@@ -97,9 +98,7 @@ Future<RasterSource> inspectRaster(Database db) async {
   )!;
   if (count == 0) throw _invalid;
   if (count > rasterCountLimit)
-    throw const FormatException(
-      'Use a smaller archive with up to 10,000 tiles.',
-    );
+    throw FormatException(strings.rasterRegionUseASmallerArchiveWithUp);
   String plain(String? text) => (text ?? '')
       .replaceAll(RegExp('<[^>]*>'), '')
       .replaceAll('&copy;', '©')
@@ -187,7 +186,7 @@ extension RasterLibrary on RegionLibrary {
         credit.trim().isEmpty ||
         name.length > 60 ||
         credit.length > 100)
-      throw const FormatException('Provide a name and attribution.');
+      throw FormatException(strings.rasterRegionProvideANameAndAttribution);
     return db.transaction((txn) async {
       final id = await txn.insert('regions', {
         'name': name.trim(),
@@ -197,7 +196,7 @@ extension RasterLibrary on RegionLibrary {
       var size = 0, count = 0, min = 20, max = -1;
       int? after;
       while (count < header.count) {
-        if (cancelled()) throw StateError('Cancelled');
+        if (cancelled()) throw StateError(strings.chatThreadCancelled);
         // Four images per batch keep the platform channel bounded. SQL
         // checks lengths before returning any tile blob to Android.
         final rows = await source.rawQuery(
@@ -248,7 +247,8 @@ extension RasterLibrary on RegionLibrary {
         await batch.commit(noResult: true);
         progress(count);
       }
-      if (cancelled() || count != header.count) throw StateError('Cancelled');
+      if (cancelled() || count != header.count)
+        throw StateError(strings.chatThreadCancelled);
       await txn.insert('raster_info', {
         'region': id,
         'bytes': size,
@@ -329,11 +329,12 @@ class RasterBase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     // Limit zoom-out to one extra level so flutter_map cannot request
     // thousands of high-zoom tiles to fill a world-scale viewport.
     if (MapCamera.of(context).zoom.round() < region.minZoom - 1) {
       return Center(
-        child: Text('Zoom in to level ${region.minZoom} to see this map.'),
+        child: Text(strings.rasterRegionZoomInToLevelToSee(region.minZoom)),
       );
     }
     return TileLayer(

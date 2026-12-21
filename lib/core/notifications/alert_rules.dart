@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../notifications.dart';
+import '../strings.dart';
 
 class AlertRules {
   AlertRules();
@@ -108,8 +109,8 @@ class AlertRules {
         alert(
           'battery',
           'radio',
-          'Low radio battery',
-          'Last reported voltage: $mv mV',
+          strings.alertRulesLowRadioBattery,
+          strings.alertRulesLastReportedVoltageMV(mv),
         ),
       );
   }

@@ -12,14 +12,14 @@ class MeshLogo extends StatelessWidget {
   const MeshLogo({
     this.size = 40,
     this.color,
-    this.semanticLabel = Strings.appName,
+    this.semanticLabel,
     this.excludeFromSemantics = false,
     super.key,
   });
 
   final double size;
   final Color? color;
-  final String semanticLabel;
+  final String? semanticLabel;
 
   /// Set when the word "Meshbase" is already next to the mark, so a screen
   /// reader does not announce the name twice.
@@ -27,6 +27,7 @@ class MeshLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final logo = SvgPicture.asset(
       'assets/meshbase-logo.svg',
       width: size,
@@ -37,7 +38,11 @@ class MeshLogo extends StatelessWidget {
       ),
     );
     if (excludeFromSemantics) return ExcludeSemantics(child: logo);
-    return Semantics(image: true, label: semanticLabel, child: logo);
+    return Semantics(
+      image: true,
+      label: semanticLabel ?? strings.appName,
+      child: logo,
+    );
   }
 }
 
@@ -445,15 +450,16 @@ class LoadFailure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return EmptyState(
       icon: Icons.error_outline,
       isError: true,
-      title: Strings.loadFailed,
+      title: strings.loadFailed,
       body: error,
       action: FilledButton.tonalIcon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh),
-        label: const Text(Strings.refreshAction),
+        label: Text(strings.refreshAction),
       ),
     );
   }
@@ -464,13 +470,16 @@ class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: CircularProgressIndicator(
-      semanticsLabel: Strings.loading,
-      strokeWidth: 3,
-      strokeCap: StrokeCap.round,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Center(
+      child: CircularProgressIndicator(
+        semanticsLabel: strings.loading,
+        strokeWidth: 3,
+        strokeCap: StrokeCap.round,
+      ),
+    );
+  }
 }
 
 /// A small filled dot: online, warning or offline beside a name.

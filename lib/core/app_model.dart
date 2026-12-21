@@ -100,9 +100,11 @@ class RadioDevice {
   String get publicKeyPrefix =>
       publicKeyHex.length <= 12 ? publicKeyHex : publicKeyHex.substring(0, 12);
 
-  String get frequencyLabel => '${(freqKhz / 1000).toStringAsFixed(3)} MHz';
-  String get bandwidthLabel => '${(bwHz / 1000).toStringAsFixed(1)} kHz';
-  String get storageLabel => '$storageUsedKb / $storageTotalKb KB';
+  String get frequencyLabel =>
+      strings.appModelMHz((freqKhz / 1000).toStringAsFixed(3));
+  String get bandwidthLabel =>
+      strings.appModelKHz((bwHz / 1000).toStringAsFixed(1));
+  String get storageLabel => strings.appModelKB(storageUsedKb, storageTotalKb);
   String get batteryLabel => '${(batteryMv / 1000).toStringAsFixed(2)} V';
 }
 
@@ -207,25 +209,25 @@ class ContactView {
   int get pathHashSize => pathUnknown ? 1 : (outPathLen >> 6) + 1;
 
   String get typeLabel => switch (type) {
-    ContactType.chat => 'Chat',
-    ContactType.repeater => 'Repeater',
-    ContactType.roomServer => 'Room server',
-    ContactType.sensor => 'Sensor',
-    ContactType.unknown => 'Unknown',
+    ContactType.chat => strings.mapChatLabel,
+    ContactType.repeater => strings.mapRepeaterLabel,
+    ContactType.roomServer => strings.mapRoomServerLabel,
+    ContactType.sensor => strings.mapSensorLabel,
+    ContactType.unknown => strings.mapUnknownLabel,
   };
 
   String get pathLabel {
-    if (pathUnknown) return 'Path: Flood (unknown)';
-    if (hopCount == 0) return 'Path: Direct';
-    return 'Path: Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
+    if (pathUnknown) return strings.pathUnknown;
+    if (hopCount == 0) return strings.appModelPathDirect;
+    return strings.appModelPathDirect2(hopCount);
   }
 
   /// Compact route label for the contacts list: sends flood when the encoded
   /// path is unknown, otherwise the low six bits are the hop count.
   String get routeLabel {
-    if (pathUnknown) return 'Flood';
-    if (hopCount == 0) return 'Direct';
-    return 'Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
+    if (pathUnknown) return strings.appModelFlood;
+    if (hopCount == 0) return strings.heardRouteDirect;
+    return strings.appModelDirect(hopCount);
   }
 
   ContactView copyWith({
@@ -832,10 +834,12 @@ class AppModel extends ChangeNotifier {
     }
     if (threadKey.startsWith('cli:')) {
       final name = contactById(threadKey.substring('cli:'.length))?.displayName;
-      return name == null ? '${Strings.unknownNode} · CLI' : '$name · CLI';
+      return name == null
+          ? strings.appModelCLI(strings.unknownNode)
+          : strings.appModelCLI2(name);
     }
     return contactById(threadKey.substring('contact:'.length))?.displayName ??
-        Strings.unknownNode;
+        strings.unknownNode;
   }
 
   /// Channel messages carry only the firmware's `"<claimed name>: "` prefix,

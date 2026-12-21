@@ -225,8 +225,8 @@ void main() {
       }
       await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.mapFiltersTooltip), findsOneWidget);
-      expect(find.text(Strings.mapFilterLastSeenHint), findsOneWidget);
+      expect(find.text(strings.mapFiltersTooltip), findsOneWidget);
+      expect(find.text(strings.mapFilterLastSeenHint), findsOneWidget);
 
       var expectedMarkers = 5;
       for (final kind in <String>['chat', 'repeater', 'roomServer', 'sensor']) {
@@ -312,7 +312,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final legend = find.ancestor(
-        of: find.text(Strings.mapVisibleCount(2)),
+        of: find.text(strings.mapVisibleCount(2)),
         matching: find.byType(SingleChildScrollView),
       );
       expect(legend, findsOneWidget);
@@ -334,7 +334,7 @@ void main() {
       final stack = mapMarkerLayerOf(tester).markers.single;
       expect(
         (stack.child as Semantics).properties.label,
-        Strings.mapStackSemantics(2),
+        strings.mapStackSemantics(2),
       );
       await tester.tap(
         find.byKey(const ValueKey<String>('map-stack-long-marker')),
@@ -526,20 +526,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mapMarkerLayerOf(tester).markers, isEmpty);
-    expect(find.text(Strings.mapFilteredEmptyTitle), findsOneWidget);
-    expect(find.text(Strings.mapFilteredEmptyBody), findsOneWidget);
+    expect(find.text(strings.mapFilteredEmptyTitle), findsOneWidget);
+    expect(find.text(strings.mapFilteredEmptyBody), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('map-filtered-clear')),
       findsOneWidget,
     );
-    expect(find.text(Strings.mapEmptyTitle), findsNothing);
+    expect(find.text(strings.mapEmptyTitle), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-fit-markers')), findsNothing);
     expect(find.text('0 shown'), findsOneWidget);
     expect(find.text('0 contacts · 0 self'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('map-filtered-clear')));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapFilteredEmptyTitle), findsNothing);
+    expect(find.text(strings.mapFilteredEmptyTitle), findsNothing);
     expect(find.text('2 shown'), findsOneWidget);
     expect(find.text('2 contacts · 0 self'), findsOneWidget);
     expect(find.text('Chat 1'), findsOneWidget);
@@ -605,14 +605,14 @@ void main() {
       find.byKey(const ValueKey<String>('map-search-result-Alice')),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapOpenChatAction), findsOneWidget);
+    expect(find.text(strings.mapOpenChatAction), findsOneWidget);
     expect(controller.camera.center.latitude, closeTo(1, 1e-5));
     expect(controller.camera.center.longitude, closeTo(2, 1e-5));
     expect(controller.camera.zoom, 14);
 
-    await tester.tap(find.byTooltip(Strings.closeAction).first);
+    await tester.tap(find.byTooltip(strings.closeAction).first);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    expect(find.text(strings.mapOpenChatAction), findsNothing);
     await tester.tap(find.byKey(const ValueKey<String>('map-search-button')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -624,12 +624,12 @@ void main() {
       find.byKey(const ValueKey<String>('map-search-result-Alicia')),
       findsOneWidget,
     );
-    expect(find.text(Strings.mapSearchNoLocation), findsOneWidget);
+    expect(find.text(strings.mapSearchNoLocation), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('map-search-result-Alicia')),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    expect(find.text(strings.mapOpenChatAction), findsNothing);
   });
 
   testWidgets(
@@ -689,7 +689,7 @@ void main() {
         find.byKey(const ValueKey<String>('map-applied-filters')),
         findsOneWidget,
       );
-      expect(find.text(Strings.mapAppliedFiltersLabel), findsOneWidget);
+      expect(find.text(strings.mapAppliedFiltersLabel), findsOneWidget);
       final repeaterChip = find.byKey(
         const ValueKey<String>('map-applied-filter-Repeater'),
       );
@@ -815,7 +815,7 @@ void main() {
       'zz',
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapFilterKeyPrefixInvalid), findsOneWidget);
+    expect(find.text(strings.mapFilterKeyPrefixInvalid), findsOneWidget);
     final prefix = find.byKey(
       const ValueKey<String>('map-filter-keyprefix-field'),
     );

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../../core/strings.dart';
 import 'offline_region.dart';
 
 Uri? regionUri(String url) {
@@ -24,7 +25,7 @@ class RegionDownload {
 
   Future<Uint8List> fetch(Uri uri, void Function(int, int) progress) async {
     if (regionUri(uri.toString()) == null)
-      throw const FormatException('Use a direct HTTPS link.');
+      throw FormatException(strings.regionDownloadUseADirectHTTPSLink);
     final client = _client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20)
       ..userAgent = 'Meshbase (+https://github.com/driftywinds/meshbase)';
@@ -35,8 +36,8 @@ class RegionDownload {
         const Duration(seconds: 30),
       );
       if (response.statusCode != 200)
-        throw const FormatException(
-          'Could not download. Check the direct HTTPS link.',
+        throw FormatException(
+          strings.regionDownloadCouldNotDownloadCheckTheDirect,
         );
       return await collect(
         response.timeout(const Duration(seconds: 30)),
@@ -54,16 +55,16 @@ class RegionDownload {
     int total,
     void Function(int, int) progress,
   ) async {
-    const limit = FormatException('Use a file up to 8 MiB.');
+    final limit = FormatException(strings.offlineRegionUseAFileUpTo8);
     if (total > regionLimit) throw limit;
     final bytes = BytesBuilder();
     await for (final chunk in input) {
-      if (cancelled) throw StateError('Cancelled');
+      if (cancelled) throw StateError(strings.chatThreadCancelled);
       if (bytes.length + chunk.length > regionLimit) throw limit;
       bytes.add(chunk);
       progress(bytes.length, total);
     }
-    if (cancelled) throw StateError('Cancelled');
+    if (cancelled) throw StateError(strings.chatThreadCancelled);
     return bytes.takeBytes();
   }
 }

@@ -7,6 +7,7 @@ import '../../core/app_model.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import '../chats/share_text_page.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
@@ -83,10 +84,12 @@ class _FieldModePageState extends State<FieldModePage>
               !result.lon.isFinite ||
               result.lat.abs() > 90 ||
               result.lon.abs() > 180)) {
-        result = const DeviceLocationUnavailable('Invalid coordinates');
+        result = DeviceLocationUnavailable(strings.fieldModeInvalidCoordinates);
       }
     } on Object {
-      result = const DeviceLocationUnavailable('Could not read phone position');
+      result = DeviceLocationUnavailable(
+        strings.fieldModeCouldNotReadPhonePosition,
+      );
     }
     if (!mounted || request != locationRequest) return;
     setState(() => locating = false);
@@ -110,9 +113,7 @@ class _FieldModePageState extends State<FieldModePage>
     } on Object {
       if (mounted && request == locationRequest)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not save the waypoint. Try again.'),
-          ),
+          SnackBar(content: Text(strings.fieldModeCouldNotSaveTheWaypointTry)),
         );
     } finally {
       if (mounted) setState(() => savingPin = false);
@@ -125,18 +126,16 @@ class _FieldModePageState extends State<FieldModePage>
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text('Share phone coordinates?'),
-        content: Text(
-          '$coords\n\nChoose a chat to save these coordinates as a draft. Anyone with access to that chat could see your position if you send it.',
-        ),
+        title: Text(strings.fieldModeSharePhoneCoordinates),
+        content: Text(strings.fieldModeChooseAChatToSaveThese(coords)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(strings.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Choose chat'),
+            child: Text(strings.fieldModeChooseChat),
           ),
         ],
       ),
@@ -151,7 +150,7 @@ class _FieldModePageState extends State<FieldModePage>
     try {
       final stats = await widget.radio.getStats(0);
       if (stats is! CoreStats || stats.batteryMv <= 0)
-        throw StateError('No voltage');
+        throw StateError(strings.fieldModeNoVoltage);
       if (mounted && generation == model.linkGeneration)
         setState(
           () => battery = (
@@ -165,7 +164,7 @@ class _FieldModePageState extends State<FieldModePage>
           generation == model.linkGeneration &&
           ModalRoute.isCurrentOf(context) == true)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not refresh radio voltage.')),
+          SnackBar(content: Text(strings.fieldModeCouldNotRefreshRadioVoltage)),
         );
     } finally {
       if (mounted) setState(() => reading = false);
@@ -254,14 +253,14 @@ class _FieldModePageState extends State<FieldModePage>
   Widget _status() {
     final connected = model.connection == RadioConnection.connected;
     final link = widget.radio.usbLink
-        ? 'USB'
+        ? strings.fieldModeUSB
         : widget.radio.manualLink
-        ? 'TCP'
-        : 'Bluetooth';
+        ? strings.fieldModeTCP
+        : strings.toolbarBluetoothLabel;
     final state = switch (model.connection) {
-      RadioConnection.connected => 'Connected · $link',
-      RadioConnection.disconnected => 'Disconnected',
-      RadioConnection.connecting => 'Connecting…',
+      RadioConnection.connected => strings.fieldModeConnected(link),
+      RadioConnection.disconnected => strings.disconnected,
+      RadioConnection.connecting => strings.fieldModeConnecting,
     };
     final device = model.device;
     final sample = battery?.generation == model.linkGeneration ? battery : null;
@@ -272,32 +271,32 @@ class _FieldModePageState extends State<FieldModePage>
         Text(
           mv > 0
               ? '${(mv / 1000).toStringAsFixed(2)} V'
-              : 'Voltage unavailable',
+              : strings.fieldModeVoltageUnavailable,
           style: Theme.of(context).textTheme.headlineLarge
               ?.copyWith(fontWeight: FontWeight.bold),
         ),
         if (mv > 0)
           Text(
             sample == null
-                ? 'Radio battery · last device info'
-                : 'Radio battery · ${_time(sample.time)}',
+                ? strings.fieldModeRadioBatteryLastDeviceInfo
+                : strings.fieldModeRadioBattery(_time(sample.time)),
           ),
         _button(
           Icons.refresh,
-          reading ? 'Reading voltage…' : 'Refresh voltage',
+          reading
+              ? strings.fieldModeReadingVoltage
+              : strings.fieldModeRefreshVoltage,
           reading ? null : _battery,
         ),
       ] else
-        const Text(
-          'Live radio readings unavailable. Saved maps and phone tools still work.',
-        ),
+        Text(strings.fieldModeLiveRadioReadingsUnavailableSavedMaps),
     ]);
   }
 
   Widget _position() {
     final point = fix;
     final accuracy = point?.accuracyMeters;
-    return _panel('Phone location', [
+    return _panel(strings.fieldModePhoneLocation, [
       if (point != null) ...[
         SelectableText(
           formatCoordinates(point.lat, point.lon),
@@ -305,45 +304,48 @@ class _FieldModePageState extends State<FieldModePage>
         ),
         Text(
           accuracy != null && accuracy.isFinite && accuracy > 0
-              ? 'Reported accuracy ±${accuracy.ceil()} m'
-              : 'Accuracy unavailable',
+              ? strings.fieldModeReportedAccuracyM(accuracy.ceil())
+              : strings.fieldModeAccuracyUnavailable,
         ),
-        if (point.timestamp case final time?) Text('Fix · ${_time(time)}'),
+        if (point.timestamp case final time?)
+          Text(strings.fieldModeFix(_time(time))),
         if (point.lat.abs() > kMapWebMercatorMaxLatitude)
-          const Text('Outside the supported map area.')
+          Text(strings.fieldModeOutsideTheSupportedMapArea)
         else if (pinLabel case final saved?)
           Semantics(
             liveRegion: true,
-            child: Text('Saved on this phone · $saved'),
+            child: Text(strings.fieldModeSavedOnThisPhone(saved)),
           )
         else
           _button(
             Icons.add_location_alt_outlined,
-            savingPin ? 'Saving…' : 'Save private waypoint',
+            savingPin
+                ? strings.profileTransferSaving
+                : strings.fieldLayersSavePrivateWaypoint,
             savingPin ? null : () => _pin(point),
             primary: true,
           ),
         _button(
           Icons.share_location_outlined,
-          'Share coordinates',
+          strings.fieldModeShareCoordinates,
           () => _share(point),
         ),
       ] else
-        const Text('One reading on request. No tracking or automatic sharing.'),
+        Text(strings.fieldModeOneReadingOnRequestNoTracking),
       _button(
         Icons.my_location,
         locating
-            ? 'Locating…'
+            ? strings.fieldModeLocating
             : point == null
-            ? 'Get location'
-            : 'Update location',
+            ? strings.fieldModeGetLocation
+            : strings.fieldModeUpdateLocation,
         locating ? null : _locate,
         primary: point == null,
       ),
       if (point != null)
         _button(
           Icons.clear,
-          'Clear location',
+          strings.fieldModeClearLocation,
           () => setState(() => fix = null),
         ),
     ]);
@@ -361,36 +363,44 @@ class _FieldModePageState extends State<FieldModePage>
               !n.lastObservedTime.isAfter(now),
         )
         .firstOrNull;
-    return _panel('Mesh activity', [
+    return _panel(strings.fieldModeMeshActivity, [
       if (latest == null)
-        const Text('No adverts recorded by this phone.')
+        Text(strings.fieldModeNoAdvertsRecordedByThisPhone)
       else ...[
-        Text('Latest advert · ${_time(latest.lastObservedTime)}'),
+        Text(strings.fieldModeLatestAdvert(_time(latest.lastObservedTime))),
         if (latest.name.isNotEmpty)
           Text(latest.name, style: Theme.of(context).textTheme.titleMedium),
       ],
       _button(
         Icons.hearing,
-        'Heard devices',
+        strings.heardTitle,
         () => _push(HeardPage(model: model, controller: widget.radio)),
       ),
     ]);
   }
 
-  Widget _tools() => _panel('Map tools', [
-    for (final (icon, label, tool) in const [
-      (Icons.offline_pin_outlined, 'Offline maps', FieldMapTool.offlineMaps),
-      (Icons.flag_outlined, 'Private waypoints', FieldMapTool.waypoint),
-      (Icons.route_outlined, 'Trails', FieldMapTool.trails),
-      (Icons.radar, 'Coverage', FieldMapTool.coverage),
+  Widget _tools() => _panel(strings.fieldModeMapTools, [
+    for (final (icon, label, tool) in [
+      (
+        Icons.offline_pin_outlined,
+        strings.mapOfflineMaps,
+        FieldMapTool.offlineMaps,
+      ),
+      (
+        Icons.flag_outlined,
+        strings.fieldLayersPrivateWaypoints,
+        FieldMapTool.waypoint,
+      ),
+      (Icons.route_outlined, strings.fieldLayersTrails, FieldMapTool.trails),
+      (Icons.radar, strings.fieldModeCoverage, FieldMapTool.coverage),
     ])
       _button(icon, label, () => Navigator.pop(context, tool)),
   ]);
 
   Widget _favourites() {
     final contacts = model.contacts.where((c) => c.favourite).toList();
-    return _panel('Favourites', [
-      if (contacts.isEmpty) const Text('Star a contact to see it here.'),
+    return _panel(strings.fieldModeFavourites, [
+      if (contacts.isEmpty) Text(strings.fieldModeStarAContactToSeeIt),
       for (final c in contacts)
         _button(
           c.type == ContactType.chat
@@ -415,49 +425,52 @@ class _FieldModePageState extends State<FieldModePage>
   }
 
   @override
-  Widget build(BuildContext context) => FieldAwake(
-    enabled: awake,
-    onError: () => setState(() => awake = false),
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Field mode'),
-        leading: IconButton(
-          tooltip: 'Exit field mode',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.pop(context),
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return FieldAwake(
+      enabled: awake,
+      onError: () => setState(() => awake = false),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(strings.settingsFieldMode),
+          leading: IconButton(
+            tooltip: strings.fieldModeExitFieldMode,
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: model,
-          builder: (context, _) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(
-                    fontSize: 17,
-                    color: context.palette.textPrimary,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 16,
-                    children: [
-                      _status(),
-                      SwitchListTile(
-                        title: const Text('Keep screen awake'),
-                        subtitle: const Text(
-                          'Only while this dashboard is visible. Uses more battery.',
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: model,
+            builder: (context, _) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      fontSize: 17,
+                      color: context.palette.textPrimary,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [
+                        _status(),
+                        SwitchListTile(
+                          title: Text(strings.fieldModeKeepScreenAwake),
+                          subtitle: Text(
+                            strings.fieldModeOnlyWhileThisDashboardIsVisible,
+                          ),
+                          value: awake,
+                          onChanged: (value) => setState(() => awake = value),
                         ),
-                        value: awake,
-                        onChanged: (value) => setState(() => awake = value),
-                      ),
-                      _position(),
-                      _tools(),
-                      _activity(),
-                      _favourites(),
-                    ],
+                        _position(),
+                        _tools(),
+                        _activity(),
+                        _favourites(),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -465,6 +478,6 @@ class _FieldModePageState extends State<FieldModePage>
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

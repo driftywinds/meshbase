@@ -47,6 +47,7 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
   String query = '';
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final matches = widget.contacts
         .where(
           (c) => [
@@ -57,16 +58,16 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
         )
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Share contact')),
+      appBar: AppBar(title: Text(strings.shareContactAction)),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Name or public key',
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: strings.shareContactPickerNameOrPublicKey,
                 ),
                 onChanged: (value) =>
                     setState(() => query = value.trim().toLowerCase()),
@@ -74,7 +75,7 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
             ),
             Expanded(
               child: matches.isEmpty
-                  ? const Center(child: Text('No matching contacts'))
+                  ? Center(child: Text(strings.mapSearchNoResults))
                   : ListView.builder(
                       itemCount: matches.length,
                       itemBuilder: (context, index) {
@@ -85,7 +86,8 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
                           title: Text(contact.displayName),
                           subtitle: Text(
                             uri == null
-                                ? 'Unavailable as a single contact card'
+                                ? strings
+                                      .shareContactPickerUnavailableAsASingleContactCard
                                 : '${contact.typeLabel} · ${contact.publicKeyPrefix}',
                           ),
                           onTap: uri == null
@@ -96,7 +98,9 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
                                     builder: (dialog) => AlertDialog(
                                       scrollable: true,
                                       title: Text(
-                                        'Send to ${widget.destination}?',
+                                        strings.shareContactPickerSendTo(
+                                          widget.destination,
+                                        ),
                                       ),
                                       content: Column(
                                         crossAxisAlignment:
@@ -109,8 +113,9 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
                                           const SizedBox(height: 12),
                                           SelectableText(contact.publicKeyHex),
                                           const SizedBox(height: 16),
-                                          const Text(
-                                            'This shares the radio name, type and public key as a separate message.',
+                                          Text(
+                                            strings
+                                                .shareContactPickerThisSharesTheRadioNameType,
                                           ),
                                         ],
                                       ),
@@ -118,14 +123,12 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.pop(dialog),
-                                          child: const Text(
-                                            Strings.cancelAction,
-                                          ),
+                                          child: Text(strings.cancelAction),
                                         ),
                                         FilledButton(
                                           onPressed: () =>
                                               Navigator.pop(dialog, true),
-                                          child: const Text(Strings.sendAction),
+                                          child: Text(strings.sendAction),
                                         ),
                                       ],
                                     ),

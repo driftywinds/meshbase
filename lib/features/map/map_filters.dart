@@ -1,4 +1,5 @@
 import '../../core/map_state.dart';
+import '../../core/strings.dart';
 import 'map_markers.dart';
 
 /// Contact types with individual map filter toggles, in display order.
@@ -71,7 +72,7 @@ class MapFilters {
     for (final kind in kMapFilterKinds)
       if (!visibleKinds.contains(kind)) mapMarkerKindLabel(kind),
     if (maxAgeHours > 0) mapFilterAgeLabel(maxAgeHours),
-    if (keyPrefixActive) 'Key ${keyPrefix.trim()}',
+    if (keyPrefixActive) strings.mapFiltersKey(keyPrefix.trim()),
   ];
 
   MapFilters clearMaxAge() => withMaxAgeHours(0);
@@ -111,11 +112,11 @@ class MapFilters {
 }
 
 String mapFilterAgeLabel(int hours) => switch (hours) {
-  1 => '1 hour',
-  24 => '24 hours',
-  168 => '7 days',
-  720 => '30 days',
-  4380 => '6 months',
+  1 => strings.mapFilterOneHour,
+  24 => strings.mapFilterOneDay,
+  168 => strings.mapFilterSevenDays,
+  720 => strings.mapFilterThirtyDays,
+  4380 => strings.mapFilterSixMonths,
   _ => '$hours h',
 };
 

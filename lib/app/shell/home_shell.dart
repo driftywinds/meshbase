@@ -92,24 +92,25 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final size = MediaQuery.sizeOf(context);
     final rail = size.width >= 840 || (size.width >= 600 && size.height < 520);
     final labels =
         MediaQuery.textScalerOf(context).scale(14) <= 19 && size.height >= 480;
     final destinations = [
       (
-        Strings.tabChats,
+        strings.tabChats,
         _ChatsIcon(model: widget.model, icon: Icons.forum_outlined),
         _ChatsIcon(model: widget.model, icon: Icons.forum),
       ),
       (
-        Strings.tabContacts,
+        strings.tabContacts,
         const Icon(Icons.badge_outlined),
         const Icon(Icons.badge),
       ),
-      (Strings.tabMap, const Icon(Icons.map_outlined), const Icon(Icons.map)),
+      (strings.tabMap, const Icon(Icons.map_outlined), const Icon(Icons.map)),
       (
-        Strings.tabSettings,
+        strings.tabSettings,
         const Icon(Icons.settings_outlined),
         const Icon(Icons.settings),
       ),

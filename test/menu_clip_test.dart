@@ -126,15 +126,15 @@ Future<void> _expectAdvertMenu(
   _setView(tester, const Size(400, 900));
   await tester.pumpWidget(_app(home, theme));
   await tester.pumpAndSettle();
-  await _openTooltip(tester, Strings.advertActionsTooltip);
+  await _openTooltip(tester, strings.advertActionsTooltip);
   await _expectClippedMenu(
     tester,
     theme,
-    firstLabel: Strings.advertZeroHopOption,
+    firstLabel: strings.advertZeroHopOption,
     itemLabels: <String>[
-      Strings.advertZeroHopOption,
-      Strings.advertFloodRoutedOption,
-      Strings.advertToClipboardOption,
+      strings.advertZeroHopOption,
+      strings.advertFloodRoutedOption,
+      strings.advertToClipboardOption,
     ],
   );
 }
@@ -176,19 +176,19 @@ void main() {
           _app(ThreadRoute(model: model, threadKey: 'channel:public'), theme),
         );
         await tester.pumpAndSettle();
-        await _openTooltip(tester, Strings.moreTooltip);
+        await _openTooltip(tester, strings.moreTooltip);
         await _expectClippedMenu(
           tester,
           theme,
-          firstLabel: Strings.channelInfo,
+          firstLabel: strings.channelInfo,
           itemLabels: <String>[
-            Strings.channelInfo,
-            Strings.pathHashSize,
-            Strings.regionScope,
-            Strings.shareMyContact,
-            Strings.signedMessages,
-            Strings.muteConversation,
-            Strings.clearAllMessages,
+            strings.channelInfo,
+            strings.pathHashSize,
+            strings.regionScope,
+            strings.shareMyContact,
+            strings.signedMessages,
+            strings.muteConversation,
+            strings.clearAllMessages,
           ],
         );
       });
@@ -208,19 +208,19 @@ void main() {
         await tester.tap(
           find.descendant(
             of: row,
-            matching: find.byTooltip(Strings.moreTooltip),
+            matching: find.byTooltip(strings.moreTooltip),
           ),
         );
         await tester.pumpAndSettle();
         await _expectClippedMenu(
           tester,
           theme,
-          firstLabel: Strings.contactInfoAction,
+          firstLabel: strings.contactInfoAction,
           itemLabels: <String>[
-            Strings.contactInfoAction,
-            Strings.addFavouriteAction,
-            Strings.messageAction,
-            Strings.resetPathAction,
+            strings.contactInfoAction,
+            strings.addFavouriteAction,
+            strings.messageAction,
+            strings.resetPathAction,
           ],
         );
       });
@@ -242,11 +242,11 @@ void main() {
         await _expectClippedMenu(
           tester,
           theme,
-          firstLabel: Strings.contactSortLastHeard,
+          firstLabel: strings.contactSortLastHeard,
           itemLabels: <String>[
-            Strings.contactSortLastHeard,
-            Strings.contactSortName,
-            Strings.contactSortLastModified,
+            strings.contactSortLastHeard,
+            strings.contactSortName,
+            strings.contactSortLastModified,
           ],
         );
       });
@@ -256,7 +256,7 @@ void main() {
         final model = testModel();
         await tester.pumpWidget(_app(SettingsPage(model: model), theme));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.appTab));
+        await tester.tap(find.text(strings.appTab));
         await tester.pumpAndSettle();
         final button = find.byKey(
           const ValueKey<String>('toolbar-move-bluetooth'),
@@ -268,8 +268,8 @@ void main() {
         await _expectClippedMenu(
           tester,
           theme,
-          firstLabel: Strings.moveDownAction,
-          itemLabels: <String>[Strings.moveDownAction],
+          firstLabel: strings.moveDownAction,
+          itemLabels: <String>[strings.moveDownAction],
         );
       });
     });

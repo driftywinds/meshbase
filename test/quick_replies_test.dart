@@ -46,28 +46,28 @@ void main() {
     expect(
       tester
               .getTopLeft(
-                find.widgetWithText(TextButton, Strings.resetTemplates),
+                find.widgetWithText(TextButton, strings.resetTemplates),
               )
               .dy -
           tester
               .getBottomLeft(
-                find.widgetWithText(OutlinedButton, Strings.addTemplate),
+                find.widgetWithText(OutlinedButton, strings.addTemplate),
               )
               .dy,
       greaterThanOrEqualTo(12),
     );
     await tester.enterText(find.byType(TextFormField).first, 'new');
-    await tap(find.byTooltip(Strings.removeTemplate).last);
-    await tap(find.text(Strings.addTemplate));
-    await tap(find.text(Strings.saveTemplates));
-    expect(find.text(Strings.emptyTemplate), findsOneWidget);
+    await tap(find.byTooltip(strings.removeTemplate).last);
+    await tap(find.text(strings.addTemplate));
+    await tap(find.text(strings.saveTemplates));
+    expect(find.text(strings.emptyTemplate), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).last, 'another');
-    await tap(find.text(Strings.saveTemplates));
+    await tap(find.text(strings.saveTemplates));
     expect(library.templates, ['new', 'another']);
     await tap(find.text('Edit'));
-    await tap(find.text(Strings.resetTemplates));
-    await tap(find.text(Strings.saveTemplates));
-    expect(library.templates, Strings.quickReplies);
+    await tap(find.text(strings.resetTemplates));
+    await tap(find.text(strings.saveTemplates));
+    expect(library.templates, strings.quickReplies);
   });
   testWidgets('template text cannot trigger menu actions', (tester) async {
     final library = ChatLibrary();
@@ -85,9 +85,9 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.tap(find.byTooltip(strings.insertReply));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.templateNotice), findsOneWidget);
+    expect(find.text(strings.templateNotice), findsOneWidget);
     await tester.tap(find.text('saved'));
     await tester.pumpAndSettle();
     expect(library.draft('contact:x'), 'saved');

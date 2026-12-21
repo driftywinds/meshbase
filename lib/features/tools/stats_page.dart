@@ -68,12 +68,13 @@ class _StatsPageState extends State<StatsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.statsTitle),
+        title: Text(strings.statsTitle),
         actions: <Widget>[
           IconButton(
-            tooltip: Strings.refreshAction,
+            tooltip: strings.refreshAction,
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -88,8 +89,8 @@ class _StatsPageState extends State<StatsPage> {
               children: <Widget>[
                 ListTile(
                   leading: const Icon(Icons.show_chart),
-                  title: const Text('Live radio trends'),
-                  subtitle: const Text('Noise floor and battery voltage'),
+                  title: Text(strings.radioTrendsLiveRadioTrends),
+                  subtitle: Text(strings.statsNoiseFloorAndBatteryVoltage),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push<void>(
                     context,
@@ -99,59 +100,68 @@ class _StatsPageState extends State<StatsPage> {
                     ),
                   ),
                 ),
-                const SectionHeader(Strings.statsCore),
+                SectionHeader(strings.statsCore),
                 if (_core == null)
                   _unavailable()
                 else
                   MeshCard(
                     children: <Widget>[
-                      _row(Strings.batteryLabel, '${_core!.batteryMv} mV'),
                       _row(
-                        Strings.uptimeRow,
-                        Strings.statsSeconds(_core!.uptimeSeconds),
+                        strings.batteryLabel,
+                        strings.statsMV(_core!.batteryMv),
                       ),
-                      _row(Strings.errFlagsRow, '${_core!.errFlags}'),
                       _row(
-                        Strings.outboundQueueRow,
+                        strings.uptimeRow,
+                        strings.statsSeconds(_core!.uptimeSeconds),
+                      ),
+                      _row(strings.errFlagsRow, '${_core!.errFlags}'),
+                      _row(
+                        strings.outboundQueueRow,
                         '${_core!.outboundQueueLength}',
                       ),
                     ],
                   ),
-                const SectionHeader(Strings.statsRadio),
+                SectionHeader(strings.statsRadio),
                 if (_link == null)
                   _unavailable()
                 else
                   MeshCard(
                     children: <Widget>[
-                      _row(Strings.noiseFloorRow, '${_link!.noiseFloor} dBm'),
-                      _row(Strings.lastRssiRow, '${_link!.lastRssi} dBm'),
                       _row(
-                        Strings.lastSnrRow,
-                        '${_link!.lastSnr.toStringAsFixed(2)} dB',
+                        strings.noiseFloorRow,
+                        strings.statsDBm(_link!.noiseFloor),
                       ),
                       _row(
-                        Strings.txAirRow,
-                        Strings.statsSeconds(_link!.txAirSeconds),
+                        strings.lastRssiRow,
+                        strings.statsDBm(_link!.lastRssi),
                       ),
                       _row(
-                        Strings.rxAirRow,
-                        Strings.statsSeconds(_link!.rxAirSeconds),
+                        strings.lastSnrRow,
+                        strings.statsDB(_link!.lastSnr.toStringAsFixed(2)),
+                      ),
+                      _row(
+                        strings.txAirRow,
+                        strings.statsSeconds(_link!.txAirSeconds),
+                      ),
+                      _row(
+                        strings.rxAirRow,
+                        strings.statsSeconds(_link!.rxAirSeconds),
                       ),
                     ],
                   ),
-                const SectionHeader(Strings.statsPackets),
+                SectionHeader(strings.statsPackets),
                 if (_packets == null)
                   _unavailable()
                 else
                   MeshCard(
                     children: <Widget>[
-                      _row(Strings.recvRow, '${_packets!.recv}'),
-                      _row(Strings.sentRow, '${_packets!.sent}'),
-                      _row(Strings.sentFloodRow, '${_packets!.sentFlood}'),
-                      _row(Strings.sentDirectRow, '${_packets!.sentDirect}'),
-                      _row(Strings.recvFloodRow, '${_packets!.recvFlood}'),
-                      _row(Strings.recvDirectRow, '${_packets!.recvDirect}'),
-                      _row(Strings.recvErrorsRow, '${_packets!.recvErrors}'),
+                      _row(strings.recvRow, '${_packets!.recv}'),
+                      _row(strings.sentRow, '${_packets!.sent}'),
+                      _row(strings.sentFloodRow, '${_packets!.sentFlood}'),
+                      _row(strings.sentDirectRow, '${_packets!.sentDirect}'),
+                      _row(strings.recvFloodRow, '${_packets!.recvFlood}'),
+                      _row(strings.recvDirectRow, '${_packets!.recvDirect}'),
+                      _row(strings.recvErrorsRow, '${_packets!.recvErrors}'),
                     ],
                   ),
               ],
@@ -162,11 +172,11 @@ class _StatsPageState extends State<StatsPage> {
   Widget _row(String label, String value) =>
       ValueRow(label: label, value: value, dense: true);
 
-  Widget _unavailable() => const MeshCard(
+  Widget _unavailable() => MeshCard(
     children: <Widget>[
       Padding(
-        padding: EdgeInsets.all(MeshbaseSpace.md),
-        child: Text(Strings.notAvailableOnFirmware),
+        padding: const EdgeInsets.all(MeshbaseSpace.md),
+        child: Text(strings.notAvailableOnFirmware),
       ),
     ],
   );

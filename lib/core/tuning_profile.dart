@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
 import 'radio/radio_presets.dart';
+import 'strings.dart';
 
 /// The reversible unit is CMD_SET_RADIO_PARAMS only. Power, keys, identity,
 /// admin settings, channels and contacts are deliberately independent.
@@ -18,8 +19,13 @@ class TuningProfile {
       TuningProfile(d.freqKhz, d.bwHz, d.sf, d.cr, d.repeat);
   final int freq, bw, sf, cr;
   final bool repeat;
-  String get summary =>
-      '${(freq / 1000).toStringAsFixed(3)} MHz · $bw Hz · SF$sf · CR $cr · Repeat ${repeat ? 'on' : 'off'}';
+  String get summary => strings.tuningSummary(
+    (freq / 1000).toStringAsFixed(3),
+    bw,
+    sf,
+    cr,
+    repeat ? strings.optionOn : strings.optionOff,
+  );
   String get encoded => jsonEncode([freq, bw, sf, cr, repeat]);
   factory TuningProfile.decode(String data) {
     final values = jsonDecode(data);

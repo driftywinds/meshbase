@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import 'coverage_heatmap.dart';
 
 class CoverageLog {
@@ -128,7 +129,7 @@ class _CoveragePageState extends State<CoveragePage>
     setState(() => busy = false);
     if (result is! DeviceLocationFix ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      _finish('No foreground phone location. Check permissions and try again.');
+      _finish(strings.coverageNoForegroundPhoneLocationCheckPermissions);
       return;
     }
     final current = ++generation;
@@ -138,10 +139,12 @@ class _CoveragePageState extends State<CoveragePage>
           if (generation == current) setState(() => fix = p);
         },
         onError: (Object e) {
-          if (generation == current) _finish('Location updates stopped.');
+          if (generation == current)
+            _finish(strings.coverageLocationUpdatesStopped);
         },
         onDone: () {
-          if (generation == current) _finish('Location updates stopped.');
+          if (generation == current)
+            _finish(strings.coverageLocationUpdatesStopped);
         },
       );
       radio = widget.events!.listen(
@@ -150,14 +153,14 @@ class _CoveragePageState extends State<CoveragePage>
             return;
           if (log.record(fix!, DateTime.now(), event)) setState(() {});
           if (log.rows.length >= 500)
-            _finish('Session full. Save to begin another.');
+            _finish(strings.coverageSessionFullSaveToBeginAnother);
         },
         onDone: () {
-          if (generation == current) _finish('Radio stream closed.');
+          if (generation == current) _finish(strings.coverageRadioStreamClosed);
         },
       );
     } on Object {
-      _finish('Unable to start location updates.');
+      _finish(strings.coverageUnableToStartLocationUpdates);
     }
   }
 
@@ -167,149 +170,160 @@ class _CoveragePageState extends State<CoveragePage>
       await task();
       if (mounted) setState(() => sessions = _load());
     } on Object {
-      if (mounted) setState(() => issue = 'Could not update saved coverage.');
+      if (mounted)
+        setState(() => issue = strings.coverageCouldNotUpdateSavedCoverage);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Coverage sessions')),
-    body: SafeArea(
-      child: FutureBuilder(
-        future: sessions,
-        builder: (context, snapshot) {
-          if (snapshot.hasError)
-            return const Center(child: Text('Session storage unavailable.'));
-          if (!snapshot.hasData)
-            return const Center(child: CircularProgressIndicator());
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                'Keep this page open to match received radio packet logs with recent phone GPS fixes. Records time, accuracy, signal and phone position only. Up to 500 samples. Leaving discards unsaved points.',
-              ),
-              const SizedBox(height: 16),
-              if (issue != null) ...[
-                Text(issue!),
-                const SizedBox(height: MeshbaseSpace.lg),
-              ],
-              if (busy) ...[
-                const LinearProgressIndicator(),
-                const SizedBox(height: MeshbaseSpace.lg),
-              ],
-              if (radio != null) ...[
-                Text(
-                  'Recording · ${log.rows.length} samples',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Text(
-                  fix == null ? 'Waiting for GPS updates' : 'Waiting for packet logs with a fix less than 30 seconds old',
-                ),
-                const SizedBox(height: MeshbaseSpace.lg),
-                FilledButton.icon(
-                  onPressed: () => _finish(),
-                  icon: const Icon(Icons.stop),
-                  label: const Text('Stop recording'),
-                ),
-              ] else if (log.rows.isNotEmpty) ...[
-                FilledButton(
-                  onPressed: busy
-                      ? null
-                      : () => _write(() async {
-                          await log.save(widget.db);
-                          log.rows.clear();
-                        }),
-                  child: Text('Save ${log.rows.length} samples on phone'),
-                ),
-                const SizedBox(height: MeshbaseSpace.md),
-                TextButton(
-                  onPressed: busy ? null : () => setState(log.rows.clear),
-                  child: const Text('Discard'),
-                ),
-              ] else if (widget.events == null)
-                const Text('Connect a radio to record.')
-              else
-                FilledButton(
-                  onPressed: busy ? null : _start,
-                  child: const Text('Start recording'),
-                ),
-              const Divider(height: 36),
-              if (snapshot.requireData.isEmpty) const Text('No saved sessions'),
-              if (snapshot.requireData.isNotEmpty) ...[
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.grid_on),
-                  label: const Text('Coverage heatmap'),
-                  onPressed: busy || radio != null
-                      ? null
-                      : () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CoverageHeatmap(
-                              sessions: [
-                                for (final row in snapshot.requireData)
-                                  row['session'] as int,
-                              ],
-                              load: (id) async => coverageGrid(
-                                await CoverageLog.samples(widget.db, id),
-                              ),
-                              backdrop: widget.backdrop,
-                            ),
-                          ),
-                        ),
-                ),
-                const SizedBox(height: MeshbaseSpace.md),
-              ],
-              for (final row in snapshot.requireData)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    DateTime.fromMillisecondsSinceEpoch(row['session'] as int)
-                        .toString(),
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.coverageCoverageSessions)),
+      body: SafeArea(
+        child: FutureBuilder(
+          future: sessions,
+          builder: (context, snapshot) {
+            if (snapshot.hasError)
+              return Center(
+                child: Text(strings.coverageSessionStorageUnavailable),
+              );
+            if (!snapshot.hasData)
+              return const Center(child: CircularProgressIndicator());
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(strings.coverageKeepThisPageOpenToMatch),
+                const SizedBox(height: 16),
+                if (issue != null) ...[
+                  Text(issue!),
+                  const SizedBox(height: MeshbaseSpace.lg),
+                ],
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: MeshbaseSpace.lg),
+                ],
+                if (radio != null) ...[
+                  Text(
+                    strings.coverageRecordingSamples(log.rows.length),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  subtitle: Text(
-                    '${row['samples']} observations · Show on map',
+                  Text(
+                    fix == null
+                        ? strings.coverageWaitingForGPSUpdates
+                        : strings.coverageWaitingForPacketLogsWithA,
                   ),
-                  onTap: busy || radio != null || log.rows.isNotEmpty
-                      ? null
-                      : () => Navigator.pop(context, row['session']),
-                  trailing: IconButton(
-                    tooltip: 'Delete session',
-                    icon: const Icon(Icons.delete_outline),
+                  const SizedBox(height: MeshbaseSpace.lg),
+                  FilledButton.icon(
+                    onPressed: () => _finish(),
+                    icon: const Icon(Icons.stop),
+                    label: Text(strings.coverageStopRecording),
+                  ),
+                ] else if (log.rows.isNotEmpty) ...[
+                  FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () => _write(() async {
+                            await log.save(widget.db);
+                            log.rows.clear();
+                          }),
+                    child: Text(
+                      strings.coverageSaveSamplesOnPhone(log.rows.length),
+                    ),
+                  ),
+                  const SizedBox(height: MeshbaseSpace.md),
+                  TextButton(
+                    onPressed: busy ? null : () => setState(log.rows.clear),
+                    child: Text(strings.coverageDiscard),
+                  ),
+                ] else if (widget.events == null)
+                  Text(strings.coverageConnectARadioToRecord)
+                else
+                  FilledButton(
+                    onPressed: busy ? null : _start,
+                    child: Text(strings.coverageStartRecording),
+                  ),
+                const Divider(height: 36),
+                if (snapshot.requireData.isEmpty)
+                  Text(strings.coverageNoSavedSessions),
+                if (snapshot.requireData.isNotEmpty) ...[
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.grid_on),
+                    label: Text(strings.coverageHeatmapCoverageHeatmap),
                     onPressed: busy || radio != null
                         ? null
-                        : () async {
-                            final yes = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Delete session?'),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c, true),
-                                    child: const Text('Delete'),
-                                  ),
+                        : () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CoverageHeatmap(
+                                sessions: [
+                                  for (final row in snapshot.requireData)
+                                    row['session'] as int,
                                 ],
+                                load: (id) async => coverageGrid(
+                                  await CoverageLog.samples(widget.db, id),
+                                ),
+                                backdrop: widget.backdrop,
                               ),
-                            );
-                            if (yes == true && mounted)
-                              await _write(
-                                () => CoverageLog.delete(
-                                  widget.db,
-                                  row['session'] as int,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: MeshbaseSpace.md),
+                ],
+                for (final row in snapshot.requireData)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      DateTime.fromMillisecondsSinceEpoch(row['session'] as int)
+                          .toString(),
+                    ),
+                    subtitle: Text(
+                      strings.coverageObservationsShowOnMap(
+                        row['samples'].toString(),
+                      ),
+                    ),
+                    onTap: busy || radio != null || log.rows.isNotEmpty
+                        ? null
+                        : () => Navigator.pop(context, row['session']),
+                    trailing: IconButton(
+                      tooltip: strings.coverageDeleteSession,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: busy || radio != null
+                          ? null
+                          : () async {
+                              final yes = await showDialog<bool>(
+                                context: context,
+                                builder: (c) => AlertDialog(
+                                  title: Text(strings.coverageDeleteSession2),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(c),
+                                      child: Text(strings.cancelAction),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(c, true),
+                                      child: Text(strings.coverageDelete),
+                                    ),
+                                  ],
                                 ),
                               );
-                          },
+                              if (yes == true && mounted)
+                                await _write(
+                                  () => CoverageLog.delete(
+                                    widget.db,
+                                    row['session'] as int,
+                                  ),
+                                );
+                            },
+                    ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

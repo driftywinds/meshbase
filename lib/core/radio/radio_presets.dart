@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../strings.dart';
+
 /// One offline radio starter preset.
 ///
 /// These are suggestions from the MeshCore docs and local profiles, not
@@ -18,6 +20,14 @@ class RadioPreset {
 
   final String id;
   final String title;
+  String get displayTitle => switch (id) {
+    'india-meshbase' => strings.presetIndiaMeshbase,
+    'australia-narrow' => strings.presetAustraliaNarrow,
+    'new-zealand-narrow' => strings.presetNewZealandNarrow,
+    'portugal-868' => strings.presetPortugal868,
+    'usa-canada' => strings.presetUsaCanada,
+    _ => title,
+  };
   final int freqKhz;
   final int bwHz;
   final int sf;
@@ -34,7 +44,9 @@ class RadioPreset {
   String get bandwidthLabel => '${(bwHz / 1000).toStringAsFixed(1)} kHz';
 
   String get summary {
-    final hash = pathHashBytes == null ? '' : ' · ${pathHashBytes}B path hash';
+    final hash = pathHashBytes == null
+        ? ''
+        : strings.presetPathHash(pathHashBytes!);
     return '$frequencyLabel · $bandwidthLabel · SF$sf · CR$cr$hash';
   }
 }

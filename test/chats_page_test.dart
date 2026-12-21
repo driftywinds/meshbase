@@ -44,11 +44,11 @@ void main() {
     );
     double gap(String label) =>
         tester.getTopLeft(find.text(label)).dy - filter.bottom;
-    expect(gap(Strings.channelsSection), inInclusiveRange(4, 8));
+    expect(gap(strings.channelsSection), inInclusiveRange(4, 8));
     await library.togglePin('contact:anne');
     await tester.pumpAndSettle();
-    expect(gap(Strings.pinnedChats), inInclusiveRange(4, 8));
-    expect(gap(Strings.channelsSection), greaterThan(48));
+    expect(gap(strings.pinnedChats), inInclusiveRange(4, 8));
+    expect(gap(strings.channelsSection), greaterThan(48));
   });
 
   testWidgets('returning from last unread chat offers all chats', (
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ops'));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
+    expect(find.text(strings.unreadMessages(2)), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('All caught up'), findsOneWidget);
@@ -99,12 +99,12 @@ void main() {
       await tester.pumpWidget(_app(testModel()));
       await tester.longPress(find.text('Public'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.pinChat), findsOneWidget);
-      expect(find.text(Strings.compactSpacing), findsOneWidget);
-      expect(find.text(Strings.addFavouriteAction), findsNothing);
-      await tester.tap(find.text(Strings.pinChat));
+      expect(find.text(strings.pinChat), findsOneWidget);
+      expect(find.text(strings.compactSpacing), findsOneWidget);
+      expect(find.text(strings.addFavouriteAction), findsNothing);
+      await tester.tap(find.text(strings.pinChat));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.pinnedChats), findsOneWidget);
+      expect(find.text(strings.pinnedChats), findsOneWidget);
     },
   );
   testWidgets('archiving keeps chats available and reversible', (tester) async {
@@ -114,15 +114,15 @@ void main() {
         home: ChatsPage(model: testModel(), library: ChatLibrary()),
       ),
     );
-    for (final label in [Strings.archiveChat, Strings.unarchiveChat]) {
-      await tester.tap(find.byKey(ValueKey(Strings.organizeChat('Ops'))));
+    for (final label in [strings.archiveChat, strings.unarchiveChat]) {
+      await tester.tap(find.byKey(ValueKey(strings.organizeChat('Ops'))));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      if (label == Strings.archiveChat) {
+      if (label == strings.archiveChat) {
         expect(find.text('Ops'), findsNothing);
-        expect(find.text(Strings.archivedCount(1, 2)), findsOneWidget);
-        await tester.tap(find.text(Strings.archivedChats));
+        expect(find.text(strings.archivedCount(1, 2)), findsOneWidget);
+        await tester.tap(find.text(strings.archivedChats));
         await tester.pumpAndSettle();
       }
       expect(find.text('Ops'), findsOneWidget);
@@ -137,14 +137,14 @@ void main() {
         home: ChatsPage(model: testModel(), library: ChatLibrary()),
       ),
     );
-    for (final label in [Strings.pinChat, Strings.unpinChat]) {
-      await tester.tap(find.byKey(ValueKey(Strings.organizeChat('Ops'))));
+    for (final label in [strings.pinChat, strings.unpinChat]) {
+      await tester.tap(find.byKey(ValueKey(strings.organizeChat('Ops'))));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(
-        find.text(Strings.pinnedChats),
-        label == Strings.pinChat ? findsOneWidget : findsNothing,
+        find.text(strings.pinnedChats),
+        label == strings.pinChat ? findsOneWidget : findsNothing,
       );
       expect(find.text('Ops'), findsOneWidget);
     }
@@ -156,12 +156,12 @@ void main() {
         final model = AppModel(channels: [testModel().channels.first]);
         await tester.pumpWidget(_app(model));
         expect(find.text('Public'), findsOneWidget);
-        expect(find.text(Strings.noChatContacts), findsOneWidget);
+        expect(find.text(strings.noChatContacts), findsOneWidget);
         model.putContact(
           testModel().contacts.firstWhere((c) => c.type == ContactType.chat),
         );
         await tester.pump();
-        expect(find.text(Strings.noChatContacts), findsNothing);
+        expect(find.text(strings.noChatContacts), findsNothing);
       },
     );
     testWidgets('shows channels and direct conversations with previews', (
@@ -170,8 +170,8 @@ void main() {
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
-      expect(find.text(Strings.channelsSection), findsOneWidget);
-      expect(find.text(Strings.directMessagesSection), findsOneWidget);
+      expect(find.text(strings.channelsSection), findsOneWidget);
+      expect(find.text(strings.directMessagesSection), findsOneWidget);
       expect(find.text('Public'), findsOneWidget);
       expect(find.text('Ops'), findsOneWidget);
       expect(find.text('MC C'), findsOneWidget);
@@ -193,9 +193,9 @@ void main() {
           home: ChatsPage(model: model, controller: controller),
         ),
       );
-      expect(find.text(Strings.chatsEmptyTitle), findsOneWidget);
+      expect(find.text(strings.chatsEmptyTitle), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, Strings.connectRadio),
+        find.widgetWithText(FilledButton, strings.connectRadio),
         findsOneWidget,
       );
     });
@@ -211,13 +211,13 @@ void main() {
 
       expect(find.text('north'), findsOneWidget);
       expect(find.text('Net check at 20:00'), findsOneWidget);
-      expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
+      expect(find.text(strings.unreadMessages(2)), findsOneWidget);
       expect(model.unreadFor('channel:ops'), 0);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('2'), findsNothing);
-      expect(find.text(Strings.unreadMessages(2)), findsNothing);
+      expect(find.text(strings.unreadMessages(2)), findsNothing);
     });
 
     testWidgets('a failed latest message is marked in its row', (tester) async {
@@ -268,7 +268,7 @@ void main() {
           await tester.pump();
           expect(find.text(expected), findsOneWidget);
           if (status == MessageStatus.failed) {
-            final retry = find.byTooltip(Strings.unreadPreviewRetry);
+            final retry = find.byTooltip(strings.unreadPreviewRetry);
             expect(retry, findsOneWidget);
             await tester.tap(retry);
             await tester.pumpAndSettle();
@@ -343,7 +343,7 @@ void main() {
         findsNothing,
       );
       expect(find.bySemanticsLabel(RegExp('unread message')), findsNothing);
-      expect(find.text(Strings.unreadCountSemantics(count)), findsNothing);
+      expect(find.text(strings.unreadCountSemantics(count)), findsNothing);
 
       for (final n in <int>[3, 99, 100, 1234]) {
         var previous = model.unreadFor(thread);
@@ -384,7 +384,7 @@ void main() {
         expect(text.size.width, lessThanOrEqualTo(size.width - 12));
         // Existing row-level semantics: exactly one announcement of the
         // true unread count, on the row's own node, not repeated per child.
-        final label = Strings.unreadCountSemantics(n);
+        final label = strings.unreadCountSemantics(n);
         final row = find.ancestor(
           of: find.text('Buddy'),
           matching: find.byType(ListTile),
@@ -442,7 +442,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'on my way');
       await tester.pump();
-      await tester.tap(find.byTooltip(Strings.sendTooltip));
+      await tester.tap(find.byTooltip(strings.sendTooltip));
       await tester.pump();
 
       expect(find.text('on my way'), findsOneWidget);
@@ -455,9 +455,9 @@ void main() {
       final model = testModel();
       await tester.pumpWidget(_app(model));
 
-      await tester.tap(find.byTooltip(Strings.newChatTooltip));
+      await tester.tap(find.byTooltip(strings.newChatTooltip));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.newChatTitle), findsOneWidget);
+      expect(find.text(strings.newChatTitle), findsOneWidget);
 
       await tester.tap(find.text('Anne').last);
       await tester.pumpAndSettle();
@@ -479,11 +479,11 @@ void main() {
           transport.sent.where((f) => f[0] == Command.addUpdateContact),
           isEmpty,
         );
-        expect(find.text(Strings.pinChat), findsOneWidget);
-        expect(find.text(Strings.archiveChat), findsOneWidget);
-        await tester.tap(find.text(Strings.addFavouriteAction));
+        expect(find.text(strings.pinChat), findsOneWidget);
+        expect(find.text(strings.archiveChat), findsOneWidget);
+        await tester.tap(find.text(strings.addFavouriteAction));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        expect(find.text(strings.favouriteAdded), findsOneWidget);
         final frames = transport.sent
             .where((f) => f[0] == Command.addUpdateContact)
             .toList();
@@ -558,7 +558,7 @@ void main() {
       model.connection = RadioConnection.disconnected;
       await tester.pumpWidget(_app(model));
 
-      expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+      expect(find.text(strings.radioDisconnectedBar), findsOneWidget);
     });
 
     testWidgets('a scheduled reconnect shows its countdown and Connect now', (
@@ -574,8 +574,8 @@ void main() {
           home: ChatsPage(model: model, controller: controller),
         ),
       );
-      expect(find.text(Strings.reconnectingIn(8)), findsOneWidget);
-      expect(find.text(Strings.connectNowAction), findsOneWidget);
+      expect(find.text(strings.reconnectingIn(8)), findsOneWidget);
+      expect(find.text(strings.connectNowAction), findsOneWidget);
     });
 
     testWidgets(
@@ -609,7 +609,7 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.bluetooth_connected));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(find.text(strings.disconnectConfirmTitle), findsOneWidget);
 
         await tester.tap(
           find.byKey(const ValueKey<String>('radio-disconnect-confirm')),
@@ -635,8 +635,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.bluetooth_disabled));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.connectRadio), findsOneWidget);
-      expect(find.text(Strings.scanForRadios), findsOneWidget);
+      expect(find.text(strings.connectRadio), findsOneWidget);
+      expect(find.text(strings.scanForRadios), findsOneWidget);
     });
   });
 }

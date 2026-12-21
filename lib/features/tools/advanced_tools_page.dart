@@ -40,13 +40,14 @@ class AdvancedToolsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.advancedToolsTitle)),
+      appBar: AppBar(title: Text(strings.advancedToolsTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
         children: <Widget>[
-          const StatusBanner(
-            text: Strings.advancedToolsNote,
+          StatusBanner(
+            text: strings.advancedToolsNote,
             icon: Icons.shield_outlined,
           ),
           const SizedBox(height: MeshbaseSpace.md),
@@ -54,18 +55,18 @@ class AdvancedToolsPage extends StatelessWidget {
             children: <Widget>[
               _ToolTile(
                 icon: Icons.draw_outlined,
-                title: Strings.signDataAction,
+                title: strings.signDataAction,
                 onTap: () => _sign(context),
               ),
               _ToolTile(
                 icon: Icons.sensors,
-                title: Strings.selfTelemetryAction,
+                title: strings.selfTelemetryAction,
                 onTap: () => _selfTelemetry(context),
               ),
               if (controller.store != null && controller.model.device != null)
                 _ToolTile(
                   icon: Icons.show_chart,
-                  title: Strings.telemetryHistory,
+                  title: strings.telemetryHistory,
                   onTap: () {
                     final device = controller.model.device;
                     if (device == null) return;
@@ -90,17 +91,17 @@ class AdvancedToolsPage extends StatelessWidget {
             children: <Widget>[
               _ToolTile(
                 icon: Icons.data_object,
-                title: Strings.rawDataAction,
+                title: strings.rawDataAction,
                 onTap: () => _rawData(context),
               ),
               _ToolTile(
                 icon: Icons.raw_on,
-                title: Strings.rawPacketAction,
+                title: strings.rawPacketAction,
                 onTap: () => _rawPacket(context),
               ),
               _ToolTile(
                 icon: Icons.settings_ethernet,
-                title: Strings.controlDataAction,
+                title: strings.controlDataAction,
                 onTap: () => _controlData(context),
               ),
             ],
@@ -113,9 +114,9 @@ class AdvancedToolsPage extends StatelessWidget {
   Future<void> _sign(BuildContext context) async {
     final text = await promptHexField(
       context,
-      title: Strings.signDataAction,
-      hint: Strings.signDataHint,
-      helper: 'Data bytes',
+      title: strings.signDataAction,
+      hint: strings.signDataHint,
+      helper: strings.advancedToolsDataBytes,
       minBytes: 1,
       extraValidator: (clean) =>
           _encodedFrameError((bytes) => Commands.signData(bytes), clean),
@@ -128,7 +129,7 @@ class AdvancedToolsPage extends StatelessWidget {
               cleanHexOf(text),
             ) !=
             null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await _guard(context, () async {
@@ -141,19 +142,19 @@ class AdvancedToolsPage extends StatelessWidget {
       await showResultSheet(
         context,
         title:
-            '${Strings.signResultTitle} · '
+            '${strings.signResultTitle} · '
             '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
         transcript:
-            '${Strings.signatureLabel}: $signatureHex\n'
-            '${Strings.publicKeyLabel}: ${publicKey ?? Strings.notReported}',
+            '${strings.signatureLabel}: $signatureHex\n'
+            '${strings.publicKeyLabel}: ${publicKey ?? strings.notReported}',
         fields: <ResultField>[
           ResultField(
-            label: Strings.signatureLabel,
+            label: strings.signatureLabel,
             value: signatureHex,
-            caption: Strings.signatureCaption,
+            caption: strings.signatureCaption,
           ),
           if (publicKey != null)
-            ResultField(label: Strings.publicKeyLabel, value: publicKey),
+            ResultField(label: strings.publicKeyLabel, value: publicKey),
         ],
       );
     });
@@ -162,9 +163,9 @@ class AdvancedToolsPage extends StatelessWidget {
   Future<void> _rawData(BuildContext context, {String initialPath = ''}) async {
     final pathText = await promptHexField(
       context,
-      title: Strings.rawDataAction,
-      hint: Strings.pathHexOptionalHint,
-      helper: 'Path bytes',
+      title: strings.rawDataAction,
+      hint: strings.pathHexOptionalHint,
+      helper: strings.pathBytesLabel,
       initial: initialPath,
       minBytes: 0,
       maxBytes: 64,
@@ -173,17 +174,17 @@ class AdvancedToolsPage extends StatelessWidget {
     final path = pathText.isEmpty ? <int>[] : parseAnyHexBytes(pathText)!;
     final sizeText = await promptText(
       context,
-      title: Strings.pathHashSizeLabel,
-      hint: Strings.hashSizeHint,
+      title: strings.pathHashSizeLabel,
+      hint: strings.hashSizeHint,
       initial: '1',
       keyboardType: TextInputType.number,
       validator: (String value) {
         final hashSize = int.tryParse(value.trim());
         if (hashSize == null || hashSize < 1 || hashSize > 3) {
-          return Strings.hashSizeHint;
+          return strings.hashSizeHint;
         }
         if (path.isNotEmpty && path.length % hashSize != 0) {
-          return Strings.hexPathNotMultiple(path.length, hashSize);
+          return strings.hexPathNotMultiple(path.length, hashSize);
         }
         return null;
       },
@@ -195,16 +196,16 @@ class AdvancedToolsPage extends StatelessWidget {
     final maxPayload = maxFrameSize - 2 - path.length;
     final payloadText = await promptHexField(
       context,
-      title: Strings.rawDataAction,
-      hint: Strings.dataHexHint,
-      helper: 'Payload bytes',
+      title: strings.rawDataAction,
+      hint: strings.dataHexHint,
+      helper: strings.advancedToolsPayloadBytes,
       minBytes: 4,
       maxBytes: maxPayload,
     );
     if (payloadText == null || !context.mounted) return;
     final payload = parseAnyHexBytes(payloadText);
     if (payload == null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     // Protocol check: the radio's frame builder enforces the same limits and
@@ -225,29 +226,29 @@ class AdvancedToolsPage extends StatelessWidget {
         path: path,
         payload: payload,
       );
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     });
   }
 
   Future<void> _rawPacket(BuildContext context) async {
     final priorityText = await promptText(
       context,
-      title: Strings.rawPacketAction,
-      hint: Strings.priorityHint,
+      title: strings.rawPacketAction,
+      hint: strings.priorityHint,
       initial: '0',
       keyboardType: TextInputType.number,
     );
     if (priorityText == null || !context.mounted) return;
     final priority = int.tryParse(priorityText);
     if (priority == null || priority < 0 || priority > 255) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     final packetText = await promptHexField(
       context,
-      title: Strings.rawPacketAction,
-      hint: Strings.rawPacketHint,
-      helper: 'Packet bytes',
+      title: strings.rawPacketAction,
+      hint: strings.rawPacketHint,
+      helper: strings.advancedToolsPacketBytes,
       minBytes: 2,
       maxBytes: maxFrameSize - 2,
       extraValidator: (clean) => _encodedFrameError(
@@ -264,21 +265,21 @@ class AdvancedToolsPage extends StatelessWidget {
               cleanHexOf(packetText),
             ) !=
             null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await _guard(context, () async {
       await controller.sendRawPacket(priority: priority, packet: packet);
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     });
   }
 
   Future<void> _controlData(BuildContext context) async {
     final text = await promptHexField(
       context,
-      title: Strings.controlDataAction,
-      hint: Strings.controlPayloadHint,
-      helper: 'Payload bytes',
+      title: strings.controlDataAction,
+      hint: strings.controlPayloadHint,
+      helper: strings.advancedToolsPayloadBytes,
       minBytes: 1,
       maxBytes: maxFrameSize - 1,
       extraValidator: (clean) {
@@ -286,19 +287,19 @@ class AdvancedToolsPage extends StatelessWidget {
           Commands.sendControlData(parseAnyHexBytes(clean) ?? const <int>[]);
           return null;
         } on ArgumentError {
-          return Strings.hexControlFirstByteBit7;
+          return strings.hexControlFirstByteBit7;
         }
       },
     );
     if (text == null || !context.mounted) return;
     final payload = parseAnyHexBytes(text);
     if (payload == null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await _guard(context, () async {
       await controller.sendControlData(payload);
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     });
   }
 
@@ -322,7 +323,7 @@ class AdvancedToolsPage extends StatelessWidget {
       String body;
       try {
         final lines = telemetryLines(parseCayenneLpp(event.response.data));
-        body = lines.isEmpty ? Strings.selfTelemetryEmpty : lines.join('\n');
+        body = lines.isEmpty ? strings.selfTelemetryEmpty : lines.join('\n');
       } on FormatException {
         body = hexOrDash(hexOf(event.response.data));
       }
@@ -334,12 +335,12 @@ class AdvancedToolsPage extends StatelessWidget {
       await showResultSheet(
         context,
         title:
-            '$deviceName · ${Strings.selfTelemetryTitle} · '
+            '$deviceName · ${strings.selfTelemetryTitle} · '
             '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
         transcript: body,
       );
     } on TimeoutException {
-      if (context.mounted) _snack(context, Strings.noResponse);
+      if (context.mounted) _snack(context, strings.noResponse);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     } finally {
@@ -359,7 +360,7 @@ String? _encodedFrameError(
     final frame = build(bytes);
     if (frame.payload.length + 1 > maxFrameSize) {
       throw ArgumentError(
-        'a host frame is at most $maxFrameSize bytes including the type byte',
+        strings.advancedToolsAHostFrameIsAtMost(maxFrameSize),
       );
     }
     frame.encode();
@@ -387,17 +388,17 @@ String? validateRawHexField(
   final clean = text.replaceAll(RegExp(r'\s+'), '');
   for (var i = 0; i < clean.length; i++) {
     if (!_isHexDigit(clean.codeUnitAt(i))) {
-      return Strings.hexByteNotHex(i ~/ 2 + 1);
+      return strings.hexByteNotHex(i ~/ 2 + 1);
     }
   }
-  if (clean.length.isOdd) return Strings.hexNeedWholeBytes;
+  if (clean.length.isOdd) return strings.hexNeedWholeBytes;
   final bytes = clean.length ~/ 2;
   if (exactlyBytes != null && bytes != exactlyBytes) {
-    return Strings.hexNeedExactly(exactlyBytes, bytes);
+    return strings.hexNeedExactly(exactlyBytes, bytes);
   }
-  if (bytes < minBytes) return Strings.hexNeedAtLeast(minBytes, bytes);
+  if (bytes < minBytes) return strings.hexNeedAtLeast(minBytes, bytes);
   if (maxBytes != null && bytes > maxBytes) {
-    return Strings.hexNeedAtMost(maxBytes, bytes);
+    return strings.hexNeedAtMost(maxBytes, bytes);
   }
   return null;
 }
@@ -500,9 +501,10 @@ class _HexPromptDialogState extends State<_HexPromptDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final clean = cleanHexOf(_field.text);
     final bytes = clean.length ~/ 2;
-    final countLabel = Strings.hexBytesCount(bytes);
+    final countLabel = strings.hexBytesCount(bytes);
     return AlertDialog(
       scrollable: true,
       actionsOverflowButtonSpacing: MeshbaseSpace.md,
@@ -529,12 +531,12 @@ class _HexPromptDialogState extends State<_HexPromptDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
         TextButton(
           key: const ValueKey<String>('raw-hex-save'),
           onPressed: _submit,
-          child: const Text(Strings.saveAction),
+          child: Text(strings.saveAction),
         ),
       ],
     );

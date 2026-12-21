@@ -221,7 +221,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
       child: Center(
         child: Semantics(
           container: true,
-          label: Strings.locationPickerCentreLabel,
+          label: strings.locationPickerCentreLabel,
           child: ExcludeSemantics(
             child: Container(
               key: const ValueKey<String>('location-picker-crosshair'),
@@ -282,8 +282,8 @@ class _LocationPickerPageState extends State<LocationPickerPage>
               children: <Widget>[
                 Text(
                   widget.initialLocation == null
-                      ? '${Strings.locationRow} · ${Strings.locationNotAdvertised}'
-                      : Strings.locationRow,
+                      ? '${strings.locationRow} · ${strings.locationNotAdvertised}'
+                      : strings.locationRow,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: context.palette.accent,
                     letterSpacing: 0.6,
@@ -311,7 +311,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.my_location, size: 18),
-                  label: const Text(Strings.locationUseCurrentAction),
+                  label: Text(strings.locationUseCurrentAction),
                 ),
                 const SizedBox(height: MeshbaseSpace.md),
                 TextButton.icon(
@@ -321,7 +321,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                   ),
                   onPressed: _enterManually,
                   icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                  label: const Text(Strings.locationEnterManuallyAction),
+                  label: Text(strings.locationEnterManuallyAction),
                 ),
                 const SizedBox(height: MeshbaseSpace.md),
                 FilledButton(
@@ -332,8 +332,8 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                   onPressed: _confirm,
                   child: Text(
                     widget.areaPicker != null
-                        ? "Use this center"
-                        : Strings.locationSetAction,
+                        ? strings.locationPickerUseThisCenter
+                        : strings.locationSetAction,
                   ),
                 ),
               ],
@@ -346,12 +346,13 @@ class _LocationPickerPageState extends State<LocationPickerPage>
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.areaPicker != null
-              ? "Choose map center"
-              : Strings.locationPickerTitle,
+              ? strings.locationPickerChooseMapCenter
+              : strings.locationPickerTitle,
         ),
       ),
       body: LayoutBuilder(
@@ -421,8 +422,8 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                       right: MeshbaseSpace.md,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-                        child: const StatusBanner(
-                          text: Strings.mapTileError,
+                        child: StatusBanner(
+                          text: strings.mapTileError,
                           icon: Icons.cloud_off_outlined,
                           tone: BannerTone.warning,
                         ),
@@ -472,7 +473,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
     final picked = parseCoordinates(_latitude.text, _longitude.text);
     if (picked == null) {
       setState(() {
-        _error = '${Strings.invalidValue}: ${Strings.locationRangeHint}';
+        _error = '${strings.invalidValue}: ${strings.locationRangeHint}';
       });
       return;
     }
@@ -481,10 +482,11 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     const coordinates = TextStyle(fontFamily: 'monospace');
     return AlertDialog(
-      title: const Text(Strings.locationManualTitle),
+      title: Text(strings.locationManualTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -500,9 +502,9 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
               ),
               textInputAction: TextInputAction.next,
               style: coordinates,
-              decoration: const InputDecoration(
-                labelText: Strings.latitudeLabel,
-                helperText: Strings.locationLatitudeHelper,
+              decoration: InputDecoration(
+                labelText: strings.latitudeLabel,
+                helperText: strings.locationLatitudeHelper,
               ),
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
@@ -518,9 +520,9 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
               ),
               textInputAction: TextInputAction.done,
               style: coordinates,
-              decoration: const InputDecoration(
-                labelText: Strings.longitudeLabel,
-                helperText: Strings.locationLongitudeHelper,
+              decoration: InputDecoration(
+                labelText: strings.longitudeLabel,
+                helperText: strings.locationLongitudeHelper,
               ),
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
@@ -529,7 +531,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
             ),
             const SizedBox(height: MeshbaseSpace.sm),
             Text(
-              Strings.locationCoordinatesHelper,
+              strings.locationCoordinatesHelper,
               style: theme.textTheme.bodySmall,
             ),
             if (_error != null) ...<Widget>[
@@ -549,12 +551,12 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
         TextButton(
           key: const ValueKey<String>('location-manual-cancel'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
         TextButton(
           key: const ValueKey<String>('location-manual-apply'),
           onPressed: _submit,
-          child: const Text(Strings.locationManualApplyAction),
+          child: Text(strings.locationManualApplyAction),
         ),
       ],
     );

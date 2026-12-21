@@ -7,12 +7,12 @@ import '../../core/strings.dart';
 enum MapMarkerKind { self, chat, repeater, roomServer, sensor, unknown }
 
 String mapMarkerKindLabel(MapMarkerKind kind) => switch (kind) {
-  MapMarkerKind.self => Strings.mapSelfLabel,
-  MapMarkerKind.chat => Strings.mapChatLabel,
-  MapMarkerKind.repeater => Strings.mapRepeaterLabel,
-  MapMarkerKind.roomServer => Strings.mapRoomServerLabel,
-  MapMarkerKind.sensor => Strings.mapSensorLabel,
-  MapMarkerKind.unknown => Strings.mapUnknownLabel,
+  MapMarkerKind.self => strings.mapSelfLabel,
+  MapMarkerKind.chat => strings.mapChatLabel,
+  MapMarkerKind.repeater => strings.mapRepeaterLabel,
+  MapMarkerKind.roomServer => strings.mapRoomServerLabel,
+  MapMarkerKind.sensor => strings.mapSensorLabel,
+  MapMarkerKind.unknown => strings.mapUnknownLabel,
 };
 
 /// One plotted marker derived from reported coordinates in [AppModel].
@@ -96,7 +96,7 @@ List<MapMarker> mapMarkersFromModel(AppModel model) {
         id: 'self',
         kind: MapMarkerKind.self,
         label: name,
-        kindLabel: Strings.mapSelfLabel,
+        kindLabel: strings.mapSelfLabel,
         point: LatLng(device.latE6 / 1e6, device.lonE6 / 1e6),
         publicKeyHex: device.publicKeyHex,
       ),

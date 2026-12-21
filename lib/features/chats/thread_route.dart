@@ -262,6 +262,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
@@ -342,7 +343,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           isCli: isCli,
           contactExists: contact != null,
           subtitle: isChannel
-              ? Strings.channelWarningShort
+              ? strings.channelWarningShort
               : contact?.pathLabel,
           messages: widget.model.messagesFor(key),
           unreadAtOpen: _unreadAtOpen,
@@ -363,13 +364,13 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                 ),
           queuedCount: widget.model.queuedCount,
           composerNotice: cliUnsupported
-              ? Strings.firmwareUnsupported
+              ? strings.firmwareUnsupported
               : cliLocked
-              ? Strings.cliNeedsLogin
+              ? strings.cliNeedsLogin
               : plainCliOnly
-              ? Strings.cliOnlyThreadNotice
+              ? strings.cliOnlyThreadNotice
               : roomLocked
-              ? Strings.roomPostNeedsLogin
+              ? strings.roomPostNeedsLogin
               : null,
           onCancelReaction: widget.controller?.cancelPending,
           onAccept: canSend && widget.controller?.store != null
@@ -411,7 +412,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               : contact == null
               ? null
               : () => _openContact(context, contact),
-          onMenuSelected: (String item) =>
+          onMenuSelected: (ThreadMenuAction item) =>
               _onMenu(context, item, isChannel, contact),
           onLoadOlder: widget.controller?.store == null
               ? null
@@ -446,12 +447,12 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
 
   Future<void> _onMenu(
     BuildContext context,
-    String item,
+    ThreadMenuAction item,
     bool isChannel,
     ContactView? contact,
   ) async {
     final controller = widget.controller;
-    if (item == Strings.searchThread && controller != null) {
+    if (item == ThreadMenuAction.searchThread && controller != null) {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => MessageSearchPage(
@@ -463,13 +464,13 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       );
       return;
     }
-    if (item == Strings.clearAllMessages) {
+    if (item == ThreadMenuAction.clearAllMessages) {
       await _clearMessages(context);
       return;
     }
-    if (item == Strings.muteConversation ||
-        item == Strings.unmuteConversation) {
-      final mute = item == Strings.muteConversation;
+    if (item == ThreadMenuAction.muteConversation ||
+        item == ThreadMenuAction.unmuteConversation) {
+      final mute = item == ThreadMenuAction.muteConversation;
       final radio = widget.controller;
       if (radio != null) {
         await radio.setThreadMuted(widget.threadKey, mute);
@@ -478,36 +479,37 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       }
       return;
     }
-    if (item == Strings.signedMessages) {
+    if (item == ThreadMenuAction.signedMessages) {
       await _showInfoDialog(
         context,
-        Strings.signedMessages,
-        Strings.signedMessagesNote,
+        strings.signedMessages,
+        strings.signedMessagesNote,
       );
       return;
     }
-    if (item == Strings.pathHashSize) {
+    if (item == ThreadMenuAction.pathHashSize) {
       if (!_connected) {
-        _snack(context, Strings.noRadioForTools);
+        _snack(context, strings.noRadioForTools);
         return;
       }
       await showPathHashModeDialog(context, controller!);
       return;
     }
-    if (item == Strings.regionScope || item == Strings.fixFloodMode) {
+    if (item == ThreadMenuAction.regionScope ||
+        item == ThreadMenuAction.fixFloodMode) {
       if (!_connected) {
-        _snack(context, Strings.noRadioForTools);
+        _snack(context, strings.noRadioForTools);
         return;
       }
       await showFloodScopeDialog(context, controller!);
       return;
     }
-    if (item == Strings.shareMyContact) {
+    if (item == ThreadMenuAction.shareMyContact) {
       await _shareMyContact(context);
       return;
     }
     if (isChannel) {
-      if (item == Strings.channelSettings) {
+      if (item == ThreadMenuAction.channelSettings) {
         final channel = widget.model.channelById(
           widget.threadKey.substring('channel:'.length),
         );
@@ -527,22 +529,22 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
         }
         return;
       }
-      if (item == Strings.channelInfo) {
+      if (item == ThreadMenuAction.channelInfo) {
         await _channelInfo(context);
       }
       return;
     }
     if (contact == null) return;
     switch (item) {
-      case Strings.requestTelemetry:
+      case ThreadMenuAction.requestTelemetry:
         if (!_connected) {
-          _snack(context, Strings.noRadioForTools);
+          _snack(context, strings.noRadioForTools);
           return;
         }
         await requestTelemetryAndShow(context, controller!, contact);
-      case Strings.setPath:
+      case ThreadMenuAction.setPath:
         if (!_connected) {
-          _snack(context, Strings.noRadioForTools);
+          _snack(context, strings.noRadioForTools);
           return;
         }
         final saved = await Navigator.of(context).push<bool>(
@@ -552,21 +554,23 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           ),
         );
         if (saved == true && context.mounted) {
-          _snack(context, Strings.changeApplied);
+          _snack(context, strings.changeApplied);
         }
-      case Strings.resetOutgoingPath:
+      case ThreadMenuAction.resetOutgoingPath:
         if (!_connected) {
-          _snack(context, Strings.noRadioForTools);
+          _snack(context, strings.noRadioForTools);
           return;
         }
         try {
           await controller!.resetContactPath(
             bytesFromHex(contact.publicKeyHex),
           );
-          if (context.mounted) _snack(context, Strings.commandSent);
+          if (context.mounted) _snack(context, strings.commandSent);
         } on Object catch (error) {
           if (context.mounted) _snack(context, describeError(error));
         }
+      default:
+        return;
     }
   }
 
@@ -574,19 +578,19 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(Strings.clearMessagesConfirmTitle),
-        content: const Text(Strings.clearMessagesConfirmBody),
+        title: Text(strings.clearMessagesConfirmTitle),
+        content: Text(strings.clearMessagesConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.clearAllMessages),
+            child: Text(strings.clearAllMessages),
           ),
         ],
       ),
@@ -633,8 +637,8 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     }
     if (!context.mounted) return;
     if (keyHex != null &&
-        !await SecureDisplay.authenticate(Strings.channelKeyLabel)) {
-      if (context.mounted) _snack(context, Strings.screenLockFailed);
+        !await SecureDisplay.authenticate(strings.channelKeyLabel)) {
+      if (context.mounted) _snack(context, strings.screenLockFailed);
       return;
     }
     if (!context.mounted) return;
@@ -658,35 +662,37 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                   ChannelRetentionTile(store: store, channel: channel),
                   const SizedBox(height: MeshbaseSpace.md),
                 ],
-                _InfoRow(label: Strings.slotLabel, value: channel.id),
+                _InfoRow(label: strings.slotLabel, value: channel.id),
                 _InfoRow(
-                  label: Strings.channelHashLabel,
+                  label: strings.channelHashLabel,
                   value: channel.hashLabel,
                 ),
                 if (keyHex != null)
                   _SecretInfoRow(hex: keyHex)
                 else
-                  const _InfoRow(label: Strings.channelKeyLabel, value: '—'),
+                  _InfoRow(label: strings.channelKeyLabel, value: '—'),
                 _InfoRow(
-                  label: Strings.pathHashModeLabel,
-                  value: '${(widget.model.device?.pathHashMode ?? 0) + 1} byte',
+                  label: strings.pathHashModeLabel,
+                  value: strings.threadRouteByte(
+                    (widget.model.device?.pathHashMode ?? 0) + 1,
+                  ),
                 ),
                 _InfoNote(
                   icon: Icons.warning_amber_outlined,
                   iconColor: context.palette.warning,
-                  title: Strings.channelInfoWarningTitle,
-                  body: Strings.channelWarning,
+                  title: strings.channelInfoWarningTitle,
+                  body: strings.channelWarning,
                 ),
                 _InfoNote(
                   icon: Icons.gpp_bad_outlined,
                   iconColor: context.palette.danger,
-                  title: Strings.channelInfoClaimedNamesTitle,
-                  body: Strings.channelInfoClaimedNamesBody,
+                  title: strings.channelInfoClaimedNamesTitle,
+                  body: strings.channelInfoClaimedNamesBody,
                 ),
-                const _InfoNote(
+                _InfoNote(
                   icon: Icons.chat_bubble_outline,
-                  title: Strings.channelInfoDirectNamesTitle,
-                  body: Strings.channelInfoDirectNamesBody,
+                  title: strings.channelInfoDirectNamesTitle,
+                  body: strings.channelInfoDirectNamesBody,
                 ),
                 const SizedBox(height: MeshbaseSpace.md),
                 ListenableBuilder(
@@ -699,12 +705,12 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          Strings.channelNotificationsTitle,
+                          strings.channelNotificationsTitle,
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          Strings.channelNotificationsNote,
+                          strings.channelNotificationsNote,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: context.palette.textSecondary),
                         ),
@@ -717,15 +723,15 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                                 in <(ChannelNotificationMode, String)>[
                                   (
                                     ChannelNotificationMode.all,
-                                    Strings.notificationModeAll,
+                                    strings.notificationModeAll,
                                   ),
                                   (
                                     ChannelNotificationMode.mentionsOnly,
-                                    Strings.notificationModeMentions,
+                                    strings.notificationModeMentions,
                                   ),
                                   (
                                     ChannelNotificationMode.muted,
-                                    Strings.notificationModeMuted,
+                                    strings.notificationModeMuted,
                                   ),
                                 ])
                               ChoiceChip(
@@ -754,11 +760,11 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                   foregroundColor: context.palette.danger,
                 ),
                 onPressed: () => Navigator.of(dialogContext).pop('remove'),
-                child: const Text(Strings.removeChannelAction),
+                child: Text(strings.removeChannelAction),
               ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(Strings.closeAction),
+              child: Text(strings.closeAction),
             ),
           ],
         ),
@@ -770,19 +776,19 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text(Strings.removeChannelConfirmTitle),
-          content: const Text(Strings.removeChannelConfirmBody),
+          title: Text(strings.removeChannelConfirmTitle),
+          content: Text(strings.removeChannelConfirmBody),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: context.palette.danger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(Strings.removeChannelAction),
+              child: Text(strings.removeChannelAction),
             ),
           ],
         ),
@@ -814,7 +820,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(Strings.closeAction),
+            child: Text(strings.closeAction),
           ),
         ],
       ),
@@ -828,13 +834,13 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
 
   Future<void> _shareMyContact(BuildContext context) async {
     if (!_connected) {
-      _snack(context, Strings.noRadioForTools);
+      _snack(context, strings.noRadioForTools);
       return;
     }
     final device = widget.model.device;
     final name = device?.nodeName.trim() ?? '';
     if (device == null || name.isEmpty) {
-      _snack(context, Strings.contactShareNoName);
+      _snack(context, strings.contactShareNoName);
       return;
     }
     final String uri;
@@ -845,29 +851,29 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
         type: 1,
       );
     } on ArgumentError {
-      _snack(context, Strings.contactShareTooLong);
+      _snack(context, strings.contactShareTooLong);
       return;
     }
     // `sendGroupMessage` prepends "<node name>: " and truncates whatever does
     // not fit in MAX_TEXT_LEN (`BaseChatMesh.cpp:530-550`). Refuse rather
     // than send a link the firmware would cut in half.
     if (utf8.encode('$name: $uri').length > maxTextLength) {
-      _snack(context, Strings.contactShareTooLong);
+      _snack(context, strings.contactShareTooLong);
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(Strings.shareContactDialogTitle),
-        content: Text(Strings.shareContactDialogBody(name)),
+        title: Text(strings.shareContactDialogTitle),
+        content: Text(strings.shareContactDialogBody(name)),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.shareAction),
+            child: Text(strings.shareAction),
           ),
         ],
       ),
@@ -878,7 +884,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
 
   Future<void> _addContactFromCard(ContactQrData data) async {
     if (!_connected) {
-      _snack(context, Strings.noRadioForTools);
+      _snack(context, strings.noRadioForTools);
       return;
     }
     final key = data.publicKeyHex.toLowerCase();
@@ -898,7 +904,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
         prefixOwner != null &&
         prefixOwner.publicKeyHex.toLowerCase() != key;
     if (prefixCollision) {
-      _snack(context, Strings.contactCardPrefixCollision);
+      _snack(context, strings.contactCardPrefixCollision);
       return;
     }
     final first = key.substring(0, 8);
@@ -907,25 +913,25 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.addContactTitle),
+        title: Text(strings.addContactTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(Strings.addContactFromCardBody(data.name)),
+            Text(strings.addContactFromCardBody(data.name)),
             const SizedBox(height: MeshbaseSpace.sm),
             SelectableText(
-              Strings.contactCardVerifyKey(first, last),
+              strings.contactCardVerifyKey(first, last),
               style: const TextStyle(fontFamily: 'monospace'),
             ),
             if (existing != null) ...<Widget>[
               const SizedBox(height: MeshbaseSpace.sm),
-              Text(Strings.contactCardSameKeyUpdate(data.name)),
+              Text(strings.contactCardSameKeyUpdate(data.name)),
             ],
             if (sameName != null) ...<Widget>[
               const SizedBox(height: MeshbaseSpace.sm),
               Text(
-                Strings.contactCardSameNameWarning(data.name),
+                strings.contactCardSameNameWarning(data.name),
                 style: TextStyle(color: context.palette.warning),
               ),
             ],
@@ -934,11 +940,11 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.addScannedContactAction),
+            child: Text(strings.addScannedContactAction),
           ),
         ],
       ),
@@ -982,7 +988,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       if (mounted) {
         _snack(
           context,
-          existing != null ? Strings.contactQrUpdated : Strings.contactQrAdded,
+          existing != null ? strings.contactQrUpdated : strings.contactQrAdded,
         );
       }
     } on Object catch (error) {
@@ -1081,13 +1087,14 @@ class _SecretInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Padding(
       padding: const EdgeInsets.only(bottom: MeshbaseSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            Strings.channelKeyLabel,
+            strings.channelKeyLabel,
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 2),

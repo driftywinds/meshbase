@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
+import '../strings.dart';
+
 /// The outcome of asking the phone for its own position.
 ///
 /// This is the **phone's** location, never the radio's: the radio keeps its
@@ -135,7 +137,9 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
         return const DeviceLocationPermissionDenied(permanently: true);
       }
       if (permission == LocationPermission.unableToDetermine) {
-        return const DeviceLocationUnavailable('permission state unknown');
+        return DeviceLocationUnavailable(
+          strings.deviceLocationPermissionStateUnknown,
+        );
       }
       // Permission comes first: on first use the OS prompt must still be
       // requested when location services are switched off. Only after access
@@ -151,7 +155,9 @@ class GeolocatorDeviceLocationService implements DeviceLocationService {
     } on PermissionDeniedException {
       return const DeviceLocationPermissionDenied(permanently: false);
     } on TimeoutException {
-      return const DeviceLocationUnavailable('timed out waiting for a fix');
+      return DeviceLocationUnavailable(
+        strings.deviceLocationTimedOutWaitingForAFix,
+      );
     } on Object catch (error) {
       return DeviceLocationUnavailable(error.toString());
     }

@@ -36,10 +36,10 @@ void main() {
       expect(nav.labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
       expect(nav.animationDuration, Duration.zero);
       for (final label in [
-        Strings.tabMap,
-        Strings.tabContacts,
-        Strings.tabChats,
-        Strings.tabSettings,
+        strings.tabMap,
+        strings.tabContacts,
+        strings.tabChats,
+        strings.tabSettings,
       ]) {
         final target = find.byWidgetPredicate(
           (widget) =>
@@ -98,7 +98,7 @@ void main() {
       expect(rail, findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       await tester.tap(
-        find.descendant(of: rail, matching: find.text(Strings.tabContacts)),
+        find.descendant(of: rail, matching: find.text(strings.tabContacts)),
       );
       await tester.pumpAndSettle();
       expect(tester.widget<NavigationRail>(rail).selectedIndex, 1);

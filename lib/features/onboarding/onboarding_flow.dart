@@ -200,28 +200,28 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         case RadioPresetApplyOutcome.applied:
           await _advanceTo(
             OnboardingStage.nodeName,
-            notice: Strings.onboardingPresetApplied,
+            notice: strings.onboardingPresetApplied,
           );
         case RadioPresetApplyOutcome.pathHashUnsupported:
           await _advanceTo(
             OnboardingStage.nodeName,
-            notice: Strings.onboardingPresetPathHashUnsupported,
+            notice: strings.onboardingPresetPathHashUnsupported,
             tone: BannerTone.warning,
           );
         case RadioPresetApplyOutcome.pathHashUnconfirmed:
           await _advanceTo(
             OnboardingStage.nodeName,
-            notice: Strings.onboardingPresetPathHashUnconfirmed,
+            notice: strings.onboardingPresetPathHashUnconfirmed,
             tone: BannerTone.warning,
           );
         case RadioPresetApplyOutcome.parametersMismatch:
           _setNotice(
-            Strings.onboardingPresetNotApplied,
+            strings.onboardingPresetNotApplied,
             tone: BannerTone.danger,
           );
         case RadioPresetApplyOutcome.parametersUnconfirmed:
           _setNotice(
-            Strings.onboardingPresetUnconfirmed,
+            strings.onboardingPresetUnconfirmed,
             tone: BannerTone.danger,
           );
       }
@@ -255,7 +255,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       leading: Icon(
         selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
       ),
-      title: Text(preset.title),
+      title: Text(preset.displayTitle),
       subtitle: Text(preset.summary),
       onTap: _busy
           ? null
@@ -270,25 +270,25 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const SectionHeader(Strings.onboardingRadioReadback),
+        SectionHeader(strings.onboardingRadioReadback),
         MeshCard(
           children: <Widget>[
             ValueRow(
-              label: Strings.frequencyLabel,
+              label: strings.frequencyLabel,
               value: device.frequencyLabel,
             ),
             ValueRow(
-              label: Strings.bandwidthLabel,
+              label: strings.bandwidthLabel,
               value: device.bandwidthLabel,
             ),
             ValueRow(
-              label: Strings.spreadingFactorLabel,
+              label: strings.spreadingFactorLabel,
               value: 'SF${device.sf}',
             ),
-            ValueRow(label: Strings.codingRateLabel, value: '${device.cr}/5'),
+            ValueRow(label: strings.codingRateLabel, value: '${device.cr}/5'),
             ValueRow(
-              label: Strings.pathHashModeLabel,
-              value: '${device.pathHashMode + 1} byte',
+              label: strings.pathHashModeLabel,
+              value: strings.onboardingFlowByte(device.pathHashMode + 1),
             ),
           ],
         ),
@@ -303,11 +303,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(Strings.onboardingRadioTitle, style: textTheme.headlineSmall),
+        Text(strings.onboardingRadioTitle, style: textTheme.headlineSmall),
         const SizedBox(height: MeshbaseSpace.sm),
-        Text(Strings.onboardingRadioBody, style: textTheme.bodyMedium),
+        Text(strings.onboardingRadioBody, style: textTheme.bodyMedium),
         const SizedBox(height: MeshbaseSpace.sm),
-        Text(Strings.onboardingPresetSnapshot, style: textTheme.bodySmall),
+        Text(strings.onboardingPresetSnapshot, style: textTheme.bodySmall),
         const SizedBox(height: MeshbaseSpace.sm),
         MeshCard(
           children: <Widget>[for (final preset in presets) _presetTile(preset)],
@@ -318,7 +318,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           onPressed: _selectedPreset == null || _busy
               ? null
               : _applySelectedPreset,
-          child: const Text(Strings.onboardingApplyPresetAction),
+          child: Text(strings.onboardingApplyPresetAction),
         ),
         const SizedBox(height: MeshbaseSpace.md),
         Wrap(
@@ -330,12 +330,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               onPressed: _busy
                   ? null
                   : () => unawaited(_advanceTo(OnboardingStage.nodeName)),
-              child: const Text(Strings.onboardingKeepCurrentAction),
+              child: Text(strings.onboardingKeepCurrentAction),
             ),
             OutlinedButton(
               key: const ValueKey<String>('onboarding-custom'),
               onPressed: _busy ? null : _openCustomRadio,
-              child: const Text(Strings.onboardingCustomAction),
+              child: Text(strings.onboardingCustomAction),
             ),
           ],
         ),
@@ -353,7 +353,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final name = _nodeNameDraft ?? device.nodeName;
     if (name.isEmpty || utf8.encode(name).length > 31) {
       _setNotice(
-        '${Strings.invalidValue}: ${Strings.onboardingNameBytes}',
+        '${strings.invalidValue}: ${strings.onboardingNameBytes}',
         tone: BannerTone.danger,
       );
       return;
@@ -373,7 +373,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       if (!mounted) return;
       await _advanceTo(
         OnboardingStage.channel,
-        notice: Strings.onboardingNameSaved,
+        notice: strings.onboardingNameSaved,
       );
     } on Object {
       if (!mounted) return;
@@ -387,11 +387,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       if (_model.device?.nodeName == name) {
         await _advanceTo(
           OnboardingStage.channel,
-          notice: Strings.onboardingNameAdvertUnconfirmed,
+          notice: strings.onboardingNameAdvertUnconfirmed,
           tone: BannerTone.warning,
         );
       } else {
-        _setNotice(Strings.onboardingNameUnconfirmed, tone: BannerTone.danger);
+        _setNotice(strings.onboardingNameUnconfirmed, tone: BannerTone.danger);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -410,18 +410,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(Strings.onboardingNameTitle, style: textTheme.headlineSmall),
+        Text(strings.onboardingNameTitle, style: textTheme.headlineSmall),
         const SizedBox(height: MeshbaseSpace.sm),
-        Text(Strings.onboardingNameBody, style: textTheme.bodyMedium),
+        Text(strings.onboardingNameBody, style: textTheme.bodyMedium),
         const SizedBox(height: MeshbaseSpace.lg),
         TextFormField(
           key: const ValueKey<String>('onboarding-node-name'),
           initialValue: _nodeNameDraft ?? device.nodeName,
           enabled: !_busy,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: Strings.nodeNameLabel,
-            helperText: Strings.onboardingNameBytes,
+          decoration: InputDecoration(
+            labelText: strings.nodeNameLabel,
+            helperText: strings.onboardingNameBytes,
           ),
           onChanged: (String value) => _nodeNameDraft = value,
           onFieldSubmitted: (_) => unawaited(_saveNodeName()),
@@ -430,13 +430,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         FilledButton(
           key: const ValueKey<String>('onboarding-save-name'),
           onPressed: _busy ? null : _saveNodeName,
-          child: const Text(Strings.onboardingSaveNameAction),
+          child: Text(strings.onboardingSaveNameAction),
         ),
         const SizedBox(height: MeshbaseSpace.md),
         TextButton(
           key: const ValueKey<String>('onboarding-keep-name'),
           onPressed: _busy ? null : _keepCurrentName,
-          child: const Text(Strings.onboardingKeepCurrentAction),
+          child: Text(strings.onboardingKeepCurrentAction),
         ),
       ],
     );
@@ -527,7 +527,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         // re-read all slots and let the user decide from the fresh plan.
         await _reloadChannels();
         if (!mounted) return;
-        _setNotice(Strings.onboardingChannelSlotTaken, tone: BannerTone.danger);
+        _setNotice(strings.onboardingChannelSlotTaken, tone: BannerTone.danger);
         if (mounted) setState(() => _busy = false);
         return;
       }
@@ -556,12 +556,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       // Public while the app still lacks it; reconcile from the observation.
       await _controller.reconcileObservedChannel(observed);
       if (!mounted) return;
-      if (writeAttempted) _setNotice(Strings.onboardingChannelAdded);
+      if (writeAttempted) _setNotice(strings.onboardingChannelAdded);
     } else if (failure is StateError &&
-        failure.toString().contains('No radio connected')) {
-      _setNotice('Connect a radio first.', tone: BannerTone.danger);
+        failure.message == 'No radio connected') {
+      _setNotice(strings.errorTextConnectARadioFirst, tone: BannerTone.danger);
     } else {
-      _setNotice(Strings.onboardingChannelUnconfirmed, tone: BannerTone.danger);
+      _setNotice(strings.onboardingChannelUnconfirmed, tone: BannerTone.danger);
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -575,7 +575,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       ),
     );
     if (!mounted) return;
-    if (added == true) _setNotice(Strings.contactQrAdded);
+    if (added == true) _setNotice(strings.contactQrAdded);
   }
 
   Future<void> _finishChannelStep() async {
@@ -589,8 +589,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const StatusBanner(
-            text: Strings.onboardingChannelReadFailed,
+          StatusBanner(
+            text: strings.onboardingChannelReadFailed,
             icon: Icons.error_outline,
             tone: BannerTone.danger,
           ),
@@ -614,7 +614,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             const SizedBox(width: MeshbaseSpace.md),
             Expanded(
               child: Text(
-                Strings.onboardingChannelReading,
+                strings.onboardingChannelReading,
                 style: textTheme.bodyMedium,
               ),
             ),
@@ -626,12 +626,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     switch (plan.status) {
       case PublicChannelPlanStatus.joined:
         return Text(
-          Strings.onboardingChannelJoined(slot),
+          strings.onboardingChannelJoined(slot),
           style: textTheme.bodyMedium,
         );
       case PublicChannelPlanStatus.otherPublic:
         return Text(
-          Strings.onboardingChannelOtherPublic(slot),
+          strings.onboardingChannelOtherPublic(slot),
           style: textTheme.bodyMedium,
         );
       case PublicChannelPlanStatus.free:
@@ -639,22 +639,22 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              Strings.onboardingChannelFree(slot),
+              strings.onboardingChannelFree(slot),
               style: textTheme.bodyMedium,
             ),
             const SizedBox(height: MeshbaseSpace.sm),
             FilledButton(
               key: const ValueKey<String>('onboarding-channel-add'),
               onPressed: _busy ? null : _addPublicChannel,
-              child: const Text(Strings.onboardingChannelAddAction),
+              child: Text(strings.onboardingChannelAddAction),
             ),
           ],
         );
       case PublicChannelPlanStatus.full:
-        return Text(Strings.onboardingChannelFull, style: textTheme.bodyMedium);
+        return Text(strings.onboardingChannelFull, style: textTheme.bodyMedium);
       case PublicChannelPlanStatus.unknown:
         return Text(
-          Strings.onboardingChannelUnknown,
+          strings.onboardingChannelUnknown,
           style: textTheme.bodyMedium,
         );
     }
@@ -665,9 +665,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(Strings.onboardingChannelTitle, style: textTheme.headlineSmall),
+        Text(strings.onboardingChannelTitle, style: textTheme.headlineSmall),
         const SizedBox(height: MeshbaseSpace.sm),
-        Text(Strings.onboardingChannelBody, style: textTheme.bodyMedium),
+        Text(strings.onboardingChannelBody, style: textTheme.bodyMedium),
         const SizedBox(height: MeshbaseSpace.lg),
         _channelStatus(context),
         const SizedBox(height: MeshbaseSpace.md),
@@ -678,23 +678,23 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             child: OutlinedButton(
               key: const ValueKey<String>('onboarding-channel-check-again'),
               onPressed: _busy ? null : _checkChannelsAgain,
-              child: const Text(Strings.onboardingChannelCheckAgainAction),
+              child: Text(strings.onboardingChannelCheckAgainAction),
             ),
           ),
         FilledButton(
           key: const ValueKey<String>('onboarding-channel-continue'),
           onPressed: _busy || _channelsReading ? null : _finishChannelStep,
-          child: const Text(Strings.onboardingContinueAction),
+          child: Text(strings.onboardingContinueAction),
         ),
         const SizedBox(height: MeshbaseSpace.xl),
         OutlinedButton.icon(
           key: const ValueKey<String>('onboarding-add-contact'),
           onPressed: _busy ? null : _addFirstContact,
           icon: const Icon(Icons.person_add_alt),
-          label: const Text(Strings.onboardingAddContactAction),
+          label: Text(strings.onboardingAddContactAction),
         ),
         const SizedBox(height: MeshbaseSpace.xs),
-        Text(Strings.onboardingAddContactHint, style: textTheme.bodySmall),
+        Text(strings.onboardingAddContactHint, style: textTheme.bodySmall),
       ],
     );
   }
@@ -717,33 +717,33 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(Strings.onboardingFinishTitle, style: textTheme.headlineSmall),
+        Text(strings.onboardingFinishTitle, style: textTheme.headlineSmall),
         const SizedBox(height: MeshbaseSpace.sm),
-        Text(Strings.onboardingFinishBody, style: textTheme.bodyMedium),
+        Text(strings.onboardingFinishBody, style: textTheme.bodyMedium),
         const SizedBox(height: MeshbaseSpace.lg),
         MeshCard(
           children: <Widget>[
-            ValueRow(label: Strings.nodeNameLabel, value: device.nodeName),
+            ValueRow(label: strings.nodeNameLabel, value: device.nodeName),
             ValueRow(
-              label: Strings.frequencyLabel,
+              label: strings.frequencyLabel,
               value: device.frequencyLabel,
             ),
             ValueRow(
-              label: Strings.bandwidthLabel,
+              label: strings.bandwidthLabel,
               value: device.bandwidthLabel,
             ),
             ValueRow(
-              label: Strings.spreadingFactorLabel,
+              label: strings.spreadingFactorLabel,
               value: 'SF${device.sf}',
             ),
-            ValueRow(label: Strings.codingRateLabel, value: '${device.cr}/5'),
+            ValueRow(label: strings.codingRateLabel, value: '${device.cr}/5'),
           ],
         ),
         const SizedBox(height: MeshbaseSpace.lg),
         FilledButton(
           key: const ValueKey<String>('onboarding-finish'),
           onPressed: _busy ? null : _finish,
-          child: const Text(Strings.onboardingFinishAction),
+          child: Text(strings.onboardingFinishAction),
         ),
       ],
     );
@@ -751,6 +751,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final state = _model.onboarding;
     if (state.isDone) return const SizedBox.shrink();
     final retry = _retryProgress;
@@ -759,11 +760,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         body: SafeArea(
           child: EmptyState(
             icon: Icons.error_outline,
-            title: Strings.onboardingTitle,
-            body: Strings.onboardingSaveFailed,
+            title: strings.onboardingTitle,
+            body: strings.onboardingSaveFailed,
             action: FilledButton(
               onPressed: _savingProgress ? null : () => _persist(retry),
-              child: const Text(Strings.retryInlineAction),
+              child: Text(strings.retryInlineAction),
             ),
           ),
         ),
@@ -793,12 +794,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.onboardingTitle),
+        title: Text(strings.onboardingTitle),
         actions: <Widget>[
           TextButton(
             key: const ValueKey<String>('onboarding-skip'),
             onPressed: _busy ? null : _skip,
-            child: const Text(Strings.onboardingSkipAction),
+            child: Text(strings.onboardingSkipAction),
           ),
         ],
       ),
@@ -812,7 +813,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           ),
           children: <Widget>[
             Text(
-              Strings.onboardingStep(step, total),
+              strings.onboardingStep(step, total),
               style: Theme.of(context).textTheme.labelMedium
                   ?.copyWith(color: context.palette.textSecondary),
             ),

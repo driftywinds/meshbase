@@ -103,8 +103,8 @@ void main() {
     expect(layer.tileProvider, same(tiles));
     expect(tiles.requests, greaterThan(0));
     expect(find.byType(SimpleAttributionLayer), findsOneWidget);
-    expect(find.text(Strings.mapAttribution), findsOneWidget);
-    expect(find.text(Strings.mapCopyrightUrl), findsOneWidget);
+    expect(find.text(strings.mapAttribution), findsOneWidget);
+    expect(find.text(strings.mapCopyrightUrl), findsOneWidget);
     expect(
       find.ancestor(
         of: find.byType(TileLayer),
@@ -112,7 +112,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(Strings.mapEmptyTitle), findsNothing);
+    expect(find.text(strings.mapEmptyTitle), findsNothing);
   });
 
   test('the production tile provider identifies Meshbase in User-Agent', () {
@@ -144,8 +144,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
-    expect(find.text(Strings.mapEmptyBody), findsOneWidget);
+    expect(find.text(strings.mapEmptyTitle), findsOneWidget);
+    expect(find.text(strings.mapEmptyBody), findsOneWidget);
   });
 
   testWidgets('plots each contact type with distinct styling and self on top', (
@@ -259,7 +259,7 @@ void main() {
 
     controller.move(const LatLng(12, 77), 15);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(Strings.mapSelfLabel), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapSelfLabel), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey<String>('map-marker-self')),
@@ -312,7 +312,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mapMarkerLayerOf(tester).markers, isEmpty);
-    expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
+    expect(find.text(strings.mapEmptyTitle), findsOneWidget);
 
     model.ensureContact(
       _contact(
@@ -329,7 +329,7 @@ void main() {
       find.byKey(const ValueKey<String>('map-marker-added')),
       findsOneWidget,
     );
-    expect(find.text(Strings.mapEmptyTitle), findsNothing);
+    expect(find.text(strings.mapEmptyTitle), findsNothing);
 
     model.updateDevice(_selfDevice());
     await tester.pump();
@@ -423,16 +423,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.mapTileError), findsOneWidget);
-    expect(find.text(Strings.mapRetryAction), findsOneWidget);
+    expect(find.text(strings.mapTileError), findsOneWidget);
+    expect(find.text(strings.mapRetryAction), findsOneWidget);
 
     tiles.fail = false;
     final before = tiles.requests;
-    await tester.tap(find.text(Strings.mapRetryAction));
+    await tester.tap(find.text(strings.mapRetryAction));
     await tester.pumpAndSettle();
 
     expect(tiles.requests, greaterThan(before));
-    expect(find.text(Strings.mapTileError), findsNothing);
+    expect(find.text(strings.mapTileError), findsNothing);
   });
 
   testWidgets('pending tiles show a loading indicator and a distinct surface', (
@@ -445,9 +445,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text(Strings.mapTileLoading), findsOneWidget);
+    expect(find.text(strings.mapTileLoading), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-tile-loading')), findsOne);
-    expect(find.text(Strings.mapTileError), findsNothing);
+    expect(find.text(strings.mapTileError), findsNothing);
     // Pending squares draw a hatched surface instead of transparent land.
     final pendingSurfaces = find.byWidgetPredicate(
       (Widget w) =>
@@ -464,7 +464,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
-    expect(find.text(Strings.mapTileLoading), findsNothing);
+    expect(find.text(strings.mapTileLoading), findsNothing);
   });
 
   testWidgets('tapping a contact marker opens its info card and closes it', (
@@ -493,7 +493,7 @@ void main() {
       _app(MapPage(model: model, tileProvider: FakeMapTileProvider())),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapOpenChatAction), findsNothing);
+    expect(find.text(strings.mapOpenChatAction), findsNothing);
     final markerKey = find.byKey(const ValueKey<String>('map-marker-chat'));
     final markerHitbox = tester.getRect(
       find
@@ -517,34 +517,34 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Chat'), findsOneWidget);
-    expect(find.text(Strings.positionLabel), findsOneWidget);
+    expect(find.text(strings.positionLabel), findsOneWidget);
     expect(find.text('1.00000, 2.00000'), findsOneWidget);
-    expect(find.text(Strings.lastHeardLabel), findsOneWidget);
+    expect(find.text(strings.lastHeardLabel), findsOneWidget);
     expect(find.text(formatAge(lastAdvert)), findsOneWidget);
-    expect(find.text(Strings.connectionLabel), findsOneWidget);
+    expect(find.text(strings.connectionLabel), findsOneWidget);
     expect(find.text('Path: Direct'), findsOneWidget);
-    expect(find.text(Strings.mapOpenChatAction), findsOneWidget);
-    expect(find.text(Strings.contactDetailsSection), findsOneWidget);
-    expect(find.text(Strings.mapCenterAction), findsOneWidget);
-    expect(find.text(Strings.copyAction), findsOneWidget);
+    expect(find.text(strings.mapOpenChatAction), findsOneWidget);
+    expect(find.text(strings.contactDetailsSection), findsOneWidget);
+    expect(find.text(strings.mapCenterAction), findsOneWidget);
+    expect(find.text(strings.copyAction), findsOneWidget);
     expect(
       tester
-              .getTopLeft(find.widgetWithText(TextButton, Strings.copyAction))
+              .getTopLeft(find.widgetWithText(TextButton, strings.copyAction))
               .dy -
           tester
               .getBottomLeft(
-                find.widgetWithText(TextButton, Strings.mapCenterAction),
+                find.widgetWithText(TextButton, strings.mapCenterAction),
               )
               .dy,
       greaterThanOrEqualTo(12),
     );
     expect(find.byType(SimpleAttributionLayer), findsOneWidget);
-    expect(find.text(Strings.mapAttribution), findsOneWidget);
+    expect(find.text(strings.mapAttribution), findsOneWidget);
 
-    await tester.tap(find.byTooltip(Strings.closeAction));
+    await tester.tap(find.byTooltip(strings.closeAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapOpenChatAction), findsNothing);
-    expect(find.text(Strings.contactDetailsSection), findsNothing);
+    expect(find.text(strings.mapOpenChatAction), findsNothing);
+    expect(find.text(strings.contactDetailsSection), findsNothing);
   });
 
   testWidgets('contact card Open chat and Details use existing routes', (
@@ -565,14 +565,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('map-marker-chat')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.mapOpenChatAction));
+    await tester.tap(find.text(strings.mapOpenChatAction));
     await tester.pumpAndSettle();
     expect(find.byType(ChatThreadPage), findsOneWidget);
     expect(find.text('Chat node'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.contactDetailsSection));
+    await tester.tap(find.text(strings.contactDetailsSection));
     await tester.pumpAndSettle();
     expect(find.byType(ContactDetailPage), findsOneWidget);
     expect(find.text('Chat node'), findsWidgets);
@@ -603,7 +603,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('map-marker-node')));
       await tester.pumpAndSettle();
       expect(find.text('Node · CLI'), findsNothing);
-      await tester.tap(find.text(Strings.mapOpenChatAction));
+      await tester.tap(find.text(strings.mapOpenChatAction));
       await tester.pumpAndSettle();
       expect(find.byType(ChatThreadPage), findsOneWidget);
       expect(find.text('Node · CLI'), findsOneWidget);
@@ -630,7 +630,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('map-marker-room')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.mapOpenChatAction));
+    await tester.tap(find.text(strings.mapOpenChatAction));
     await tester.pumpAndSettle();
     expect(find.byType(ChatThreadPage), findsOneWidget);
     expect(find.text('Room'), findsOneWidget);
@@ -671,19 +671,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('drifty'), findsOneWidget);
-    expect(find.text(Strings.mapSelfLabel), findsOneWidget);
+    expect(find.text(strings.mapSelfLabel), findsOneWidget);
     expect(find.text('12.00000, 77.00000'), findsOneWidget);
-    expect(find.text(Strings.mapOpenChatAction), findsNothing);
-    expect(find.text(Strings.contactDetailsSection), findsNothing);
-    expect(find.text(Strings.mapCenterAction), findsOneWidget);
-    expect(find.text(Strings.copyAction), findsOneWidget);
+    expect(find.text(strings.mapOpenChatAction), findsNothing);
+    expect(find.text(strings.contactDetailsSection), findsNothing);
+    expect(find.text(strings.mapCenterAction), findsOneWidget);
+    expect(find.text(strings.copyAction), findsOneWidget);
 
-    await tester.tap(find.text(Strings.copyAction));
+    await tester.tap(find.text(strings.copyAction));
     await tester.pump();
     expect(copied, <String>['12.00000, 77.00000']);
-    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+    expect(find.text(strings.copiedToClipboard), findsOneWidget);
 
-    await tester.tap(find.text(Strings.mapCenterAction));
+    await tester.tap(find.text(strings.mapCenterAction));
     await tester.pump();
     expect(mapController.camera.center.latitude, closeTo(12, 1e-5));
     expect(mapController.camera.center.longitude, closeTo(77, 1e-5));

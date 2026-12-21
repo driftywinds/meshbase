@@ -96,7 +96,7 @@ void main() {
     await tester.pumpWidget(_app(model));
     void checkSortColours() {
       final grey = tester
-          .widget<Text>(find.text(Strings.contactCount(3)))
+          .widget<Text>(find.text(strings.contactCount(3)))
           .style!
           .color;
       expect(grey, isNotNull);
@@ -130,7 +130,7 @@ void main() {
     }
 
     checkSortColours();
-    expect(find.text(Strings.shareMeAction), findsOneWidget);
+    expect(find.text(strings.shareMeAction), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('contacts-sort-menu')),
       findsOneWidget,
@@ -150,7 +150,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('contacts-sort-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.contactSortLastModified));
+    await tester.tap(find.text(strings.contactSortLastModified));
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Beta')).dy,
@@ -178,6 +178,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('contacts-share-me')));
     await tester.pumpAndSettle();
     expect(find.byType(ContactQrPage), findsOneWidget);
-    expect(find.text(Strings.myQrTab), findsOneWidget);
+    expect(find.text(strings.myQrTab), findsOneWidget);
   });
 }

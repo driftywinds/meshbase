@@ -91,7 +91,7 @@ void main() {
       );
       await tester.enterText(find.byType(TextField).first, 'New name');
       await tester.enterText(find.byType(TextField).at(1), 'Alias');
-      final save = find.widgetWithText(FilledButton, Strings.saveAction);
+      final save = find.widgetWithText(FilledButton, strings.saveAction);
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(controller.model.contactById(contact.id)!.name, 'New name');
@@ -144,7 +144,7 @@ void main() {
     );
     await tester.enterText(find.byType(TextField).first, 'New name');
     await tester.enterText(find.byType(TextField).at(1), 'Alias');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pump();
     expect(
       tester
@@ -193,14 +193,14 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Renamed node');
     await tester.enterText(find.byType(TextField).at(1), 'Renamed');
     await tester.tap(
-      find.widgetWithText(SwitchListTile, Strings.favouriteLabel),
+      find.widgetWithText(SwitchListTile, strings.favouriteLabel),
     );
     await tester.tap(
-      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+      find.widgetWithText(SwitchListTile, strings.pathUnknownLabel),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'aabb');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pumpAndSettle();
 
     final sent = transport.sent
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(1), 'Local alias');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(transport.sent.length, before);
@@ -284,7 +284,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'falroth');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pumpAndSettle();
 
     final sent = transport.sent
@@ -339,14 +339,14 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'New node');
     await tester.enterText(find.byType(TextField).at(1), key);
     await tester.tap(
-      find.widgetWithText(SwitchListTile, Strings.remoteCliLabel),
+      find.widgetWithText(SwitchListTile, strings.remoteCliLabel),
     );
     await tester.tap(
-      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+      find.widgetWithText(SwitchListTile, strings.pathUnknownLabel),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'aabb');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pumpAndSettle();
 
     final sent = transport.sent
@@ -389,17 +389,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.widgetWithText(SwitchListTile, Strings.pathUnknownLabel),
+      find.widgetWithText(SwitchListTile, strings.pathUnknownLabel),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'abc');
-    await tester.tap(find.widgetWithText(FilledButton, Strings.saveAction));
+    await tester.tap(find.widgetWithText(FilledButton, strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.addUpdateContact),
       isEmpty,
     );
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsOneWidget);
   });
 }

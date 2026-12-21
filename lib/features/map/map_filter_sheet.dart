@@ -41,17 +41,18 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
   }
 
   String _ageLabel(int hours) => switch (hours) {
-    0 => Strings.mapFilterAllTime,
-    1 => Strings.mapFilterOneHour,
-    24 => Strings.mapFilterOneDay,
-    168 => Strings.mapFilterSevenDays,
-    720 => Strings.mapFilterThirtyDays,
-    4380 => Strings.mapFilterSixMonths,
+    0 => strings.mapFilterAllTime,
+    1 => strings.mapFilterOneHour,
+    24 => strings.mapFilterOneDay,
+    168 => strings.mapFilterSevenDays,
+    720 => strings.mapFilterThirtyDays,
+    4380 => strings.mapFilterSixMonths,
     _ => '$hours h',
   };
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     return SafeArea(
       top: false,
@@ -75,7 +76,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      Strings.mapFiltersTooltip,
+                      strings.mapFiltersTooltip,
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -84,11 +85,11 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                     onPressed: _filters.isDefault
                         ? null
                         : () => _apply(const MapFilters()),
-                    child: const Text(Strings.mapClearFiltersAction),
+                    child: Text(strings.mapClearFiltersAction),
                   ),
                   IconButton(
                     key: const ValueKey<String>('map-filters-close'),
-                    tooltip: Strings.closeAction,
+                    tooltip: strings.closeAction,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -96,7 +97,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               ),
               const SizedBox(height: MeshbaseSpace.sm),
               Text(
-                Strings.mapFilterTypesHeading,
+                strings.mapFilterTypesHeading,
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: MeshbaseSpace.xs),
@@ -116,7 +117,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               ),
               const SizedBox(height: MeshbaseSpace.lg),
               Text(
-                Strings.mapFilterLastSeenHeading,
+                strings.mapFilterLastSeenHeading,
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: MeshbaseSpace.xs),
@@ -136,7 +137,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               ),
               const SizedBox(height: MeshbaseSpace.sm),
               Text(
-                Strings.mapFilterLastSeenHint,
+                strings.mapFilterLastSeenHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: context.palette.textSecondary,
                 ),
@@ -145,7 +146,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
               SwitchListTile(
                 key: const ValueKey<String>('map-filter-keyprefix-enabled'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text(Strings.mapFilterKeyPrefixTitle),
+                title: Text(strings.mapFilterKeyPrefixTitle),
                 value: _filters.keyPrefixEnabled,
                 onChanged: (bool enabled) => _apply(
                   _filters.withKeyPrefix(
@@ -165,9 +166,9 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: Strings.mapFilterKeyPrefixHint,
+                  hintText: strings.mapFilterKeyPrefixHint,
                   errorText: _filters.keyPrefixInvalid
-                      ? Strings.mapFilterKeyPrefixInvalid
+                      ? strings.mapFilterKeyPrefixInvalid
                       : null,
                 ),
                 onChanged: (String value) => _apply(

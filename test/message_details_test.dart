@@ -327,7 +327,7 @@ void main() {
           _app(
             ChatThreadPage(
               threadKey: 'contact:drifty',
-              title: Strings.unknownNode,
+              title: strings.unknownNode,
               isChannel: false,
               contactExists: false,
               messages: <ChatMessageView>[
@@ -344,17 +344,17 @@ void main() {
         );
         await tester.longPress(find.text('Who sent this?'));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.messageInfoFromLabel), findsOneWidget);
+        expect(find.text(strings.messageInfoFromLabel), findsOneWidget);
         expect(find.text('aa11bb22cc33'), findsOneWidget);
         expect(
-          find.text(Strings.messageInfoFrameSenderProvenance),
+          find.text(strings.messageInfoFrameSenderProvenance),
           findsOneWidget,
         );
-        expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+        expect(find.text(strings.messageInfoDirectProvenance), findsNothing);
         expect(
           find.descendant(
             of: find.byType(BottomSheet),
-            matching: find.text(Strings.unknownNode),
+            matching: find.text(strings.unknownNode),
           ),
           findsNothing,
         );
@@ -393,7 +393,7 @@ void main() {
       );
       await tester.longPress(find.text('Known sender'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.messageInfoFromLabel), findsOneWidget);
+      expect(find.text(strings.messageInfoFromLabel), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
@@ -401,13 +401,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(Strings.messageInfoDirectProvenance), findsOneWidget);
+      expect(find.text(strings.messageInfoDirectProvenance), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await tester.longPress(find.text('Matched second message'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.messageInfoToLabel), findsOneWidget);
-      expect(find.text(Strings.messageInfoDirectProvenance), findsOneWidget);
+      expect(find.text(strings.messageInfoToLabel), findsOneWidget);
+      expect(find.text(strings.messageInfoDirectProvenance), findsOneWidget);
     });
 
     testWidgets('an unresolved recipient uses no contact or thread title', (
@@ -417,7 +417,7 @@ void main() {
         _app(
           ChatThreadPage(
             threadKey: 'contact:drifty',
-            title: Strings.unknownNode,
+            title: strings.unknownNode,
             isChannel: false,
             contactExists: false,
             messages: <ChatMessageView>[
@@ -434,17 +434,17 @@ void main() {
       );
       await tester.longPress(find.text('No recipient contact'));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.messageInfoToLabel), findsOneWidget);
-      expect(find.text(Strings.messageInfoUnknownRecipient), findsOneWidget);
+      expect(find.text(strings.messageInfoToLabel), findsOneWidget);
+      expect(find.text(strings.messageInfoUnknownRecipient), findsOneWidget);
       expect(
-        find.text(Strings.messageInfoUnresolvedRecipientProvenance),
+        find.text(strings.messageInfoUnresolvedRecipientProvenance),
         findsOneWidget,
       );
-      expect(find.text(Strings.messageInfoDirectProvenance), findsNothing);
+      expect(find.text(strings.messageInfoDirectProvenance), findsNothing);
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text(Strings.unknownNode),
+          matching: find.text(strings.unknownNode),
         ),
         findsNothing,
       );
@@ -476,13 +476,13 @@ void main() {
       await tester.longPress(find.text('direct route hello'));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.messageInfoPathDirect), findsOneWidget);
+      expect(find.text(strings.messageInfoPathDirect), findsOneWidget);
       expect(
-        find.text(Strings.messageInfoPathDirectProvenance),
+        find.text(strings.messageInfoPathDirectProvenance),
         findsOneWidget,
       );
-      expect(find.text(Strings.messageInfoPathUnavailable), findsNothing);
-      expect(find.text(Strings.messageInfoAttemptLabel), findsNothing);
+      expect(find.text(strings.messageInfoPathUnavailable), findsNothing);
+      expect(find.text(strings.messageInfoAttemptLabel), findsNothing);
       expect(find.text('0'), findsNothing);
     });
 
@@ -537,8 +537,8 @@ void main() {
         bubbleGesture.onLongPress!();
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text(Strings.copyAction), findsOneWidget);
-        expect(find.text(Strings.messageInfoPathLabel), findsOneWidget);
+        expect(find.text(strings.copyAction), findsOneWidget);
+        expect(find.text(strings.messageInfoPathLabel), findsOneWidget);
       },
     );
 
@@ -579,32 +579,32 @@ void main() {
             lessThan(600),
             reason: 'the info card is a compact sheet, not a full screen',
           );
-          expect(find.text(Strings.messageInfoTimeLabel), findsOneWidget);
+          expect(find.text(strings.messageInfoTimeLabel), findsOneWidget);
           expect(find.text('${formatDayLabel(time)} · 12:34'), findsOneWidget);
-          expect(find.text(Strings.messageInfoStatusLabel), findsOneWidget);
-          expect(find.text(Strings.messageInfoAttemptLabel), findsNothing);
+          expect(find.text(strings.messageInfoStatusLabel), findsOneWidget);
+          expect(find.text(strings.messageInfoAttemptLabel), findsNothing);
           expect(find.text('From'), findsOneWidget);
           expect(find.text('Falroth'), findsWidgets);
-          expect(find.text(Strings.messageInfoSnrLabel), findsOneWidget);
-          expect(find.text(Strings.messageInfoSnrValue(4.0)), findsOneWidget);
-          expect(find.text(Strings.messageInfoSnrProvenance), findsOneWidget);
-          expect(find.text(Strings.messageInfoPathLabel), findsOneWidget);
+          expect(find.text(strings.messageInfoSnrLabel), findsOneWidget);
+          expect(find.text(strings.messageInfoSnrValue(4.0)), findsOneWidget);
+          expect(find.text(strings.messageInfoSnrProvenance), findsOneWidget);
+          expect(find.text(strings.messageInfoPathLabel), findsOneWidget);
           expect(
-            find.text(Strings.messageInfoPathValue(2, 1, 0x02)),
+            find.text(strings.messageInfoPathValue(2, 1, 0x02)),
             findsOneWidget,
           );
-          expect(find.text(Strings.messageInfoPathProvenance), findsOneWidget);
-          expect(find.text(Strings.messageInfoAckTripLabel), findsOneWidget);
+          expect(find.text(strings.messageInfoPathProvenance), findsOneWidget);
+          expect(find.text(strings.messageInfoAckTripLabel), findsOneWidget);
           expect(
-            find.text(Strings.messageInfoAckTripUnavailable),
+            find.text(strings.messageInfoAckTripUnavailable),
             findsOneWidget,
           );
-          expect(find.text(Strings.notReported), findsNWidgets(2));
+          expect(find.text(strings.notReported), findsNWidgets(2));
           expect(find.text('321 ms'), findsNothing);
           expect(find.text('Delivered'), findsNothing);
           expect(find.text('Read'), findsNothing);
-          expect(find.text(Strings.copyAction), findsOneWidget);
-          expect(find.text(Strings.retrySendAction), findsNothing);
+          expect(find.text(strings.copyAction), findsOneWidget);
+          expect(find.text(strings.retrySendAction), findsNothing);
           await tester.tapAt(const Offset(10, 10));
           await tester.pumpAndSettle();
         }
@@ -657,8 +657,8 @@ void main() {
         await tester.longPress(find.text('acked message'));
         await tester.pumpAndSettle();
         expect(find.text('321 ms'), findsOneWidget);
-        expect(find.text(Strings.messageInfoAckTripProvenance), findsOneWidget);
-        expect(find.text(Strings.messageInfoAckTripUnavailable), findsNothing);
+        expect(find.text(strings.messageInfoAckTripProvenance), findsOneWidget);
+        expect(find.text(strings.messageInfoAckTripUnavailable), findsNothing);
         expect(find.text('2'), findsOneWidget);
         expect(find.text('To'), findsOneWidget);
         expect(find.text('Delivered'), findsNothing);
@@ -670,7 +670,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('321 ms'), findsNothing);
         expect(
-          find.text(Strings.messageInfoAckTripUnavailable),
+          find.text(strings.messageInfoAckTripUnavailable),
           findsOneWidget,
         );
         await tester.tapAt(const Offset(10, 10));
@@ -680,7 +680,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('999 ms'), findsNothing);
         expect(
-          find.text(Strings.messageInfoAckTripUnavailable),
+          find.text(strings.messageInfoAckTripUnavailable),
           findsOneWidget,
         );
       },
@@ -716,22 +716,22 @@ void main() {
 
         expect(find.text('claimed-anna'), findsWidgets);
         expect(
-          find.text(Strings.messageInfoClaimedSenderProvenance),
+          find.text(strings.messageInfoClaimedSenderProvenance),
           findsOneWidget,
         );
-        expect(find.text(Strings.messageInfoChannelNoAck), findsOneWidget);
+        expect(find.text(strings.messageInfoChannelNoAck), findsOneWidget);
         expect(
-          find.text(Strings.messageInfoChannelStatusProvenance),
+          find.text(strings.messageInfoChannelStatusProvenance),
           findsNothing,
         );
-        expect(find.text(Strings.messageInfoAckTripLabel), findsOneWidget);
+        expect(find.text(strings.messageInfoAckTripLabel), findsOneWidget);
         expect(
-          find.text(Strings.messageInfoAckTripUnavailable),
+          find.text(strings.messageInfoAckTripUnavailable),
           findsOneWidget,
         );
-        expect(find.text(Strings.messageInfoSnrValue(3.0)), findsOneWidget);
+        expect(find.text(strings.messageInfoSnrValue(3.0)), findsOneWidget);
         expect(
-          find.text(Strings.messageInfoPathValue(1, 2, 0x41)),
+          find.text(strings.messageInfoPathValue(1, 2, 0x41)),
           findsOneWidget,
         );
         expect(find.text('Delivered'), findsNothing);
@@ -762,13 +762,13 @@ void main() {
         await tester.pump();
         await tester.longPress(find.text('my channel message'));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.messageInfoYou), findsOneWidget);
+        expect(find.text(strings.messageInfoYou), findsOneWidget);
         expect(
-          find.text(Strings.messageInfoChannelStatusProvenance),
+          find.text(strings.messageInfoChannelStatusProvenance),
           findsOneWidget,
         );
         expect(
-          find.text(Strings.messageInfoAckTripUnavailable),
+          find.text(strings.messageInfoAckTripUnavailable),
           findsOneWidget,
         );
         expect(find.text('555 ms'), findsNothing);
@@ -805,8 +805,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('321 ms'), findsNothing);
-      expect(find.text(Strings.messageInfoAckTripUnavailable), findsOneWidget);
-      expect(find.text(Strings.messageInfoCliStatusProvenance), findsOneWidget);
+      expect(find.text(strings.messageInfoAckTripUnavailable), findsOneWidget);
+      expect(find.text(strings.messageInfoCliStatusProvenance), findsOneWidget);
       expect(find.text('Delivered'), findsNothing);
       expect(find.text('Read'), findsNothing);
     });

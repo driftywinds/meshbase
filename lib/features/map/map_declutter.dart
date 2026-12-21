@@ -668,7 +668,7 @@ MapDeclutterResult declutterMapMarkers(
         labels.add(
           MapMarkerLabel(
             marker: marker,
-            text: Strings.mapSelfLabel,
+            text: strings.mapSelfLabel,
             isSelected: item.isSelected,
           ),
         );

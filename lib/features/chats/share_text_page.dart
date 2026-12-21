@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import 'composer_drafts.dart';
 import 'thread_route.dart';
 
@@ -13,6 +14,7 @@ class ShareTextPage extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final model = radio.model;
     return ListenableBuilder(
       listenable: model,
@@ -24,7 +26,7 @@ class ShareTextPage extends StatelessWidget {
         ];
         final library = radio.store?.library ?? ComposerDrafts.session;
         return Scaffold(
-          appBar: AppBar(title: const Text('Share text')),
+          appBar: AppBar(title: Text(strings.shareTextShareText)),
           body: ListView.builder(
             itemCount: keys.length + 1,
             itemBuilder: (context, index) {
@@ -38,8 +40,8 @@ class ShareTextPage extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                         keys.isEmpty
-                            ? 'Add a chat contact or channel first.'
-                            : 'Choose a conversation to review the draft.',
+                            ? strings.shareTextAddAChatContactOrChannel
+                            : strings.shareTextChooseAConversationToReviewThe,
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                     ],
@@ -54,7 +56,7 @@ class ShareTextPage extends StatelessWidget {
                 title: Text(model.displayTitleFor(key)),
                 subtitle: draft.isEmpty
                     ? null
-                    : const Text('Append to existing draft'),
+                    : Text(strings.shareTextAppendToExistingDraft),
                 onTap: () {
                   library.writeDraft(
                     key,
