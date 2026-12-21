@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../admin_passwords.dart';
@@ -26,6 +27,7 @@ import 'link_history.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
+import 'outbox_plan.dart';
 import 'radio_presets.dart';
 import 'send_clock.dart';
 
@@ -572,6 +574,7 @@ class RadioController implements RadioLink {
       deviceView,
       contacts,
     );
+    await _readPlan(store);
     final unread = await store.loadUnreadState();
     model.applyRadio(
       device: deviceView,
@@ -599,6 +602,7 @@ class RadioController implements RadioLink {
     final store = this.store;
     if (store == null) return false;
     await store.library.restore();
+    await _readPlan(store);
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
@@ -634,6 +638,7 @@ class RadioController implements RadioLink {
     );
     model.replaceMuted(await store.loadMutedThreads());
     model.replaceMentionsOnly(await store.loadMentionsOnlyThreads());
+    await expirePending();
     model.setConnection(RadioConnection.disconnected);
     return true;
   }
@@ -1347,8 +1352,14 @@ class RadioController implements RadioLink {
           throw ArgumentError('Expected multiple chat messages');
         }
         final history = _historyGeneration;
+        final batch = model.composeMessage(threadKey, parts.first).id;
         final messages = [
-          for (final part in parts) model.composeMessage(threadKey, part),
+          for (final (index, part) in parts.indexed)
+            model.composeMessage(
+              threadKey,
+              part,
+              clientId: '$batch/${index.toString().padLeft(8, "0")}',
+            ),
         ];
         await store?.insertMultipart(threadKey, messages);
         if (history != _historyGeneration) return;
@@ -1942,6 +1953,7 @@ class RadioController implements RadioLink {
         _outbox[message.id] = (threadKey, message);
       }
     }
+    await expirePending();
     await _pumpOutbox();
   }
 
@@ -2631,6 +2643,110 @@ class RadioController implements RadioLink {
     }
   }
 
+  OutboxPlan _plan = OutboxPlan();
+  final outboxChanges = ValueNotifier<int>(0);
+  bool _editing = false;
+  bool get paused => _plan.paused;
+  bool get editingOutbox => _editing;
+  DateTime? expiresAt(String id) {
+    final value = _plan.deadlines[id];
+    return value == null ? null : DateTime.fromMillisecondsSinceEpoch(value);
+  }
+
+  Iterable<PendingSend> get outbound sync* {
+    for (final thread in model.threadKeys) {
+      if (thread.startsWith('cli:')) continue;
+      for (final m in model.messagesFor(thread)) {
+        if (m.isOutbound) yield (thread, m);
+      }
+    }
+  }
+
+  List<PendingSend> get waiting =>
+      _plan.sorted(outbound.where((e) => e.$2.status == MessageStatus.queued));
+  bool get waitingForAckSlot {
+    final id = _ackSlots[_nextAck];
+    return id != null && model.messageById(id)?.status == MessageStatus.sent;
+  }
+
+  bool awaitingAck(String id) => _ackByMessage.containsKey(id);
+
+  Future<void> _readPlan(AppStore store) async {
+    _plan = OutboxPlan.parse(await store.loadOutboxPlan());
+    outboxChanges.value++;
+  }
+
+  Future<void> _changePlan(
+    void Function(OutboxPlan, List<String>) apply,
+  ) async {
+    if (_editing) throw StateError('An outbox change is in progress');
+    _editing = true;
+    outboxChanges.value++;
+    try {
+      final ids = waiting.map((e) => e.$2.id).toList();
+      final plan = OutboxPlan.parse(_plan.encode())..prune(ids.toSet());
+      apply(plan, ids);
+      await store?.saveOutboxPlan(plan.encode());
+      _plan = plan;
+    } finally {
+      _editing = false;
+      outboxChanges.value++;
+      unawaited(_pumpOutbox());
+    }
+  }
+
+  Future<void> pauseOutbox(bool value) =>
+      _changePlan((plan, _) => plan.paused = value);
+  Future<void> moveFirst(String id) => _changePlan((plan, ids) {
+    final batch = ids.where((v) => batchOf(v) == batchOf(id)).toList();
+    plan.order
+      ..clear()
+      ..addAll(batch)
+      ..addAll(ids.where((v) => batchOf(v) != batchOf(id)));
+  });
+  Future<void> setExpiry(String id, DateTime? deadline) async {
+    await _changePlan((plan, ids) {
+      for (final item in ids.where((v) => batchOf(v) == batchOf(id))) {
+        if (deadline == null) {
+          plan.deadlines.remove(item);
+        } else {
+          plan.deadlines[item] = deadline.millisecondsSinceEpoch;
+        }
+      }
+    });
+    await expirePending();
+  }
+
+  Future<void> expirePending() async {
+    if (_plan.deadlines.isEmpty) return;
+    final now = DateTime.now();
+    for (final id in _plan.deadlines.keys.toList()) {
+      if (_plan.expired(id, now)) await _retire(id, MessageStatus.expired);
+    }
+  }
+
+  Future<void> cancelPending(String id, {bool remaining = false}) async {
+    for (final (_, m) in waiting) {
+      if (m.id == id || (remaining && batchOf(m.id) == batchOf(id)))
+        await _retire(m.id, MessageStatus.cancelled);
+    }
+  }
+
+  final _retiring = <String>{};
+  Future<void> _retire(String id, MessageStatus state) async {
+    if (model.messageById(id)?.status != MessageStatus.queued ||
+        !_retiring.add(id))
+      return;
+    try {
+      await store?.updateMessageStatus(id, state);
+      _outbox.remove(id);
+      model.updateMessageStatus(id, state);
+    } finally {
+      _retiring.remove(id);
+    }
+    unawaited(_pumpOutbox());
+  }
+
   // A single drain owns radio acceptance. Other radio requests keep
   // using the session while the chat outbox waits for a free ACK slot.
   final _outbox = <String, (String, ChatMessageView)>{};
@@ -2666,11 +2782,23 @@ class RadioController implements RadioLink {
     if (active != null) return active.future;
     final done = _outboxDrain = Completer<void>();
     try {
-      while (_outbox.isNotEmpty && _client != null) {
-        final (threadKey, message) = _outbox.values.first;
+      while (_outbox.isNotEmpty && _client != null && !_editing) {
+        final next = paused ? _outbox.values.where((e)=>e.$1.startsWith('cli:')).firstOrNull : _plan.sorted(_outbox.values).first;
+        if(next==null)return;
+        final (threadKey,message)=next;
         final id = message.id;
         if (model.messageById(id)?.status != MessageStatus.queued) {
           _outbox.remove(id);
+          continue;
+        }
+        if (_retiring.contains(id)) return;
+        if (_plan.expired(id, DateTime.now())) {
+          try {
+            await _retire(id, MessageStatus.expired);
+          } on Object catch (error) {
+            _onSessionError(error);
+            return;
+          }
           continue;
         }
         final oldest = _ackSlots[_nextAck];
@@ -2681,7 +2809,6 @@ class RadioController implements RadioLink {
           // clearing a conversation will restart the pump.
           return;
         }
-        _outbox.remove(id);
         try {
           await _sendNow(
             threadKey: threadKey,
@@ -2692,7 +2819,10 @@ class RadioController implements RadioLink {
         } on Object catch (error) {
           // A failed status update cannot strand the rest of the queue.
           _onSessionError(error);
+          if (model.messageById(id)?.status == MessageStatus.queued) return;
         }
+        if (model.messageById(id)?.status != MessageStatus.queued)
+          _outbox.remove(id);
       }
     } finally {
       _outboxDrain = null;
@@ -2749,6 +2879,14 @@ class RadioController implements RadioLink {
         ? DateTime.now().millisecondsSinceEpoch ~/ 1000
         : await _sendClock.reserve(threadKey, text);
     if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+      return;
+    if (model.messageById(messageId)?.status != MessageStatus.queued ||
+        _retiring.contains(messageId) ||
+        _editing ||
+        (paused&&!threadKey.startsWith('cli:')) ||
+        _plan.expired(messageId, DateTime.now()) ||
+        (!paused&&_plan.order.isNotEmpty &&
+            _plan.sorted(_outbox.values).firstOrNull?.$2.id != messageId))
       return;
     var submitted = false;
     try {
