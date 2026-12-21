@@ -14,6 +14,7 @@ class AlertRules {
   final Map<String, String> channelWords = {};
   static String scope(String key, String name, int hash) =>
       jsonEncode([key, name, hash]);
+  String digest = 'off';
   String words = '';
   final _last = <String, DateTime>{};
 
@@ -26,6 +27,7 @@ class AlertRules {
     'cooldown': cooldown,
     'disconnect': disconnect,
     'battery': battery,
+    'digest': digest,
     'words': words,
     'channelWords': channelWords,
   });
@@ -44,6 +46,9 @@ class AlertRules {
       ..channelWords.addAll(
         Map<String, String>.from(data['channelWords'] as Map? ?? {}),
       )
+      ..digest = const ['day', 'week'].contains(data['digest'])
+          ? data['digest'] as String
+          : 'off'
       ..words = data['words'] as String;
   }
   bool quiet(DateTime time) =>

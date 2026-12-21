@@ -221,6 +221,30 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
               'Local alerts use observations while Meshbase runs. No extra radio requests are made.',
             ),
           ),
+          const ListTile(
+            title: Text('Activity summary'),
+            subtitle: Text(
+              'Previous day or Monday–Sunday. After 09:00 local time when the app runs. Muted chats are excluded.',
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final entry in const {
+                  'off': 'Off',
+                  'day': 'Daily',
+                  'week': 'Weekly',
+                }.entries)
+                  ChoiceChip(
+                    label: Text(entry.value),
+                    selected: rules.digest == entry.key,
+                    onSelected: (_) => setState(() => rules.digest = entry.key),
+                  ),
+              ],
+            ),
+          ),
           toggle('favourite', 'Favourite advert received'),
           toggle('repeater', 'Repeater advert received'),
           if (rules.enabled.contains('repeater')) ...[

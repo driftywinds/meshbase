@@ -604,6 +604,53 @@ class AppStore {
 
   /// The last radio this phone connected to, so the app can try it at launch.
   /// The last Settings tab the user opened: 0 MeshCore, 1 App.
+  /// Claim a completed period once, even after a restart. Query only counts,
+  /// grouped by thread so the caller can suppress muted conversations.
+  Future<(int, int)?> claimDigest(
+    String id,
+    DateTime start,
+    DateTime end,
+    bool Function(String) muted,
+  ) => _db.transaction((txn) async {
+    final key = 'digest:$id';
+    final stamp = end.toIso8601String().split('T').first;
+    final rows = await txn.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+    );
+    if (rows.isNotEmpty &&
+        (rows.first['value'] as String).compareTo(stamp) >= 0)
+      return null;
+    final a = start.millisecondsSinceEpoch ~/ 1000;
+    final b = end.millisecondsSinceEpoch ~/ 1000;
+    final totals = await txn.rawQuery(
+      """
+SELECT thread_key,direction,COUNT(*) AS total FROM messages
+WHERE (thread_key LIKE 'contact:%' OR thread_key LIKE 'channel:%')
+AND ((direction=0 AND received_at>=? AND received_at<?)
+OR (direction=1 AND thread_key LIKE 'contact:%' AND status=? AND sent_at>=? AND sent_at<?))
+GROUP BY thread_key,direction
+""",
+      [a, b, statusToInt(MessageStatus.acknowledged), a, b],
+    );
+    int incoming = 0, acks = 0;
+    for (final row in totals) {
+      if (muted(row['thread_key'] as String)) continue;
+      if (row['direction'] == 0) {
+        incoming += row['total'] as int;
+      } else {
+        acks += row['total'] as int;
+      }
+    }
+    await txn.insert('meta', {
+      'key': key,
+      'value': stamp,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return (incoming, acks);
+  });
+
   Future<String?> loadAlertRules() async {
     final rows = await _db.query(
       'meta',

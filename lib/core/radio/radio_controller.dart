@@ -2712,11 +2712,13 @@ class RadioController implements RadioLink {
     }
   }
 
+  void Function()? onRulesChanged;
   AlertRules alertRules = AlertRules();
   Timer? _lostAlert;
   Future<void> saveAlertRules(AlertRules rules) async {
     await store?.saveAlertRules(rules.encode());
     activeRules = alertRules = rules;
+    onRulesChanged?.call();
     if (!rules.enabled.contains('lost')) _lostAlert?.cancel();
   }
 

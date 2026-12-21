@@ -9,6 +9,7 @@ import '../core/app_model.dart';
 import '../core/app_store.dart';
 import '../core/location/device_location.dart';
 import '../core/notifications.dart';
+import '../core/notifications/activity_digest.dart';
 import '../core/notifications/telemetry_alert.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
@@ -116,6 +117,33 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<RadioEvent>? _eventSubscription;
   StreamSubscription<String>? _notificationTapSubscription;
+  final _digest = ActivityDigest();
+  Timer? _digestTimer;
+  void _scheduleSummary() {
+    _digestTimer?.cancel();
+    final store = widget.store;
+    final rules = _controller.alertRules;
+    if (!mounted || store == null || _booting || rules.digest == 'off') return;
+    final now = DateTime.now();
+    _digestTimer = Timer(
+      _digest.next(now, rules).difference(now),
+      _scheduleSummary,
+    );
+    unawaited(
+      _digest
+          .check(
+            store: store,
+            rules: rules,
+            now: now,
+            muted: _model.isMuted,
+            active: () => mounted && identical(_controller.alertRules, rules),
+          )
+          .catchError((Object _) {
+            // A failed summary must not block restore or link recovery.
+          }),
+    );
+  }
+
   bool _booting = false;
   late final AppLifecycleListener _lifecycle;
 
@@ -124,6 +152,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     super.initState();
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     _eventSubscription = _controller.events.listen(_onRadioEvent);
+    _controller.onRulesChanged = _scheduleSummary;
     ChatNotifications.ensureHandler();
     ChatNotifications.commandReady = _takeCommand;
     ChatNotifications.reply = _controller.quickReply;
@@ -151,6 +180,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     _model.setAppActive(active);
     if (active) {
       unawaited(_checkStale());
+      _scheduleSummary();
       unawaited(_controller.refreshMessages());
       final threadKey = _model.activeThread;
       if (threadKey != null) {
@@ -215,6 +245,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       );
     }
     setState(() => _booting = false);
+    _scheduleSummary();
     unawaited(_reconnectInBackground());
     unawaited(_openLaunchNotification());
     unawaited(_takeCommand());
@@ -331,6 +362,8 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     if (ChatNotifications.commandReady == _takeCommand)
       ChatNotifications.commandReady = null;
     _staleTimer?.cancel();
+    _controller.onRulesChanged = null;
+    _digestTimer?.cancel();
     _lifecycle.dispose();
     _eventSubscription?.cancel();
     _notificationTapSubscription?.cancel();
