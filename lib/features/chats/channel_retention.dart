@@ -102,7 +102,7 @@ class _ChannelRetentionDialogState extends State<ChannelRetentionDialog> {
         Text(
           days == 0
               ? 'Automatic deletion is off.'
-              : 'Starting at the next app launch or radio sync, messages older than $days days will be permanently deleted, including unread and restored messages. Starred messages and active sends are kept.',
+              : 'Starting at the next app launch or radio sync, messages older than $days days will be permanently deleted, including unread, hidden and restored messages. Starred messages and active sends are kept.',
         ),
       ],
     ),

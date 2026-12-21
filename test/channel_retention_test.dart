@@ -107,4 +107,29 @@ void main() {
       expect((await store.loadUnreadState()).boundaries[channel.key], 'fresh');
     },
   );
+  test(
+    'expiry includes only old hidden messages in the chosen channel',
+    () async {
+      await store.replaceChannels([channel]);
+      await store.setChannelRetention(channel, 7);
+      for (final (key, id, age) in [
+        ('channel:1', 'old', 8),
+        ('channel:1', 'new', 1),
+        ('channel:10', 'other', 8),
+        ('contact:1', 'dm', 9),
+      ]) {
+        await store.hideInbound(
+          key,
+          ChatMessageView(id: id, text: id, isOutbound: false, time: now),
+          'filtered',
+          now.subtract(Duration(days: age)),
+        );
+      }
+      expect(await store.expireChannelHistory(now: now), 1);
+      expect(
+        (await store.hiddenMessages()).map((m) => m.message.id),
+        unorderedEquals(['new', 'other', 'dm']),
+      );
+    },
+  );
 }
