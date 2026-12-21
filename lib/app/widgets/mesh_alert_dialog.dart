@@ -31,23 +31,23 @@ class MeshAlertDialog extends StatelessWidget {
       contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       scrollable: true,
-      content: inline
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: MeshbaseSpace.lg,
-              children: [
-                content,
-                OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  spacing: MeshbaseSpace.sm,
-                  overflowSpacing: MeshbaseSpace.md,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  children: actions,
-                ),
-              ],
-            )
-          : content,
+      // Keep the editor in the same slot when the keyboard changes the height.
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: MeshbaseSpace.lg,
+        children: [
+          content,
+          if (inline)
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              spacing: MeshbaseSpace.sm,
+              overflowSpacing: MeshbaseSpace.md,
+              overflowAlignment: OverflowBarAlignment.end,
+              children: actions,
+            ),
+        ],
+      ),
       actionsOverflowButtonSpacing: MeshbaseSpace.md,
       actions: inline ? null : actions,
     );

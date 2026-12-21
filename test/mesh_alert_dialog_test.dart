@@ -4,6 +4,38 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/app/widgets/mesh_alert_dialog.dart';
 
 void main() {
+  testWidgets('moving the actions preserves keyboard focus and unsaved input', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.light(),
+        home: const Scaffold(
+          body: MeshAlertDialog(
+            title: Text('Edit'),
+            content: TextField(),
+            actions: [
+              TextButton(onPressed: null, child: Text('Cancel')),
+              FilledButton(onPressed: null, child: Text('Save')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Unfinished note');
+    for (final inset in [420.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.controller.text, 'Unfinished note');
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   for (final keyboard in [0.0, 420.0]) {
     testWidgets(
       'stacked actions keep their gap with keyboard inset $keyboard',
