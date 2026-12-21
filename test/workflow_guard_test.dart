@@ -3,6 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('release runs Android lint with List.removeLast support', () {
+    final release = File('.github/workflows/release.yml').readAsStringSync();
+    expect(release,contains("java-version: '21'"));
+  });
+
   test('single and combined APK builds use Flutter platform names', () {
     final release = File('.github/workflows/release.yml').readAsStringSync();
     // Flutter 3.50.3, flutter build apk -h -v, --target-platform.
