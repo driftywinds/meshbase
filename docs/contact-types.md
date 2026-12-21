@@ -248,3 +248,17 @@ different: it asks the radio to send that contact's stored advert zero-hop
   data, so rows never leak between radios.
 
 While saving a contact, the editor locks its inputs. If the radio update succeeds but the local name fails to save, the editor keeps the draft and explains the partial save. Tapping Save again without changing radio fields retries only the local name.
+
+## Local contact directory
+
+Use the archive icon in Contacts to review slots and keep local snapshots.
+Tap a row to add private notes or comma-separated group labels. Search by
+name, label or public key. Review lists non-favourites with advert timestamps
+older than 90 days, which can reflect inaccurate sender clocks.
+
+Select contacts and confirm to copy them locally before removing them from
+the radio. Each change requires a read-back and the batch stops on failure.
+The radio list takes precedence over a saved snapshot. Restore from Local
+only when a slot is available. Permission flags and routes are reset, and
+aliases and history stay on this phone. Forget local copy deletes the saved
+snapshot and notes independently of heard history and chat history.
