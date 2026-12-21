@@ -110,4 +110,43 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('near-limit help can collapse with large text and keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: ChatThreadPage(
+          threadKey: 'contact:small',
+          title: 'Alex',
+          isChannel: false,
+          library: ChatLibrary(),
+        ),
+      ),
+    );
+    final field = find.byType(TextField);
+    final draft = 'x' * (maxDirectTextBytes - 1);
+    await tester.enterText(field, draft);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final counter = find.byKey(const ValueKey('composer-byte-counter'));
+    final help = find.text(Strings.directBudgetExplanation(maxDirectTextBytes));
+    expect(help, findsOneWidget);
+    await tester.tap(counter);
+    await tester.pumpAndSettle();
+    expect(help, findsNothing);
+    expect(find.text(Strings.partBytesLeft(1)), findsOneWidget);
+    expect(find.byTooltip(Strings.sendTooltip).hitTestable(), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, draft);
+    expect(tester.takeException(), isNull);
+  });
 }

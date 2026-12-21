@@ -1218,51 +1218,63 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       ),
                     ),
             ),
-          Expanded(
-            child: Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: _messages.isEmpty
-                      ? EmptyState(
-                          icon: Icons.chat_bubble_outline,
-                          title: Strings.threadEmpty(widget.title),
-                          body: widget.composerNotice == null
-                              ? Strings.threadEmptyHint
-                              : null,
-                        )
-                      : _buildList(),
+          Expanded(child: LayoutBuilder(builder: _conversation)),
+        ],
+      ),
+    );
+  }
+
+  // Measure space after the keyboard, app bar and any disconnect banner.
+  Widget _conversation(BuildContext context, BoxConstraints bounds) {
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: _messages.isEmpty
+                    ? EmptyState(
+                        icon: Icons.chat_bubble_outline,
+                        title: Strings.threadEmpty(widget.title),
+                        body: widget.composerNotice == null
+                            ? Strings.threadEmptyHint
+                            : null,
+                      )
+                    : _buildList(),
+              ),
+              Positioned(
+                right: MeshbaseSpace.lg,
+                bottom: MeshbaseSpace.md,
+                child: _JumpToLatest(
+                  visible: _showJump,
+                  onPressed: _scrollToLatest,
                 ),
+              ),
+              if (widget.unreadAtOpen > 0)
                 Positioned(
                   right: MeshbaseSpace.lg,
-                  bottom: MeshbaseSpace.md,
+                  bottom: 76,
                   child: _JumpToLatest(
-                    visible: _showJump,
-                    onPressed: _scrollToLatest,
+                    visible: _showUnreadJump,
+                    label: Strings.jumpToUnreadTooltip,
+                    onPressed: _scrollToUnread,
                   ),
                 ),
-                if (widget.unreadAtOpen > 0)
-                  Positioned(
-                    right: MeshbaseSpace.lg,
-                    bottom: 76,
-                    child: _JumpToLatest(
-                      visible: _showUnreadJump,
-                      label: Strings.jumpToUnreadTooltip,
-                      onPressed: _scrollToUnread,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-          if (widget.composerNotice != null)
-            SafeArea(
-              top: false,
-              child: StatusBanner(
-                text: widget.composerNotice!,
-                icon: Icons.lock_outline,
-              ),
-            )
-          else
-            KeyedSubtree(
+        ),
+        if (widget.composerNotice != null)
+          SafeArea(
+            top: false,
+            child: StatusBanner(
+              text: widget.composerNotice!,
+              icon: Icons.lock_outline,
+            ),
+          )
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: bounds.maxHeight * 0.9),
+            child: KeyedSubtree(
               key: ValueKey<String>(widget.threadKey),
               child: _Composer(
                 key: _composerKey,
@@ -1270,6 +1282,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 isChannel: widget.isChannel,
                 isCli: widget.isCli,
                 draftKey: widget.threadKey,
+                availableHeight: bounds.maxHeight,
                 shareContacts: widget.shareContacts,
                 contactDestination: widget.contactDestination,
                 library: widget.library ?? ComposerDrafts.session,
@@ -1283,8 +1296,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 localNodeName: widget.localNodeName,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -1657,6 +1670,7 @@ class _Composer extends StatefulWidget {
     required this.isChannel,
     required this.isCli,
     required this.draftKey,
+    required this.availableHeight,
     required this.shareContacts,
     required this.contactDestination,
     required this.library,
@@ -1681,6 +1695,7 @@ class _Composer extends StatefulWidget {
 
   /// Draft key: the route's stable thread key, never its title.
   final String draftKey;
+  final double availableHeight;
   final List<ContactView> shareContacts;
   final Object? contactDestination;
 
@@ -1830,7 +1845,8 @@ class _ComposerState extends State<_Composer> {
     _focusNode.requestFocus();
   }
 
-  bool _showBudgetHelp = false;
+  /// Null follows the automatic warning until the user chooses otherwise.
+  bool? _showBudgetHelp;
   bool _mentionTooLong = false;
 
   @override
@@ -1849,7 +1865,7 @@ class _ComposerState extends State<_Composer> {
   void didUpdateWidget(covariant _Composer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.draftKey != widget.draftKey) {
-      _showBudgetHelp = false;
+      _showBudgetHelp = null;
       // A different thread must never inherit or overwrite this controller.
       _controller.value = TextEditingValue(
         text: widget.library.draft(widget.draftKey) ?? '',
@@ -2018,7 +2034,7 @@ class _ComposerState extends State<_Composer> {
               ? Strings.bytesLeftShorten(remaining)
               : Strings.partBytesLeft(remaining)
         : Strings.chatByteCounter(_byteCount, widget.maxBytes);
-    final showHelp = _showBudgetHelp || nearLimit || tooLong;
+    final showHelp = _showBudgetHelp ?? (nearLimit || tooLong);
     final palette = context.palette;
 
     return ColoredBox(
@@ -2036,120 +2052,131 @@ class _ComposerState extends State<_Composer> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (suggestions.isNotEmpty)
-                _MentionSuggestions(
-                  names: suggestions,
-                  onSelected: _acceptMention,
+                Flexible(
+                  child: _MentionSuggestions(
+                    names: suggestions,
+                    onSelected: _acceptMention,
+                  ),
                 ),
-              Material(
-                key: const ValueKey('composer-pill'),
-                color: palette.surfaceRaised,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                  side: tooLong
-                      ? BorderSide(color: palette.danger)
-                      : BorderSide.none,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: widget.availableHeight * 0.55,
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Padding(
-                  padding: const EdgeInsets.all(MeshbaseSpace.xs),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (!widget.isCli)
-                        IconButton(
-                          tooltip: Strings.insertReply,
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size.square(
-                              MeshbaseTarget.minSize,
-                            ),
-                          ),
-                          onPressed: _insert,
-                          color: palette.textPrimary,
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
-                      Expanded(
-                        child: Semantics(
-                          label: Strings.messageFieldSemantics(widget.title),
-                          textField: true,
-                          child: TextField(
-                            controller: _controller,
-                            focusNode: _focusNode,
-                            minLines: 1,
-                            maxLines: 5,
-                            keyboardType: TextInputType.multiline,
-                            autofocus:
-                                !widget.isCli && widget.library.focusComposer,
-                            textCapitalization:
-                                widget.isCli || widget.library.capitalize
-                                ? TextCapitalization.sentences
-                                : TextCapitalization.none,
-                            decoration: InputDecoration(
-                              hintText: Strings.messageShortPlaceholder,
-                              isDense: true,
-                              filled: false,
-                              contentPadding: EdgeInsetsDirectional.fromSTEB(
-                                widget.isCli ? 16 : 8,
-                                13,
-                                8,
-                                13,
+                child: Material(
+                  key: const ValueKey('composer-pill'),
+                  color: palette.surfaceRaised,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    side: tooLong
+                        ? BorderSide(color: palette.danger)
+                        : BorderSide.none,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(MeshbaseSpace.xs),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (!widget.isCli)
+                          IconButton(
+                            tooltip: Strings.insertReply,
+                            style: IconButton.styleFrom(
+                              fixedSize: const Size.square(
+                                MeshbaseTarget.minSize,
                               ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
+                            ),
+                            onPressed: _insert,
+                            color: palette.textPrimary,
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                        Expanded(
+                          child: Semantics(
+                            label: Strings.messageFieldSemantics(widget.title),
+                            textField: true,
+                            child: TextField(
+                              controller: _controller,
+                              focusNode: _focusNode,
+                              minLines: 1,
+                              maxLines: 5,
+                              keyboardType: TextInputType.multiline,
+                              autofocus:
+                                  !widget.isCli && widget.library.focusComposer,
+                              textCapitalization:
+                                  widget.isCli || widget.library.capitalize
+                                  ? TextCapitalization.sentences
+                                  : TextCapitalization.none,
+                              decoration: InputDecoration(
+                                hintText: Strings.messageShortPlaceholder,
+                                isDense: true,
+                                filled: false,
+                                contentPadding: EdgeInsetsDirectional.fromSTEB(
+                                  widget.isCli ? 16 : 8,
+                                  13,
+                                  8,
+                                  13,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      _SendButton(
-                        enabled: !_pending && parts.isNotEmpty,
-                        onPressed: _submit,
-                      ),
-                    ],
+                        _SendButton(
+                          enabled: !_pending && parts.isNotEmpty,
+                          onPressed: _submit,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               // Use the full width for taps without reserving a second button row.
-              Semantics(
-                container: true,
-                button: true,
-                liveRegion:
-                    multipart || nearLimit || tooLong || _mentionTooLong,
-                label:
-                    '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. $details',
-                child: InkWell(
-                  key: const ValueKey<String>('composer-byte-counter'),
-                  onTap: () =>
-                      setState(() => _showBudgetHelp = !_showBudgetHelp),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 24),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: MeshbaseSpace.sm,
-                      vertical: 2,
-                    ),
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: ExcludeSemantics(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            counterText,
-                            textAlign: TextAlign.end,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: counterColor,
-                            ),
-                          ),
-                          if (showHelp)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                details,
+              Flexible(
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  liveRegion:
+                      multipart || nearLimit || tooLong || _mentionTooLong,
+                  label:
+                      '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. $details',
+                  child: InkWell(
+                    key: const ValueKey<String>('composer-byte-counter'),
+                    onTap: () => setState(() => _showBudgetHelp = !showHelp),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 24),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MeshbaseSpace.sm,
+                          vertical: 2,
+                        ),
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                counterText,
+                                textAlign: TextAlign.end,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: palette.textSecondary,
+                                  color: counterColor,
                                 ),
                               ),
-                            ),
-                        ],
+                              if (showHelp)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    details,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
