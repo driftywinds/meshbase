@@ -18,10 +18,97 @@ class InsightsPage extends StatefulWidget {
   State<InsightsPage> createState() => _InsightsPageState();
 }
 
+class _EstimateSummary extends StatelessWidget {
+  const _EstimateSummary(this.estimate);
+  final AckEstimate estimate;
+
+  @override
+  Widget build(BuildContext context) {
+    final probability = estimate.probability;
+    final theme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.all(MeshbaseSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: MeshbaseSpace.sm,
+        children: [
+          Text(
+            probability == null
+                ? 'Not enough recent history'
+                : '${_percent(probability)} estimated ACK likelihood for the next part',
+            style: theme.titleMedium,
+          ),
+          Text(
+            '${estimate.acks} of ${estimate.parts} eligible parts acknowledged in this chat over the last ${AckEstimate.window.inDays} days.',
+          ),
+          if (probability == null)
+            Text(_requirements, style: theme.bodySmall)
+          else
+            Text(
+              'Conditions can change. Delivery is never guaranteed.',
+              style: theme.bodySmall,
+            ),
+          ExpansionTile(
+            title: const Text('How the estimate works'),
+            tilePadding: EdgeInsets.zero,
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (probability != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MeshbaseSpace.sm),
+                  child: Text(_requirements, style: theme.bodySmall),
+                ),
+              Text(
+                'Each part counts separately. Only acknowledged or unconfirmed parts with a recorded ACK request count. Retried parts are excluded. Frequent retries can make the estimate look too optimistic. A message can arrive even if its ACK is missing.',
+                style: theme.bodySmall,
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+              Text(
+                'We estimate ACK likelihood from observed chat history. Adding one success and one miss pulls small samples toward 50%. This chat can include nodes with the same key prefix.',
+                style: theme.bodySmall,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static final _requirements =
+      'Needs ${AckEstimate.minimumParts} parts spanning at least ${AckEstimate.minimumSpan.inHours} hours, with one in the last ${AckEstimate.maximumAge.inHours} hours.';
+
+  String _percent(double probability) => switch ((probability * 100).round()) {
+    0 => '<1%',
+    100 => '>99%',
+    final value => '$value%',
+  };
+}
+
 class _InsightsPageState extends State<InsightsPage> {
   late DateTime now;
   late Future<MeshInsights?> snapshot;
   RadioController get radio => widget.radio;
+  bool savingEstimate = false;
+
+  Future<void> _toggleEstimate(bool enabled) async {
+    if (savingEstimate) return;
+    setState(() => savingEstimate = true);
+    try {
+      await radio.store!.setAckEstimates(enabled);
+      if (mounted) setState(load);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Couldn’t save the prediction setting.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => savingEstimate = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -46,7 +133,7 @@ class _InsightsPageState extends State<InsightsPage> {
           IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),
-            onPressed: () => setState(load),
+            onPressed: savingEstimate ? null : () => setState(load),
           ),
         ],
       ),
@@ -120,6 +207,21 @@ class _InsightsPageState extends State<InsightsPage> {
                   data.acknowledged == 0)
                 const StatusBanner(
                   text: 'No matching acknowledgements this week. Check the saved route before retrying.',
+                ),
+              if (contact != null)
+                MeshCard(
+                  children: [
+                    SwitchListTile(
+                      value: data.estimate != null,
+                      onChanged: savingEstimate ? null : _toggleEstimate,
+                      title: const Text('Delivery predictions · Experimental'),
+                      subtitle: const Text(
+                        'Estimate acknowledgements locally for all direct chats.',
+                      ),
+                    ),
+                    if (data.estimate case final estimate?)
+                      _EstimateSummary(estimate),
+                  ],
                 ),
               const SectionHeader('Received on this phone'),
               MeshCard(

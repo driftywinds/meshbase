@@ -1,7 +1,42 @@
 import 'chat_message.dart';
 
+/// Phone-local evidence for a single conversation. The thresholds are UI
+/// safeguards against small, stale or burst-only samples, not radio limits.
+class AckEstimate {
+  const AckEstimate({
+    required this.parts,
+    required this.acks,
+    required this.span,
+    required this.age,
+  });
+
+  static const window = Duration(days: 7);
+  static const minimumParts = 10;
+  static const minimumSpan = Duration(hours: 24);
+  static const maximumAge = Duration(hours: 72);
+
+  final int parts, acks;
+  final Duration span;
+  final Duration? age;
+
+  /// Add-one smoothing avoids certainty at either extreme.
+  double? get probability {
+    final latest = age;
+    if (parts < minimumParts ||
+        span < minimumSpan ||
+        latest == null ||
+        latest.isNegative ||
+        latest > maximumAge)
+      return null;
+    return (acks + 1) / (parts + 2);
+  }
+}
+
 /// A snapshot of the phone's history, independent of thread pagination.
 class MeshInsights {
+  MeshInsights({this.estimate});
+  final AckEstimate? estimate;
+
   int received = 0,
       previousReceived = 0,
       acknowledged = 0,
