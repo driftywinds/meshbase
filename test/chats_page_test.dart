@@ -25,6 +25,23 @@ Widget _appWithController(AppModel model, RadioController controller) =>
     );
 
 void main() {
+  testWidgets('returning from last unread chat offers all chats', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(testModel()));
+    await tester.tap(find.text('Unread (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ops'));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('All caught up'), findsOneWidget);
+    await tester.tap(find.text('Show all chats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Public'), findsOneWidget);
+  });
+
   testWidgets(
     'unread includes marked direct chats and archived channels once',
     (tester) async {

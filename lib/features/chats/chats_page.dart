@@ -189,11 +189,21 @@ class _ChatsPageState extends State<ChatsPage> {
                       ),
                     ),
                     if (_unreadOnly && unread.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(MeshbaseSpace.xl),
-                        child: Text(
-                          'All caught up',
-                          textAlign: TextAlign.center,
+                      Padding(
+                        padding: const EdgeInsets.all(MeshbaseSpace.xl),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'All caught up',
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: () =>
+                                  setState(() => _unreadOnly = false),
+                              child: const Text('Show all chats'),
+                            ),
+                          ],
                         ),
                       ),
                     if (archived.isNotEmpty)
