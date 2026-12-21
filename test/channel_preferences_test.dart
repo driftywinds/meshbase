@@ -13,6 +13,8 @@ class _OfflineStore extends Fake implements AppStore {
   @override
   Future<MessageFilters> loadFilters() async => MessageFilters();
   @override
+  Future<List<HiddenMessage>> hiddenMessages() async => [];
+  @override
   Future<int> channelRetention(ChatChannelView channel) async => 30;
 }
 
@@ -44,8 +46,9 @@ void main() {
         model.notificationModeFor(channel.key),
         ChannelNotificationMode.mentionsOnly,
       );
+      await tester.scrollUntilVisible(find.text('Message filters'), 160);
+      await tester.pumpAndSettle();
       expect(find.text('30 days'), findsOneWidget);
-      await tester.ensureVisible(find.text('Message filters'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Message filters'));
       await tester.pumpAndSettle();
