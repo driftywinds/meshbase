@@ -450,52 +450,74 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     );
     final storeMissing = widget.controller.store == null;
     final error = _error;
+    final actions = <Widget>[
+      if (widget.controller.store case final store?)
+        IconButton(
+          tooltip: Strings.savedMessages,
+          icon: const Icon(Icons.bookmarks_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<String>(
+              builder: (_) => SavedMessages(library: store.library),
+            ),
+          ),
+        ),
+      if (!storeMissing)
+        IconButton(
+          tooltip: Strings.searchDay,
+          icon: const Icon(Icons.calendar_today_outlined),
+          onPressed: _pickDay,
+        ),
+      if (!storeMissing &&
+          (widget.thread == null || widget.thread!.startsWith('channel:')))
+        IconButton(
+          tooltip: Strings.searchChannelSender,
+          icon: const Icon(Icons.person_search_outlined),
+          onPressed: _pickSender,
+        ),
+      if (!storeMissing)
+        IconButton(
+          tooltip: Strings.starredMessages,
+          isSelected: _starred,
+          selectedIcon: const Icon(Icons.star),
+          icon: const Icon(Icons.star_outline),
+          onPressed: () {
+            setState(() => _starred = !_starred);
+            unawaited(_search(_query.text));
+          },
+        ),
+    ];
+    // Preserve the full-sized tap targets and title. Move the tools together
+    // when a back button, title and four actions would compete for space.
+    final width =
+        MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal;
+    final scaledTitle = MediaQuery.textScalerOf(context).scale(21);
+    final stacked =
+        actions.isNotEmpty &&
+        width < 96 + actions.length * 48 + 10 * scaledTitle;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.thread == null
-              ? Strings.searchMessagesTitle
-              : widget.model.displayTitleFor(widget.thread!),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          if (widget.controller.store case final store?)
-            IconButton(
-              tooltip: Strings.savedMessages,
-              icon: const Icon(Icons.bookmarks_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<String>(
-                  builder: (_) => SavedMessages(library: store.library),
-                ),
+        title: widget.thread == null
+            ? const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(Strings.searchMessagesTitle, maxLines: 1),
+              )
+            : Text(
+                widget.model.displayTitleFor(widget.thread!),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          if (!storeMissing)
-            IconButton(
-              tooltip: Strings.searchDay,
-              icon: const Icon(Icons.calendar_today_outlined),
-              onPressed: _pickDay,
-            ),
-          if (!storeMissing &&
-              (widget.thread == null || widget.thread!.startsWith('channel:')))
-            IconButton(
-              tooltip: Strings.searchChannelSender,
-              icon: const Icon(Icons.person_search_outlined),
-              onPressed: _pickSender,
-            ),
-          if (!storeMissing)
-            IconButton(
-              tooltip: Strings.starredMessages,
-              isSelected: _starred,
-              selectedIcon: const Icon(Icons.star),
-              icon: const Icon(Icons.star_outline),
-              onPressed: () {
-                setState(() => _starred = !_starred);
-                unawaited(_search(_query.text));
-              },
-            ),
-        ],
+        actions: stacked ? null : actions,
+        bottom: stacked
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: actions,
+                ),
+              )
+            : null,
       ),
       body: Column(
         children: <Widget>[
