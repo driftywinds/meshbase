@@ -2026,6 +2026,7 @@ class _MapPageState extends State<MapPage> {
                       isScrollControlled: true,
                       showDragHandle: true,
                       builder: (_) => FieldLayers(
+                        events: widget.controller?.events,
                         camera: _mapController,
                         model: widget.model,
                         store: widget.controller?.store,
