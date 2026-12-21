@@ -13,6 +13,7 @@ import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import '../../core/tuning_profile.dart';
 import '../contacts/node_tools.dart' show showFloodScopeDialog;
 import '../map/location_picker_page.dart';
 import '../map/map_markers.dart' show isPlausibleMapPosition;
@@ -193,7 +194,135 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     }
   }
 
+  Future<void> _profiles() async {
+    final radio = _controller;
+    final profiles = radio.store?.profiles;
+    final d = radio.model.device;
+    if (profiles == null || d == null || _busy) return;
+    final link = radio.model.linkGeneration;
+    final owner = d.publicKeyHex;
+    final current = TuningProfile.capture(d);
+    bool unchanged() =>
+        mounted &&
+        link == radio.model.linkGeneration &&
+        radio.model.connection == RadioConnection.connected &&
+        radio.model.device?.publicKeyHex == owner &&
+        current.matches(radio.model.device!);
+    try {
+      final items = await profiles.load(owner);
+      if (!mounted || !unchanged()) return;
+      final result = await showModalBottomSheet<({String name, bool delete})>(
+        context: context,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (ctx) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                title: const Text('Save current tuning'),
+                subtitle: Text(current.summary),
+                leading: const Icon(Icons.add),
+                onTap: () => Navigator.pop(ctx, (name: '', delete: false)),
+              ),
+              for (final entry in items.entries)
+                ListTile(
+                  title: Text(entry.key),
+                  subtitle: Text(entry.value.summary),
+                  onTap: () =>
+                      Navigator.pop(ctx, (name: entry.key, delete: false)),
+                  trailing: IconButton(
+                    tooltip: 'Delete profile',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () =>
+                        Navigator.pop(ctx, (name: entry.key, delete: true)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || result == null || !unchanged()) return;
+      final name = result.name;
+      if (name.isEmpty) {
+        final label = await promptText(
+          context,
+          title: 'Save current tuning',
+          hint: 'Profile name',
+          validator: (s) =>
+              s.trim().isEmpty ||
+                  s.trim().length > 60 ||
+                  s.trim() == RadioProfiles.undo ||
+                  items.containsKey(s.trim())
+              ? 'Use a unique name up to 60 characters'
+              : null,
+        );
+        if (label == null || !unchanged()) return;
+        await profiles.save(owner, label.trim(), current);
+        _snack('Profile saved on this phone');
+        return;
+      }
+      final target = items[name]!;
+      if (!result.delete && target.matches(d)) {
+        _snack('Already using these settings');
+        return;
+      }
+      if (!result.delete && target.repeat && !d.supports(9)) {
+        _snack('Repeat is unavailable on this firmware');
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          title: Text(result.delete ? 'Delete $name?' : 'Apply $name?'),
+          content: Text(
+            result.delete
+                ? 'The radio will keep its current settings.'
+                : 'Current\n${current.summary}\n\nProfile\n${target.summary}\n\nThe previous tuning will be saved as “${RadioProfiles.undo}”.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(result.delete ? 'Delete' : 'Continue'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !unchanged()) return;
+      if (result.delete) {
+        await profiles.remove(owner, name);
+        _snack('Profile deleted');
+        return;
+      }
+      await _setParams(
+        freqKhz: target.freq,
+        bwHz: target.bw,
+        sf: target.sf,
+        cr: target.cr,
+        repeat: target.repeat,
+        beforeApply: () async {
+          if (!unchanged()) throw StateError('Radio changed');
+          await profiles.save(
+            owner,
+            RadioProfiles.undo,
+            current,
+            previous: true,
+          );
+          if (!unchanged()) throw StateError('Radio changed');
+        },
+      );
+    } on Object {
+      _snack('Couldn’t update local profiles. Check storage and reconnect.');
+    }
+  }
+
   Future<void> _setParams({
+    Future<void> Function()? beforeApply,
     int? freqKhz,
     int? bwHz,
     int? sf,
@@ -250,16 +379,32 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
       final confirmed = await confirmRadioParamsChange(context);
       if (!confirmed || !mounted) return;
     }
-    await _run(
-      () => _controller.setRadioParams(
+    await _run(() async {
+      final link = _controller.model.linkGeneration;
+      await beforeApply?.call();
+      if (!mounted || link != _controller.model.linkGeneration)
+        throw StateError('Radio changed');
+      await _controller.setRadioParams(
         freqKhz: nextFreq,
         bandwidthHz: nextBw,
         spreadingFactor: nextSf,
         codingRate: nextCr,
         repeat: nextRepeat,
-      ),
-      errorText: describeRadioParamsError,
-    );
+      );
+      if (beforeApply != null) {
+        final read = _controller.model.device;
+        if (read == null ||
+            link != _controller.model.linkGeneration ||
+            !TuningProfile(
+              nextFreq,
+              nextBw,
+              nextSf,
+              nextCr,
+              nextRepeat,
+            ).matches(read))
+          throw StateError('Tuning was not confirmed');
+      }
+    }, errorText: describeRadioParamsError);
   }
 
   Future<void> _editInt(
@@ -345,6 +490,8 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
               const SectionHeader(Strings.sectionRadio),
               MeshCard(
                 children: <Widget>[
+                  if (_controller.store != null)
+                    _row('Tuning profiles', 'Save or apply', _profiles),
                   _row(
                     Strings.frequencyLabel,
                     device.frequencyLabel,
