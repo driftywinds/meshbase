@@ -1696,9 +1696,15 @@ class RadioController implements RadioLink {
             : '${model.channelSenderLabel(view.senderName!)}: ${view.text}',
     };
     if (body == null || body.isEmpty) return;
+    final channel = threadKey.startsWith('channel:')
+        ? model.channelById(threadKey.substring('channel:'.length))
+        : null;
     if (!alertRules.allows(
       threadKey,
       DateTime.now(),
+      channelScope: channel == null
+          ? null
+          : AlertRules.scope(channel.key, channel.name, channel.hash),
       channelText: threadKey.startsWith('channel:') ? view.text : null,
       peer: threadKey.startsWith('contact:')
           ? model

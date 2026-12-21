@@ -6,6 +6,27 @@ import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/features/settings/alert_rules_page.dart';
 
 void main() {
+  test('a channel keyword override is scoped to slot, name and hash', () {
+    final key = AlertRules.scope('channel:0', 'Public', 1);
+    final rules = AlertRules()
+      ..words = 'anywhere'
+      ..enabled.add('keywords')
+      ..channelWords[key] = 'packing, pickup';
+    final copy = AlertRules.parse(rules.encode());
+    bool shows(String text, String scope) => copy.allows(
+      'channel:0',
+      DateTime(2026),
+      channelScope: scope,
+      channelText: text,
+    );
+    expect(shows('PICKUP', key), isTrue);
+    expect(shows('anywhere', key), isFalse);
+    expect(
+      shows('pickup', AlertRules.scope('channel:0', 'Public', 2)),
+      isFalse,
+    );
+    expect(shows('anywhere', AlertRules.scope('channel:1', 'Work', 2)), isTrue);
+  });
   test('repeaters use full identities and selected-only is opt in', () {
     final rules = AlertRules();
     expect(rules.matchesRepeater('same1'), isTrue);
