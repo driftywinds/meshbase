@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,52 @@ class MeshbaseApp extends StatefulWidget {
 }
 
 class _MeshbaseAppState extends State<MeshbaseApp> {
+  bool _confirmingExit = false;
+
+  Future<void> _confirmExit(BuildContext context) async {
+    if (_confirmingExit ||
+        _model.connection != RadioConnection.connected ||
+        ModalRoute.of(context)?.isCurrent != true)
+      return;
+    _confirmingExit = true;
+    final link = _model.linkGeneration;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Exit Meshbase?'),
+          content: const Text(
+            'Exiting will stop the connection service and disconnect your radio.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text(Strings.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true ||
+          !context.mounted ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
+      if (link != _model.linkGeneration &&
+          _model.connection == RadioConnection.connected)
+        return;
+      try {
+        await _controller.disconnect();
+      } finally {
+        if (mounted) await SystemNavigator.pop();
+      }
+    } finally {
+      _confirmingExit = false;
+    }
+  }
+
   late final AppModel _model = widget.model ?? AppModel();
   late final bool _ownsModel = widget.model == null;
   late final RadioController _controller = RadioController(
@@ -260,14 +307,19 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
                     // The flow is driven by persisted onboarding state
                     // (issue #138 / research #134), never by whether a radio
                     // is saved.
-                    if (widget.store != null && !_model.onboarding.isDone) {
-                      return OnboardingFlow(controller: _controller);
-                    }
-                    return HomeShell(
-                      model: _model,
-                      controller: _controller,
-                      mapTileProvider: widget.mapTileProvider,
-                      deviceLocation: widget.deviceLocation,
+                    return PopScope<Object?>(
+                      canPop: _model.connection != RadioConnection.connected,
+                      onPopInvokedWithResult: (didPop, _) {
+                        if (!didPop) unawaited(_confirmExit(context));
+                      },
+                      child: widget.store != null && !_model.onboarding.isDone
+                          ? OnboardingFlow(controller: _controller)
+                          : HomeShell(
+                              model: _model,
+                              controller: _controller,
+                              mapTileProvider: widget.mapTileProvider,
+                              deviceLocation: widget.deviceLocation,
+                            ),
                     );
                   },
                 ),
