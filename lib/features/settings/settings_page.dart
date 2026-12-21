@@ -634,63 +634,6 @@ class _AppTabState extends State<_AppTab> {
                   ),
                 if (widget.controller?.store != null)
                   Divider(height: 1, color: context.palette.outline),
-                if (widget.controller?.store?.library case final library?) ...[
-                  ListenableBuilder(
-                    listenable: library,
-                    builder: (context, _) {
-                      Future<void> update(Future<void> result) async {
-                        try {
-                          await result;
-                        } on Object {
-                          if (context.mounted)
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Could not save composer setting',
-                                ),
-                              ),
-                            );
-                        }
-                      }
-
-                      return Column(
-                        children: [
-                          SwitchListTile(
-                            title: const Text('Open keyboard in chats'),
-                            subtitle: const Text(
-                              'Focus the message field when you open a conversation.',
-                            ),
-                            value: library.focusComposer,
-                            onChanged: (v) =>
-                                update(library.setFocusComposer(v)),
-                          ),
-                          Divider(height: 1, color: context.palette.outline),
-                          SwitchListTile(
-                            title: const Text('Capitalize sentences'),
-                            subtitle: const Text(
-                              'Ask your keyboard to capitalize new sentences in chat.',
-                            ),
-                            value: library.capitalize,
-                            onChanged: (v) => update(library.setCapitalize(v)),
-                          ),
-                          Divider(height: 1, color: context.palette.outline),
-                        ],
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.short_text),
-                    title: const Text(Strings.templateTitle),
-                    subtitle: const Text(Strings.templateSettingsHint),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => QuickRepliesPage(library: library),
-                      ),
-                    ),
-                  ),
-                  Divider(height: 1, color: context.palette.outline),
-                ],
                 ListTile(
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,
@@ -756,6 +699,67 @@ class _AppTabState extends State<_AppTab> {
                 ),
               ],
             ),
+            if (widget.controller?.store?.library case final library?) ...[
+              const SectionHeader('Composer'),
+              MeshCard(
+                children: <Widget>[
+                  ListenableBuilder(
+                    listenable: library,
+                    builder: (context, _) {
+                      Future<void> update(Future<void> result) async {
+                        try {
+                          await result;
+                        } on Object {
+                          if (context.mounted)
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Could not save composer setting',
+                                ),
+                              ),
+                            );
+                        }
+                      }
+
+                      return Column(
+                        children: [
+                          SwitchListTile(
+                            title: const Text('Open keyboard in chats'),
+                            subtitle: const Text(
+                              'Focus the message field when you open a conversation.',
+                            ),
+                            value: library.focusComposer,
+                            onChanged: (v) =>
+                                update(library.setFocusComposer(v)),
+                          ),
+                          Divider(height: 1, color: context.palette.outline),
+                          SwitchListTile(
+                            title: const Text('Capitalize sentences'),
+                            subtitle: const Text(
+                              'Ask your keyboard to capitalize new sentences in chat.',
+                            ),
+                            value: library.capitalize,
+                            onChanged: (v) => update(library.setCapitalize(v)),
+                          ),
+                          Divider(height: 1, color: context.palette.outline),
+                        ],
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.short_text),
+                    title: const Text(Strings.templateTitle),
+                    subtitle: const Text(Strings.templateSettingsHint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => QuickRepliesPage(library: library),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SectionHeader(Strings.sectionAbout),
             MeshCard(
               children: <Widget>[
