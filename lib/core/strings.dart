@@ -46,6 +46,7 @@ abstract final class Strings {
   static String selectedCount(int n) => '$n selected';
   static const collapseParts = 'Collapse numbered parts';
   static const expandParts = 'Show original parts';
+  static const compactSpacing = 'Compact message spacing';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

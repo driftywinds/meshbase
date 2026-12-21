@@ -39,6 +39,9 @@ class ChatLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool compact(String key) => _values.containsKey('$_prefix$key/compact');
+  Future<void> toggleCompact(String key) => _toggle(key, 'compact');
+
   bool marked(String key) => _values.containsKey('$_prefix$key/unread');
   Future<void> toggleMarked(String key) => _toggle(key, 'unread');
   Future<void> opened(String key) async {
