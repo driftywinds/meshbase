@@ -265,6 +265,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(Strings.rememberPasswordLabel), findsOneWidget);
+    final rememberRow = find.widgetWithText(
+      SwitchListTile,
+      Strings.rememberPasswordLabel,
+    );
+    expect(
+      tester.getTopLeft(rememberRow).dy -
+          tester.getBottomLeft(find.byType(TextField)).dy,
+      greaterThanOrEqualTo(12),
+    );
+    expect(
+      tester.widget<AlertDialog>(find.byType(AlertDialog)).scrollable,
+      isTrue,
+    );
     await tester.enterText(find.byType(TextField), 'secret');
     await tester.tap(find.text(Strings.rememberPasswordLabel));
     await tester.pump();

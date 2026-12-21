@@ -222,7 +222,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 helperText: Strings.nodeNameSaveHint,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: MeshbaseSpace.lg),
             TextField(
               enabled: !_saving,
               controller: _localName,
@@ -231,7 +231,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 helperText: Strings.localNameHint,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: MeshbaseSpace.lg),
           ],
           if (!_isEdit) ...<Widget>[
             TextField(
@@ -241,7 +241,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 labelText: Strings.contactNameHint,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: MeshbaseSpace.lg),
           ],
           TextField(
             controller: _pubkey,
@@ -252,8 +252,9 @@ class _ContactEditPageState extends State<ContactEditPage> {
               hintText: Strings.publicKeyHexHint,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: MeshbaseSpace.lg),
           DropdownButtonFormField<ContactType>(
+            isExpanded: true,
             initialValue: _type,
             decoration: const InputDecoration(labelText: Strings.contactType),
             items: const <DropdownMenuItem<ContactType>>[
@@ -341,8 +342,9 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 helperText: Strings.pathHexHint,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: MeshbaseSpace.lg),
             DropdownButtonFormField<int>(
+              isExpanded: true,
               initialValue: _hashSize,
               decoration: const InputDecoration(
                 labelText: Strings.pathHashSizeLabel,

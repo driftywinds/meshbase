@@ -163,13 +163,14 @@ class _LoginDialogState extends State<_LoginDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text(Strings.loginAction),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(widget.nodeName, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
+          const SizedBox(height: MeshbaseSpace.lg),
           TextField(
             controller: _password,
             autofocus: true,
@@ -183,6 +184,7 @@ class _LoginDialogState extends State<_LoginDialog> {
             ),
             onSubmitted: (_) => _save(),
           ),
+          const SizedBox(height: MeshbaseSpace.md),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text(Strings.rememberPasswordLabel),
@@ -260,6 +262,7 @@ Future<void> showPathHashModeDialog(
   final chosen = await showDialog<int>(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text(Strings.pathHashModeLabel),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -311,6 +314,7 @@ Future<void> showFloodScopeDialog(
   final action = await showDialog<String>(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text(Strings.floodScopeAction),
       content: Column(
         mainAxisSize: MainAxisSize.min,
