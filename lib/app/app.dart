@@ -11,6 +11,7 @@ import '../core/location/device_location.dart';
 import '../core/notifications.dart';
 import '../core/notifications/activity_digest.dart';
 import '../core/notifications/telemetry_alert.dart';
+import '../core/profile_link.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
@@ -21,6 +22,7 @@ import '../features/chats/share_text_page.dart';
 import '../features/chats/thread_route.dart';
 import '../features/connect/connect_page.dart';
 import '../features/onboarding/onboarding_flow.dart';
+import '../features/settings/profile_transfer.dart';
 import 'shell/home_shell.dart';
 import 'shell/usable_screen.dart';
 import 'theme/meshbase_theme.dart';
@@ -272,7 +274,14 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     if (command == null || !mounted) return;
     final text = command['share'];
     final Widget page;
-    if (text != null &&
+    final profile =
+        command['profile'] ??
+        (text?.trim().startsWith(ProfileLink.prefix) == true
+            ? text?.trim()
+            : null);
+    if (profile != null && profile.length <= 1024) {
+      page = ProfileImportPage(radio: _controller, link: profile);
+    } else if (text != null &&
         text.trim().isNotEmpty &&
         text.length <= 16384 &&
         !text.contains('\x00')) {
