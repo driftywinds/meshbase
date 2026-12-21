@@ -466,7 +466,10 @@ can include reported locations, and the phone receipt time in milliseconds.
 Rows are ordered by receipt sequence, independent of a device clock change.
 History retention is scoped by radio and node in meta. Reducing it confirms
 deletion and trims old rows transactionally. Compare readings charts up to
-three channels with independent vertical scales on the same timeline.
+three channels separately on a shared timeline. Choose Compare another
+node to load saved readings from another node associated with this radio.
+Only matching numeric measurement types appear. Matching measurements
+share a vertical scale even when the nodes use different channel numbers.
 Long intervals break the line according to the selected gap duration.
 CSV export includes all saved components (including GPS if present).
 After a privacy warning, save a plain file with the Android document picker
