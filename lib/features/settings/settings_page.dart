@@ -469,19 +469,46 @@ class _AppTabState extends State<_AppTab> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        Strings.accentHint,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.sm),
-                      Wrap(
-                        spacing: MeshbaseSpace.sm,
-                        runSpacing: MeshbaseSpace.sm,
-                        children: <Widget>[
-                          for (final accent in MeshbaseAccent.values)
-                            _accentSwatch(context, accent),
-                        ],
-                      ),
+                      if (widget.model.accentSeed != null)
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Use Android colours'),
+                          subtitle: const Text(
+                            'Follow your Material You palette.',
+                          ),
+                          value: widget.model.systemAccent,
+                          onChanged: (value) async {
+                            try {
+                              await widget.controller?.store?.saveSystemAccent(
+                                value,
+                              );
+                              if (mounted) widget.model.setSystemAccent(value);
+                            } on Object {
+                              if (mounted)
+                                ScaffoldMessenger.of(this.context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Could not save appearance.'),
+                                  ),
+                                );
+                            }
+                          },
+                        ),
+                      if (!widget.model.systemAccent ||
+                          widget.model.accentSeed == null) ...[
+                        Text(
+                          Strings.accentHint,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: MeshbaseSpace.sm),
+                        Wrap(
+                          spacing: MeshbaseSpace.sm,
+                          runSpacing: MeshbaseSpace.sm,
+                          children: <Widget>[
+                            for (final accent in MeshbaseAccent.values)
+                              _accentSwatch(context, accent),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

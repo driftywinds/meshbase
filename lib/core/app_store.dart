@@ -694,6 +694,23 @@ class AppStore {
 
   /// The curated accent choice (ADR-0007). Unknown values fall back to the
   /// original green accent.
+  Future<void> saveSystemAccent(bool value) async {
+    await _db.insert('meta', {
+      'key': 'systemAccent',
+      'value': value ? '1' : '0',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<bool> loadSystemAccent() async {
+    final rows = await _db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['systemAccent'],
+    );
+    return rows.isNotEmpty && rows.first['value'] == '1';
+  }
+
   Future<void> saveAccent(MeshbaseAccent accent) async {
     await _db.insert('meta', <String, Object?>{
       'key': 'themeAccent',

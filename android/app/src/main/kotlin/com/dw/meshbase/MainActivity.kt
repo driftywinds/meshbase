@@ -72,6 +72,10 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, LinkService::class.java))
                     result.success(null)
                 }
+                "systemAccent" -> result.success(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                        getColor(android.R.color.system_accent1_500) else null
+                )
                 "androidSdk" -> result.success(Build.VERSION.SDK_INT)
                 else -> result.notImplemented()
             }

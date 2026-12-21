@@ -361,6 +361,22 @@ class AppModel extends ChangeNotifier {
 
   /// Curated accent/highlight choice (ADR-0007). Green is the default.
   MeshbaseAccent _accent = MeshbaseAccent.green;
+  bool _systemAccent = false;
+  bool get systemAccent => _systemAccent;
+  void setSystemAccent(bool value) {
+    if (_systemAccent == value) return;
+    _systemAccent = value;
+    notifyListeners();
+  }
+
+  int? _accentSeed;
+  int? get accentSeed => _accentSeed;
+  void setAccentSeed(int? value) {
+    if (value == _accentSeed) return;
+    _accentSeed = value;
+    notifyListeners();
+  }
+
   MeshbaseAccent get accent => _accent;
 
   void setAccent(MeshbaseAccent accent) {
