@@ -699,6 +699,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             label: Strings.messageInfoTimeLabel,
             value: timeValue,
           ),
+          if (message.receivedAt case final received? when !message.isOutbound)
+            _MessageInfoRow(
+              label: 'Received on this phone',
+              value:
+                  '${formatDayLabel(received.toLocal())} · ${formatMessageTime(received.toLocal())}:${received.second.toString().padLeft(2, '0')}',
+              provenance: 'The sender’s clock can differ from this phone.',
+            ),
+          if (message.txtType == 0 && !widget.isCli)
+            _MessageInfoRow(
+              label: 'Message text',
+              value: '${utf8.encode(message.text).length} bytes',
+              provenance: 'UTF-8 text only, excluding radio headers.',
+            ),
           _MessageInfoRow(
             label: Strings.messageInfoStatusLabel,
             value: statusValue,

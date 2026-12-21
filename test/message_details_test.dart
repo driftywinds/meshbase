@@ -292,6 +292,34 @@ void main() {
 
   group('message info card', () {
     testWidgets(
+      'shows phone arrival independently of sender clock and UTF-8 text size',
+      (tester) async {
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              threadKey: 'contact:x',
+              title: 'Field',
+              isChannel: false,
+              messages: [
+                ChatMessageView(
+                  id: 'sample',
+                  text: 'Go 👍',
+                  isOutbound: false,
+                  time: _todayAt(11, 00),
+                  receivedAt: _todayAt(12, 34).add(const Duration(seconds: 7)),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.longPress(find.text('Go 👍'));
+        await tester.pumpAndSettle();
+        expect(find.text('Received on this phone'), findsOneWidget);
+        expect(find.textContaining('12:34:07'), findsOneWidget);
+        expect(find.text('7 bytes'), findsOneWidget);
+      },
+    );
+    testWidgets(
       'an unmatched envelope prefix is shown as sender, without claiming a '
       'radio contact',
       (tester) async {
