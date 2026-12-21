@@ -570,8 +570,15 @@ class RadioController implements RadioLink {
     await store.saveDevice(deviceView);
     await store.replaceContacts(contacts);
     await store.replaceChannels(channels);
+    await store.loadFilters();
     for (final entry in threads.entries) {
       for (final message in entry.value) {
+        final receipt = DateTime.now();
+        if (store.filterReason(entry.key, message, receipt)
+            case final reason?) {
+          await store.hideInbound(entry.key, message, reason, receipt);
+          continue;
+        }
         await store.insertMessage(entry.key, message);
       }
     }
@@ -2408,6 +2415,11 @@ class RadioController implements RadioLink {
         // This phone's receipt time orders the conversation in the chat
         // list; view.time keeps the sender-supplied clock for display.
         final receivedAt = DateTime.now();
+        if (store?.filterReason(threadKey, view, receivedAt)
+            case final reason?) {
+          await store?.hideInbound(threadKey, view, reason, receivedAt);
+          continue;
+        }
         // A clear may have finished while an earlier frame in this loop
         // awaited the store: never re-add a message it erased.
         if (generation != _historyGeneration || !identical(client, _client))
