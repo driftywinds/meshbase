@@ -79,3 +79,16 @@ triggering an automatic disconnect. Shares accept only plain text up to
 16,384 UTF-16 code units. The user chooses a destination and reviews the
 draft in the composer before sending. No external intent sends messages.
 Native build and physical-device checks remain release verification tasks.
+
+Per-channel words override the global list for a specific slot, name and
+channel hash. Muting and mentions-only still apply. Repeater filters match
+full saved public identities. Favourite alerts are independent.
+
+The opt-in activity summary counts locally recorded incoming chat frames
+and acknowledged direct sends from the previous complete local day or
+Monday–Sunday week. It skips CLI, muted threads and empty periods. It uses
+the phone's receipt time for incoming frames and local compose time for
+outbound frames. Only the latest period is eligible after 09:00 local time,
+at startup, resume or while the app runs. Quiet hours defer the check.
+There is no alarm service or radio traffic. Stored period markers prevent
+duplicate summaries after a restart.
