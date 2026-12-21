@@ -21,6 +21,7 @@ import '../features/connect/connect_page.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
+import 'theme/motion.dart';
 
 /// The application shell. Theme mode and accent are app preferences
 /// (ADR-0007, superseding ADR-0002's dark-only decision).
@@ -342,6 +343,10 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       builder: (BuildContext context, Widget? _) {
         final seed = _model.systemAccent ? _model.accentSeed : null;
         return MaterialApp(
+          themeAnimationDuration: motionDuration(
+            context,
+            kThemeAnimationDuration,
+          ),
           title: Strings.appName,
           navigatorKey: _navigatorKey,
           navigatorObservers: <NavigatorObserver>[threadRouteObserver],
