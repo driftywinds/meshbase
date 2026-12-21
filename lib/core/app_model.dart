@@ -982,6 +982,7 @@ class AppModel extends ChangeNotifier {
             text: message.text,
             isOutbound: message.isOutbound,
             time: message.time,
+            wireTimestamp: message.wireTimestamp,
             receivedAt: DateTime.now(),
             status: message.status,
             senderName: message.senderName,
@@ -1017,12 +1018,19 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateMessageStatus(String messageId, MessageStatus status) {
+  void updateMessageStatus(
+    String messageId,
+    MessageStatus status, {
+    int? wireTimestamp,
+  }) {
     var changed = false;
     for (final list in _threads.values) {
       for (var i = 0; i < list.length; i++) {
         if (list[i].id == messageId) {
-          list[i] = list[i].copyWith(status: status);
+          list[i] = list[i].copyWith(
+            status: status,
+            wireTimestamp: wireTimestamp,
+          );
           changed = true;
         }
       }

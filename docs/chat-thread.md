@@ -500,3 +500,27 @@ in SQLite metadata. Expiry is checked on restore, while viewing the outbox,
 and before submission, including after a busy delay. No airtime or queue
 time is invented. A full ACK window explains why the next DM must wait.
 After repeated direct failures, route discovery is available on request.
+
+## Radio reactions
+
+Long-press an incoming plain direct or channel message to choose a reaction.
+The first send explains airtime and compatibility. The existing outbox accepts
+a normal text message without touching the composer draft. Queued or failed
+reactions stay visible with delivery controls. Once sent, the reaction becomes
+a chip beneath the target. Tap to inspect the actors. Channel identities are
+only claimed names and can be spoofed. Same-name reactions can collapse.
+
+[MeshCore One](https://github.com/Avi0n/MeshCoreOne/blob/main/docs/Reactions.md)
+defines the outgoing format and legacy incoming order. Meshbase also recognizes
+[MeshCore Open](https://github.com/zjs81/meshcore-open/blob/dev/lib/helpers/reaction_helper.dart)
+short tokens. The Android VM supplies the native Open string hash. No new
+firmware commands or automatic replies. Other clients may show ordinary text.
+
+Thread rendering associates reactions only when a unique target is loaded.
+Unmatched reactions show a standalone summary until more history arrives.
+The original body remains available in message details. Notifications and
+unread counts still follow ordinary messages. Sender timestamps are saved
+separately from queue time in schema 10. Older history and backup restores
+fall back to the stored message time. A retry changes the last wire timestamp,
+and renaming a local channel sender or identical same-second messages can
+prevent matching. No room, CLI or binary reaction sending.

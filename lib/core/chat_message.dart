@@ -31,6 +31,7 @@ class ChatMessageView {
     required this.isOutbound,
     required this.time,
     this.receivedAt,
+    this.wireTimestamp,
     this.status,
     this.senderName,
     this.txtType = 0,
@@ -46,6 +47,8 @@ class ChatMessageView {
   final String text;
   final bool isOutbound;
   final DateTime time;
+  // Outbound queue time can differ from the sender timestamp on air.
+  final int? wireTimestamp;
 
   /// When this phone received an inbound message, from the store's
   /// `received_at` column. The sender-supplied [time] is unauthenticated and
@@ -117,6 +120,7 @@ class ChatMessageView {
   ChatMessageView copyWith({
     MessageStatus? status,
     int? attempt,
+    int? wireTimestamp,
     double? snr,
     int? pathLength,
     int? ackTripTimeMs,
@@ -125,6 +129,7 @@ class ChatMessageView {
     text: text,
     isOutbound: isOutbound,
     time: time,
+    wireTimestamp: wireTimestamp ?? this.wireTimestamp,
     receivedAt: receivedAt,
     status: status ?? this.status,
     senderName: senderName,
@@ -149,6 +154,7 @@ ChatMessageView withFrameSenderPrefix(ChatMessageView message, String prefix) =>
         text: message.text,
         isOutbound: message.isOutbound,
         time: message.time,
+        wireTimestamp: message.wireTimestamp,
         status: message.status,
         senderName: message.senderName,
         txtType: message.txtType,

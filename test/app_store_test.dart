@@ -49,6 +49,25 @@ void main() {
     expect((await store.loadThreads(perThreadLimit: 1))[key], hasLength(1));
   });
 
+  test(
+    'wire timestamp survives ACK and restore without changing queue time',
+    () async {
+      final m = AppModel().sendMessage('contact:1', 'test');
+      await store.insertMessage('contact:1', m);
+      await store.updateMessageStatus(
+        m.id,
+        MessageStatus.sending,
+        wireTimestamp: 1700000000,
+      );
+      await store.updateMessageStatus(m.id, MessageStatus.acknowledged);
+      final restored = (await store.loadThreads())['contact:1']!.single;
+      expect(restored.wireTimestamp, 1700000000);
+      expect(
+        restored.time.millisecondsSinceEpoch ~/ 1000,
+        m.time.millisecondsSinceEpoch ~/ 1000,
+      );
+    },
+  );
   test('device round trip', () async {
     const device = RadioDevice(
       name: 'Heltec V3',
