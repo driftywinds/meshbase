@@ -1143,10 +1143,10 @@ abstract final class Strings {
   static const signalReading = 'Reading BLE link and radio stats…';
   static const signalNoRadioTitle = 'No radio connected';
   static const signalNoRadioBody =
-      'Connect a MeshCore radio over Bluetooth to read the phone ↔ radio BLE '
+      'Connect a MeshCore radio over Bluetooth to read the phone-to-radio BLE '
       'link RSSI and the radio’s latest LoRa RF stats. Battery voltage is '
       'shown only while a radio is connected.';
-  static const signalBleSection = 'Phone ↔ radio BLE link RSSI';
+  static const signalBleSection = 'Phone-to-radio connection';
   static const signalBleRssiRow = 'BLE link RSSI';
   static String signalBleProvenance(String time) => 'BLE only · read $time';
   static String signalRfProvenance(String time) =>
@@ -1161,8 +1161,8 @@ abstract final class Strings {
   static const signalRssiReadError =
       'The Bluetooth link RSSI could not be read. Refresh to try again.';
   static const signalBleScope =
-      'Phone ↔ radio Bluetooth link only. This is not the radio’s LoRa RF '
-      'signal.';
+      'Measures the Bluetooth connection between your phone and radio. '
+      'LoRa signal readings appear separately.';
   static const signalBleBarsNote =
       'Bars are a qualitative UI scale for this dBm reading, not a calibrated '
       'link-quality score.';
