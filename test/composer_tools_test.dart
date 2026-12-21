@@ -7,6 +7,38 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets('select and save messages in conversation order', (tester) async {
+    final library = ChatLibrary();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.light(),
+        home: ChatThreadPage(
+          title: 'Ada',
+          isChannel: false,
+          threadKey: 'contact:x',
+          library: library,
+          messages: [
+            for (final text in ['first', 'second'])
+              ChatMessageView(
+                id: text,
+                text: text,
+                time: DateTime.now(),
+                isOutbound: false,
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.longPress(find.text('second'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(Strings.selectMessages));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('first'));
+    await tester.pump();
+    await tester.tap(find.byTooltip(Strings.saveNote));
+    await tester.pumpAndSettle();
+    expect(library.notes.single.value, 'first\nsecond');
+  });
   testWidgets(
     'multipart byte help includes numbering and optional whitespace savings',
     (tester) async {

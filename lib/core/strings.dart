@@ -41,6 +41,9 @@ abstract final class Strings {
       '$bytes text bytes + $extra numbering bytes.';
   static String extraWhitespace(int bytes) =>
       'Single spaces could save $bytes ${bytes == 1 ? 'byte' : 'bytes'}.';
+  static const selectMessages = 'Select messages';
+  static const messagesSaved = 'Added to Saved Messages';
+  static String selectedCount(int n) => '$n selected';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

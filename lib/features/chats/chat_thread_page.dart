@@ -159,6 +159,42 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   final ScrollController _scroll = ScrollController();
   final Map<Key, GlobalKey> _messageKeys = <Key, GlobalKey>{};
   final GlobalKey _unreadDividerKey = GlobalKey();
+  final Set<String> _selected = {};
+
+  void _toggleSelection(String id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  Future<void> _useSelection({required bool save}) async {
+    final key = widget.threadKey;
+    final selected = Set.of(_selected);
+    final text = _messages
+        .where((m) => selected.contains(m.id))
+        .map((m) => m.text)
+        .join('\n');
+    if (text.isEmpty) return;
+    if (save) {
+      try {
+        await widget.library!.saveNote(text);
+      } on Object {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text(Strings.chatOrganizeError)),
+          );
+        return;
+      }
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text(Strings.messagesSaved)));
+    } else {
+      await _copy(text);
+    }
+    if (mounted && key == widget.threadKey)
+      setState(() => _selected.removeAll(selected));
+  }
+
   final _composerKey = GlobalKey<_ComposerState>();
   void _reply(ChatMessageView message) {
     final composer = _composerKey.currentState;
@@ -191,6 +227,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   void didUpdateWidget(covariant ChatThreadPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.threadKey != oldWidget.threadKey) _selected.clear();
+    if (_selected.isNotEmpty)
+      _selected.retainAll(widget.messages.map((m) => m.id).toSet());
     if (oldWidget.threadKey != widget.threadKey) {
       _showJump = false;
       _revealedTimestampId = null;
@@ -701,6 +740,15 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           _reply(message);
                         },
                       ),
+                    if (widget.library != null && !widget.isCli)
+                      IconButton(
+                        tooltip: Strings.selectMessages,
+                        icon: const Icon(Icons.checklist),
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _toggleSelection(message.id);
+                        },
+                      ),
                     if (widget.library case final library?)
                       IconButton(
                         icon: const Icon(Icons.star_outline),
@@ -796,42 +844,67 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           );
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: title,
-        actions: <Widget>[
-          if (widget.isChannel)
-            IconButton(
-              icon: const Icon(Icons.group_outlined),
-              tooltip: Strings.participantsTooltip,
-              onPressed: () => _showParticipants(context),
-            ),
-          MeshbasePopupMenuButton<String>(
-            tooltip: Strings.moreTooltip,
-            onSelected: widget.onMenuSelected,
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              for (final item in _menuItems) ...<PopupMenuEntry<String>>[
-                if (item == Strings.clearAllMessages && widget.library != null)
-                  const PopupMenuItem<String>(
-                    value: Strings.searchThread,
-                    child: Row(
-                      children: [
-                        Icon(Icons.search),
-                        SizedBox(width: MeshbaseSpace.md),
-                        Expanded(child: Text(Strings.searchThread)),
-                      ],
-                    ),
-                  ),
-                if (item == Strings.clearAllMessages) const PopupMenuDivider(),
-                PopupMenuItem<String>(
-                  value: item,
-                  child: _MenuRow(label: item),
+      appBar: _selected.isNotEmpty
+          ? AppBar(
+              leading: IconButton(
+                tooltip: Strings.closeAction,
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(_selected.clear),
+              ),
+              title: Text(Strings.selectedCount(_selected.length)),
+              actions: [
+                IconButton(
+                  tooltip: Strings.copyAction,
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () => _useSelection(save: false),
+                ),
+                IconButton(
+                  tooltip: Strings.saveNote,
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  onPressed: () => _useSelection(save: true),
                 ),
               ],
-            ],
-          ),
-        ],
-      ),
+            )
+          : AppBar(
+              titleSpacing: 0,
+              title: title,
+              actions: <Widget>[
+                if (widget.isChannel)
+                  IconButton(
+                    icon: const Icon(Icons.group_outlined),
+                    tooltip: Strings.participantsTooltip,
+                    onPressed: () => _showParticipants(context),
+                  ),
+                MeshbasePopupMenuButton<String>(
+                  tooltip: Strings.moreTooltip,
+                  onSelected: widget.onMenuSelected,
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                        for (final item
+                            in _menuItems) ...<PopupMenuEntry<String>>[
+                          if (item == Strings.clearAllMessages &&
+                              widget.library != null)
+                            const PopupMenuItem<String>(
+                              value: Strings.searchThread,
+                              child: Row(
+                                children: [
+                                  Icon(Icons.search),
+                                  SizedBox(width: MeshbaseSpace.md),
+                                  Expanded(child: Text(Strings.searchThread)),
+                                ],
+                              ),
+                            ),
+                          if (item == Strings.clearAllMessages)
+                            const PopupMenuDivider(),
+                          PopupMenuItem<String>(
+                            value: item,
+                            child: _MenuRow(label: item),
+                          ),
+                        ],
+                      ],
+                ),
+              ],
+            ),
       body: Column(
         children: <Widget>[
           if (!widget.connected)
@@ -1017,35 +1090,45 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   label: Strings.unreadMessages(widget.unreadAtOpen),
                 ),
               ),
-            _SwipeReply(
-              onReply: widget.isCli || message.txtType != 0
-                  ? null
-                  : () => _reply(message),
-              child: _MessageRow(
-                message: message,
-                isChannel: widget.isChannel,
-                isCli: widget.isCli,
-                firstInGroup: firstInGroup,
-                lastInGroup: lastInGroup,
-                senderLabel: message.senderName == null
+            if (_selected.isNotEmpty)
+              CheckboxListTile(
+                value: _selected.contains(message.id),
+                title: Text(message.text),
+                subtitle: Text(
+                  '${message.isOutbound ? Strings.you : message.senderName ?? widget.title} · ${formatMessageTime(message.time)}',
+                ),
+                onChanged: (_) => _toggleSelection(message.id),
+              )
+            else
+              _SwipeReply(
+                onReply: widget.isCli || message.txtType != 0
                     ? null
-                    : _senderLabel(message.senderName!),
-                chatTextSize: widget.chatTextSize,
-                deliveryStatusDisplay: widget.deliveryStatusDisplay,
-                card: message.txtType == 0
-                    ? parseContactQr(message.text.trim()).data
-                    : null,
-                onContactTap: widget.onContactCardTap == null
-                    ? null
-                    : (data) => widget.onContactCardTap!(data),
-                onRetry: widget.onRetry == null
-                    ? null
-                    : () => widget.onRetry!(message),
-                showTime: _revealedTimestampId == message.id,
-                onRevealTimestamp: () => _revealTimestamp(message),
-                onLongPress: () => unawaited(_showMessageActions(message)),
+                    : () => _reply(message),
+                child: _MessageRow(
+                  message: message,
+                  isChannel: widget.isChannel,
+                  isCli: widget.isCli,
+                  firstInGroup: firstInGroup,
+                  lastInGroup: lastInGroup,
+                  senderLabel: message.senderName == null
+                      ? null
+                      : _senderLabel(message.senderName!),
+                  chatTextSize: widget.chatTextSize,
+                  deliveryStatusDisplay: widget.deliveryStatusDisplay,
+                  card: message.txtType == 0
+                      ? parseContactQr(message.text.trim()).data
+                      : null,
+                  onContactTap: widget.onContactCardTap == null
+                      ? null
+                      : (data) => widget.onContactCardTap!(data),
+                  onRetry: widget.onRetry == null
+                      ? null
+                      : () => widget.onRetry!(message),
+                  showTime: _revealedTimestampId == message.id,
+                  onRevealTimestamp: () => _revealTimestamp(message),
+                  onLongPress: () => unawaited(_showMessageActions(message)),
+                ),
               ),
-            ),
             if (combined != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,
