@@ -10,6 +10,7 @@ import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import 'saved_messages.dart';
 import 'thread_route.dart';
 
 /// Substring search over the local history. The radio keeps no history, so
@@ -461,6 +462,17 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (widget.controller.store case final store?)
+            IconButton(
+              tooltip: Strings.savedMessages,
+              icon: const Icon(Icons.bookmarks_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<String>(
+                  builder: (_) => SavedMessages(library: store.library),
+                ),
+              ),
+            ),
           if (!storeMissing)
             IconButton(
               tooltip: Strings.searchDay,

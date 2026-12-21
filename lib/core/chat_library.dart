@@ -24,6 +24,21 @@ class ChatLibrary extends ChangeNotifier {
       _values.containsKey('$_prefix$key/star/$id');
   Future<void> toggleStar(String key, String id) => _toggle(key, 'star/$id');
 
+  List<MapEntry<String, String>> get notes =>
+      _values.entries.where((e) => e.key.startsWith('chat/notes/')).toList()
+        ..sort((a, b) => b.key.compareTo(a.key));
+  Future<void> saveNote(String text, {String? id}) async {
+    final name = id ?? 'chat/notes/${DateTime.now().microsecondsSinceEpoch}';
+    if (!name.startsWith('chat/notes/')) throw ArgumentError.value(id);
+    await _persist(name, text);
+    if (text.isEmpty) {
+      _values.remove(name);
+    } else {
+      _values[name] = text;
+    }
+    notifyListeners();
+  }
+
   bool marked(String key) => _values.containsKey('$_prefix$key/unread');
   Future<void> toggleMarked(String key) => _toggle(key, 'unread');
   Future<void> opened(String key) async {
@@ -101,5 +116,6 @@ class ChatLibrary extends ChangeNotifier {
     _values.removeWhere(
       (name, _) => key == null || name.startsWith('$_prefix$key/'),
     );
+    notifyListeners();
   }
 }
