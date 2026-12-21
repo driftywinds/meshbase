@@ -316,6 +316,17 @@ class _ThreadRow extends StatelessWidget {
                 onTap: () =>
                     Navigator.pop(sheet, () => data.toggleArchive(key)),
               ),
+              if (data.marked(key) || model.unreadFor(key) == 0)
+                ListTile(
+                  leading: const Icon(Icons.mark_chat_unread_outlined),
+                  title: Text(
+                    data.marked(key)
+                        ? Strings.removeReminder
+                        : Strings.markUnread,
+                  ),
+                  onTap: () =>
+                      Navigator.pop(sheet, () => data.toggleMarked(key)),
+                ),
             ],
           ),
         ),
@@ -401,7 +412,8 @@ class _ThreadRow extends StatelessWidget {
         ? ownPreview
         : '$ownPreview · ${deliveryStatusText(previewStatus)}${previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued ? ' · Waiting for ACK' : ''}';
 
-    final hasUnread = unread > 0;
+    final marked = library?.marked(key) == true;
+    final hasUnread = unread > 0 || marked;
     final failed =
         message != null &&
         message.isOutbound &&
@@ -499,6 +511,13 @@ class _ThreadRow extends StatelessWidget {
               tooltip: Strings.unreadPreviewRetry,
               icon: const Icon(Icons.refresh),
               onPressed: () => model.retryMessage(key, message.id),
+            )
+          : marked && unread == 0
+          ? Icon(
+              Icons.circle,
+              size: 12,
+              color: context.palette.accent,
+              semanticLabel: Strings.markedUnread,
             )
           : hasUnread
           ? UnreadCountBadge(

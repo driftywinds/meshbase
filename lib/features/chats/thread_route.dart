@@ -177,6 +177,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.model.markRead(widget.threadKey);
+      unawaited(widget.controller?.store?.library.opened(widget.threadKey));
     });
   }
 

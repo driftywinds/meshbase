@@ -25,6 +25,19 @@ void main() {
     return fresh;
   }
 
+  test('opening clears the reminder without changing archive or pin', () async {
+    const key = 'contact:x';
+    await store.library.togglePin(key);
+    await store.library.toggleArchive(key);
+    await store.library.toggleMarked(key);
+    final restored = await reopen();
+    expect(restored.marked(key), isTrue);
+    await restored.opened(key);
+    final fresh = await reopen();
+    expect(fresh.marked(key), isFalse);
+    expect(fresh.pinned(key), isTrue);
+    expect(fresh.archived(key), isTrue);
+  });
   test('pins survive restart and unpin independently', () async {
     await store.library.togglePin('channel:1');
     expect((await reopen()).pinned('channel:1'), isTrue);
