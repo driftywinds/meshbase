@@ -1,0 +1,43 @@
+---
+title: "Find heard devices and watch nodes"
+description: "Interpret advert history, add an unsaved node and enable optional watch alerts."
+sidebar: { order: 3 }
+---
+
+Open **Contacts → Heard** to see which nodes your phone or radio has recorded. An **advert** is a node announcement. Seeing one tells you about an observation at a particular time. It doesn't establish whether the node is still online or within direct range.
+
+## Check where an observation came from
+
+| Label | Meaning |
+| --- | --- |
+| **Heard by this app** | Meshbase received an advert event from the connected radio. The observation time comes from this phone. |
+| **Cached by radio** | A contact record on the radio supplied advert information. The timestamp may come from the sender's clock. |
+| **In radio contacts** | The key matches a current radio contact. You can open its usual contact tools. |
+| **Not in contacts** | A local observation exists, but the radio has no matching saved entry. |
+
+Open an unsaved entry to inspect its public key, times, type and advertised position when available. The contact route is outbound. It doesn't show which repeaters carried this advert to you.
+
+To save the node, verify the full key, connect the radio and tap **Add to contacts**. A key-only observation might lack the name or type required. In that case, choose **Copy public key** and obtain the missing details from the owner, or [scan their QR code](/contacts/add/).
+
+## Watch a node without using a contact slot
+
+1. In **Contacts → Heard**, tap the eye icon for **Node watchlist**. Connect your radio first if Meshbase has no stored identity.
+2. Search **Available** by name or public key. Tap the short key to check the full value.
+3. Tap **+** beside the saved or heard node. It moves to **Watching**. Watches begin silent.
+4. Tap the bell to enable advert alerts for this node. Tap it again to silence them, or use **−** to remove the watch.
+
+Watching is local to the phone and radio. It doesn't poll the node, transmit your location or consume a radio contact slot. For example, watch a trailhead repeater before a trip to learn when your phone next receives its advert.
+
+## Why didn't I get an alert?
+
+Check Android notification permission, your radio connection, the bell and quiet hours. Meshbase must receive a fresh advert event. Restoring a contact from the radio doesn't trigger one, and missed events aren't replayed.
+
+Watch alerts for the same node are spaced at least five minutes apart, or longer if your configured cooldown is longer. An enabled watch alert takes precedence over a favourite or repeater alert for that advert. The latest watch notification replaces the previous one for this radio.
+
+:::caution
+**Clear heard devices → Clear heard** removes this radio's local observations, unsaved names and alert cooldown timestamps. Contacts, messages, watches and bell choices remain. A fresh advert can alert immediately. Cached entries can reappear at the next contact sync.
+:::
+
+## Announce your own radio
+
+On a main tab, open the three-dot **Advert actions** menu. **Advert · Zero Hop** sends an announcement for nearby listeners. **Advert · Flood Routed** allows it to travel through repeaters and uses more airtime. Choose the shortest reach that serves your purpose. A queued advert gives no guarantee that anyone received it.
