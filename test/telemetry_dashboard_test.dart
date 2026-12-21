@@ -1,4 +1,6 @@
-import 'dart:typed_data';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,35 @@ List<TelemetrySample> samples() => [
     ),
 ];
 void main() {
+  testWidgets(
+    'save CSV sends full UTF-8 content to document picker only after confirmation',
+    (tester) async {
+      const channel = MethodChannel('com.dw.meshbase/document');
+      var calls = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls++;
+        expect(call.arguments['name'], 'meshbase-telemetry.csv');
+        expect(call.arguments['mime'], 'text/csv');
+        expect(utf8.decode(call.arguments['bytes']), telemetryCsv(samples()));
+        return true;
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SensorDashboard(name: 'Station', samples: samples()),
+        ),
+      );
+      await tester.tap(find.byTooltip('Save CSV'));
+      await tester.pumpAndSettle();
+      expect(calls, 0);
+      await tester.tap(find.text('Save CSV'));
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(find.text('Telemetry CSV saved.'), findsOneWidget);
+    },
+  );
   test('CSV contains UTC component rows in sample order', () {
     final csv = telemetryCsv(samples());
     final rows = csv.trim().split('\r\n');

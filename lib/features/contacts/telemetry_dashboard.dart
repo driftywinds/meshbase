@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_store.dart';
+import '../../core/document_save.dart';
 import 'telemetry_format.dart';
 
 typedef Reading = ({DateTime time, CayenneLppEntry entry});
@@ -81,17 +84,20 @@ String telemetryCsv(List<TelemetrySample> samples) {
   return out.toString();
 }
 
-Future<void> copyTelemetryCsv(
+Future<void> exportTelemetryCsv(
   BuildContext context,
-  List<TelemetrySample> samples,
-) async {
+  List<TelemetrySample> samples, {
+  bool file = false,
+}) async {
   final yes = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       scrollable: true,
-      title: const Text('Copy CSV?'),
+      title: Text(file ? 'Save CSV?' : 'Copy CSV?'),
       content: Text(
-        'Copy all ${samples.length} saved samples for this node to the clipboard? This may include precise locations and timestamps. Other apps may be able to read your clipboard.',
+        file
+            ? 'Save all ${samples.length} readings as a plain CSV file? This may include precise locations and timestamps. Choose a trusted destination.'
+            : 'Copy all ${samples.length} saved samples for this node to the clipboard? This may include precise locations and timestamps. Other apps may be able to read your clipboard.',
       ),
       actions: [
         TextButton(
@@ -100,7 +106,7 @@ Future<void> copyTelemetryCsv(
         ),
         FilledButton(
           onPressed: () => Navigator.pop(c, true),
-          child: const Text('Copy CSV'),
+          child: Text(file ? 'Save CSV' : 'Copy CSV'),
         ),
       ],
     ),
@@ -108,10 +114,21 @@ Future<void> copyTelemetryCsv(
   if (yes != true || !context.mounted) return;
   String message;
   try {
-    await Clipboard.setData(ClipboardData(text: telemetryCsv(samples)));
-    message = 'Telemetry CSV copied.';
+    final csv = telemetryCsv(samples);
+    if (file) {
+      if (!await saveDocument(
+        'meshbase-telemetry.csv',
+        utf8.encode(csv),
+        'text/csv',
+      ))
+        return;
+      message = 'Telemetry CSV saved.';
+    } else {
+      await Clipboard.setData(ClipboardData(text: csv));
+      message = 'Telemetry CSV copied.';
+    }
   } on Object {
-    message = 'Could not copy telemetry.';
+    message = file ? 'Could not save telemetry.' : 'Could not copy telemetry.';
   }
   if (context.mounted)
     ScaffoldMessenger.of(context)
@@ -165,7 +182,13 @@ class _DashboardState extends State<SensorDashboard> {
           IconButton(
             tooltip: 'Copy CSV',
             icon: const Icon(Icons.copy_outlined),
-            onPressed: () => copyTelemetryCsv(context, widget.samples),
+            onPressed: () => exportTelemetryCsv(context, widget.samples),
+          ),
+          IconButton(
+            tooltip: 'Save CSV',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () =>
+                exportTelemetryCsv(context, widget.samples, file: true),
           ),
         ],
       ),
