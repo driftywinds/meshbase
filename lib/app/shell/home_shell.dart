@@ -63,45 +63,85 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final rail = size.width >= 840 || (size.width >= 600 && size.height < 520);
+    final labels =
+        MediaQuery.textScalerOf(context).scale(14) <= 19 && size.height >= 480;
+    final destinations = [
+      (
+        Strings.tabChats,
+        _ChatsIcon(model: widget.model, icon: Icons.forum_outlined),
+        _ChatsIcon(model: widget.model, icon: Icons.forum),
+      ),
+      (
+        Strings.tabContacts,
+        const Icon(Icons.badge_outlined),
+        const Icon(Icons.badge),
+      ),
+      (Strings.tabMap, const Icon(Icons.map_outlined), const Icon(Icons.map)),
+      (
+        Strings.tabSettings,
+        const Icon(Icons.settings_outlined),
+        const Icon(Icons.settings),
+      ),
+    ];
     return Scaffold(
       body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: _selected,
-          children: <Widget>[
-            _pages[0],
-            _pages[1],
-            _mapPage ?? const SizedBox.shrink(),
-            _pages[3],
+        bottom: rail,
+        child: Row(
+          children: [
+            if (rail)
+              NavigationRail(
+                selectedIndex: _selected,
+                onDestinationSelected: _select,
+                scrollable: true,
+                groupAlignment: 0,
+                labelType: labels
+                    ? NavigationRailLabelType.all
+                    : NavigationRailLabelType.none,
+                destinations: [
+                  for (final (label, icon, selectedIcon) in destinations)
+                    NavigationRailDestination(
+                      icon: labels
+                          ? icon
+                          : Tooltip(message: label, child: icon),
+                      selectedIcon: labels
+                          ? selectedIcon
+                          : Tooltip(message: label, child: selectedIcon),
+                      label: Text(label),
+                    ),
+                ],
+              )
+            else
+              const SizedBox.shrink(),
+            Expanded(
+              child: IndexedStack(
+                index: _selected,
+                children: [
+                  _pages[0],
+                  _pages[1],
+                  _mapPage ?? const SizedBox.shrink(),
+                  _pages[3],
+                ],
+              ),
+            ),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selected,
-        onDestinationSelected: _select,
-        destinations: <NavigationDestination>[
-          NavigationDestination(
-            icon: _ChatsIcon(model: widget.model, icon: Icons.forum_outlined),
-            selectedIcon: _ChatsIcon(model: widget.model, icon: Icons.forum),
-            label: Strings.tabChats,
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.badge_outlined),
-            selectedIcon: Icon(Icons.badge),
-            label: Strings.tabContacts,
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: Strings.tabMap,
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: Strings.tabSettings,
-          ),
-        ],
-      ),
+      bottomNavigationBar: rail
+          ? null
+          : NavigationBar(
+              selectedIndex: _selected,
+              onDestinationSelected: _select,
+              destinations: [
+                for (final (label, icon, selectedIcon) in destinations)
+                  NavigationDestination(
+                    icon: icon,
+                    selectedIcon: selectedIcon,
+                    label: label,
+                  ),
+              ],
+            ),
     );
   }
 }
