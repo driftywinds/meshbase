@@ -22,6 +22,7 @@ import 'message_time.dart';
 import 'onboarding.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
+import 'tuning_profile.dart';
 
 typedef TelemetrySample = ({DateTime time, List<CayenneLppEntry> entries});
 
@@ -33,6 +34,7 @@ class AppStore {
 
   final Database _db;
   late final directory = ContactDirectory(_db);
+  late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
