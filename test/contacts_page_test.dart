@@ -1009,6 +1009,18 @@ void main() {
       expect(find.text(Strings.messageAction), findsOneWidget);
       expect(find.text(Strings.resetPathAction), findsOneWidget);
       expect(find.text(Strings.removeContactAction), findsOneWidget);
+      final reset = find.widgetWithText(
+        OutlinedButton,
+        Strings.resetPathAction,
+      );
+      final remove = find.widgetWithText(
+        TextButton,
+        Strings.removeContactAction,
+      );
+      expect(
+        tester.getTopLeft(remove).dy - tester.getBottomLeft(reset).dy,
+        greaterThanOrEqualTo(12),
+      );
     });
 
     testWidgets('resetting a path marks it flood', (tester) async {

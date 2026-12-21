@@ -323,6 +323,10 @@ void main() {
         );
         final copy = find.byKey(const ValueKey<String>('heard-copy-pubkey'));
         await _scrollTo(tester, copy);
+        expect(
+          tester.getTopLeft(add).dy - tester.getBottomLeft(copy).dy,
+          greaterThanOrEqualTo(12),
+        );
         await tester.tap(copy);
         await tester.pump();
         expect(copied, _snapshotKey);
