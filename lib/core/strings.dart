@@ -6,6 +6,9 @@ abstract final class Strings {
   static const unarchiveChat = 'Unarchive chat';
   static String archivedCount(int count, int unread) =>
       '$count ${count == 1 ? 'chat' : 'chats'} · $unread unread';
+  static const markUnread = 'Mark as unread';
+  static const markedUnread = 'Marked unread';
+  static const removeReminder = 'Clear unread reminder';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

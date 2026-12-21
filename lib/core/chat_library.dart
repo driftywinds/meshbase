@@ -20,6 +20,17 @@ class ChatLibrary extends ChangeNotifier {
     }
   }
 
+  bool marked(String key) => _values.containsKey('$_prefix$key/unread');
+  Future<void> toggleMarked(String key) => _toggle(key, 'unread');
+  Future<void> opened(String key) async {
+    if (!marked(key)) return;
+    try {
+      await toggleMarked(key);
+    } on Object {
+      debugPrint('Meshbase: could not clear the local unread reminder');
+    }
+  }
+
   bool archived(String key) => _values.containsKey('$_prefix$key/archived');
   Future<void> toggleArchive(String key) => _toggle(key, 'archived');
 
