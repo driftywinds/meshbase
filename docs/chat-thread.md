@@ -457,7 +457,7 @@ Search can display starred messages alone or filter by local calendar day
 and exact claimed channel sender name. Search in chat scopes results to the
 current conversation. Selecting a result opens the surrounding history.
 Clearing history removes the corresponding bookmarks and organization.
- 
+
 ## Submission evidence
 
 A submission in progress is recorded before the radio write. After process
@@ -466,3 +466,8 @@ ACK can still confirm an attempt. Failed locally means a known preflight
 failure and Rejected requires an explicit error code from the radio. The
 legacy No ACK value remains readable. Cancelled and Expired refer to unsent
 work only. Channel and CLI messages never require a recipient ACK.
+
+Only a direct send explicitly refused with TABLE_FULL gets automatic retries.
+Meshbase waits one second, then two seconds and stops after two resubmissions.
+The delay is a client policy. Uncertain sends require explicit confirmation
+because a second copy might arrive. The wire attempt counter is one byte.

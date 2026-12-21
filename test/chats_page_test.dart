@@ -189,6 +189,12 @@ void main() {
             final retry = find.byTooltip(Strings.unreadPreviewRetry);
             expect(retry, findsOneWidget);
             await tester.tap(retry);
+            await tester.pumpAndSettle();
+            expect(
+              model.messagesFor('contact:mc-c').last.status,
+              MessageStatus.failed,
+            );
+            await tester.tap(find.text('Send again'));
             await tester.pump();
             expect(
               model.messagesFor('contact:mc-c').last.status,
