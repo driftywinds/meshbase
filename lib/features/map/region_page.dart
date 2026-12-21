@@ -4,16 +4,25 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import 'offline_region.dart';
+import 'quick_region.dart';
 import 'region_download.dart';
 
 typedef OpenRegion = ({FieldRegion data, RegionInfo info});
 
 class RegionPage extends StatefulWidget {
-  const RegionPage({super.key, this.open = RegionLibrary.open});
+  const RegionPage({
+    super.key,
+    this.open = RegionLibrary.open,
+    this.center,
+    this.loadArea = downloadArea,
+  });
+  final LatLng? center;
+  final AreaLoader loadArea;
   final Future<RegionLibrary> Function() open;
   @override
   State<RegionPage> createState() => _RegionPageState();
@@ -30,6 +39,45 @@ class _RegionPageState extends State<RegionPage> {
   void dispose() {
     transfer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _nearby() async {
+    final center = widget.center!;
+    final current = RegionDownload();
+    setState(() {
+      transfer = current;
+      received = total = 0;
+    });
+    try {
+      final result = await widget.loadArea(center, current, (size, done) {
+        if (mounted)
+          setState(() {
+            received = size;
+          });
+      });
+      final store = await library;
+      if (!mounted || current.cancelled) return;
+      setState(() => transfer = null);
+      final name = areaName(center);
+      final id = await store.add(name, fieldCredit, result.bytes);
+      if (!mounted) return;
+      Navigator.pop<OpenRegion>(context, (
+        info: (
+          id: id,
+          name: name,
+          credit: fieldCredit,
+          bytes: result.bytes.length,
+        ),
+        data: result.data,
+      ));
+    } on Object {
+      if (current.cancelled) return;
+      throw const FormatException(
+        'Could not save this area. Check your connection and storage, or try another map center.',
+      );
+    } finally {
+      if (mounted) setState(() => transfer = null);
+    }
   }
 
   Future<void> _download() async {
@@ -156,12 +204,53 @@ class _RegionPageState extends State<RegionPage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (widget.center case final center?) ...[
+                Text(
+                  'Around map center',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${areaName(center)} · ≈${(areaWidth(center) / 1000).toStringAsFixed(1)} km across',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Simplified roads, rivers and places. Downloading shares the area with OpenFreeMap.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: busy ? null : () => _run(_nearby),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Download this area'),
+                ),
+                const Divider(height: 32),
+              ],
+              if (problem != null)
+                Text(
+                  problem!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              const SizedBox(height: 16),
+              if (busy)
+                LinearProgressIndicator(
+                  value: transfer != null && total > 0
+                      ? (received / total).clamp(0.0, 1.0)
+                      : null,
+                ),
+              if (transfer != null)
+                TextButton(
+                  onPressed: transfer!.cancel,
+                  child: Text(
+                    'Cancel download · ${(received / 1024).ceil()} KiB',
+                  ),
+                ),
               Text(
                 'Saved on this phone',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
-                '${maps.length} regions · ${(size / 1048576).toStringAsFixed(2)} MiB of map data',
+                '${maps.length} ${maps.length == 1 ? "region" : "regions"} · ${(size / 1048576).toStringAsFixed(2)} MiB of map data',
               ),
               const SizedBox(height: 16),
               if (maps.isEmpty)
@@ -187,32 +276,13 @@ class _RegionPageState extends State<RegionPage> {
               const Text(
                 'GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.',
               ),
-              if (problem != null)
-                Text(
-                  problem!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              const SizedBox(height: 16),
-              if (busy)
-                LinearProgressIndicator(
-                  value: transfer != null && total > 0
-                      ? (received / total).clamp(0.0, 1.0)
-                      : null,
-                ),
-              if (transfer != null)
-                TextButton(
-                  onPressed: transfer!.cancel,
-                  child: Text(
-                    'Cancel download · ${(received / 1024).ceil()} KiB',
-                  ),
-                ),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => _run(_download),
                 icon: const Icon(Icons.download_outlined),
-                label: const Text('Download region'),
+                label: const Text('Import from link'),
               ),
               const SizedBox(height: MeshbaseSpace.md),
-              FilledButton.icon(
+              OutlinedButton.icon(
                 onPressed: busy ? null : () => _run(_import),
                 icon: const Icon(Icons.file_open_outlined),
                 label: const Text('Import GeoJSON'),
@@ -303,11 +373,20 @@ Widget regionLayer(BuildContext context, FieldRegion data) => Stack(
   children: [
     PolylineLayer(
       polylines: [
-        for (final line in data.lines)
+        for (final (i, line) in data.lines.indexed.toList().reversed)
           Polyline(
             points: line,
-            color: context.palette.textSecondary,
-            strokeWidth: 2,
+            color: switch (data.styles.elementAtOrNull(i)) {
+              'river' => context.palette.mapChat,
+              'main' => context.palette.accent,
+              'trail' => context.palette.textSecondary.withValues(alpha: 0.65),
+              _ => context.palette.textSecondary,
+            },
+            strokeWidth: switch (data.styles.elementAtOrNull(i)) {
+              'main' => 2.4,
+              'road' || 'trail' => 1.2,
+              _ => 2,
+            },
           ),
       ],
     ),

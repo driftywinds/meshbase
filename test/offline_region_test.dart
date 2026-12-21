@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/features/map/map_page.dart';
 import 'package:meshbase/features/map/offline_region.dart';
+import 'package:meshbase/features/map/quick_region.dart';
 import 'package:meshbase/features/map/region_download.dart';
 import 'package:meshbase/features/map/region_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,10 +27,99 @@ class _TestLibrary implements RegionLibrary {
   @override
   Future<List<RegionInfo>> list() async => maps;
   @override
+  Future<int> add(String name, String credit, Uint8List data) async {
+    maps.add((name: name, credit: credit, bytes: data.length, id: 1));
+    return 1;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Extract extends RegionDownload {
+  final requests = <Uri>[];
+  String host = 'tiles.openfreemap.org';
+  @override
+  Future<Uint8List> fetch(Uri uri, void Function(int, int) progress) async {
+    requests.add(uri);
+    if (requests.length == 1)
+      return utf8.encode('{"tiles":["https://$host/planet/{z}/{x}/{y}.pbf"]}');
+    // MVT transportation layer with one synthetic two-point line.
+    return Uint8List.fromList([
+      26,
+      30,
+      10,
+      14,
+      ...utf8.encode('transportation'),
+      18,
+      10,
+      24,
+      2,
+      34,
+      6,
+      9,
+      2,
+      2,
+      10,
+      2,
+      2,
+      120,
+      2,
+    ]);
+  }
+}
+
 void main() {
+  const center = LatLng(15, 25);
+  test('one bounded area uses nine serial provider tiles and wraps at the dateline', () async {
+    final source = _Extract();
+    final result = await downloadArea(center, source, (_, _) {});
+    expect(result.data.lines, hasLength(9));
+    expect(source.requests.toSet(), hasLength(10));
+    expect(areaTiles(const LatLng(0, 180)).first.x, 0);
+    expect(areaTiles(const LatLng(85.05, 0)).length, 6);
+  });
+  test('source changes and cancellation cannot fetch extra tiles', () async {
+    final source = _Extract()..host = 'untrusted.invalid';
+    await expectLater(
+      downloadArea(center, source, (_, _) {}),
+      throwsFormatException,
+    );
+    source.cancel();
+    await expectLater(
+      downloadArea(center, source, (_, _) {}),
+      throwsStateError,
+    );
+    expect(source.requests, hasLength(1));
+  });
+  testWidgets(
+    'one tap saves and opens the preselected area with automatic credit',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 740);
+      addTearDown(tester.view.reset);
+      final store = _TestLibrary([]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RegionPage(
+            center: center,
+            open: () async => store,
+            loadArea: (point, _, _) async {
+              expect(point, center);
+              return (bytes: bytes, data: FieldRegion.parse(bytes));
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNothing);
+      await tester.tap(find.text('Download this area'));
+      await tester.pump();
+      expect(store.maps.single.name, areaName(center));
+      expect(store.maps.single.credit, fieldCredit);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('offline actions retain a 12dp gap on narrow screens', (
     tester,
   ) async {
@@ -44,10 +135,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     final first = tester.getRect(
-      find.widgetWithText(OutlinedButton, 'Download region'),
+      find.widgetWithText(OutlinedButton, 'Import from link'),
     );
     final second = tester.getRect(
-      find.widgetWithText(FilledButton, 'Import GeoJSON'),
+      find.widgetWithText(OutlinedButton, 'Import GeoJSON'),
     );
     expect(second.top - first.bottom, greaterThanOrEqualTo(12));
   });
@@ -103,7 +194,7 @@ void main() {
       MaterialApp(home: RegionPage(open: () async => _TestLibrary([]))),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Download region'));
+    await tester.tap(find.text('Import from link'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Download'));

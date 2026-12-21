@@ -309,7 +309,16 @@ offline tile archive.
 
 ## Offline vector regions
 
-Map → Offline maps accepts a GeoJSON FeatureCollection from the Android
+Map → Offline maps → Download this area saves a simplified road, waterway
+and place extract around the map center. It shares nearby tile coordinates
+with OpenFreeMap only on request. The area is up to nine zoom-13 vector
+tiles, fetched serially with a 4 MiB cap per request and no background
+refresh ([offline terms](https://openfreemap.org/tos/)). Major roads take
+priority in dense areas, so local streets may be omitted. Attribution is
+automatic. Data © OpenMapTiles and © OpenStreetMap contributors,
+[ODbL](https://www.openstreetmap.org/copyright).
+
+The library also accepts a GeoJSON FeatureCollection from the Android
 file picker or a direct HTTPS link to an authorized offline extract. Name
 the area and enter its required attribution. No redirects, automatic
 downloads, tile prefetch or sharing. Cancel a download before saving. The

@@ -9,7 +9,8 @@ import 'package:sqflite/sqflite.dart';
 const regionLimit = 8 * 1024 * 1024;
 
 class FieldRegion {
-  const FieldRegion(this.lines, this.pins);
+  const FieldRegion(this.lines, this.pins, [this.styles = const []]);
+  final List<String> styles;
   final List<List<LatLng>> lines;
   final List<(LatLng, String)> pins;
   List<LatLng> get points => [
@@ -30,6 +31,8 @@ class FieldRegion {
         root.containsKey('crs'))
       throw invalid;
     final lines = <List<LatLng>>[];
+    final styles = <String>[];
+    String style = '';
     final pins = <(LatLng, String)>[];
     var count = 0;
     List values(Object? value) {
@@ -63,6 +66,7 @@ class FieldRegion {
           ring && (coords.length < 4 || coords.first != coords.last))
         throw invalid;
       lines.add(coords);
+      styles.add(style);
     }
 
     for (final feature in values(root['features'])) {
@@ -73,6 +77,9 @@ class FieldRegion {
       final geometry = feature['geometry'] as Map;
       final c = geometry['coordinates'];
       final properties = feature['properties'];
+      style = properties is Map && properties['style'] is String
+          ? properties['style']
+          : '';
       final name = properties is Map ? properties['name'] : null;
       void pin(Object? xy) => pins.add((
         point(xy),
@@ -105,7 +112,7 @@ class FieldRegion {
       if (pins.length > 500 || lines.length > 5000)
         throw const FormatException('Use up to 500 pins and 5,000 lines.');
     }
-    return FieldRegion(lines, pins);
+    return FieldRegion(lines, pins, styles);
   }
 }
 
