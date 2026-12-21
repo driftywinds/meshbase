@@ -41,7 +41,7 @@ class MeshInsights {
       return;
     }
     if (!direct || status == null) return;
-    if (status == MessageStatus.queued) {
+    if (status == MessageStatus.sending || status == MessageStatus.queued) {
       pending++;
       return;
     }
@@ -51,6 +51,7 @@ class MeshInsights {
       MessageStatus.acknowledged,
       MessageStatus.failed,
       MessageStatus.sent,
+      MessageStatus.unconfirmed,
     }.contains(status))
       return;
     submitted++;
