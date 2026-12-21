@@ -112,7 +112,16 @@ void main() {
     await tester.tap(find.text(Strings.factoryResetRow));
     await tester.pumpAndSettle();
     expect(find.text(Strings.factoryResetConfirmTitle), findsOneWidget);
+    final size = tester.view.physicalSize;
+    tester.view.physicalSize = Size(
+      size.width,
+      320 * tester.view.devicePixelRatio,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.cancelAction).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text(Strings.cancelAction));
+    tester.view.physicalSize = size;
     await tester.pumpAndSettle();
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.factoryReset),

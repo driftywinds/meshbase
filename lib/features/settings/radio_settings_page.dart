@@ -32,6 +32,7 @@ Future<bool> confirmRadioParamsChange(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text(Strings.radioParamsWarningTitle),
       content: const Text(Strings.radioParamsWarningBody),
       actions: <Widget>[
@@ -829,6 +830,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     final setNow = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.timeReadTitle),
         content: Text(
           zero
@@ -1158,6 +1160,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.allowedRepeatRow),
         content: Text(
           ranges.isEmpty

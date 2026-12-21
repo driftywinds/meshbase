@@ -265,6 +265,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.removeChannelConfirmTitle),
         content: const Text(Strings.removeChannelConfirmBody),
         actions: <Widget>[
