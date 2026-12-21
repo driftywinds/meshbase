@@ -61,12 +61,11 @@ bottom-anchored above the composer.
   shows no marker.
 - **Empty state** — a large outlined speech bubble, `No messages in <title>` and
   a one-line hint.
-- **Composer** — a pill field (raised surface, radius 24, up to five lines) with
-  the placeholder `Message <title>...` and a separate round send button in the
-  accent colour. Disabled until there is text. The byte counter fits inside
-  the field when space permits and turns warning-coloured at 40 bytes left.
-  It moves below for warnings, multipart messages, expanded help or limited
-  space. Tap the count to show or hide the byte budget explanation. The composer
+- **Composer** — one pill contains the attachment button, message field
+  (up to five lines) and send arrow. A compact UTF-8 byte count sits below
+  the pill on the right. It turns warning-coloured at 40 bytes left and
+  expands for warnings, multipart messages or larger text. Tap the count
+  to show or hide the byte budget explanation. The composer
   owns its text controller, so typing never rebuilds the message list. Channel
   composers also offer `@` mention autocomplete (see below).
 

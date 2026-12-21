@@ -2017,108 +2017,54 @@ class _ComposerState extends State<_Composer> {
         ? widget.isCli
               ? Strings.bytesLeftShorten(remaining)
               : Strings.partBytesLeft(remaining)
-        : Strings.messageByteCounter(_byteCount, widget.maxBytes);
-    // The explanation is always reachable by tapping the counter; near or
-    // over the limit it opens on its own so the number is never a mystery.
+        : Strings.chatByteCounter(_byteCount, widget.maxBytes);
     final showHelp = _showBudgetHelp || nearLimit || tooLong;
-    const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.xl));
+    final palette = context.palette;
 
     return ColoredBox(
-      color: context.palette.ground,
+      color: palette.ground,
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            MeshbaseSpace.md,
             MeshbaseSpace.sm,
-            MeshbaseSpace.md,
             MeshbaseSpace.sm,
+            MeshbaseSpace.sm,
+            MeshbaseSpace.xs,
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final style = theme.textTheme.bodySmall?.copyWith(
-                color: counterColor,
-              );
-              // Keep enough space for the editor after the action buttons.
-              final actions =
-                  (widget.isCli ? 1 : 2) * MeshbaseTarget.minSize +
-                  MeshbaseSpace.sm;
-              double? inlineWidth;
-              if (!showHelp && !multipart && !_mentionTooLong) {
-                final width = TextPainter.computeWidth(
-                  text: TextSpan(text: counterText, style: style),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                );
-                final target = math.max(
-                  MeshbaseTarget.minSize,
-                  width.ceilToDouble() + 20,
-                );
-                if (constraints.maxWidth - actions - target >= 128)
-                  inlineWidth = target;
-              }
-              final counter = Semantics(
-                container: true,
-                button: true,
-                liveRegion:
-                    multipart || nearLimit || tooLong || _mentionTooLong,
-                label:
-                    '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
-                    '$details',
-                child: InkWell(
-                  key: const ValueKey<String>('composer-byte-counter'),
-                  onTap: () =>
-                      setState(() => _showBudgetHelp = !_showBudgetHelp),
-                  child: Container(
-                    width: inlineWidth,
-                    constraints: const BoxConstraints(
-                      minHeight: MeshbaseTarget.minSize,
-                      minWidth: MeshbaseTarget.minSize,
-                    ),
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: inlineWidth == null
-                        ? const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 4,
-                          )
-                        : const EdgeInsetsDirectional.only(start: 4, end: 12),
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(counterText, style: style),
-                          if (showHelp)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                details,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: context.palette.textSecondary,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (suggestions.isNotEmpty)
+                _MentionSuggestions(
+                  names: suggestions,
+                  onSelected: _acceptMention,
                 ),
-              );
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (suggestions.isNotEmpty)
-                    _MentionSuggestions(
-                      names: suggestions,
-                      onSelected: _acceptMention,
-                    ),
-                  Row(
+              Material(
+                key: const ValueKey('composer-pill'),
+                color: palette.surfaceRaised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: tooLong
+                      ? BorderSide(color: palette.danger)
+                      : BorderSide.none,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.xs),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
+                    children: [
                       if (!widget.isCli)
                         IconButton(
                           tooltip: Strings.insertReply,
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(
+                              MeshbaseTarget.minSize,
+                            ),
+                          ),
                           onPressed: _insert,
+                          color: palette.textPrimary,
                           icon: const Icon(Icons.add_circle_outline),
                         ),
                       Expanded(
@@ -2139,43 +2085,77 @@ class _ComposerState extends State<_Composer> {
                                 : TextCapitalization.none,
                             decoration: InputDecoration(
                               hintText: Strings.messageShortPlaceholder,
-                              suffixIcon: inlineWidth == null ? null : counter,
                               isDense: true,
-                              filled: true,
-                              fillColor: context.palette.surfaceRaised,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 13,
+                              filled: false,
+                              contentPadding: EdgeInsetsDirectional.fromSTEB(
+                                widget.isCli ? 16 : 8,
+                                13,
+                                8,
+                                13,
                               ),
-                              border: const OutlineInputBorder(
-                                borderRadius: fieldRadius,
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: const OutlineInputBorder(
-                                borderRadius: fieldRadius,
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: fieldRadius,
-                                borderSide: tooLong
-                                    ? BorderSide(color: context.palette.danger)
-                                    : BorderSide.none,
-                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: MeshbaseSpace.sm),
                       _SendButton(
                         enabled: !_pending && parts.isNotEmpty,
                         onPressed: _submit,
                       ),
                     ],
                   ),
-                  if (inlineWidth == null) counter,
-                ],
-              );
-            },
+                ),
+              ),
+              // Use the full width for taps without reserving a second button row.
+              Semantics(
+                container: true,
+                button: true,
+                liveRegion:
+                    multipart || nearLimit || tooLong || _mentionTooLong,
+                label:
+                    '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. $details',
+                child: InkWell(
+                  key: const ValueKey<String>('composer-byte-counter'),
+                  onTap: () =>
+                      setState(() => _showBudgetHelp = !_showBudgetHelp),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MeshbaseSpace.sm,
+                      vertical: 2,
+                    ),
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: ExcludeSemantics(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            counterText,
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: counterColor,
+                            ),
+                          ),
+                          if (showHelp)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                details,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2257,17 +2237,15 @@ class _SendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.filled(
+    return IconButton(
       tooltip: Strings.sendTooltip,
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
         fixedSize: const Size.square(MeshbaseTarget.minSize),
-        backgroundColor: context.palette.accent,
-        foregroundColor: context.palette.onAccent,
-        disabledBackgroundColor: context.palette.surfaceRaised,
+        foregroundColor: context.palette.accent,
         disabledForegroundColor: context.palette.textSecondary,
       ),
-      icon: const Icon(Icons.arrow_upward, size: 24),
+      icon: const Icon(Icons.send, size: 24),
     );
   }
 }

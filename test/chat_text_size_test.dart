@@ -388,7 +388,7 @@ void main() {
             reason: 'composer at ${preset.storageKey}',
           );
           expect(
-            tester.widget<Icon>(find.byIcon(Icons.arrow_upward)).size,
+            tester.widget<Icon>(find.byIcon(Icons.send)).size,
             24,
             reason: 'send glyph at ${preset.storageKey}',
           );
