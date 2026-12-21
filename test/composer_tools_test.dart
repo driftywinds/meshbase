@@ -6,6 +6,39 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets('insert quick replies and saved text without sending', (
+    tester,
+  ) async {
+    final library = ChatLibrary();
+    await library.saveNote('my response');
+    final sent = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ChatThreadPage(
+          title: 'Ada',
+          isChannel: false,
+          threadKey: 'contact:x',
+          library: library,
+          onSend: sent.add,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.quickReplies.first));
+    await tester.pumpAndSettle();
+    expect(library.draft('contact:x'), Strings.quickReplies.first);
+    await tester.enterText(find.byType(TextField), 'Draft: ');
+    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.savedMessages));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.insertText));
+    await tester.pumpAndSettle();
+    expect(library.draft('contact:x'), 'Draft: my response');
+    expect(sent, isEmpty);
+  });
   testWidgets(
     'swipe prepends an editable plain text quote without discarding existing text',
     (tester) async {

@@ -28,6 +28,13 @@ abstract final class Strings {
   static const insertText = 'Insert';
   static const newNote = 'Private note';
   static const saveNote = 'Save on phone';
+  static const insertReply = 'Insert quick reply or saved message';
+  static const quickReplies = [
+    'Arrived safely.',
+    'Heading back now.',
+    'Please confirm receipt.',
+    'Battery low, going offline.',
+  ];
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

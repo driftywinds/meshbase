@@ -19,6 +19,7 @@ import '../../core/multipart.dart';
 import '../../core/numbered_parts.dart';
 import '../../core/strings.dart';
 import 'composer_drafts.dart';
+import 'saved_messages.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
@@ -1260,6 +1261,54 @@ class _ComposerState extends State<_Composer> {
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  Future<void> _insert() async {
+    final key = widget.draftKey;
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.bookmarks_outlined),
+                title: const Text(Strings.savedMessages),
+                onTap: () => Navigator.pop(sheet, 'saved'),
+              ),
+              for (final text in Strings.quickReplies)
+                ListTile(
+                  leading: const Icon(Icons.short_text),
+                  title: Text(text),
+                  onTap: () => Navigator.pop(sheet, text),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || widget.draftKey != key || chosen == null) return;
+    final text = chosen == 'saved'
+        ? await Navigator.push(
+            context,
+            MaterialPageRoute<String>(
+              builder: (_) =>
+                  SavedMessages(library: widget.library, insert: true),
+            ),
+          )
+        : chosen;
+    if (!mounted || widget.draftKey != key || text == null) return;
+    final value = _controller.value;
+    final range = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    _controller.value = value
+        .replaced(range, text)
+        .copyWith(
+          selection: TextSelection.collapsed(offset: range.start + text.length),
+        );
+    _focusNode.requestFocus();
+  }
+
   void quote(String text) {
     final quote = text.trim().split('\n').map((line) => '> $line').join('\n');
     final value = '$quote\n${_controller.text}';
@@ -1468,6 +1517,12 @@ class _ComposerState extends State<_Composer> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
+                  if (!widget.isCli)
+                    IconButton(
+                      tooltip: Strings.insertReply,
+                      onPressed: _insert,
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
                   Expanded(
                     child: Semantics(
                       label: Strings.messageFieldSemantics(widget.title),
