@@ -20,6 +20,28 @@ void main() {
   });
   tearDown(() => store.close());
   test(
+    'shorter retention trims only this node and limits future writes',
+    () async {
+      final bytes = Uint8List.fromList([1, 103, 2, 38]);
+      for (var i = 0; i < 30; i++) {
+        await store.recordTelemetry('r', 'node', i, bytes);
+        await store.recordTelemetry('r', 'peer', i, bytes);
+      }
+      await store.setTelemetryRetention('r', 'node', 25);
+      expect((await store.loadTelemetry('r', 'node')).length, 25);
+      await store.recordTelemetry('r', 'node', 30, bytes);
+      final history = await store.loadTelemetry('r', 'node');
+      expect(history.last.time.millisecondsSinceEpoch, 6);
+      expect((await store.loadTelemetry('r', 'peer')).length, 30);
+      expect(await store.telemetryRetention('r', 'node'), 25);
+      expect(await store.telemetryRetention('other', 'node'), 250);
+      await expectLater(
+        store.setTelemetryRetention('r', 'node', 0),
+        throwsArgumentError,
+      );
+    },
+  );
+  test(
     'migration preserves existing metadata and adds scoped bounded history',
     () async {
       await db.execute('DROP TABLE telemetry');

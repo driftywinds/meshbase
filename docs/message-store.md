@@ -459,10 +459,17 @@ one.
 
 ## Telemetry (schema v9)
 
-The phone keeps up to 250 decodable CayenneLPP replies per known node
+The phone keeps the latest 25, 100 or 250 (default) decodable CayenneLPP
+replies per known node
 (including self) in the local telemetry table. It stores raw payloads, which
 can include reported locations, and the phone receipt time in milliseconds.
 Rows are ordered by receipt sequence, independent of a device clock change.
+History retention is scoped by radio and node in meta. Reducing it confirms
+deletion and trims old rows transactionally. Compare readings charts up to
+three channels with independent vertical scales on the same timeline.
+Long intervals break the line according to the selected gap duration.
+CSV export copies all saved components (including GPS if present) to the
+clipboard only after a privacy warning.
 The responding six-byte prefix must identify one full key among current
 contacts and the connected radio. Unknown or ambiguous responses remain live
 only. Switching radios archives and clears this table with the rest of the

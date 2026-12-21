@@ -35,6 +35,57 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
   void _refresh() => setState(() {
     _readings = _load();
   });
+  Future<void> _retention() async {
+    final radio = widget.radio.toLowerCase(), node = widget.node.toLowerCase();
+    try {
+      final limit = await widget.store.telemetryRetention(radio, node);
+      if (!mounted) return;
+      final selected = await showDialog<int>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: const Text('Keep samples'),
+          children: [
+            for (final n in AppStore.telemetryLimits)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, n),
+                child: Text(n == limit ? '$n · current' : '$n'),
+              ),
+          ],
+        ),
+      );
+      if (!mounted || selected == null || selected == limit) return;
+      if (selected < limit) {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            scrollable: true,
+            title: Text('Keep only $selected samples?'),
+            content: Text(
+              'Older readings for ${widget.name} will be permanently deleted.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Apply'),
+              ),
+            ],
+          ),
+        );
+        if (yes != true || !mounted) return;
+      }
+      await widget.store.setTelemetryRetention(radio, node, selected);
+      if (mounted) _refresh();
+    } on Object catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(e))));
+    }
+  }
+
   Future<void> _clear() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -76,6 +127,11 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
       appBar: AppBar(
         title: const Text(Strings.telemetryHistory),
         actions: [
+          IconButton(
+            tooltip: 'History retention',
+            onPressed: _retention,
+            icon: const Icon(Icons.history_outlined),
+          ),
           IconButton(
             tooltip: Strings.refreshAction,
             onPressed: _refresh,

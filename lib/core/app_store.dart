@@ -278,6 +278,51 @@ class AppStore {
   /// Local retention policy. Receipt order remains stable across clock changes.
   static const telemetryLimit = 250;
 
+  static const telemetryLimits = [25, 100, telemetryLimit];
+  static String _retentionKey(String radio, String node) =>
+      'telemetryLimit:$radio:$node';
+  Future<int> telemetryRetention(String radio, String node) =>
+      _retention(_db, radio, node);
+  Future<int> _retention(DatabaseExecutor db, String radio, String node) async {
+    final rows = await db.query(
+      'meta',
+      where: 'key=?',
+      whereArgs: [_retentionKey(radio, node)],
+    );
+    final value = int.tryParse(rows.firstOrNull?['value']?.toString() ?? '');
+    return value != null && telemetryLimits.contains(value)
+        ? value
+        : telemetryLimit;
+  }
+
+  Future<void> setTelemetryRetention(
+    String radio,
+    String node,
+    int limit,
+  ) async {
+    if (!telemetryLimits.contains(limit)) throw ArgumentError.value(limit);
+    await _db.transaction((txn) async {
+      await txn.insert('meta', {
+        'key': _retentionKey(radio, node),
+        'value': '$limit',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await _trimTelemetry(txn, radio, node, limit);
+    });
+  }
+
+  Future<void> _trimTelemetry(
+    DatabaseExecutor txn,
+    String radio,
+    String node,
+    int limit,
+  ) async {
+    await txn.rawDelete(
+      'DELETE FROM telemetry WHERE radio=? AND node=? AND id <= '
+      '(SELECT id FROM telemetry WHERE radio=? AND node=? ORDER BY id DESC LIMIT 1 OFFSET ?)',
+      [radio, node, radio, node, limit],
+    );
+  }
+
   Future<void> recordTelemetry(
     String radio,
     String node,
@@ -297,10 +342,11 @@ class AppStore {
         'received_ms': receivedMs,
         'payload': payload,
       });
-      await txn.rawDelete(
-        'DELETE FROM telemetry WHERE radio=? AND node=? AND id <= '
-        '(SELECT id FROM telemetry WHERE radio=? AND node=? ORDER BY id DESC LIMIT 1 OFFSET ?)',
-        [radio, node, radio, node, telemetryLimit],
+      await _trimTelemetry(
+        txn,
+        radio,
+        node,
+        await _retention(txn, radio, node),
       );
     });
   }
@@ -450,6 +496,7 @@ class AppStore {
       // already holds them. A different radio must never inherit them.
       await txn.delete(_heardTable);
       await txn.delete('telemetry');
+      await txn.delete('meta', where: "key LIKE 'telemetryLimit:%'");
     });
     library.forget();
     return archive;
