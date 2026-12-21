@@ -12,6 +12,19 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var notificationChannel: MethodChannel? = null
+    private var launchCommand: Map<String,String>? = null
+    private fun captureCommand(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                if (intent.type != "text/plain") return
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+                if (text.isBlank() || text.length > 16384 || text.contains('\u0000')) return
+                launchCommand = mapOf("share" to text)
+            }
+        }
+    }
+
     private var pendingThreadKey: String? = null
     private var pendingAuth: MethodChannel.Result? = null
 
@@ -25,6 +38,7 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // A notification can cold-start the app; keep its thread key until
         // Dart asks for it (before the first frame it has no navigator).
+        if (savedInstanceState == null) captureCommand(intent)
         pendingThreadKey = intent?.getStringExtra("threadKey")
     }
 
@@ -98,6 +112,11 @@ class MainActivity : FlutterActivity() {
                         MessageNotifications.cancel(this@MainActivity, threadKey)
                         result.success(null)
                     }
+                    "takeCommand" -> {
+                        val command = launchCommand
+                        launchCommand = null
+                        result.success(command)
+                    }
                     "getLaunchThread" -> {
                         val key = pendingThreadKey
                         pendingThreadKey = null
@@ -164,6 +183,11 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        captureCommand(intent)
+        if (launchCommand != null) {
+            notificationChannel?.invokeMethod("commandReady", null)
+            return
+        }
         val threadKey = intent.getStringExtra("threadKey") ?: return
         pendingThreadKey = threadKey
         notificationChannel?.invokeMethod(

@@ -15,6 +15,17 @@ abstract final class ChatNotifications {
       StreamController<String>.broadcast();
   static bool _handlerInstalled = false;
   static Future<bool> Function(String, String, String)? reply;
+  static Future<void> Function()? commandReady;
+  static Future<Map<String, String>?> takeCommand() async {
+    try {
+      return await channel.invokeMapMethod<String, String>('takeCommand');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   static bool hidePreviews = false;
 
   /// Thread keys from notification taps: the app pushes the matching thread.
@@ -25,6 +36,10 @@ abstract final class ChatNotifications {
     if (_handlerInstalled) return;
     _handlerInstalled = true;
     channel.setMethodCallHandler((MethodCall call) async {
+      if (call.method == 'commandReady') {
+        await commandReady?.call();
+        return null;
+      }
       if (call.method == 'reply') {
         final args = call.arguments;
         if (args is! Map ||

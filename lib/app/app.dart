@@ -13,6 +13,7 @@ import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
 import '../core/theme_preference.dart';
+import '../features/chats/share_text_page.dart';
 import '../features/chats/thread_route.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import 'shell/home_shell.dart';
@@ -119,6 +120,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     _eventSubscription = _controller.events.listen(_onRadioEvent);
     ChatNotifications.ensureHandler();
+    ChatNotifications.commandReady = _takeCommand;
     ChatNotifications.reply = _controller.quickReply;
     _notificationTapSubscription = ChatNotifications.taps.listen(
       _openThreadFromNotification,
@@ -192,6 +194,30 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     setState(() => _booting = false);
     unawaited(_reconnectInBackground());
     unawaited(_openLaunchNotification());
+    unawaited(_takeCommand());
+  }
+
+  Future<void> _takeCommand() async {
+    if (_booting || !mounted) return;
+    final command = await ChatNotifications.takeCommand();
+    if (command == null || !mounted) return;
+    final text = command['share'];
+    final Widget page;
+    if (text != null &&
+        text.trim().isNotEmpty &&
+        text.length <= 16384 &&
+        !text.contains('\x00')) {
+      page = ShareTextPage(radio: _controller, text: text);
+    } else {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted)
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute<void>(builder: (_) => page),
+        );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _openLaunchNotification() async {
@@ -273,6 +299,8 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   void dispose() {
     if (ChatNotifications.reply == _controller.quickReply)
       ChatNotifications.reply = null;
+    if (ChatNotifications.commandReady == _takeCommand)
+      ChatNotifications.commandReady = null;
     _lifecycle.dispose();
     _eventSubscription?.cancel();
     _notificationTapSubscription?.cancel();
