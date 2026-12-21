@@ -256,6 +256,11 @@ void main() {
     final manualApply = find.byKey(
       const ValueKey<String>('location-coordinates-apply'),
     );
+    expect(
+      tester.getTopLeft(manualLongitude).dy -
+          tester.getBottomLeft(manualLatitude).dy,
+      greaterThanOrEqualTo(16),
+    );
     await tester.enterText(manualLatitude, 'not-a-place');
     await tester.enterText(manualLongitude, '20.25');
     await tester.tap(manualApply);

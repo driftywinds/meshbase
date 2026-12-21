@@ -1281,7 +1281,7 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
               ),
               onChanged: (_) => _clearErrors(),
             ),
-            const SizedBox(height: MeshbaseSpace.sm),
+            const SizedBox(height: MeshbaseSpace.lg),
             TextField(
               key: const ValueKey<String>('location-coordinates-longitude'),
               controller: _longitude,
@@ -1300,7 +1300,7 @@ class _CoordinatesDialogState extends State<_CoordinatesDialog> {
               onChanged: (_) => _clearErrors(),
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: MeshbaseSpace.sm),
+            const SizedBox(height: MeshbaseSpace.lg),
             Text(
               Strings.locationCoordinatesHelper,
               style: theme.textTheme.bodySmall,
