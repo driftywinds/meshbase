@@ -666,6 +666,28 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ),
                 ),
                 const Divider(height: 1),
+                if (widget.library case final library?)
+                  ListTile(
+                    leading: const Icon(Icons.star_outline),
+                    title: Text(
+                      library.starred(widget.threadKey, message.id)
+                          ? Strings.unstar
+                          : Strings.starMessage,
+                    ),
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      try {
+                        await library.toggleStar(widget.threadKey, message.id);
+                      } on Object {
+                        if (mounted)
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(Strings.chatOrganizeError),
+                            ),
+                          );
+                      }
+                    },
+                  ),
                 ListTile(
                   leading: const Icon(Icons.copy_outlined),
                   title: const Text(Strings.copyAction),

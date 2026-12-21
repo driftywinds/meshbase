@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_library.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -38,6 +39,25 @@ void main() {
     expect(fresh.pinned(key), isTrue);
     expect(fresh.archived(key), isTrue);
   });
+  test(
+    'starred search is scoped to original messages and clears with history',
+    () async {
+      const key = 'contact:x';
+      final model = AppModel();
+      final first = model.sendMessage(key, 'first');
+      await store.insertMessage(key, first);
+      await store.insertMessage(key, model.sendMessage(key, 'second'));
+      await store.library.toggleStar(key, first.id);
+      expect((await reopen()).starred(key, first.id), isTrue);
+      expect(
+        (await store.filteredMessages('', starred: true)).single.message.id,
+        first.id,
+      );
+      expect(await store.filteredMessages('second', starred: true), isEmpty);
+      await store.clearThread(key);
+      expect((await reopen()).starred(key, first.id), isFalse);
+    },
+  );
   test('pins survive restart and unpin independently', () async {
     await store.library.togglePin('channel:1');
     expect((await reopen()).pinned('channel:1'), isTrue);

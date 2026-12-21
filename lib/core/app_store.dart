@@ -1681,6 +1681,13 @@ class AppStore {
     String query, {
     String? beforeId,
     int limit = searchPageSize,
+  }) => filteredMessages(query, beforeId: beforeId, limit: limit);
+
+  Future<List<({String threadKey, ChatMessageView message})>> filteredMessages(
+    String query, {
+    String? beforeId,
+    int limit = searchPageSize,
+    bool starred = false,
   }) async {
     final escaped = query
         .replaceAll(r'\', r'\\')
@@ -1690,6 +1697,7 @@ class AppStore {
       "SELECT m.* FROM messages m "
       "${beforeId == null ? '' : 'JOIN messages cursor ON cursor.client_id = ? AND (m.sent_at < cursor.sent_at OR (m.sent_at = cursor.sent_at AND m.id < cursor.id)) '}"
       "WHERE m.text LIKE ? ESCAPE '\\' "
+      "${starred ? "AND EXISTS (SELECT 1 FROM meta WHERE key = 'chat/' || m.thread_key || '/star/' || m.client_id) " : ''}"
       'ORDER BY m.sent_at DESC, m.id DESC LIMIT ?',
       <Object?>[?beforeId, '%$escaped%', limit],
     );

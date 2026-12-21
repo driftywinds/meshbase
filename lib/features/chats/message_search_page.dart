@@ -34,6 +34,21 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   bool _searched = false;
   bool _more = false;
   bool _paging = false;
+  bool _starred = false;
+  bool get _filtered => _starred;
+  Future<List<({String threadKey, ChatMessageView message})>> _read(
+    AppStore store,
+    String text, {
+    String? beforeId,
+    required int limit,
+  }) => _filtered
+      ? store.filteredMessages(
+          text,
+          beforeId: beforeId,
+          limit: limit,
+          starred: _starred,
+        )
+      : store.searchMessages(text, beforeId: beforeId, limit: limit);
 
   Future<void> _loadMore() async {
     if (_paging || _loading || _results.isEmpty) return;
@@ -42,7 +57,8 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     if (store == null) return;
     setState(() => _paging = true);
     try {
-      final page = await store.searchMessages(
+      final page = await _read(
+        store,
         _pendingQuery,
         beforeId: _results.last.message.id,
         limit: AppStore.searchPageSize + 1,
@@ -116,7 +132,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     _paging = false;
     final query = text.trim();
     _pendingQuery = query;
-    if (query.isEmpty) {
+    if (query.isEmpty && !_filtered) {
       if (mounted) {
         setState(() {
           _results = const [];
@@ -145,7 +161,8 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       _error = null;
     });
     try {
-      final results = await store.searchMessages(
+      final results = await _read(
+        store,
         query,
         limit: AppStore.searchPageSize + 1,
       );
@@ -375,7 +392,22 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     final storeMissing = widget.controller.store == null;
     final error = _error;
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.searchMessagesTitle)),
+      appBar: AppBar(
+        title: const Text(Strings.searchMessagesTitle),
+        actions: [
+          if (!storeMissing)
+            IconButton(
+              tooltip: Strings.starredMessages,
+              isSelected: _starred,
+              selectedIcon: const Icon(Icons.star),
+              icon: const Icon(Icons.star_outline),
+              onPressed: () {
+                setState(() => _starred = !_starred);
+                unawaited(_search(_query.text));
+              },
+            ),
+        ],
+      ),
       body: Column(
         children: <Widget>[
           Padding(
