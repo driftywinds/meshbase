@@ -190,6 +190,8 @@ A missing keystore fails the release build.
 
 ## Documentation
 
+- [Meshbase user manual](manual/README.md) · [Set up your first radio](manual/src/content/docs/start/first-radio.md) · [Troubleshooting](manual/src/content/docs/insights/troubleshooting.md)
+
 - [Protocol layer](docs/protocol.md) · [Message store](docs/message-store.md) ·
   [Chat thread](docs/chat-thread.md) · [Contact types](docs/contact-types.md)
 - [Design system](docs/design-system.md) · [Maps](docs/maps.md) ·

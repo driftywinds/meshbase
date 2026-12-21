@@ -193,6 +193,25 @@ One agent may hold several roles. The lead always owns the final answer.
   `flutter test --coverage` and the protocol package tests. The Android APK is
   built by the release workflow, not on pull requests.
 
+## Keep documentation in sync
+
+- For every code change, check the affected user journeys against the Android
+  user manual in `manual/src/content/docs/`, the README, and relevant `docs/`
+  references. Update affected pages in the same PR, including cross-links,
+  screen names, defaults, limits, permissions, errors and recovery steps.
+  Check related guides when moving, renaming or retiring a control.
+- Verify instructions against the implementation and tests. Identify features
+  that require a newer build or firmware, and mark experimental features.
+  Keep version and download references current when cutting a stable release.
+- Review affected screenshots and captions. Replace outdated images with
+  approved, sanitised captures, or remove misleading images and record the
+  exact replacement screen and state in `manual/SCREENSHOTS.md`. Never commit
+  keys, QR credentials, private conversations or real personal locations.
+- For manual changes, run `npm ci` and `npm run build` from `manual/` with
+  the Node version in `.node-version`. Check changed pages on a phone-sized
+  viewport and desktop. Include documentation changes and verification in
+  the PR summary, or explain why the change has no documentation impact.
+
 ## Release
 
 - Trigger: pushing a tag `vX.Y.Z`, or `workflow_dispatch` with a tag input.
