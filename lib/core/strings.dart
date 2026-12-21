@@ -35,6 +35,8 @@ abstract final class Strings {
     'Please confirm receipt.',
     'Battery low, going offline.',
   ];
+  static const insertLocation = 'Choose coordinates';
+  static const previewLocation = 'Insert coordinates into draft?';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';
