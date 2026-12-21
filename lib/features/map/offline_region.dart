@@ -137,6 +137,14 @@ class RegionLibrary {
     await db.execute(
       'CREATE TABLE IF NOT EXISTS map_choice(id INTEGER PRIMARY KEY)',
     );
+    // New tables sit alongside version-one GeoJSON. Empty content marks
+    // a raster region whose validated tiles live in our own database.
+    await db.execute('''CREATE TABLE IF NOT EXISTS raster_tiles(
+      region INTEGER NOT NULL,z INTEGER NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,
+      image BLOB NOT NULL,PRIMARY KEY(region,z,x,y))''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS raster_info(
+      region INTEGER PRIMARY KEY, bytes INTEGER NOT NULL,
+      min_z INTEGER NOT NULL,max_z INTEGER NOT NULL)''');
     return RegionLibrary(db);
   }
 
@@ -152,7 +160,8 @@ class RegionLibrary {
 
   Future<List<RegionInfo>> list() async => [
     for (final row in await db.rawQuery(
-      'SELECT id,name,credit,length(content) AS bytes FROM regions ORDER BY id DESC',
+      'SELECT id,name,credit,COALESCE(r.bytes,length(content)) AS bytes '
+      'FROM regions LEFT JOIN raster_info r ON r.region=id ORDER BY id DESC',
     ))
       (
         id: row['id'] as int,
@@ -190,6 +199,10 @@ class RegionLibrary {
     return bytes.takeBytes();
   }
 
-  Future<void> remove(int id) =>
-      db.delete('regions', where: 'id=?', whereArgs: [id]);
+  Future<void> remove(int id) => db.transaction((txn) async {
+    await txn.delete('raster_tiles', where: 'region=?', whereArgs: [id]);
+    await txn.delete('raster_info', where: 'region=?', whereArgs: [id]);
+    await txn.delete('map_choice', where: 'id=?', whereArgs: [id]);
+    await txn.delete('regions', where: 'id=?', whereArgs: [id]);
+  });
 }

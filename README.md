@@ -58,7 +58,10 @@ It ships Dark (default), Light and System themes with six curated accents
 
 - Scan a contact QR code, import an advert or enter a public key. Organize contacts with private names, groups, notes and favourites. **Heard devices** includes unsaved nodes.
 - Find nearby repeaters and sensors, trace a route and inspect signal quality at each hop. Compare two nodes’ telemetry on one timeline, set thresholds and export CSV. Readings may include locations.
-- Search and filter markers on OpenStreetMap. Your phone’s location stays separate from reported node positions. Switch between live maps and [downloaded regions](docs/maps.md#offline-vector-regions). Import GeoJSON or download a simplified vector map. Downloads share nearby tile coordinates with OpenFreeMap.
+- Search and filter markers on OpenStreetMap. Your phone’s location stays separate from reported node positions.
+- [Save an area](docs/maps.md#offline-vector-regions) at your preferred detail level or import GeoJSON and raster MBTiles. Downloads share nearby tile coordinates with OpenFreeMap.
+- [Record a trail](docs/maps.md#local-trails), exchange GPX files and draw private routes, boundaries, circles and notes.
+- Compare [coverage heatmaps](docs/coverage-heatmap.md) from two outings. Use local elevation files to check [terrain profiles](docs/terrain.md) (Experimental).
 
 </details>
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -30,6 +29,7 @@ import 'map_markers.dart';
 import 'map_search.dart';
 import 'map_tiles.dart';
 import 'offline_region.dart';
+import 'raster_region.dart';
 import 'region_page.dart';
 import 'trail_page.dart';
 
@@ -119,8 +119,7 @@ class _MapPageState extends State<MapPage> {
         if (mounted) setState(() => _readingSource = false);
         return;
       }
-      final bytes = await library.read(info.id);
-      final data = await Isolate.run(() => FieldRegion.parse(bytes));
+      final data = await library.loadRegion(info.id);
       if (mounted)
         _showRegion(
           (info: info, data: data),
@@ -157,7 +156,12 @@ class _MapPageState extends State<MapPage> {
       if (!mounted || _region != next || !_mapReady) return;
       final points = next.data.points;
       if (points.length == 1) {
-        _mapController.move(points.first, 14);
+        _mapController.move(
+          points.first,
+          next.data is RasterRegion
+              ? (next.data as RasterRegion).initialZoom
+              : 14,
+        );
         return;
       }
       _mapController.fitCamera(
@@ -228,7 +232,9 @@ class _MapPageState extends State<MapPage> {
     } else if (_region case final region?) {
       final points = region.data.points;
       _initialCenter = points.first;
-      _initialZoom = 14;
+      _initialZoom = region.data is RasterRegion
+          ? (region.data as RasterRegion).initialZoom
+          : 14;
       _initialCameraFit = points.length == 1
           ? null
           : CameraFit.coordinates(
