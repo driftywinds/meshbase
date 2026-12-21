@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart'
     show AppModel, ContactView, RadioConnection;
+import 'package:meshbase/core/chat_library.dart';
 import 'package:meshbase/core/delivery_status_display.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/strings.dart';
@@ -26,6 +27,32 @@ String _draft(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
+  testWidgets('composer keyboard preferences apply only in chats', (
+    tester,
+  ) async {
+    final library = ChatLibrary();
+    await library.setFocusComposer(true);
+    await library.setCapitalize(false);
+    for (final cli in [false, true]) {
+      await tester.pumpWidget(
+        _app(
+          ChatThreadPage(
+            library: library,
+            threadKey: cli ? 'cli:x' : 'contact:x',
+            title: 'Alex',
+            isChannel: false,
+            isCli: cli,
+          ),
+        ),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.autofocus, !cli);
+      expect(
+        field.textCapitalization,
+        cli ? TextCapitalization.sentences : TextCapitalization.none,
+      );
+    }
+  });
   testWidgets('a fresh draft can queue while an earlier save is pending', (
     tester,
   ) async {

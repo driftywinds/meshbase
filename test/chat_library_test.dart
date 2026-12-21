@@ -28,6 +28,23 @@ void main() {
   }
 
   test(
+    'composer preferences survive reopening and reset to original defaults',
+    () async {
+      final lib = store.library;
+      expect(lib.focusComposer, isFalse);
+      expect(lib.capitalize, isTrue);
+      await lib.setFocusComposer(true);
+      await lib.setCapitalize(false);
+      final opened = await reopen();
+      expect(opened.focusComposer, isTrue);
+      expect(opened.capitalize, isFalse);
+      await opened.setFocusComposer(false);
+      await opened.setCapitalize(true);
+      expect((await reopen()).focusComposer, isFalse);
+      expect((await reopen()).capitalize, isTrue);
+    },
+  );
+  test(
     'quick replies survive reopening and allow removing every default',
     () async {
       await store.library.setTemplates(['saved', 'location', 'Ready.']);

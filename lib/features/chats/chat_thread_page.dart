@@ -1931,7 +1931,12 @@ class _ComposerState extends State<_Composer> {
                         minLines: 1,
                         maxLines: 5,
                         keyboardType: TextInputType.multiline,
-                        textCapitalization: TextCapitalization.sentences,
+                        autofocus:
+                            !widget.isCli && widget.library.focusComposer,
+                        textCapitalization:
+                            widget.isCli || widget.library.capitalize
+                            ? TextCapitalization.sentences
+                            : TextCapitalization.none,
                         decoration: InputDecoration(
                           hintText: Strings.messageShortPlaceholder,
                           isDense: true,
