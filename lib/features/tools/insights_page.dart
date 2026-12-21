@@ -8,6 +8,8 @@ import '../../core/chat_message.dart';
 import '../../core/heard_node.dart';
 import '../../core/mesh_insights.dart';
 import '../../core/radio/radio_controller.dart';
+import '../chats/outbox_page.dart';
+import '../contacts/directory_page.dart';
 import 'signal_info.dart';
 import 'stats_page.dart';
 
@@ -324,11 +326,112 @@ class _InsightsPageState extends State<InsightsPage> {
                     Text(
                       'Unconfirmed direct message parts in the last 7 days: ${data.unconfirmed}. They may still have arrived.',
                     ),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    title: const Text('Troubleshoot'),
+                    children: [
+                      ListenableBuilder(
+                        listenable: radio.outboxChanges,
+                        builder: (context, _) =>
+                            _guidance(context, data, active),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _guidance(BuildContext context, MeshInsights data, bool active) {
+    final model = radio.model;
+    final connected = model.connection == RadioConnection.connected;
+    final device = model.device;
+    final waiting = radio.waiting;
+    final battery = device?.batteryMv ?? 0;
+    final threshold = radio.alertRules.battery;
+    final full =
+        device != null &&
+        device.contactCap > 0 &&
+        model.contacts.length >= device.contactCap;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: MeshbaseSpace.md,
+      children: [
+        if (!connected)
+          Text(
+            model.connection == RadioConnection.connecting
+                ? 'Wait for the connection to finish before checking signal levels.'
+                : 'Check radio power and the phone connection. Reconnect before testing the mesh.',
+          ),
+        if (connected &&
+            (radio.session?.lastReply == null || radio.history.errors > 0))
+          const Text(
+            'Check the connection log below. If Signal info still gets no response, check power and reconnect.',
+          ),
+        if (connected && battery > 0 && battery <= threshold)
+          Text(
+            'Last battery reading $battery mV is at or below the $threshold mV alert threshold. Check the power supply and charge the radio if needed.',
+          ),
+        if (!active && connected)
+          const Text(
+            'Check the antenna and compare your tuning profile with a nearby node. A quiet channel alone does not indicate a fault.',
+          ),
+        if (connected) ...[
+          const Text(
+            'Check Bluetooth strength if using Bluetooth. Compare the noise floor with your usual readings at this location. If higher, move away from nearby electronics and check again.',
+          ),
+          OutlinedButton(
+            onPressed: () =>
+                showSignalInfo(context, model: model, controller: radio),
+            child: const Text('Open Signal info'),
+          ),
+        ],
+        if (full && radio.store != null) ...[
+          const Text(
+            'Radio contact slots are full. Review saved contacts before archiving any.',
+          ),
+          OutlinedButton(
+            onPressed: () {
+              if (model.device == device && radio.store != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => DirectoryPage(radio: radio),
+                  ),
+                );
+              }
+            },
+            child: const Text('Review contact directory'),
+          ),
+        ],
+        if (data.unconfirmed > 0)
+          const Text(
+            'Check delivery details before retrying. A retry can duplicate a message. If the same contact repeatedly misses acknowledgements, review their saved path.',
+          ),
+        if (waiting.isNotEmpty)
+          Text(
+            radio.paused
+                ? 'The queue is paused. Review waiting messages before resuming.'
+                : !connected
+                ? 'Queued messages are waiting for a radio connection.'
+                : waiting.first.$1.startsWith('contact:') &&
+                      radio.waitingForAckSlot
+                ? 'Waiting for an acknowledgement slot. Check earlier sends before retrying.'
+                : 'Review queue order, expiry and progress in Outbox.',
+          ),
+        if (data.unconfirmed > 0 || waiting.isNotEmpty || data.pending > 0)
+          OutlinedButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => OutboxPage(radio: radio)),
+            ),
+            child: const Text('Review Outbox'),
+          ),
       ],
     );
   }

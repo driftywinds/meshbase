@@ -7,10 +7,13 @@ import 'package:meshbase/core/mesh_insights.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/features/tools/insights_page.dart';
 
+import 'fixtures.dart';
+
 class _Store extends Fake implements AppStore {
   bool enabled = false;
   bool failSave = false;
   int parts = 0;
+  int unconfirmed = 0;
   @override
   Future<void> setAckEstimates(bool value) async {
     if (failSave) throw StateError('write failed');
@@ -28,10 +31,40 @@ class _Store extends Fake implements AppStore {
                 span: const Duration(days: 2),
               )
             : null,
-      );
+      )..unconfirmed = unconfirmed;
 }
 
 void main() {
+  testWidgets('troubleshooting follows the live link and keeps retry manual', (
+    tester,
+  ) async {
+    final store = _Store()..unconfirmed = 2;
+    final model = AppModel(device: testModel().device);
+    final radio = RadioController(model, store: store);
+    radio.alertRules.battery = model.device!.batteryMv;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: InsightsPage(radio: radio),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review Outbox'), findsNothing);
+    await tester.tap(find.text('Troubleshoot'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check radio power'), findsOneWidget);
+    expect(find.textContaining('alert threshold'), findsNothing);
+    expect(find.textContaining('duplicate a message'), findsOneWidget);
+    expect(find.text('Review Outbox'), findsOneWidget);
+    expect(find.text('Open Signal info'), findsNothing);
+    radio.model.setConnection(RadioConnection.connected);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check the antenna'), findsOneWidget);
+    expect(find.textContaining('alert threshold'), findsOneWidget);
+    expect(find.text('Open Signal info'), findsOneWidget);
+    expect(find.textContaining('Check radio power'), findsNothing);
+    expect(radio.waiting, isEmpty);
+  });
   testWidgets('offline insights distinguish quiet history from disconnection', (
     tester,
   ) async {
