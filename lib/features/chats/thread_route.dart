@@ -19,9 +19,9 @@ import '../connect/connect_page.dart' show ConnectPage;
 import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
-import '../map/map_page.dart';
 import 'chat_thread_page.dart';
 import 'message_search_page.dart';
+import 'message_shortcuts.dart';
 import 'outbox_page.dart';
 import 'retry_delivery.dart';
 
@@ -318,14 +318,11 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               ),
             ...widget.model.contacts,
           ],
-          previewLocation: (point) => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => MapPage(
-                model: widget.model,
-                controller: widget.controller,
-                messagePoint: point,
-              ),
-            ),
+          previewLocation: (point) => previewChatLocation(
+            context,
+            widget.model,
+            widget.controller,
+            point,
           ),
           openChannel: (destination) => Navigator.of(context).push(
             MaterialPageRoute<void>(

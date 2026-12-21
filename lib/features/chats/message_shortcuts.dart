@@ -3,6 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
 import '../../core/chat_items.dart';
+import '../../core/radio/radio_controller.dart';
+import '../map/map_page.dart';
+
+Future<void> previewChatLocation(
+  BuildContext context,
+  AppModel model,
+  RadioController? controller,
+  LatLng point,
+) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        MapPage(model: model, controller: controller, messagePoint: point),
+  ),
+);
 
 /// Only offer exact, unambiguous local destinations. A link must never
 /// create a channel, reveal a key or change the selected flood scope.
