@@ -255,6 +255,35 @@ void main() {
     });
   }
 
+  testWidgets(
+    'wrapped radio setup actions keep a finger gap on narrow screens',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final (controller, _) = await menuRadio(maxChannels: 8);
+      await controller.setOnboardingStage(OnboardingStage.radio);
+      await tester.pumpWidget(_app(controller));
+      await tester.pumpAndSettle();
+      final apply = find.byKey(
+        const ValueKey<String>('onboarding-apply-preset'),
+      );
+      final keep = find.byKey(
+        const ValueKey<String>('onboarding-keep-current'),
+      );
+      final custom = find.byKey(const ValueKey<String>('onboarding-custom'));
+      await tester.ensureVisible(custom);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(keep).top - tester.getRect(apply).bottom,
+        greaterThanOrEqualTo(12),
+      );
+      final a = tester.getRect(keep), b = tester.getRect(custom);
+      expect(b.left - a.right >= 12 || b.top - a.bottom >= 12, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('radio step shows the offline snapshot and Skip writes nothing', (
     tester,
   ) async {
