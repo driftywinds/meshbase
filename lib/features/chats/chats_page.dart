@@ -291,7 +291,7 @@ class _ThreadRow extends StatelessWidget {
         ? '${model.channelSenderLabel(message.senderName!)}: ${message.text}'
         : previewStatus == null || previewStatus == MessageStatus.acknowledged
         ? ownPreview
-        : '$ownPreview · ${deliveryStatusText(previewStatus)}${previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued ? ' · Waiting for ACK' : ''}';
+        : '$ownPreview · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? ' · Waiting for ACK' : ''}';
 
     final hasUnread = unread > 0;
     final failed =

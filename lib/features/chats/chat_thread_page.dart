@@ -489,7 +489,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _showMessageActions(ChatMessageView message) async {
     unawaited(_tryHaptic());
-    final failed = message.status == MessageStatus.failed;
+    final failed = message.status?.retryable == true;
     final direct = !widget.isChannel && !widget.isCli;
     final hasContact = direct && widget.contactExists == true;
     final hasUnresolvedContact = direct && widget.contactExists == false;
@@ -515,6 +515,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               MessageStatus.acknowledged =>
                 Strings.messageInfoStatusAcknowledgedProvenance,
               MessageStatus.failed => Strings.messageInfoStatusFailedProvenance,
+              _ => deliveryStatusSemantics(status),
             };
     }
     final timeValue =
@@ -1781,7 +1782,7 @@ class _MessageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final out = message.isOutbound;
-    final failed = message.status == MessageStatus.failed;
+    final failed = message.status?.retryable == true;
     // Channel messages carry a claimed name and nothing else, so the avatar is
     // a cue for telling names apart, not a statement of identity.
     final showAvatar = isChannel && !out;
@@ -1892,7 +1893,7 @@ class _MessageRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 3, right: 4),
                         child: Text(
-                          Strings.statusFailed,
+                          deliveryStatusText(message.status!),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: context.palette.onDangerContainer,
                           ),
@@ -1916,10 +1917,14 @@ class _MessageRow extends StatelessWidget {
                         ),
                       ),
                       Tooltip(
-                        message: Strings.retryTooltip,
+                        message: message.status == MessageStatus.failed
+                            ? Strings.retryTooltip
+                            : deliveryStatusSemantics(message.status!),
                         triggerMode: TooltipTriggerMode.manual,
                         child: Semantics(
-                          tooltip: Strings.retryTooltip,
+                          tooltip: message.status == MessageStatus.failed
+                              ? Strings.retryTooltip
+                              : deliveryStatusSemantics(message.status!),
                           child: const SizedBox.shrink(),
                         ),
                       ),
@@ -2389,6 +2394,12 @@ String deliveryStatusText(MessageStatus status) {
     MessageStatus.sent => Strings.statusSent,
     MessageStatus.acknowledged => Strings.statusAcknowledged,
     MessageStatus.failed => Strings.statusFailed,
+    MessageStatus.sending => 'Sending',
+    MessageStatus.unconfirmed => 'Unconfirmed',
+    MessageStatus.localFailure => 'Failed locally',
+    MessageStatus.rejected => 'Rejected',
+    MessageStatus.cancelled => 'Cancelled',
+    MessageStatus.expired => 'Expired',
   };
 }
 
@@ -2423,6 +2434,12 @@ IconData _statusIcon(MessageStatus status) {
     MessageStatus.sent => Icons.check,
     MessageStatus.acknowledged => Icons.done_all,
     MessageStatus.failed => Icons.error_outline,
+    MessageStatus.sending => Icons.sync,
+    MessageStatus.unconfirmed => Icons.help_outline,
+    MessageStatus.localFailure => Icons.phonelink_erase,
+    MessageStatus.rejected => Icons.block,
+    MessageStatus.cancelled => Icons.cancel_outlined,
+    MessageStatus.expired => Icons.timer_off_outlined,
   };
 }
 
@@ -2434,6 +2451,12 @@ IconData _descriptiveStatusIcon(MessageStatus status) {
     MessageStatus.sent => Icons.check,
     MessageStatus.acknowledged => Icons.done_all,
     MessageStatus.failed => Icons.error_outline,
+    MessageStatus.sending => Icons.sync,
+    MessageStatus.unconfirmed => Icons.help_outline,
+    MessageStatus.localFailure => Icons.phonelink_erase,
+    MessageStatus.rejected => Icons.block,
+    MessageStatus.cancelled => Icons.cancel_outlined,
+    MessageStatus.expired => Icons.timer_off_outlined,
   };
 }
 
@@ -2449,6 +2472,12 @@ Color _statusIconColor(
     MessageStatus.acknowledged =>
       outbound ? palette.onOwnBubble : palette.accent,
     MessageStatus.failed => palette.danger,
+    MessageStatus.sending => metaColor,
+    MessageStatus.unconfirmed => metaColor,
+    MessageStatus.localFailure => palette.danger,
+    MessageStatus.rejected => palette.danger,
+    MessageStatus.cancelled => metaColor,
+    MessageStatus.expired => metaColor,
   };
 }
 
@@ -2459,5 +2488,12 @@ String deliveryStatusSemantics(MessageStatus status) {
     MessageStatus.sent => Strings.statusSentSemantics,
     MessageStatus.acknowledged => Strings.statusAcknowledgedSemantics,
     MessageStatus.failed => Strings.statusFailedSemantics,
+    MessageStatus.sending => 'Sending. Submitting to the radio.',
+    MessageStatus.unconfirmed => 'Unconfirmed. The radio may have transmitted this message. Retrying could send a duplicate.',
+    MessageStatus.localFailure =>
+      'Failed locally. Submission failed on this phone.',
+    MessageStatus.rejected => 'Rejected. The radio rejected this request.',
+    MessageStatus.cancelled => 'Cancelled. Cancelled before transmission.',
+    MessageStatus.expired => 'Expired. The deadline passed before submission.',
   };
 }

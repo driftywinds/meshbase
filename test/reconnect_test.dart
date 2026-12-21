@@ -398,7 +398,7 @@ void main() {
     );
     expect(
       model.messagesFor('contact:010203040506').last.status,
-      MessageStatus.failed,
+      MessageStatus.localFailure,
     );
     await controller.disconnect();
   });

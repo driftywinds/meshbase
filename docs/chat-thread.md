@@ -446,3 +446,12 @@ The companion's eight direct ACK slots advance in a ring. Before reuse,
 the outbox waits for the specific slot's ACK or radio-provided timeout. A
 zero estimate has no invented deadline. Disconnect resets the window and
 queued messages resume on reconnect. Unrelated radio requests can still run.
+ 
+## Submission evidence
+
+A submission in progress is recorded before the radio write. After process
+death it becomes Unconfirmed, as do timed-out direct sends. A late matching
+ACK can still confirm an attempt. Failed locally means a known preflight
+failure and Rejected requires an explicit error code from the radio. The
+legacy No ACK value remains readable. Cancelled and Expired refer to unsent
+work only. Channel and CLI messages never require a recipient ACK.

@@ -563,7 +563,12 @@ void main() {
               deliveryStatusDisplay: DeliveryStatusDisplay.descriptive,
               onRetry: (ChatMessageView message) => retried.add(message.id),
               messages: <ChatMessageView>[
-                for (final (index, status) in MessageStatus.values.indexed)
+                for (final (index, status) in [
+                  MessageStatus.queued,
+                  MessageStatus.sent,
+                  MessageStatus.acknowledged,
+                  MessageStatus.failed,
+                ].indexed)
                   ChatMessageView(
                     id: status.name,
                     text: 'message ${status.name}',

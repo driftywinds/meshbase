@@ -1050,7 +1050,8 @@ class AppModel extends ChangeNotifier {
     if (index == -1) return;
     final current = list[index];
     if (!current.isOutbound ||
-        current.status != MessageStatus.failed ||
+        current.status?.retryable != true ||
+        current.attempt >= 255 ||
         threadKey.startsWith('cli:')) {
       return;
     }
