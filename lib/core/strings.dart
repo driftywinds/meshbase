@@ -207,6 +207,7 @@ abstract final class Strings {
       'command type flag rather than as a direct message.';
   static const channelWarning = 'Names in channels are claimed, not verified.';
   static const channelWarningShort = 'Unverified names';
+  static const channelSettings = 'Channel settings';
   static const channelInfoWarningTitle = 'Channel warning';
   static const channelClaimedSenderTooltip =
       'Claimed sender name — not verified';
