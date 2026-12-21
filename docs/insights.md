@@ -3,6 +3,12 @@
 Open Settings → MeshCore → Tools → Meshbase Insights or tap Delivery
 insights on a chat contact. Refresh updates the history snapshot.
 
+**Mesh health** appears at the top of the main Insights page. It separates
+the phone connection and last radio reply from incoming messages or observed
+adverts in the last 24 hours. A quiet history can reflect time disconnected.
+Unconfirmed direct parts are counted separately over seven days. Refresh
+after a late acknowledgement. This summary makes no extra radio requests.
+
 Incoming activity counts stored direct and channel messages by phone
 receipt time for the last seven days and preceding seven days. CLI traffic
 is excluded. A unique busiest local hour is shown from three observations.

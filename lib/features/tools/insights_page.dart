@@ -5,6 +5,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/heard_node.dart';
 import '../../core/mesh_insights.dart';
 import '../../core/radio/radio_controller.dart';
 import 'signal_info.dart';
@@ -158,6 +159,11 @@ class _InsightsPageState extends State<InsightsPage> {
           return ListView(
             padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
             children: [
+              if (contact == null)
+                ListenableBuilder(
+                  listenable: radio.model,
+                  builder: (context, _) => _summary(context, data),
+                ),
               const SectionHeader('Direct messages · Last 7 days'),
               MeshCard(
                 children: [
@@ -267,11 +273,9 @@ class _InsightsPageState extends State<InsightsPage> {
     );
   }
 
-  Widget _health(BuildContext context) {
-    final model = radio.model;
-    final device = model.device;
-    final clock = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final recent = model.heardNodes
+  List<HeardNode> _recentNodes(DateTime time) {
+    final clock = time.millisecondsSinceEpoch ~/ 1000;
+    return radio.model.heardNodes
         .where(
           (node) =>
               node.appObserved &&
@@ -279,6 +283,60 @@ class _InsightsPageState extends State<InsightsPage> {
               node.lastObservedAt > clock - const Duration(hours: 24).inSeconds,
         )
         .toList();
+  }
+
+  Widget _summary(BuildContext context, MeshInsights data) {
+    final time = DateTime.now();
+    final connection = radio.model.connection;
+    final reply = radio.session?.lastReply;
+    final active =
+        data.receivedInLastDay(time) || _recentNodes(time).isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Mesh health'),
+        MeshCard(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(MeshbaseSpace.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: MeshbaseSpace.sm,
+                children: [
+                  Text(switch (connection) {
+                    RadioConnection.disconnected =>
+                      'Phone disconnected from radio',
+                    RadioConnection.connecting => 'Connecting to radio…',
+                    RadioConnection.connected => 'Phone connected to radio',
+                  }, style: Theme.of(context).textTheme.titleMedium),
+                  if (connection == RadioConnection.connected)
+                    Text(
+                      reply == null || reply.isAfter(time)
+                          ? 'No radio reply recorded this session.'
+                          : 'Last radio reply ${formatAge(reply, now: time)}.',
+                    ),
+                  Text(
+                    active
+                        ? 'Incoming messages or adverts recorded in the last 24 hours.'
+                        : 'No incoming messages or adverts recorded in 24 hours. The mesh may still be active.',
+                  ),
+                  if (data.unconfirmed > 0)
+                    Text(
+                      'Unconfirmed direct message parts in the last 7 days: ${data.unconfirmed}. They may still have arrived.',
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _health(BuildContext context) {
+    final model = radio.model;
+    final device = model.device;
+    final recent = _recentNodes(DateTime.now());
     final connected = model.connection == RadioConnection.connected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

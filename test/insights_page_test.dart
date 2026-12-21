@@ -48,6 +48,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No direct sends'), findsOneWidget);
+    expect(find.text('Phone disconnected from radio'), findsOneWidget);
+    radio.model.setConnection(RadioConnection.connected);
+    await tester.pump();
+    expect(find.text('Phone connected to radio'), findsOneWidget);
+    expect(find.textContaining('No radio reply'), findsOneWidget);
+    expect(find.textContaining('The mesh may still be active'), findsOneWidget);
+    radio.model.setConnection(RadioConnection.disconnected);
+    await tester.pump();
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.textContaining('Delivery predictions'), findsNothing);
     expect(find.textContaining('A quiet history'), findsOneWidget);
@@ -77,6 +85,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.pumpAndSettle();
       final toggle = find.text('Delivery predictions · Experimental');
+      expect(find.text('Mesh health'), findsNothing);
       expect(toggle, findsOneWidget);
       expect(find.text('How the estimate works'), findsNothing);
       store.failSave = true;
