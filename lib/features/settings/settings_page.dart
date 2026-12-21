@@ -27,6 +27,7 @@ import '../tools/cli_console_page.dart';
 import '../tools/custom_vars_page.dart';
 import '../tools/insights_page.dart';
 import '../tools/stats_page.dart';
+import 'alert_rules_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
 import 'radio_settings_page.dart';
@@ -411,6 +412,20 @@ class _AppTabState extends State<_AppTab> {
             const SectionHeader(Strings.sectionAppearance),
             MeshCard(
               children: <Widget>[
+                if (widget.controller case final radio?)
+                  ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('Notification rules'),
+                    subtitle: const Text(
+                      'Quiet hours, priorities and radio alerts',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => AlertRulesPage(radio: radio),
+                      ),
+                    ),
+                  ),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_off_outlined),
                   title: const Text(Strings.hidePreviewsLabel),

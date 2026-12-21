@@ -49,3 +49,13 @@ claim delivery, identity or that the user has read anything.
   behaviour on hardware.
 - If `POST_NOTIFICATIONS` is denied the app keeps working; `show()` is a no-op
   at the platform level.
+
+## Local rules
+
+Settings → App → Notification rules sets local quiet hours, a per-thread or
+per-alert cooldown, keyword filtering on eligible channel text and priority
+direct contacts. Explicit mutes always win. Optional favourite/repeater
+advert, low voltage (mV), sustained disconnect, queued expiry and telemetry
+alerts use existing observations. Rules never send a radio command.
+Cooldown memory and timers live only while the app runs. Voltage updates
+on attach and device refresh. Hidden previews apply to alerts too.

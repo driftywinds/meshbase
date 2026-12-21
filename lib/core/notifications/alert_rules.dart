@@ -1,0 +1,93 @@
+import 'dart:async';
+import 'dart:convert';
+
+import '../notifications.dart';
+
+class AlertRules {
+  AlertRules();
+  final Set<String> enabled = {};
+  final Set<String> priority = {};
+  int start = 22, end = 7, cooldown = 0, disconnect = 5, battery = 3500;
+  String words = '';
+  final _last = <String, DateTime>{};
+
+  String encode() => jsonEncode({
+    'enabled': enabled.toList(),
+    'priority': priority.toList(),
+    'start': start,
+    'end': end,
+    'cooldown': cooldown,
+    'disconnect': disconnect,
+    'battery': battery,
+    'words': words,
+  });
+  factory AlertRules.parse(String? raw) {
+    if (raw == null) return AlertRules();
+    final data = jsonDecode(raw) as Map;
+    return AlertRules()
+      ..enabled.addAll(List<String>.from(data['enabled'] as List))
+      ..priority.addAll(List<String>.from(data['priority'] as List))
+      ..start = data['start'] as int
+      ..end = data['end'] as int
+      ..cooldown = data['cooldown'] as int
+      ..disconnect = data['disconnect'] as int
+      ..battery = data['battery'] as int
+      ..words = data['words'] as String;
+  }
+  bool quiet(DateTime time) =>
+      enabled.contains('quiet') &&
+      (start < end
+          ? time.hour >= start && time.hour < end
+          : time.hour >= start || time.hour < end);
+  bool allows(String id, DateTime now, {String? channelText, String? peer}) {
+    if (channelText != null && enabled.contains('keywords')) {
+      final keys = words
+          .toLowerCase()
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty);
+      if (keys.isNotEmpty && !keys.any(channelText.toLowerCase().contains))
+        return false;
+    }
+    if (peer != null && priority.contains(peer)) return true;
+    if (quiet(now)) return false;
+    if (cooldown == 0) return true;
+    final last = _last[id];
+    if (last != null &&
+        now.isBefore(last.add(Duration(minutes: cooldown))) &&
+        !now.isBefore(last))
+      return false;
+    _last.removeWhere(
+      (_, at) => now.difference(at) >= Duration(minutes: cooldown),
+    );
+    _last[id] = now;
+    return true;
+  }
+
+  Future<void> alert(
+    String event,
+    String id,
+    String title,
+    String message,
+  ) async {
+    if (!enabled.contains(event) || !allows('$event:$id', DateTime.now()))
+      return;
+    await ChatNotifications.show(
+      threadKey: 'alert:$event:$id',
+      title: title,
+      body: message,
+    );
+  }
+
+  void checkBattery(int mv) {
+    if (mv > 0 && mv <= battery)
+      unawaited(
+        alert(
+          'battery',
+          'radio',
+          'Low radio battery',
+          'Last reported voltage: $mv mV',
+        ),
+      );
+  }
+}

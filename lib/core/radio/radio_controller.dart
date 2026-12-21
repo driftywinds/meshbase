@@ -18,6 +18,8 @@ import '../heard_node.dart';
 import '../map_state.dart';
 import '../message_time.dart';
 import '../notifications.dart';
+import '../notifications/alert_rules.dart';
+import '../notifications/telemetry_alert.dart';
 import '../onboarding.dart';
 import '../strings.dart';
 import '../theme_preference.dart';
@@ -382,6 +384,8 @@ class RadioController implements RadioLink {
       // The transport closing is the only signal that the BLE link died.
       unawaited(session.done.then((_) => _onLinkLost(session, generation)));
       history.add(LinkEvent.attached);
+      _lostAlert?.cancel();
+      alertRules.checkBattery(battery.millivolts);
       model.setConnection(RadioConnection.connected);
       ready = true;
       for (final frame in pending) {
@@ -406,6 +410,7 @@ class RadioController implements RadioLink {
   Future<void> disconnect({bool notifyModel = true}) async {
     if (isConnected) history.add(LinkEvent.disconnected);
     _manualDisconnect = true;
+    _lostAlert?.cancel();
     _linkGeneration++;
     model.setLinkGeneration(_linkGeneration);
     _reconnectTimer?.cancel();
@@ -604,6 +609,7 @@ class RadioController implements RadioLink {
     await store.library.restore();
     await _readPlan(store);
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
+    activeRules = alertRules = AlertRules.parse(await store.loadAlertRules());
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());
     model.setToolbarConfig(await store.loadToolbarConfig());
@@ -688,6 +694,7 @@ class RadioController implements RadioLink {
       firmwareVersion: device.firmwareVersion,
     );
     model.updateDevice(merged);
+    alertRules.checkBattery(battery.millivolts);
     await store?.saveDevice(merged);
     if (model.connection == RadioConnection.connected) {
       // A renamed node should update the keepalive notification too.
@@ -1662,6 +1669,17 @@ class RadioController implements RadioLink {
             : '${model.channelSenderLabel(view.senderName!)}: ${view.text}',
     };
     if (body == null || body.isEmpty) return;
+    if (!alertRules.allows(
+      threadKey,
+      DateTime.now(),
+      channelText: threadKey.startsWith('channel:') ? view.text : null,
+      peer: threadKey.startsWith('contact:')
+          ? model
+                .contactById(threadKey.substring('contact:'.length))
+                ?.publicKeyHex
+          : null,
+    ))
+      return;
     final title = model.displayTitleFor(threadKey);
     final notify = onInboundNotification;
     if (notify != null) {
@@ -1774,6 +1792,19 @@ class RadioController implements RadioLink {
       return;
     }
     history.add(LinkEvent.lost);
+    _lostAlert?.cancel();
+    if (alertRules.enabled.contains('lost'))
+      _lostAlert = Timer(Duration(minutes: alertRules.disconnect), () {
+        if (!isConnected && !_manualDisconnect)
+          unawaited(
+            alertRules.alert(
+              'lost',
+              'radio',
+              'Radio disconnected',
+              'Open Meshbase to check your connection.',
+            ),
+          );
+      });
     // The session has already failed its waiters. Retire this link now, before
     // any await yields, so a clock read from the lost radio is never accepted
     // even if the next reconnect reuses the same generation number.
@@ -2451,6 +2482,7 @@ class RadioController implements RadioLink {
         final pubkeyHex = hexOf(pubkey);
         final observedAt = _nowSeconds();
         _emit(AdvertReceived(pubkey, isNew: false));
+        _advertAlert(model.contactById(pubkeyHex.substring(0, 12)));
         // Persist the observation before the lookup: the radio has already
         // accepted this advert, so a failed or missing contact read must not
         // lose the fact that it was heard.
@@ -2483,6 +2515,7 @@ class RadioController implements RadioLink {
           ),
         );
         _emit(AdvertReceived(contact.pubkey, isNew: true));
+        _advertAlert(view);
       case PushCode.pathUpdated:
         final pubkey = parsePubkeyPush(frame);
         _emit(PathUpdated(pubkey));
@@ -2643,6 +2676,32 @@ class RadioController implements RadioLink {
     }
   }
 
+  AlertRules alertRules = AlertRules();
+  Timer? _lostAlert;
+  Future<void> saveAlertRules(AlertRules rules) async {
+    await store?.saveAlertRules(rules.encode());
+    activeRules = alertRules = rules;
+    if (!rules.enabled.contains('lost')) _lostAlert?.cancel();
+  }
+
+  void _advertAlert(ContactView? contact) {
+    if (contact == null) return;
+    final event = contact.favourite && alertRules.enabled.contains('favourite')
+        ? 'favourite'
+        : contact.type == ContactType.repeater
+        ? 'repeater'
+        : null;
+    if (event != null)
+      unawaited(
+        alertRules.alert(
+          event,
+          contact.publicKeyHex,
+          'Advert received',
+          contact.displayName,
+        ),
+      );
+  }
+
   OutboxPlan _plan = OutboxPlan();
   final outboxChanges = ValueNotifier<int>(0);
   bool _editing = false;
@@ -2741,6 +2800,15 @@ class RadioController implements RadioLink {
       await store?.updateMessageStatus(id, state);
       _outbox.remove(id);
       model.updateMessageStatus(id, state);
+      if (state == MessageStatus.expired)
+        unawaited(
+          alertRules.alert(
+            'expiry',
+            'outbox',
+            'Message expired',
+            'Queued text expired before it was sent.',
+          ),
+        );
     } finally {
       _retiring.remove(id);
     }
