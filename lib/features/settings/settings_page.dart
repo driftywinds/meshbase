@@ -28,6 +28,7 @@ import '../tools/custom_vars_page.dart';
 import '../tools/insights_page.dart';
 import '../tools/stats_page.dart';
 import 'alert_rules_page.dart';
+import 'backup_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
 import 'radio_settings_page.dart';
@@ -560,6 +561,27 @@ class _AppTabState extends State<_AppTab> {
                   ),
                 ),
                 Divider(height: 1, color: context.palette.outline),
+                if (widget.controller?.store != null)
+                  ListTile(
+                    leading: const Icon(Icons.backup_outlined),
+                    title: const Text('Backup and restore'),
+                    subtitle: Text(
+                      widget.model.device == null
+                          ? 'Connect your radio first'
+                          : 'Encrypted local files for this radio',
+                    ),
+                    enabled: widget.model.device != null,
+                    onTap: widget.model.device == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => BackupPage(
+                                owner: widget.model.device!.publicKeyHex,
+                                backups: widget.controller!.store!.backups,
+                              ),
+                            ),
+                          ),
+                  ),
                 ListTile(
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,
