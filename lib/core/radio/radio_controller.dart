@@ -1636,6 +1636,31 @@ class RadioController implements RadioLink {
     return older.length;
   }
 
+  String? replyIdentity(String key) {
+    final radio = model.device;
+    if (radio == null || !key.startsWith('contact:')) return null;
+    final contact = model.contactById(key.substring('contact:'.length));
+    if (contact == null || contact.type != ContactType.chat) return null;
+    return '${radio.publicKeyHex}:${contact.publicKeyHex}';
+  }
+
+  Future<bool> quickReply(String thread, String identity, String text) async {
+    final body = text.trim();
+    if (ChatNotifications.hidePreviews ||
+        identity != replyIdentity(thread) ||
+        model.isMuted(thread) ||
+        body.isEmpty ||
+        utf8.encode(body).length > maxDirectTextBytes ||
+        body.contains('\x00'))
+      return false;
+    try {
+      await enqueueMessage(thread, body);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   /// A local notification for a newly drained inbound message. CLI data and
   /// channel-data frames are admin/diagnostic traffic, not conversations, and
   /// the open thread is already visible, so neither notifies.
@@ -1686,7 +1711,12 @@ class RadioController implements RadioLink {
       notify(threadKey, title, body);
     } else {
       unawaited(
-        ChatNotifications.show(threadKey: threadKey, title: title, body: body),
+        ChatNotifications.show(
+          threadKey: threadKey,
+          title: title,
+          body: body,
+          replyIdentity: replyIdentity(threadKey),
+        ),
       );
     }
   }

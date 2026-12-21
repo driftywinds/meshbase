@@ -119,6 +119,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     _eventSubscription = _controller.events.listen(_onRadioEvent);
     ChatNotifications.ensureHandler();
+    ChatNotifications.reply = _controller.quickReply;
     _notificationTapSubscription = ChatNotifications.taps.listen(
       _openThreadFromNotification,
     );
@@ -270,6 +271,8 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
 
   @override
   void dispose() {
+    if (ChatNotifications.reply == _controller.quickReply)
+      ChatNotifications.reply = null;
     _lifecycle.dispose();
     _eventSubscription?.cancel();
     _notificationTapSubscription?.cancel();

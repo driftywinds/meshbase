@@ -59,3 +59,14 @@ advert, low voltage (mV), sustained disconnect, queued expiry and telemetry
 alerts use existing observations. Rules never send a radio command.
 Cooldown memory and timers live only while the app runs. Voltage updates
 on attach and device refresh. Hidden previews apply to alerts too.
+
+## Android extensions
+
+The Conversation sounds picker opens Android 8+ settings for a dedicated
+channel with an opaque ID per conversation. Other threads continue to use
+the Messages channel. On Android 7+, direct chat notifications can offer a
+short reply. A private, one-shot receiver requires an unlocked device and
+an active Flutter engine. Dart checks the radio and peer identity again and
+only queues a single-frame plain text reply. Hidden previews disable reply.
+Use the composer for longer drafts. See the Android notification guide at
+https://developer.android.com/develop/ui/views/notifications/build-notification.

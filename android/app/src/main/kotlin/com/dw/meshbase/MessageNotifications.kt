@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,7 +27,8 @@ object MessageNotifications {
         threadKey: String,
         title: String,
         body: String,
-        hidePreviews: Boolean = false
+        hidePreviews: Boolean = false,
+        replyIdentity: String? = null
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -80,6 +82,21 @@ object MessageNotifications {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !hidePreviews && replyIdentity != null) {
+                    val reply = Intent(context, ReplyReceiver::class.java).apply {
+                        putExtra("threadKey", threadKey)
+                        putExtra("replyIdentity", replyIdentity)
+                        data = Uri.parse("meshbase://reply/${Uri.encode(threadKey)}")
+                    }
+                    val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                    val send = PendingIntent.getBroadcast(context, ID_BASE, reply,
+                        PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_ONE_SHOT or mutable)
+                    val input = RemoteInput.Builder("reply").setLabel("Short reply").build()
+                    addAction(Notification.Action.Builder(R.drawable.ic_stat_message, "Reply", send)
+                        .addRemoteInput(input).apply {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAuthenticationRequired(true)
+                        }.build())
+                }
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                     @Suppress("DEPRECATION")
                     setPriority(Notification.PRIORITY_HIGH)
