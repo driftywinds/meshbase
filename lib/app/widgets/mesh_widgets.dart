@@ -264,16 +264,21 @@ class EmptyState extends StatelessWidget {
 
 /// A list section heading in the accent colour.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key});
+  const SectionHeader(
+    this.title, {
+    this.topPadding = MeshbaseSpace.xl,
+    super.key,
+  });
 
   final String title;
+  final double topPadding;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MeshbaseSpace.gutter + MeshbaseSpace.xs,
-        MeshbaseSpace.xl,
+        topPadding,
         MeshbaseSpace.gutter,
         MeshbaseSpace.sm,
       ),

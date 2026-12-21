@@ -25,6 +25,32 @@ Widget _appWithController(AppModel model, RadioController controller) =>
     );
 
 void main() {
+  testWidgets('Unread stays close to the toolbar and first chat heading', (
+    tester,
+  ) async {
+    final library = ChatLibrary();
+    final model = testModel()..connection = RadioConnection.connected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ChatsPage(model: model, library: library),
+      ),
+    );
+    final filter = tester.getRect(find.byType(FilterChip));
+    expect(filter.height, greaterThanOrEqualTo(48));
+    expect(
+      filter.top,
+      closeTo(tester.getBottomLeft(find.byType(AppBar)).dy, 0.1),
+    );
+    double gap(String label) =>
+        tester.getTopLeft(find.text(label)).dy - filter.bottom;
+    expect(gap(Strings.channelsSection), inInclusiveRange(4, 8));
+    await library.togglePin('contact:anne');
+    await tester.pumpAndSettle();
+    expect(gap(Strings.pinnedChats), inInclusiveRange(4, 8));
+    expect(gap(Strings.channelsSection), greaterThan(48));
+  });
+
   testWidgets('returning from last unread chat offers all chats', (
     tester,
   ) async {
