@@ -483,7 +483,7 @@ because a second copy might arrive. The wire attempt counter is one byte.
 
 ## Outbox
 
-Tap the Chats title or use View in outbox from a pending message's details.
+Tap the Outbox icon in Chats or use View in outbox from a pending message's details.
 Pending, uncertain and failed items from loaded conversations appear with
 queue positions and per-part status. A multipart batch has one local ID prefix
 and a separate ID per part. Moving a part to the front moves its waiting
