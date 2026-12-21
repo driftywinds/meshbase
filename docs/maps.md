@@ -339,6 +339,20 @@ line strings, polygon outlines and their multi variants. Limit per extract
 is 8 MiB, 50,000 coordinates, 500 pins and 5,000 lines. This is for local
 field extracts. There is no bundled street atlas or route guidance.
 
+## Offline raster maps
+
+Choose **Offline maps > Import MBTiles**, select a trusted file licensed for
+offline use and check the name and attribution before saving. Open the saved
+region to see its tiles. Gaps in coverage or missing zoom levels can leave
+areas blank. Switch to Live to resume network tiles.
+
+Meshbase reads a temporary copy of the [MBTiles archive](https://github.com/mapbox/mbtiles-spec/blob/master/1.3/spec.md)
+and accepts flat metadata and tiles tables with TMS coordinates at zooms 0-19.
+Each tile must decode as a single square PNG or JPEG of 256 or 512 pixels per
+side. Limits are 128 MiB per file, 10,000 tiles and 512 KiB per tile.
+Vector tiles and SQL views are unsupported. Cancelling the tile import rolls
+back the new region. Previously saved GeoJSON regions remain available.
+
 ## Field layers
 
 The layer control above phone location works on online and offline maps.
@@ -372,8 +386,10 @@ separate from received traces.
 
 Recorded in the map's fog on issue #93: online network layer and opt-in upload,
 guessed locations from repeater paths, shared map pins and coordinate links,
-offline raster tiles, animated trace playback, line-of-sight analysis,
-telemetry-driven location refresh, GPX export and in-app pin deep links.
+animated trace playback, telemetry-driven location refresh and in-app pin deep links.
+
+See [coverage heatmaps](coverage-heatmap.md) for measured signal comparisons
+and [terrain profiles](terrain.md) for experimental line-of-sight estimates.
 
 Out of scope: keyed tile providers, firmware/protocol changes, and new map tile
 styles beyond the light/dark behaviour in ADR-0007.
@@ -391,6 +407,7 @@ limits, with up to 2 MiB, 5,000 points and 256 segments. Export writes a
 GPX 1.1 track, preserving gaps, coordinates, available elevations and
 timezone-qualified times in UTC. Other metadata is discarded. Exported files
 contain sensitive location data and are independent of saved trails.
+
 ## Local drawings
 
 Map → Field layers → Drawings starts a route, boundary, circle or annotated

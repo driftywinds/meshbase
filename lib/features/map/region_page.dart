@@ -13,6 +13,7 @@ import '../../core/location/device_location.dart';
 import 'location_picker_page.dart';
 import 'offline_region.dart';
 import 'quick_region.dart';
+import 'raster_region.dart';
 import 'region_download.dart';
 
 typedef OpenRegion = ({FieldRegion data, RegionInfo info});
@@ -185,11 +186,55 @@ class _RegionPageState extends State<RegionPage> {
   }
 
   Future<void> _select(RegionInfo r) async {
-    final bytes = await (await library).read(r.id);
-    final data = await Isolate.run(() => FieldRegion.parse(bytes));
+    final data = await (await library).loadRegion(r.id);
     if (!mounted) return;
     await (await library).choose(r.id);
     if (mounted) Navigator.pop<OpenRegion>(context, (info: r, data: data));
+  }
+
+  bool importing = false;
+  bool cancelled = false;
+  Future<void> _importRaster() async {
+    final file = await openFile();
+    if (!mounted || file == null) return;
+    cancelled = false;
+    try {
+      await withRasterFile(file, (source, header) async {
+        if (!mounted) return;
+        final details = await showDialog<(String, String)>(
+          context: context,
+          builder: (_) =>
+              RegionSourceDialog(header.name, credit: header.credit),
+        );
+        if (details == null || !mounted) return;
+        final store = await library;
+        if (!mounted) return;
+        setState(() {
+          importing = true;
+          received = 0;
+          total = header.count;
+        });
+        await store.importRaster(
+          source,
+          header,
+          details.$1,
+          details.$2,
+          cancelled: () => !mounted || cancelled,
+          progress: (value) {
+            if (mounted) setState(() => received = value);
+          },
+        );
+        if (mounted) setState(() => items = _load());
+      });
+    } on Object catch (error) {
+      if (cancelled) return;
+      if (error is FormatException && error.source == null) rethrow;
+      throw const FormatException(
+        'Could not import this map. Check the file format and available storage.',
+      );
+    } finally {
+      if (mounted) setState(() => importing = false);
+    }
   }
 
   Future<void> _import() async {
@@ -435,6 +480,25 @@ class _RegionPageState extends State<RegionPage> {
                 icon: const Icon(Icons.file_open_outlined),
                 label: const Text('Import GeoJSON'),
               ),
+              const SizedBox(height: MeshbaseSpace.md),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _run(_importRaster),
+                icon: const Icon(Icons.layers_outlined),
+                label: const Text('Import MBTiles'),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Flat raster MBTiles · PNG or JPEG · 256 or 512 px. Up to 128 MiB and 10,000 tiles. Use trusted files only.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (importing) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: received / total),
+                TextButton(
+                  onPressed: () => cancelled = true,
+                  child: Text('Cancel import · $received of $total tiles'),
+                ),
+              ],
             ],
           );
         },
@@ -444,9 +508,15 @@ class _RegionPageState extends State<RegionPage> {
 }
 
 class RegionSourceDialog extends StatefulWidget {
-  const RegionSourceDialog(this.name, {this.online = false, super.key});
+  const RegionSourceDialog(
+    this.name, {
+    this.online = false,
+    this.credit = '',
+    super.key,
+  });
   final bool online;
   final String name;
+  final String credit;
   @override
   State<RegionSourceDialog> createState() => _SourceDialogState();
 }
@@ -454,7 +524,8 @@ class RegionSourceDialog extends StatefulWidget {
 class _SourceDialogState extends State<RegionSourceDialog> {
   final form = GlobalKey<FormState>();
   late String name = widget.name;
-  String credit = '', url = '';
+  late String credit = widget.credit;
+  String url = '';
   String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
 
   InputDecoration _field(String label) => InputDecoration(
@@ -501,6 +572,7 @@ class _SourceDialogState extends State<RegionSourceDialog> {
             onChanged: (v) => name = v,
           ),
           TextFormField(
+            initialValue: credit,
             maxLength: 100,
             decoration: _field('Map attribution'),
             validator: _required,
@@ -530,64 +602,78 @@ class _SourceDialogState extends State<RegionSourceDialog> {
   );
 }
 
-Widget regionLayer(BuildContext context, FieldRegion data) => Stack(
-  children: [
-    PolygonLayer(
-      polygons: [
-        for (final (i, line) in data.lines.indexed)
-          if (line.length >= 4 &&
-              line.first == line.last &&
-              {
-                'water',
-                'park',
-                'building',
-              }.contains(data.styles.elementAtOrNull(i)))
-            Polygon(
-              points: line,
-              color: switch (data.styles[i]) {
-                'water' => context.palette.mapChat.withValues(alpha: 0.32),
-                'park' => context.palette.mapSensor.withValues(alpha: 0.24),
-                _ => context.palette.textSecondary.withValues(alpha: 0.18),
-              },
-            ),
-      ],
-    ),
-    PolylineLayer(
-      polylines: [
-        for (final (i, line) in data.lines.indexed.toList().reversed)
-          Polyline(
-            points: line,
-            color: switch (data.styles.elementAtOrNull(i)) {
-              'water' || 'river' => context.palette.mapChat,
-              'park' => context.palette.mapSensor,
-              'building' => context.palette.outline,
-              'main' => context.palette.accent,
-              'trail' => context.palette.textSecondary.withValues(alpha: 0.65),
-              _ => context.palette.textSecondary,
-            },
-            strokeWidth: switch (data.styles.elementAtOrNull(i)) {
-              'main' => 2.4,
-              'building' || 'park' || 'water' => 0.7,
-              'road' || 'trail' => 1.2,
-              _ => 2,
-            },
+Widget regionLayer(BuildContext context, FieldRegion data) =>
+    data is RasterRegion
+    ? RasterBase(data, key: ObjectKey(data))
+    : Stack(
+        children: [
+          PolygonLayer(
+            polygons: [
+              for (final (i, line) in data.lines.indexed)
+                if (line.length >= 4 &&
+                    line.first == line.last &&
+                    {
+                      'water',
+                      'park',
+                      'building',
+                    }.contains(data.styles.elementAtOrNull(i)))
+                  Polygon(
+                    points: line,
+                    color: switch (data.styles[i]) {
+                      'water' => context.palette.mapChat.withValues(
+                        alpha: 0.32,
+                      ),
+                      'park' => context.palette.mapSensor.withValues(
+                        alpha: 0.24,
+                      ),
+                      _ => context.palette.textSecondary.withValues(
+                        alpha: 0.18,
+                      ),
+                    },
+                  ),
+            ],
           ),
-      ],
-    ),
-    MarkerLayer(
-      markers: [
-        for (final pin in data.pins)
-          Marker(
-            point: pin.$1,
-            width: 32,
-            height: 32,
-            child: Tooltip(
-              message: pin.$2,
-              triggerMode: TooltipTriggerMode.tap,
-              child: Icon(Icons.place_outlined, color: context.palette.accent),
-            ),
+          PolylineLayer(
+            polylines: [
+              for (final (i, line) in data.lines.indexed.toList().reversed)
+                Polyline(
+                  points: line,
+                  color: switch (data.styles.elementAtOrNull(i)) {
+                    'water' || 'river' => context.palette.mapChat,
+                    'park' => context.palette.mapSensor,
+                    'building' => context.palette.outline,
+                    'main' => context.palette.accent,
+                    'trail' => context.palette.textSecondary.withValues(
+                      alpha: 0.65,
+                    ),
+                    _ => context.palette.textSecondary,
+                  },
+                  strokeWidth: switch (data.styles.elementAtOrNull(i)) {
+                    'main' => 2.4,
+                    'building' || 'park' || 'water' => 0.7,
+                    'road' || 'trail' => 1.2,
+                    _ => 2,
+                  },
+                ),
+            ],
           ),
-      ],
-    ),
-  ],
-);
+          MarkerLayer(
+            markers: [
+              for (final pin in data.pins)
+                Marker(
+                  point: pin.$1,
+                  width: 32,
+                  height: 32,
+                  child: Tooltip(
+                    message: pin.$2,
+                    triggerMode: TooltipTriggerMode.tap,
+                    child: Icon(
+                      Icons.place_outlined,
+                      color: context.palette.accent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
