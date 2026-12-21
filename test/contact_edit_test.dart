@@ -83,6 +83,12 @@ void main() {
           home: ContactEditPage(controller: controller, contact: contact),
         ),
       );
+      final fields = find.byType(TextField);
+      expect(
+        tester.getTopLeft(fields.at(1)).dy -
+            tester.getBottomLeft(fields.first).dy,
+        greaterThanOrEqualTo(16),
+      );
       await tester.enterText(find.byType(TextField).first, 'New name');
       await tester.enterText(find.byType(TextField).at(1), 'Alias');
       final save = find.widgetWithText(FilledButton, Strings.saveAction);
