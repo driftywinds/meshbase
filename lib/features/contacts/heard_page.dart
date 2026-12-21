@@ -5,10 +5,12 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
 import '../../core/heard_node.dart';
+import '../../core/node_watchlist.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import 'contact_detail_page.dart';
 import 'heard_detail_page.dart';
+import 'watchlist_page.dart';
 
 /// The local advert-observation history for the current radio: nodes whose
 /// adverts the radio accepted, including unsaved snapshots. Saved rows open
@@ -26,10 +28,25 @@ class HeardPage extends StatelessWidget {
       listenable: model,
       builder: (BuildContext context, Widget? _) {
         final nodes = model.heardNodes;
+        final radio = model.device?.publicKeyHex ?? '';
         return Scaffold(
           appBar: AppBar(
             title: const Text(Strings.heardTitle),
             actions: <Widget>[
+              if (controller?.store != null && NodeWatchlist.valid(radio))
+                IconButton(
+                  tooltip: 'Node watchlist',
+                  icon: const Icon(Icons.visibility_outlined),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => WatchlistPage(
+                        model: model,
+                        watchlist: controller!.store!.watchlist,
+                        radio: radio,
+                      ),
+                    ),
+                  ),
+                ),
               if (nodes.isNotEmpty)
                 IconButton(
                   key: const ValueKey<String>('heard-clear'),

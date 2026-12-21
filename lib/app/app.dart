@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_model.dart';
 import '../core/app_store.dart';
 import '../core/location/device_location.dart';
+import '../core/node_watchlist.dart';
 import '../core/notifications.dart';
 import '../core/notifications/activity_digest.dart';
 import '../core/notifications/telemetry_alert.dart';
@@ -21,6 +22,7 @@ import '../features/chats/outbox_page.dart';
 import '../features/chats/share_text_page.dart';
 import '../features/chats/thread_route.dart';
 import '../features/connect/connect_page.dart';
+import '../features/contacts/watchlist_page.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/settings/profile_transfer.dart';
 import 'shell/home_shell.dart';
@@ -341,7 +343,30 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   }
 
   void _openThreadFromNotification(String threadKey) {
-    // ignore: avoid_print
+    if (threadKey.startsWith('alert:watch:')) {
+      final radio = _model.device?.publicKeyHex.toLowerCase();
+      final store = widget.store;
+      if (store == null ||
+          radio == null ||
+          !NodeWatchlist.valid(radio) ||
+          NodeWatchlist.notificationId(radio) != threadKey)
+        return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _model.device?.publicKeyHex.toLowerCase() != radio)
+          return;
+        _navigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => WatchlistPage(
+              model: _model,
+              watchlist: store.watchlist,
+              radio: radio,
+            ),
+          ),
+        );
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
     if (!_isKnownNotificationThread(threadKey)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _navigatorKey.currentState?.push(

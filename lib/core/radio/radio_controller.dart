@@ -17,6 +17,7 @@ import '../delivery_status_display.dart';
 import '../heard_node.dart';
 import '../map_state.dart';
 import '../message_time.dart';
+import '../node_watchlist.dart';
 import '../notifications.dart';
 import '../notifications/alert_rules.dart';
 import '../notifications/telemetry_alert.dart';
@@ -2541,7 +2542,9 @@ class RadioController implements RadioLink {
         final pubkeyHex = hexOf(pubkey);
         final observedAt = _nowSeconds();
         _emit(AdvertReceived(pubkey, isNew: false));
-        _advertAlert(model.contactById(pubkeyHex.substring(0, 12)));
+        unawaited(
+          _advertAlert(client, pubkeyHex, model.contactByPublicKey(pubkeyHex)),
+        );
         // Persist the observation before the lookup: the radio has already
         // accepted this advert, so a failed or missing contact read must not
         // lose the fact that it was heard.
@@ -2574,7 +2577,7 @@ class RadioController implements RadioLink {
           ),
         );
         _emit(AdvertReceived(contact.pubkey, isNew: true));
-        _advertAlert(view);
+        unawaited(_advertAlert(client, view.publicKeyHex, view));
       case PushCode.pathUpdated:
         final pubkey = parsePubkeyPush(frame);
         _emit(PathUpdated(pubkey));
@@ -2747,7 +2750,44 @@ class RadioController implements RadioLink {
     if (!rules.enabled.contains('lost')) _lostAlert?.cancel();
   }
 
-  void _advertAlert(ContactView? contact) {
+  Future<void> _advertAlert(
+    MeshcoreClient client,
+    String key,
+    ContactView? contact,
+  ) async {
+    final radio = _heardRadioId();
+    if (!identical(client, _client)) return;
+    if (radio != null && store != null && key != radio) {
+      try {
+        final action = await store!.watchlist.claim(
+          radio,
+          key,
+          DateTime.now(),
+          alertRules,
+        );
+        if (!identical(client, _client) ||
+            radio != _heardRadioId() ||
+            action == WatchDecision.suppress)
+          return;
+        if (action == WatchDecision.notify) {
+          if (alertRules.quiet(DateTime.now())) return;
+          final label = contact?.displayName ?? model.heardNodeFor(key)?.name;
+          await ChatNotifications.show(
+            threadKey: NodeWatchlist.notificationId(radio),
+            title: 'Watchlist advert received',
+            body: ChatNotifications.hidePreviews
+                ? 'Preview hidden'
+                : label == null || label.trim().isEmpty
+                ? key.substring(0, 12)
+                : label,
+          );
+          return;
+        }
+      } on Object {
+        // Local watch storage must not interrupt the radio or normal alerts.
+        if (!identical(client, _client) || radio != _heardRadioId()) return;
+      }
+    }
     if (contact == null) return;
     final event = contact.favourite && alertRules.enabled.contains('favourite')
         ? 'favourite'
