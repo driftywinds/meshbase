@@ -17,6 +17,29 @@ List<TelemetrySample> samples() => [
     ),
 ];
 void main() {
+  test('CSV contains UTC component rows in sample order', () {
+    final csv = telemetryCsv(samples());
+    final rows = csv.trim().split('\r\n');
+    expect(rows, hasLength(7));
+    expect(rows[1], contains('Z,1,103,temperature,1,5.0,'));
+    expect(rows[2], contains('Z,2,116,voltage,1,0.05,'));
+  });
+  testWidgets('export warns about location before copying anything', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: SensorDashboard(name: 'Station', samples: samples()),
+      ),
+    );
+    await tester.tap(find.byTooltip('Copy CSV'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('precise locations'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy CSV?'), findsNothing);
+  });
   test('chronological statistics, time window, voltage change and missing intervals', () {
     final data = MetricSeries.group(samples(), null);
     final first = data.values.first;

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -56,6 +57,67 @@ class MetricSeries {
   ].length;
 }
 
+/// One row per component. Export no sender names, keys or arbitrary text.
+String telemetryCsv(List<TelemetrySample> samples) {
+  final out = StringBuffer(
+    'received_utc,channel,type,kind,component,value,raw_hex\r\n',
+  );
+  for (final sample in samples) {
+    for (final e in sample.entries) {
+      final prefix =
+          '${sample.time.toUtc().toIso8601String()},${e.channel},${e.type},${e.kind.name}';
+      if (e.values.isEmpty) {
+        final hex = e.raw
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join();
+        out.write('$prefix,,,0x$hex\r\n');
+      } else {
+        for (var i = 0; i < e.values.length; i++) {
+          out.write('$prefix,${i + 1},${e.values[i]},\r\n');
+        }
+      }
+    }
+  }
+  return out.toString();
+}
+
+Future<void> copyTelemetryCsv(
+  BuildContext context,
+  List<TelemetrySample> samples,
+) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      scrollable: true,
+      title: const Text('Copy CSV?'),
+      content: Text(
+        'Copy all ${samples.length} saved samples for this node to the clipboard? This may include precise locations and timestamps. Other apps may be able to read your clipboard.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: const Text('Copy CSV'),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || !context.mounted) return;
+  String message;
+  try {
+    await Clipboard.setData(ClipboardData(text: telemetryCsv(samples)));
+    message = 'Telemetry CSV copied.';
+  } on Object {
+    message = 'Could not copy telemetry.';
+  }
+  if (context.mounted)
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+}
+
 class SensorDashboard extends StatefulWidget {
   const SensorDashboard({super.key, required this.samples, required this.name});
   final List<TelemetrySample> samples;
@@ -97,7 +159,16 @@ class _DashboardState extends State<SensorDashboard> {
           ..sort();
     final theme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Compare readings')),
+      appBar: AppBar(
+        title: const Text('Compare readings'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy CSV',
+            icon: const Icon(Icons.copy_outlined),
+            onPressed: () => copyTelemetryCsv(context, widget.samples),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
