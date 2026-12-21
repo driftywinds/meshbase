@@ -88,7 +88,7 @@ class _BackupPageState extends State<BackupPage> {
             scrollable: true,
             content: Text(
               [
-                'Existing entries take priority. Restored messages won’t be sent. Contacts go to your local directory.',
+                'Existing entries take priority. Sensors with local readings are skipped. Restored messages won’t be sent. Contacts go to your local directory.',
                 '',
                 for (final s in included) '• ${s.label}',
               ].join('\n'),

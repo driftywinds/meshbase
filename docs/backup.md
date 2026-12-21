@@ -6,7 +6,7 @@ sections from one. Store the passphrase separately. A trusted backup for
 the same radio is required. The file limit is 32 MiB. Document providers
 can include cloud storage, so choose a local destination for offline use.
 
-The database transaction keeps existing entries. Contacts go to the local
+The database transaction keeps existing entries. Sensors that already have readings are skipped. Contacts go to the local
 directory, without radio permission flags. This feature never configures the
 radio. Queued and in-flight messages restore as cancelled, and previously
 accepted direct sends without a confirmation restore as unconfirmed. Only

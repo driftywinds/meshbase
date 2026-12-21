@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:meshcore_protocol/meshcore_protocol.dart' show parseCayenneLpp;
 import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
@@ -190,13 +191,22 @@ class BackupStore {
               await add(e.key as String, e.value as String);
           }
         case BackupSection.telemetry:
+          final existing = (await txn.query(
+            'telemetry',
+            distinct: true,
+            columns: ['node'],
+            where: 'radio=?',
+            whereArgs: [owner],
+          )).map((e) => e['node']).toSet();
           final nodes = <String>{};
           for (final sample in content as List) {
             final values = sample as List;
             final node = values[0] as String;
+            if (existing.contains(node)) continue;
             final time = values[1] as int;
             final bytes = base64Decode(values[2] as String);
-            if (bytes.length > 255) throw const FormatException();
+            if (bytes.length > 255 || parseCayenneLpp(bytes).isEmpty)
+              throw const FormatException();
             nodes.add(node);
             await txn.rawInsert(
               'INSERT INTO telemetry(radio,node,received_ms,payload) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM telemetry WHERE radio=? AND node=? AND received_ms=? AND payload=?)',
