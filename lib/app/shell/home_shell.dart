@@ -133,9 +133,16 @@ class _HomeShellState extends State<HomeShell> {
           : NavigationBar(
               selectedIndex: _selected,
               onDestinationSelected: _select,
+              animationDuration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : null,
+              labelBehavior: MediaQuery.textScalerOf(context).scale(14) > 21
+                  ? NavigationDestinationLabelBehavior.alwaysHide
+                  : NavigationDestinationLabelBehavior.alwaysShow,
               destinations: [
                 for (final (label, icon, selectedIcon) in destinations)
                   NavigationDestination(
+                    tooltip: label,
                     icon: icon,
                     selectedIcon: selectedIcon,
                     label: label,
