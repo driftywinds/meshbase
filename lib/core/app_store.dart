@@ -1620,9 +1620,60 @@ GROUP BY thread_key,direction
 
   // -------------------------------------------------------------- messages
 
+  Future<void> setAckEstimates(bool enabled) async {
+    await _db.insert('meta', {
+      'key': 'ackEstimates',
+      'value': enabled ? '1' : '0',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<AckEstimate?> _ackEstimate(DateTime now, String thread) async {
+    final enabled = await _db.query(
+      'meta',
+      columns: ['value'],
+      where: "key = 'ackEstimates' AND value = '1'",
+    );
+    if (enabled.isEmpty) return null;
+
+    // A send can sit in the outbox for days. Use the phone timestamp
+    // reserved at submission. Require an ACK tag on BOTH outcomes so
+    // backup restores (which omit tags) cannot skew the sample.
+    final end = now.millisecondsSinceEpoch ~/ 1000;
+    final row = (await _db.rawQuery(
+      '''
+      SELECT count(*) AS parts, count(CASE WHEN status = ? THEN 1 END) AS acks,
+        min(wire_timestamp) AS oldest, max(wire_timestamp) AS newest
+      FROM messages WHERE thread_key = ? AND direction = 1 AND attempt = 0
+        AND ack_tag > 0 AND status IN (?, ?)
+        AND wire_timestamp > ? AND wire_timestamp <= ?
+    ''',
+      [
+        statusToInt(MessageStatus.acknowledged),
+        thread,
+        statusToInt(MessageStatus.acknowledged),
+        statusToInt(MessageStatus.unconfirmed),
+        end - AckEstimate.window.inSeconds,
+        end,
+      ],
+    )).single;
+    final newest = row['newest'] as int?;
+    return AckEstimate(
+      parts: row['parts'] as int,
+      acks: row['acks'] as int,
+      span: newest == null
+          ? Duration.zero
+          : Duration(seconds: newest - (row['oldest'] as int)),
+      age: newest == null ? null : Duration(seconds: end - newest),
+    );
+  }
+
   /// Insights need metadata across pages, never message bodies or keys.
   Future<MeshInsights> insights(DateTime now, {String? contactKey}) async {
-    final summary = MeshInsights();
+    final summary = MeshInsights(
+      estimate: contactKey != null && contactKey.startsWith('contact:')
+          ? await _ackEstimate(now, contactKey)
+          : null,
+    );
     final start =
         now.subtract(const Duration(days: 14)).millisecondsSinceEpoch ~/ 1000;
     final rows = await _db.rawQuery(
