@@ -716,9 +716,12 @@ class _ChannelDialogState extends State<_ChannelDialog> {
                 if (_nameError != null) setState(() => _nameError = null);
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: MeshbaseSpace.lg),
             _keyField(),
+            const SizedBox(height: MeshbaseSpace.md),
             Wrap(
+              spacing: MeshbaseSpace.sm,
+              runSpacing: MeshbaseSpace.sm,
               alignment: WrapAlignment.end,
               children: <Widget>[
                 if (widget.hasStoredSecret && !_replacingKey)

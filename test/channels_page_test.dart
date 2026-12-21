@@ -232,6 +232,24 @@ void main() {
       final fieldFinder = find.byKey(
         const ValueKey<String>('channel-key-field'),
       );
+      expect(
+        tester.getTopLeft(fieldFinder).dy -
+            tester
+                .getBottomLeft(
+                  find.byKey(const ValueKey<String>('channel-name-field')),
+                )
+                .dy,
+        greaterThanOrEqualTo(16),
+      );
+      expect(
+        tester
+                .getTopLeft(
+                  find.widgetWithText(TextButton, Strings.generateKeyAction),
+                )
+                .dy -
+            tester.getBottomLeft(fieldFinder).dy,
+        greaterThanOrEqualTo(12),
+      );
       final field = tester.widget<TextField>(fieldFinder);
       expect(field.controller!.text, isEmpty);
       expect(field.obscureText, isTrue);
