@@ -43,7 +43,7 @@ class _TcpDialogState extends State<TcpDialog> {
                 ? Strings.invalidValue
                 : null,
           ),
-          const SizedBox(height: MeshbaseSpace.md),
+          const SizedBox(height: MeshbaseSpace.lg),
           TextFormField(
             decoration: const InputDecoration(labelText: Strings.tcpPort),
             keyboardType: TextInputType.number,

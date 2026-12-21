@@ -86,10 +86,27 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final scan = find.widgetWithText(FilledButton, Strings.scanForRadios);
+      final tcp = find.widgetWithText(TextButton, Strings.tcpExperimental);
+      final usb = find.widgetWithText(TextButton, Strings.usbExperimental);
+      expect(
+        tester.getTopLeft(tcp).dy - tester.getBottomLeft(scan).dy,
+        greaterThanOrEqualTo(12),
+      );
+      expect(
+        tester.getTopLeft(usb).dy - tester.getBottomLeft(tcp).dy,
+        greaterThanOrEqualTo(12),
+      );
       await tester.tap(find.text(Strings.tcpExperimental));
       await tester.pumpAndSettle();
       expect(find.text(Strings.tcpNotice), findsOneWidget);
       expect(find.text('5000'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      expect(
+        tester.getTopLeft(fields.last).dy -
+            tester.getBottomLeft(fields.first).dy,
+        greaterThanOrEqualTo(16),
+      );
       await tester.enterText(find.byType(TextFormField).last, '65536');
       await tester.tap(find.text(Strings.connectNowAction));
       await tester.pumpAndSettle();
