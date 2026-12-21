@@ -250,3 +250,9 @@ ADR-0002 records the original v1 theme decision, superseded for theme modes by A
 Use a branch and pull request. Read [AGENTS.md](AGENTS.md) for the working rules,
 including the clean-room protocol constraint, evidence requirements and the
 format/analyze/test gate before asking for review.
+
+For a failed development build, dispatch Release on main with the original
+dev tag and optional `dev_source` set to the full commit ID. The workflow
+accepts only the latest 50 first-parent commits on main for this option.
+The release tag identifies the application source, while the workflow
+comes from main. Never reuse a published version.
