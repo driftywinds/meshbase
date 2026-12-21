@@ -178,6 +178,7 @@ final class MeshcoreClient {
     required int timestamp,
     int txtType = 0,
     int attempt = 0,
+    void Function()? beforeSend,
   }) async {
     final frame = await session.request(
       Commands.sendTextMessage(
@@ -187,6 +188,7 @@ final class MeshcoreClient {
         txtType: txtType,
         attempt: attempt,
       ),
+      beforeSend: beforeSend,
     );
     _throwIfError(frame);
     if (frame.type != PacketCode.msgSent) {
@@ -203,6 +205,7 @@ final class MeshcoreClient {
     required int channelIndex,
     required String text,
     required int timestamp,
+    void Function()? beforeSend,
   }) async {
     _expectOk(
       await session.request(
@@ -211,6 +214,7 @@ final class MeshcoreClient {
           text: text,
           timestamp: timestamp,
         ),
+        beforeSend: beforeSend,
       ),
     );
   }

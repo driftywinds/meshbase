@@ -2846,10 +2846,12 @@ class RadioController implements RadioLink {
   }
 
   final _retiring = <String>{};
-  Future<void> _retire(String id, MessageStatus state) async {
-    if (model.messageById(id)?.status != MessageStatus.queued ||
-        !_retiring.add(id))
-      return;
+  Future<void> _retire(
+    String id,
+    MessageStatus state, {
+    MessageStatus from = MessageStatus.queued,
+  }) async {
+    if (model.messageById(id)?.status != from || !_retiring.add(id)) return;
     try {
       await store?.updateMessageStatus(id, state);
       _outbox.remove(id);
@@ -3019,6 +3021,14 @@ class RadioController implements RadioLink {
             _plan.sorted(_outbox.values).firstOrNull?.$2.id != messageId))
       return;
     var submitted = false;
+    void beforeSend() {
+      if (!_isCurrentSend(generation, messageId) || link != _linkGeneration) {
+        throw StateError('Message or connection changed before submission');
+      }
+      if (_plan.expired(messageId, DateTime.now())) throw const _ExpiredSend();
+      submitted = true;
+    }
+
     try {
       model.updateMessageStatus(messageId, MessageStatus.sending);
       await store?.updateMessageStatus(messageId, MessageStatus.sending);
@@ -3046,8 +3056,8 @@ class RadioController implements RadioLink {
         final id = threadKey.substring('channel:'.length);
         final index = int.tryParse(id);
         if (index == null) throw StateError('Unknown channel $id');
-        submitted = true;
         await client.sendChannelText(
+          beforeSend: beforeSend,
           channelIndex: index,
           text: text,
           timestamp: timestamp,
@@ -3072,8 +3082,8 @@ class RadioController implements RadioLink {
             'is over $maxBytes bytes for attempt $attempt',
           );
         }
-        submitted = true;
         final sent = await client.sendText(
+          beforeSend: beforeSend,
           pubkeyPrefix: prefix,
           text: text,
           timestamp: timestamp,
@@ -3135,6 +3145,14 @@ class RadioController implements RadioLink {
           link != _linkGeneration ||
           model.messageById(messageId)?.status == MessageStatus.acknowledged)
         return;
+      if (error is _ExpiredSend) {
+        await _retire(
+          messageId,
+          MessageStatus.expired,
+          from: MessageStatus.sending,
+        );
+        return;
+      }
       // companion-v1.19.0 MyMesh.cpp CMD_SEND_TXT_MSG explicitly
       // rejects MSG_SEND_FAILED with ERR_CODE_TABLE_FULL. Retry only
       // that refusal, never a timeout, CLI, or an ambiguous response.
@@ -3279,4 +3297,8 @@ final class RadioActivity {
   const RadioActivity(this.time, this.label);
   final DateTime time;
   final String label;
+}
+
+class _ExpiredSend implements Exception {
+  const _ExpiredSend();
 }
