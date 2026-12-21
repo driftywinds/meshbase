@@ -65,6 +65,47 @@ void main() {
       );
     }
   });
+  testWidgets(
+    'outbound channel badges show counts only for repeated reactions',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatThreadPage(
+            title: 'Ops',
+            threadKey: 'channel:1',
+            localNodeName: 'Bob',
+            isChannel: true,
+            messages: [
+              row('one', 'hello', out: true, status: MessageStatus.sent),
+              row('f', '@[Bob]👍\nv1z5wwvs', sender: 'F'),
+              row('g', '@[Bob]👍\nv1z5wwvs', sender: 'G'),
+              row('h', '@[Bob]😂\nv1z5wwvs', sender: 'H'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final left = tester.getRect(
+        find.bySemanticsLabel(RegExp('2 reactions. Show who reacted')),
+      );
+      final right = tester.getRect(
+        find.bySemanticsLabel(RegExp('1 reaction. Show who reacted')),
+      );
+      final bubble = tester.getRect(
+        find.byKey(const ValueKey('message-body-one')),
+      );
+      expect(right.right, bubble.right - 6);
+      expect(left.right, right.left);
+      expect(left.top, bubble.bottom - 4);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('1'), findsNothing);
+      await tester.tapAt(left.center);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Claimed name · F'), findsOneWidget);
+      expect(find.textContaining('Claimed name · G'), findsOneWidget);
+    },
+  );
   testWidgets('confirm, send, aggregate and inspect a direct reaction', (
     tester,
   ) async {
@@ -106,7 +147,15 @@ void main() {
       find.bySemanticsLabel(RegExp('1 reaction. Show who reacted')),
       findsOneWidget,
     );
-    await tester.tap(find.text('👍 1'));
+    final badge = find.bySemanticsLabel(RegExp('1 reaction. Show who reacted'));
+    final rect = tester.getRect(badge);
+    final body = tester.getRect(find.byKey(const ValueKey('message-body-dm')));
+    expect(rect.size, const Size.square(32));
+    expect(rect.left, body.left + 6);
+    expect(rect.top, body.bottom - 4);
+    expect(find.text('👍 1'), findsNothing);
+    expect(tester.widget<Text>(find.text('👍')).style!.fontFamily, 'JoyPixels');
+    await tester.tap(badge);
     await tester.pumpAndSettle();
     expect(find.text('You'), findsOneWidget);
   });

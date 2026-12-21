@@ -2351,6 +2351,73 @@ class _ClaimedSenderShield extends StatelessWidget {
   }
 }
 
+class _ReactionBadge extends StatelessWidget {
+  const _ReactionBadge({
+    required this.emoji,
+    required this.count,
+    required this.onPressed,
+  });
+  final String emoji;
+  final int count;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final shape = StadiumBorder(
+      side: BorderSide(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        width: 2,
+      ),
+    );
+    final icon = Text(
+      emoji,
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(fontFamily: 'JoyPixels', fontSize: 16, height: 1),
+    );
+    return Semantics(
+      button: true,
+      label:
+          '$emoji, $count ${count == 1 ? 'reaction' : 'reactions'}. Show who reacted.',
+      child: Material(
+        color: context.palette.surfaceRaised,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onPressed,
+          child: ExcludeSemantics(
+            child: count == 1
+                ? SizedBox.square(dimension: 32, child: Center(child: icon))
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          icon,
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              '$count',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: context.palette.textPrimary,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One message: optional avatar and sender header, the bubble, and for a failed
 /// send the line that says how to retry.
 class _MessageRow extends StatelessWidget {
@@ -2504,56 +2571,62 @@ class _MessageRow extends StatelessWidget {
                 ),
               ),
               if (reactors != null)
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    for (final entry in reactors!.entries)
-                      ActionChip(
-                        label: Text(
-                          '${entry.key} ${entry.value.length}',
-                          semanticsLabel:
-                              '${entry.key}, ${entry.value.length} ${entry.value.length == 1 ? 'reaction' : 'reactions'}. Show who reacted.',
-                        ),
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: Text('${entry.key} Reactions'),
-                            content: SingleChildScrollView(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (isChannel)
-                                    const Padding(
-                                      padding: EdgeInsets.only(bottom: 12),
-                                      child: Text(Strings.channelWarningShort),
-                                    ),
-                                  for (final actor in entry.value)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 4,
-                                      ),
-                                      child: Text(
-                                        actor == null
-                                            ? Strings.you
-                                            : isChannel
-                                            ? 'Claimed name · $actor'
-                                            : actor,
-                                      ),
-                                    ),
+                Transform.translate(
+                  offset: const Offset(0, -4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Wrap(
+                      alignment: out ? WrapAlignment.end : WrapAlignment.start,
+                      children: [
+                        for (final entry in reactors!.entries)
+                          _ReactionBadge(
+                            emoji: entry.key,
+                            count: entry.value.length,
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: Text('${entry.key} Reactions'),
+                                content: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (isChannel)
+                                        const Padding(
+                                          padding: EdgeInsets.only(bottom: 12),
+                                          child: Text(
+                                            Strings.channelWarningShort,
+                                          ),
+                                        ),
+                                      for (final actor in entry.value)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 4,
+                                          ),
+                                          child: Text(
+                                            actor == null
+                                                ? Strings.you
+                                                : isChannel
+                                                ? 'Claimed name · $actor'
+                                                : actor,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Close'),
+                                  ),
                                 ],
                               ),
                             ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: const Text('Close'),
-                              ),
-                            ],
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               if (failed && onRetry != null)
                 Material(
