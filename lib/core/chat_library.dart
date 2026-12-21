@@ -13,6 +13,22 @@ class ChatLibrary extends ChangeNotifier {
   final _values = <String, String>{};
   static const _prefix = 'chat/';
 
+  bool _focusComposer = false;
+  bool _capitalize = true;
+  bool get focusComposer => _focusComposer;
+  bool get capitalize => _capitalize;
+  Future<void> setFocusComposer(bool value) async {
+    await _persist('focusComposer', value ? '1' : '');
+    _focusComposer = value;
+    notifyListeners();
+  }
+
+  Future<void> setCapitalize(bool value) async {
+    await _persist('lowercaseComposer', value ? '' : '1');
+    _capitalize = value;
+    notifyListeners();
+  }
+
   List<String> _templates = Strings.quickReplies;
   List<String> get templates => _templates;
   Future<void> setTemplates(List<String> values) async {
@@ -26,11 +42,19 @@ class ChatLibrary extends ChangeNotifier {
   Future<void> restore() async {
     final rows = await _db?.query(
       'meta',
-      where: "key GLOB 'chat/*' OR key = 'quickReplies'",
+      where: "key GLOB 'chat/*' OR key IN ('quickReplies','focusComposer','lowercaseComposer')",
     );
     if (rows == null) return;
     for (final row in rows) {
       if (row['value'] case final String value) {
+        if (row['key'] == 'focusComposer') {
+          _focusComposer = value == '1';
+          continue;
+        }
+        if (row['key'] == 'lowercaseComposer') {
+          _capitalize = value != '1';
+          continue;
+        }
         if (row['key'] == 'quickReplies') {
           try {
             final parsed = jsonDecode(value);
