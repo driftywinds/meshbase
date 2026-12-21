@@ -521,3 +521,13 @@ without triggering a notification or changing filters. Discard removes it.
 Clearing history also clears corresponding hidden messages. Both rules and
 hidden messages are local SQLite metadata, excluded from portable backup and
 reset when switching to a different radio. They do not block radio traffic.
+
+## Channel history retention
+
+Channels default to keeping all history. On startup and radio resync, before
+loading unread boundaries, Meshbase applies the selected period to rows
+strictly older than the cutoff using this phone's receipt time. Starred
+messages, queued or sending messages, drafts and direct chats are protected.
+An old message restored from a backup is subject to the same policy.
+Policies stay local to this installation, keyed by channel slot, name and
+hash. They are excluded from backups. The selection does not modify the radio.
