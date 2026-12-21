@@ -67,8 +67,17 @@ bottom-anchored above the composer.
   owns its text controller, so typing never rebuilds the message list. Channel
   composers also offer `@` mention autocomplete (see below).
 
-A location-pin glyph in the composer is deferred until the protocol action
-behind it is confirmed (AGENTS.md, "Evidence, not assumption").
+Tap the plus button in a direct or channel composer to insert a quick reply
+or a template from Saved Messages. Choose coordinates opens the shared map
+picker, then previews the decimal degrees before insertion. Coordinates and
+swipe-to-reply quotes are editable plain text. Nothing is sent automatically.
+Tap the byte counter for numbering overhead and optional space savings.
+
+Long-press a chat message to quote, copy, star or select messages. Bulk copy
+and save preserve conversation order. Saved Messages are private local notes
+accessible from Search or the composer. Clearing all history removes them.
+Complete received multipart sets can collapse inline and expand again. This
+is a temporary display choice, separate from the original messages.
 
 ## Mentions — a local text convention
 
