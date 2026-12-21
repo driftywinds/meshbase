@@ -10,6 +10,7 @@ import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
 import 'package:meshbase/features/tools/cli_console_page.dart';
 import 'package:meshbase/features/tools/custom_vars_page.dart';
+import 'package:meshbase/features/tools/radio_trends_page.dart';
 import 'package:meshbase/features/tools/stats_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
@@ -99,6 +100,18 @@ Future<(RadioController, FakeTransport)> _connected() async {
 }
 
 void main() {
+  test(
+    'radio summaries exclude unavailable readings and retain negative values',
+    () {
+      expect(trendSummary([null, null]), isNull);
+      expect(trendSummary([-16, null, -14]), (
+        low: -16,
+        high: -14,
+        mean: -15.0,
+      ));
+      expect(trendSummary([4100]), (low: 4100, high: 4100, mean: 4100.0));
+    },
+  );
   group('radio settings and tools', () {
     testWidgets('the MeshCore tab lists the tools once a radio is connected', (
       tester,
@@ -327,6 +340,79 @@ void main() {
       expect(find.text('-3.00 dB'), findsOneWidget);
       expect(find.text('77'), findsOneWidget);
     });
+
+    testWidgets('radio trends are opt-in, serial and stop on leaving', (
+      tester,
+    ) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final (controller, transport) = (await tester.runAsync(_connected))!;
+      await tester.pumpWidget(_app(StatsPage(controller: controller)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Live radio trends'));
+      await tester.pumpAndSettle();
+      final start = transport.sent.length;
+      List<int> requests() => transport.sent
+          .skip(start)
+          .where((f) => f.first == Command.getStats)
+          .map((f) => f[1])
+          .toList();
+      await tester.pump(const Duration(seconds: 12));
+      expect(requests(), isEmpty);
+      await tester.tap(find.text('Start sampling'));
+      await tester.pumpAndSettle();
+      expect(requests(), [1, 0]);
+      expect(find.text('4100 mV'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(requests(), [1, 0, 1, 0]);
+      await tester.tap(find.text('Stop sampling'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 12));
+      expect(requests(), hasLength(4));
+      await tester.tap(find.text('Start new session'));
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 12));
+      expect(requests(), hasLength(6));
+      expect(find.textContaining('became inactive'), findsOneWidget);
+      await tester.tap(find.text('Start new session'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 12));
+      expect(requests(), hasLength(8));
+    });
+
+    testWidgets(
+      'radio switch while reading noise cancels the battery request',
+      (tester) async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        final (controller, transport) = (await tester.runAsync(_connected))!;
+        await tester.pumpWidget(_app(StatsPage(controller: controller)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Live radio trends'));
+        await tester.pumpAndSettle();
+        final base = transport.onSend!;
+        final requests = <int>[];
+        transport.onSend = (frame) {
+          if (frame.first == Command.getStats) {
+            requests.add(frame[1]);
+            controller.model.setConnection(RadioConnection.disconnected);
+          }
+          base(frame);
+        };
+        await tester.tap(find.text('Start sampling'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 12));
+        expect(requests, [1]);
+        expect(find.textContaining('Connection changed'), findsOneWidget);
+        expect(find.text('4100 mV'), findsNothing);
+      },
+    );
 
     testWidgets('custom variables lists values from the radio', (tester) async {
       final (controller, _) = (await tester.runAsync(_connected))!;

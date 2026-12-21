@@ -5,6 +5,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
+import 'radio_trends_page.dart';
 
 /// Core, radio and packet counters from `CMD_GET_STATS`.
 class StatsPage extends StatefulWidget {
@@ -85,6 +86,19 @@ class _StatsPageState extends State<StatsPage> {
           : ListView(
               padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
               children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.show_chart),
+                  title: const Text('Live radio trends'),
+                  subtitle: const Text('Noise floor and battery voltage'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          RadioTrendsPage(controller: widget.controller),
+                    ),
+                  ),
+                ),
                 const SectionHeader(Strings.statsCore),
                 if (_core == null)
                   _unavailable()
