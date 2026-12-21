@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -7,6 +9,20 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
+  test('both adaptive icon shapes support monochrome themed launchers', () {
+    for (final name in ['ic_launcher', 'ic_launcher_round']) {
+      final xml = File('android/app/src/main/res/mipmap-anydpi-v33/$name.xml')
+          .readAsStringSync();
+      expect(
+        xml,
+        contains(
+          '<monochrome android:drawable="@mipmap/ic_launcher_foreground"',
+        ),
+      );
+      expect(xml, contains('<background'));
+      expect(xml, contains('<foreground'));
+    }
+  });
   test(
     'wallpaper accents keep semantic surfaces, retain contrast and are opt in',
     () async {
