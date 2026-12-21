@@ -15,6 +15,8 @@ class MainActivity : FlutterActivity() {
     private var pendingThreadKey: String? = null
     private var pendingAuth: MethodChannel.Result? = null
 
+    private val documentSave = DocumentSave(this)
+
     companion object {
         private const val AUTH_REQUEST = 9001
     }
@@ -28,6 +30,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        documentSave.register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.dw.meshbase/link"
@@ -142,6 +145,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        documentSave.handle(requestCode, resultCode, data)
         if (requestCode == AUTH_REQUEST) {
             val result = pendingAuth
             pendingAuth = null
@@ -161,6 +165,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        documentSave.dispose()
         // The BLE link lives in this activity's Flutter engine. When the
         // activity is finished (Back, swipe from recents), that engine goes
         // away; do not leave a foreground service claiming "Connected".
