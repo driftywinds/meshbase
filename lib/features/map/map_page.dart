@@ -41,6 +41,7 @@ class MapPage extends StatefulWidget {
     this.deviceLocation,
     this.now,
     this.initialMarkerId,
+    this.messagePoint,
     this.region,
     this.openRegions,
     super.key,
@@ -57,6 +58,9 @@ class MapPage extends StatefulWidget {
   /// view). When the marker exists the saved camera state is not loaded or
   /// overwritten, so a scan result does not disturb the Map tab's last view.
   final String? initialMarkerId;
+
+  /// Temporary chat pin, never persisted or sent to a radio.
+  final LatLng? messagePoint;
   final OpenRegion? region;
   final Future<RegionLibrary> Function()? openRegions;
 
@@ -115,10 +119,10 @@ class _MapPageState extends State<MapPage> {
       final bytes = await library.read(info.id);
       final data = await Isolate.run(() => FieldRegion.parse(bytes));
       if (mounted)
-        _showRegion((
-          info: info,
-          data: data,
-        ), focus: widget.initialMarkerId == null);
+        _showRegion(
+          (info: info, data: data),
+          focus: widget.initialMarkerId == null && widget.messagePoint == null,
+        );
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -211,7 +215,11 @@ class _MapPageState extends State<MapPage> {
         }
       }
     }
-    if (_region case final region?) {
+    if (widget.messagePoint case final point?) {
+      _initialCenter = point;
+      _initialZoom = kMapCentredZoom;
+      _initialCameraFit = null;
+    } else if (_region case final region?) {
       final points = region.data.points;
       _initialCenter = points.first;
       _initialZoom = 14;
@@ -257,7 +265,8 @@ class _MapPageState extends State<MapPage> {
       _readingSource = true;
       unawaited(_restoreRegion());
     }
-    if (_region == null && focused == null) unawaited(_loadMapState());
+    if (_region == null && focused == null && widget.messagePoint == null)
+      unawaited(_loadMapState());
   }
 
   @override
@@ -2034,6 +2043,25 @@ class _MapPageState extends State<MapPage> {
                     ),
                   if (visibleLayers.isNotEmpty)
                     fieldMarkers(context, visibleLayers),
+                  if (widget.messagePoint case final point?)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: point,
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.topCenter,
+                          child: IgnorePointer(
+                            child: Icon(
+                              Icons.location_pin,
+                              size: 44,
+                              color: Theme.of(context).colorScheme.primary,
+                              semanticLabel: 'Shared coordinates',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   // The phone's own position is a separate layer: it is not a
                   // MeshCore node, so it never joins declutter/clustering or
                   // the "N shown / contact / self" legend.

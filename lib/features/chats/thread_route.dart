@@ -22,6 +22,7 @@ import '../contacts/node_tools.dart';
 import 'channel_retention.dart';
 import 'chat_thread_page.dart';
 import 'message_search_page.dart';
+import 'message_shortcuts.dart';
 import 'outbox_page.dart';
 import 'retry_delivery.dart';
 
@@ -298,6 +299,41 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
             ? maxTextLength
             : maxDirectTextBytes;
         return ChatThreadPage(
+          channels: widget.model.channels,
+          contactDestination: (
+            widget.model.device?.publicKeyHex,
+            contact?.publicKeyHex,
+            isChannel
+                ? widget.model
+                      .channelById(key.substring('channel:'.length))
+                      ?.hash
+                : null,
+          ),
+          shareContacts: [
+            if (widget.model.device case final d?)
+              ContactView(
+                id: d.publicKeyHex,
+                name: d.nodeName,
+                type: ContactType.chat,
+                publicKeyHex: d.publicKeyHex,
+              ),
+            ...widget.model.contacts,
+          ],
+          previewLocation: (point) => previewChatLocation(
+            context,
+            widget.model,
+            widget.controller,
+            point,
+          ),
+          openChannel: (destination) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ThreadRoute(
+                model: widget.model,
+                threadKey: destination,
+                controller: widget.controller,
+              ),
+            ),
+          ),
           library: widget.controller?.store?.library,
           threadKey: key,
           title: widget.model.displayTitleFor(key),
