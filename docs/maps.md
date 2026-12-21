@@ -309,12 +309,17 @@ offline tile archive.
 
 ## Offline vector regions
 
-Map → Offline maps → Download this area saves a simplified road, waterway
-and place extract around the map center. It shares nearby tile coordinates
-with OpenFreeMap only on request. The area is up to nine zoom-13 vector
-tiles, fetched serially with a 4 MiB cap per request and no background
-refresh ([offline terms](https://openfreemap.org/tos/)). Major roads take
-priority in dense areas, so local streets may be omitted. Attribution is
+Map → Offline maps → Download this area uses the map center and a default
+3 × 3 zoom-13 extract. Expand the options to choose a 1 × 1, 3 × 3 or 5 × 5
+grid. Overview, Standard and Detailed select source zoom 12, 13 and 14.
+The width estimate uses the center latitude. The live OpenStreetMap picker
+shows the exact tile grid and lets you pan or enter a center. Downloading
+shares the area with OpenFreeMap. It requests metadata then up to 25 tiles
+serially, at most 1.9 MB each (49.4 MB total), with no background refresh
+or raster prefetch ([offline terms](https://openfreemap.org/tos/)).
+Roads, trails, waterways, parks and places take priority over buildings.
+Detailed also includes available building outlines and named points of
+interest. Dense areas can omit smaller features. Attribution is
 automatic. Data © OpenMapTiles and © OpenStreetMap contributors,
 [ODbL](https://www.openstreetmap.org/copyright).
 

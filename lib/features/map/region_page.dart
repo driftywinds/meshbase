@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_alert_dialog.dart';
+import '../../core/location/device_location.dart';
+import 'location_picker_page.dart';
 import 'offline_region.dart';
 import 'quick_region.dart';
 import 'region_download.dart';
@@ -22,12 +24,12 @@ class RegionPage extends StatefulWidget {
     this.center,
     this.activeId,
     this.onLive,
-    this.loadArea = downloadArea,
+    this.loadArea,
   });
   final LatLng? center;
   final int? activeId;
   final VoidCallback? onLive;
-  final AreaLoader loadArea;
+  final AreaLoader? loadArea;
   final Future<RegionLibrary> Function() open;
   @override
   State<RegionPage> createState() => _RegionPageState();
@@ -40,6 +42,25 @@ class _RegionPageState extends State<RegionPage> {
   bool busy = false;
   RegionDownload? transfer;
   int received = 0, total = 0;
+  late LatLng? selection = widget.center;
+  AreaDetail detail = AreaDetail.standard;
+  AreaSize areaSize = AreaSize.medium;
+  AreaPlan get plan => AreaPlan(detail: detail, size: areaSize);
+  int? completedTiles;
+  Future<void> _pickCenter() async {
+    final center = await Navigator.push<LatLng>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LocationPickerPage(
+          initialLocation: selection,
+          service: const GeolocatorDeviceLocationService(),
+          areaPicker: plan,
+        ),
+      ),
+    );
+    if (mounted && center != null) setState(() => selection = center);
+  }
+
   @override
   void dispose() {
     transfer?.cancel();
@@ -47,23 +68,30 @@ class _RegionPageState extends State<RegionPage> {
   }
 
   Future<void> _nearby() async {
-    final center = widget.center!;
+    final center = selection!;
     final current = RegionDownload();
     setState(() {
       transfer = current;
       received = total = 0;
     });
     try {
-      final result = await widget.loadArea(center, current, (size, done) {
+      void progress(int size, int done) {
         if (mounted)
           setState(() {
             received = size;
+            completedTiles = done;
           });
-      });
+      }
+
+      final result =
+          await (widget.loadArea?.call(center, current, progress) ??
+              downloadArea(center, current, progress, plan: plan));
       final store = await library;
       if (!mounted || current.cancelled) return;
       setState(() => transfer = null);
-      final name = areaName(center);
+      final name = detail == AreaDetail.standard && areaSize == AreaSize.medium
+          ? areaName(center)
+          : '${areaName(center)} · ${detail.label} · ${areaSize.label}';
       final id = await store.add(name, fieldCredit, result.bytes);
       if (!mounted) return;
       await store.choose(id);
@@ -77,13 +105,21 @@ class _RegionPageState extends State<RegionPage> {
         ),
         data: result.data,
       ));
-    } on Object {
+    } on Object catch (error) {
       if (current.cancelled) return;
+      if (error is FormatException && error.message.contains('too large'))
+        throw const FormatException(
+          'Map data too large. Try less detail or a different center.',
+        );
       throw const FormatException(
         'Could not save this area. Check your connection and storage, or try another map center.',
       );
     } finally {
-      if (mounted) setState(() => transfer = null);
+      if (mounted)
+        setState(() {
+          transfer = null;
+          completedTiles = null;
+        });
     }
   }
 
@@ -249,19 +285,72 @@ class _RegionPageState extends State<RegionPage> {
                 ),
                 const SizedBox(height: 20),
               ],
-              if (widget.center case final center?) ...[
+              if (selection case final center?) ...[
                 Text(
-                  'Around map center',
+                  'Download area',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${areaName(center)} · ≈${(areaWidth(center) / 1000).toStringAsFixed(1)} km across',
-                ),
+                Text(areaName(center)),
+                const SizedBox(height: 8),
+                Text(plan.summary(center)),
                 const SizedBox(height: 8),
                 Text(
-                  'Simplified roads, rivers and places. Downloading shares the area with OpenFreeMap.',
+                  'Downloads share tile coordinates with OpenFreeMap. The live picker uses OpenStreetMap.',
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    '${areaSize.label} area · ${detail.label} (z${detail.zoom})',
+                  ),
+                  childrenPadding: const EdgeInsets.only(bottom: 16),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : _pickCenter,
+                      icon: const Icon(Icons.center_focus_strong),
+                      label: const Text('Choose on live map'),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Area size'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final value in AreaSize.values)
+                          ChoiceChip(
+                            selected: value == areaSize,
+                            label: Text(value.label),
+                            onSelected: busy
+                                ? null
+                                : (_) => setState(() => areaSize = value),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Map detail'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final value in AreaDetail.values)
+                          ChoiceChip(
+                            selected: value == detail,
+                            label: Text('${value.label} · z${value.zoom}'),
+                            onSelected: busy
+                                ? null
+                                : (_) => setState(() => detail = value),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'More detail covers a smaller area. Detailed includes available buildings and named places. Dense areas may omit smaller features.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -279,7 +368,10 @@ class _RegionPageState extends State<RegionPage> {
               const SizedBox(height: 16),
               if (busy)
                 LinearProgressIndicator(
-                  value: transfer != null && total > 0
+                  value: completedTiles != null && selection != null
+                      ? completedTiles! /
+                            areaTiles(selection!, plan: plan).length
+                      : transfer != null && total > 0
                       ? (received / total).clamp(0.0, 1.0)
                       : null,
                 ),
@@ -440,19 +532,42 @@ class _SourceDialogState extends State<RegionSourceDialog> {
 
 Widget regionLayer(BuildContext context, FieldRegion data) => Stack(
   children: [
+    PolygonLayer(
+      polygons: [
+        for (final (i, line) in data.lines.indexed)
+          if (line.length >= 4 &&
+              line.first == line.last &&
+              {
+                'water',
+                'park',
+                'building',
+              }.contains(data.styles.elementAtOrNull(i)))
+            Polygon(
+              points: line,
+              color: switch (data.styles[i]) {
+                'water' => context.palette.mapChat.withValues(alpha: 0.32),
+                'park' => context.palette.mapSensor.withValues(alpha: 0.24),
+                _ => context.palette.textSecondary.withValues(alpha: 0.18),
+              },
+            ),
+      ],
+    ),
     PolylineLayer(
       polylines: [
         for (final (i, line) in data.lines.indexed.toList().reversed)
           Polyline(
             points: line,
             color: switch (data.styles.elementAtOrNull(i)) {
-              'river' => context.palette.mapChat,
+              'water' || 'river' => context.palette.mapChat,
+              'park' => context.palette.mapSensor,
+              'building' => context.palette.outline,
               'main' => context.palette.accent,
               'trail' => context.palette.textSecondary.withValues(alpha: 0.65),
               _ => context.palette.textSecondary,
             },
             strokeWidth: switch (data.styles.elementAtOrNull(i)) {
               'main' => 2.4,
+              'building' || 'park' || 'water' => 0.7,
               'road' || 'trail' => 1.2,
               _ => 2,
             },

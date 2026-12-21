@@ -11,6 +11,7 @@ import '../../core/location/device_location.dart';
 import '../../core/strings.dart';
 import 'device_location_feedback.dart';
 import 'map_tiles.dart';
+import 'quick_region.dart';
 
 /// Full-screen map picker for the radio's advertised location.
 ///
@@ -25,6 +26,7 @@ class LocationPickerPage extends StatefulWidget {
   const LocationPickerPage({
     required this.service,
     this.initialLocation,
+    this.areaPicker,
     this.tileProvider,
     this.mapController,
     this.coordinateEntry,
@@ -39,6 +41,7 @@ class LocationPickerPage extends StatefulWidget {
   /// (`0, 0` at minimum zoom); it never asks for the phone's permission just
   /// because the screen opened.
   final LatLng? initialLocation;
+  final AreaPlan? areaPicker;
 
   /// Test seam for offline tiles; production uses OpenStreetMap.
   final TileProvider? tileProvider;
@@ -86,6 +89,8 @@ class _LocationPickerPageState extends State<LocationPickerPage>
     super.initState();
     _center = widget.initialLocation ?? const LatLng(0, 0);
     _zoom = widget.initialLocation == null ? kMapMinZoom : kMapCentredZoom;
+    if (widget.areaPicker case final plan?)
+      _zoom = plan.detail.zoom - math.log(plan.size.side) / math.ln2 - 0.6;
     _moveController.addListener(_onMoveTick);
   }
 
@@ -325,7 +330,11 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _confirm,
-                  child: const Text(Strings.locationSetAction),
+                  child: Text(
+                    widget.areaPicker != null
+                        ? "Use this center"
+                        : Strings.locationSetAction,
+                  ),
                 ),
               ],
             ),
@@ -338,7 +347,13 @@ class _LocationPickerPageState extends State<LocationPickerPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.locationPickerTitle)),
+      appBar: AppBar(
+        title: Text(
+          widget.areaPicker != null
+              ? "Choose map center"
+              : Strings.locationPickerTitle,
+        ),
+      ),
       body: LayoutBuilder(
         builder: (context, bounds) => Column(
           children: <Widget>[
@@ -365,6 +380,37 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                         tileProvider: _tileProvider,
                         onTileError: _onTileError,
                       ),
+                      if (widget.areaPicker case final plan?)
+                        PolygonLayer(
+                          polygons: [
+                            for (final tile in areaTiles(_center, plan: plan))
+                              Polygon(
+                                points: [
+                                  tileCorner(tile.x, tile.y, plan.detail.zoom),
+                                  tileCorner(
+                                    tile.x + 1,
+                                    tile.y,
+                                    plan.detail.zoom,
+                                  ),
+                                  tileCorner(
+                                    tile.x + 1,
+                                    tile.y + 1,
+                                    plan.detail.zoom,
+                                  ),
+                                  tileCorner(
+                                    tile.x,
+                                    tile.y + 1,
+                                    plan.detail.zoom,
+                                  ),
+                                ],
+                                color: context.palette.accent.withValues(
+                                  alpha: 0.14,
+                                ),
+                                borderColor: context.palette.accent,
+                                borderStrokeWidth: 1.5,
+                              ),
+                          ],
+                        ),
                       buildMapAttribution(context),
                     ],
                   ),
