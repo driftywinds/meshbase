@@ -17,6 +17,17 @@ abstract final class Strings {
   static const searchChannelSender = 'Channel sender name';
   static const applySender = 'Apply';
   static const quoteReply = 'Reply with quote';
+  static const savedMessages = 'Saved Messages';
+  static const savedNotice =
+      'Only on this phone. Clearing all chat history also removes saved messages.';
+  static const emptySaved = 'Save a private note or reusable reply below.';
+  static const savedCopied = 'Copied';
+  static const copyFailedNote = 'Could not copy message.';
+  static const deleteNote = 'Delete note';
+  static const confirmDeleteNote = 'Delete this saved message?';
+  static const insertText = 'Insert';
+  static const newNote = 'Private note';
+  static const saveNote = 'Save on phone';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

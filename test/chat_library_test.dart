@@ -88,6 +88,17 @@ void main() {
       expect(hits.single.message.id, '1');
     },
   );
+  test('saved notes are local and removed with all history', () async {
+    await store.library.saveNote('remember');
+    final note = (await reopen()).notes.single;
+    expect(note.value, 'remember');
+    expect(await store.searchMessages('remember'), isEmpty);
+    await store.library.saveNote('', id: note.key);
+    expect((await reopen()).notes, isEmpty);
+    await store.library.saveNote('other');
+    await store.clearAllHistory();
+    expect((await reopen()).notes, isEmpty);
+  });
   test('pins survive restart and unpin independently', () async {
     await store.library.togglePin('channel:1');
     expect((await reopen()).pinned('channel:1'), isTrue);
