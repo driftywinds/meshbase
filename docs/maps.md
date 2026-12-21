@@ -324,11 +324,38 @@ line strings, polygon outlines and their multi variants. Limit per extract
 is 8 MiB, 50,000 coordinates, 500 pins and 5,000 lines. This is for local
 field extracts. There is no bundled street atlas or route guidance.
 
+## Field layers
+
+The layer control above phone location works on online and offline maps.
+Existing node filters remain independent. Additional layers show snapshots
+taken on selection. Toggle off and back on to refresh. Shared pins use only
+exact received decimal latitude/longitude pairs (optional geo: prefix)
+in loaded messages. Their origins are unverified. The GPS layer uses the
+latest saved GPS entry for each known node. Activity uses advert times.
+
+Private waypoints, completed contact trace responses and explicitly saved
+coverage sessions use field_notes.db on this phone, separate from message
+history. Remove them from their layer tools. Coverage records only while
+the recorder is visible. It matches receive-log events against phone GPS
+fixes up to 30 seconds old. Both timestamps, reported accuracy, position,
+RSSI and SNR are saved, with no packet contents. Sessions stop on background
+or after 500 points. A phone fix describes the area of reception, never the
+sender location. Missing samples do not imply absent coverage. Viewing
+points on the online map may request tiles for the area.
+
+Observed paths lists up to 30 measured trace replies per radio, newest
+first. Expand multiple traces to compare and select one to step through
+numbered candidates via Browse. Hashes use TraceData.hashSize. No hop
+position is supplied by the trace. Match only unique local prefixes and
+label them as possible matches using current advert positions. Never draw
+an inferred link through missing hops. Configured contact paths remain
+separate from received traces.
+
 ## Deferred roadmap
 
 Recorded in the map's fog on issue #93: online network layer and opt-in upload,
 guessed locations from repeater paths, shared map pins and coordinate links,
-offline raster tiles, path trace maps, line-of-sight analysis,
+offline raster tiles, animated trace playback, line-of-sight analysis,
 telemetry-driven location refresh, GPX export and in-app pin deep links.
 
 Out of scope: keyed tile providers, firmware/protocol changes, and new map tile
