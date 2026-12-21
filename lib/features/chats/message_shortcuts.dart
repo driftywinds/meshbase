@@ -1,9 +1,8 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
 import '../../core/chat_items.dart';
-
-import 'package:latlong2/latlong.dart';
 
 /// Only offer exact, unambiguous local destinations. A link must never
 /// create a channel, reveal a key or change the selected flood scope.

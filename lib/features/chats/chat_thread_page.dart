@@ -10,6 +10,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
+import '../../core/app_model.dart' show ChatChannelView, ContactView;
 import '../../core/chat_items.dart';
 import '../../core/chat_library.dart';
 import '../../core/chat_message.dart';
@@ -24,9 +25,9 @@ import '../../core/reactions.dart';
 import '../../core/strings.dart';
 import '../map/location_picker_page.dart';
 import 'composer_drafts.dart';
-import 'saved_messages.dart';
 import 'message_shortcuts.dart';
-import '../../core/app_model.dart' show ChatChannelView;
+import 'saved_messages.dart';
+import 'share_contact_picker.dart';
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
@@ -39,6 +40,7 @@ const Duration _groupGap = Duration(minutes: 5);
 class ChatThreadPage extends StatefulWidget {
   final List<ChatChannelView> channels;
   final ValueChanged<String>? openChannel;
+  final List<ContactView> shareContacts;
   final ValueChanged<LatLng>? previewLocation;
   const ChatThreadPage({
     required this.title,
@@ -59,6 +61,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onContactCardTap,
     this.channels = const [],
     this.openChannel,
+    this.shareContacts = const [],
     this.previewLocation,
     this.onMenuSelected,
     this.onTitleTap,
@@ -1147,6 +1150,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 isChannel: widget.isChannel,
                 isCli: widget.isCli,
                 draftKey: widget.threadKey,
+                shareContacts: widget.shareContacts,
                 library: widget.library ?? ComposerDrafts.session,
                 onSend: _send,
                 maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
@@ -1520,6 +1524,7 @@ class _Composer extends StatefulWidget {
     required this.isChannel,
     required this.isCli,
     required this.draftKey,
+    required this.shareContacts,
     required this.library,
     required this.onSend,
     required this.maxBytes,
@@ -1542,6 +1547,7 @@ class _Composer extends StatefulWidget {
 
   /// Draft key: the route's stable thread key, never its title.
   final String draftKey;
+  final List<ContactView> shareContacts;
 
   /// Returns true when the parent accepted the message.
   final FutureOr<bool> Function(List<String>) onSend;
@@ -1587,6 +1593,12 @@ class _ComposerState extends State<_Composer> {
                 title: const Text(Strings.insertLocation),
                 onTap: () => Navigator.pop(sheet, 'location'),
               ),
+              if (widget.shareContacts.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.contact_page_outlined),
+                  title: const Text('Share contact'),
+                  onTap: () => Navigator.pop(sheet, 'contact'),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   MeshbaseSpace.gutter,
@@ -1611,6 +1623,27 @@ class _ComposerState extends State<_Composer> {
       ),
     );
     if (!mounted || widget.draftKey != key || chosen == null) return;
+    if (chosen == 'contact') {
+      final uri = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ShareContactPicker(
+            contacts: widget.shareContacts,
+            destination: widget.title,
+            budget: widget.maxBytes,
+          ),
+        ),
+      );
+      if (uri != null &&
+          mounted &&
+          widget.draftKey == key &&
+          widget.shareContacts.any(
+            (c) => contactLink(c, widget.maxBytes) == uri,
+          )) {
+        await widget.onSend([uri]);
+      }
+      return;
+    }
     final text = chosen == 'saved'
         ? await Navigator.push(
             context,

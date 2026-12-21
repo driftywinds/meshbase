@@ -19,8 +19,8 @@ import '../connect/connect_page.dart' show ConnectPage;
 import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
-import 'chat_thread_page.dart';
 import '../map/map_page.dart';
+import 'chat_thread_page.dart';
 import 'message_search_page.dart';
 import 'outbox_page.dart';
 import 'retry_delivery.dart';
@@ -299,6 +299,16 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
             : maxDirectTextBytes;
         return ChatThreadPage(
           channels: widget.model.channels,
+          shareContacts: [
+            if (widget.model.device case final d?)
+              ContactView(
+                id: d.publicKeyHex,
+                name: d.nodeName,
+                type: ContactType.chat,
+                publicKeyHex: d.publicKeyHex,
+              ),
+            ...widget.model.contacts,
+          ],
           previewLocation: (point) => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MapPage(
