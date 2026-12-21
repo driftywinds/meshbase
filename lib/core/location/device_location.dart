@@ -13,7 +13,16 @@ sealed class DeviceLocationResult {
 
 /// The phone reported a position in decimal degrees.
 final class DeviceLocationFix extends DeviceLocationResult {
-  const DeviceLocationFix(this.lat, this.lon);
+  const DeviceLocationFix(
+    this.lat,
+    this.lon, {
+    this.accuracyMeters,
+    this.timestamp,
+  });
+
+  /// Optional horizontal accuracy and time reported by the phone.
+  final double? accuracyMeters;
+  final DateTime? timestamp;
 
   final double lat;
   final double lon;
@@ -44,8 +53,7 @@ final class DeviceLocationUnavailable extends DeviceLocationResult {
 /// advertised position). Tests substitute a fake implementation.
 abstract interface class DeviceLocationService {
   /// Returns the phone's current position, asking for the permission when the
-  /// user initiated this call. Never returns accuracy information: the UI is
-  /// not allowed to show a precision the phone did not promise.
+  /// user initiated this call. Only display accuracy supplied by the device.
   Future<DeviceLocationResult> current();
 
   /// Opens the app's system settings page. Only useful after the permission
@@ -85,7 +93,12 @@ Future<DeviceLocationFix> _geolocatorCurrentPosition(
   final position = await Geolocator.getCurrentPosition(
     locationSettings: settings,
   );
-  return DeviceLocationFix(position.latitude, position.longitude);
+  return DeviceLocationFix(
+    position.latitude,
+    position.longitude,
+    accuracyMeters: position.accuracy,
+    timestamp: position.timestamp,
+  );
 }
 
 /// The production implementation, backed by the MIT-licensed `geolocator`

@@ -48,6 +48,7 @@ class SettingsPage extends StatefulWidget {
     this.controller,
     this.deviceLocation,
     this.mapTileProvider,
+    this.openFieldMode,
     super.key,
   });
 
@@ -59,6 +60,7 @@ class SettingsPage extends StatefulWidget {
 
   /// Test seam for the picker's map tiles.
   final TileProvider? mapTileProvider;
+  final VoidCallback? openFieldMode;
 
   /// The release tag supplies this at build time; local builds show the
   /// current development version.
@@ -127,6 +129,7 @@ class _SettingsPageState extends State<SettingsPage>
             controller: widget.controller,
             deviceLocation: widget.deviceLocation,
             mapTileProvider: widget.mapTileProvider,
+            openFieldMode: widget.openFieldMode,
           ),
           _AppTab(model: widget.model, controller: widget.controller),
         ],
@@ -922,12 +925,14 @@ class _MeshCoreTab extends StatelessWidget {
     this.controller,
     this.deviceLocation,
     this.mapTileProvider,
+    this.openFieldMode,
   });
 
   final AppModel model;
   final RadioController? controller;
   final DeviceLocationService? deviceLocation;
   final TileProvider? mapTileProvider;
+  final VoidCallback? openFieldMode;
 
   @override
   Widget build(BuildContext context) {
@@ -1127,6 +1132,13 @@ class _MeshCoreTab extends StatelessWidget {
               const SectionHeader(Strings.sectionTools),
               MeshCard(
                 children: <Widget>[
+                  if (openFieldMode case final open?)
+                    _ActionTile(
+                      icon: Icons.explore_outlined,
+                      title: 'Field mode',
+                      enabled: true,
+                      onTap: open,
+                    ),
                   _ActionTile(
                     icon: Icons.monitor_heart_outlined,
                     title: 'Meshbase Insights',

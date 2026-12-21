@@ -19,6 +19,8 @@ import 'trail_page.dart';
 
 typedef FieldPin = ({String label, LatLng point});
 
+enum FieldMapTool { offlineMaps, waypoint, trails, coverage }
+
 enum FieldKind {
   waypoint('Private waypoints', Icons.flag_outlined),
   shared('Shared coordinates', Icons.chat_bubble_outline),
@@ -135,6 +137,7 @@ class FieldLayers extends StatefulWidget {
     required this.initial,
     this.events,
     this.coverageBackdrop,
+    this.initialTool,
     this.replay,
     this.trail,
     this.onTrail,
@@ -154,6 +157,7 @@ class FieldLayers extends StatefulWidget {
   final AppStore? store;
   final Stream<RadioEvent>? events;
   final CoverageBackdrop? coverageBackdrop;
+  final FieldMapTool? initialTool;
   final ValueChanged<FieldTrace>? replay;
   final Map<FieldKind, List<FieldPin>> initial;
   final ValueChanged<Map<FieldKind, List<FieldPin>>> onUpdate;
@@ -255,6 +259,25 @@ class _FieldLayersState extends State<FieldLayers> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTool == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      switch (widget.initialTool) {
+        case FieldMapTool.trails:
+          _trails();
+        case FieldMapTool.coverage:
+          _change(FieldKind.coverage, true);
+        case FieldMapTool.waypoint:
+          _change(FieldKind.waypoint, true);
+        default:
+          break;
+      }
+    });
   }
 
   final name = TextEditingController();

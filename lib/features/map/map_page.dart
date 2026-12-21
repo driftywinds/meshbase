@@ -83,10 +83,10 @@ class MapPage extends StatefulWidget {
   static NetworkTileProvider defaultTileProvider() => defaultMapTileProvider();
 
   @override
-  State<MapPage> createState() => _MapPageState();
+  State<MapPage> createState() => MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class MapPageState extends State<MapPage> {
   late OpenRegion? _region = widget.region;
   bool _readingSource = false;
   bool _sourceFailed = false;
@@ -95,6 +95,95 @@ class _MapPageState extends State<MapPage> {
       _network ??= widget.tileProvider ?? MapPage.defaultTileProvider();
   Future<RegionLibrary> Function() get _library =>
       widget.openRegions ?? RegionLibrary.open;
+
+  final _ready = Completer<void>();
+  late final Future<void> _restoring;
+
+  Future<void> openFieldTool(
+    FieldMapTool tool,
+    bool Function() tabVisible,
+  ) async {
+    await _restoring;
+    await _ready.future;
+    if (!mounted || !tabVisible() || ModalRoute.isCurrentOf(context) != true)
+      return;
+    if (tool == FieldMapTool.offlineMaps) {
+      await _manageMaps();
+    } else {
+      _openLayers(tool);
+    }
+  }
+
+  void _openLayers([FieldMapTool? tool]) {
+    final theme = Theme.of(context);
+    final identity = widget.model.device?.publicKeyHex;
+    final visibleLayers = _layerRadio == identity
+        ? _layers
+        : <FieldKind, List<FieldPin>>{};
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => FieldLayers(
+        initialTool: tool,
+        coverageBackdrop: () {
+          if (_region case final region?) {
+            return (
+              layer: regionLayer(context, region.data),
+              credit: SimpleAttributionLayer(
+                backgroundColor: context.palette.surface,
+                builder: (_) =>
+                    Text(region.info.credit, style: theme.textTheme.labelSmall),
+              ),
+            );
+          }
+          if (_readingSource || _sourceFailed)
+            return (
+              layer: const SizedBox.shrink(),
+              credit: const SizedBox.shrink(),
+            );
+          return (
+            layer: buildMapTileLayer(
+              context,
+              tileProvider: defaultMapTileProvider(),
+            ),
+            credit: buildMapAttribution(context),
+          );
+        },
+        events: widget.controller?.events,
+        replay: (trace) {
+          if (!mounted) return;
+          setState(() {
+            _replay = trace;
+            _layerRadio = identity;
+          });
+        },
+        camera: _mapController,
+        model: widget.model,
+        store: widget.controller?.store,
+        drawings: _drawings,
+        onDraw: (kind) {
+          if (mounted) setState(() => _draft = FieldDrawing(kind, []));
+        },
+        onDrawings: (items) {
+          if (mounted) setState(() => _drawings = items);
+        },
+        trail: _trail,
+        onTrail: (item) {
+          if (mounted) setState(() => _trail = item);
+        },
+        initial: visibleLayers,
+        onUpdate: (layers) {
+          if (mounted)
+            setState(() {
+              _layerRadio = identity;
+              _layers = layers;
+              if (!layers.containsKey(FieldKind.trace)) _replay = null;
+            });
+        },
+      ),
+    );
+  }
 
   Future<void> _manageMaps() async {
     final result = await Navigator.push<OpenRegion>(
@@ -270,15 +359,17 @@ class _MapPageState extends State<MapPage> {
       onResumed: _repaintAfterResume,
     );
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
+    final restoring = <Future<void>>[];
     // A focused view starts from the marker, not the Map tab's saved camera
     // and filters. Leaving [_restored] false also stops it saving its camera.
     if (_region == null &&
         (widget.tileProvider == null || widget.openRegions != null)) {
       _readingSource = true;
-      unawaited(_restoreRegion());
+      restoring.add(_restoreRegion());
     }
     if (_region == null && focused == null && widget.messagePoint == null)
-      unawaited(_loadMapState());
+      restoring.add(_loadMapState());
+    _restoring = Future.wait(restoring).then((_) {});
   }
 
   @override
@@ -435,6 +526,7 @@ class _MapPageState extends State<MapPage> {
 
   void _onMapReady() {
     _mapReady = true;
+    if (!_ready.isCompleted) _ready.complete();
     _syncDeclutterZoom(_mapController.camera.zoom);
     _applyPendingRestoredCamera();
   }
@@ -2203,72 +2295,7 @@ class _MapPageState extends State<MapPage> {
                             _drawings.isNotEmpty,
                         child: const Icon(Icons.layers_outlined),
                       ),
-                      onPressed: () => showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        showDragHandle: true,
-                        builder: (_) => FieldLayers(
-                          coverageBackdrop: () {
-                            if (_region case final region?) {
-                              return (
-                                layer: regionLayer(context, region.data),
-                                credit: SimpleAttributionLayer(
-                                  backgroundColor: context.palette.surface,
-                                  builder: (_) => Text(
-                                    region.info.credit,
-                                    style: theme.textTheme.labelSmall,
-                                  ),
-                                ),
-                              );
-                            }
-                            if (_readingSource || _sourceFailed)
-                              return (
-                                layer: const SizedBox.shrink(),
-                                credit: const SizedBox.shrink(),
-                              );
-                            return (
-                              layer: buildMapTileLayer(
-                                context,
-                                tileProvider: defaultMapTileProvider(),
-                              ),
-                              credit: buildMapAttribution(context),
-                            );
-                          },
-                          events: widget.controller?.events,
-                          replay: (trace) {
-                            if (!mounted) return;
-                            setState(() {
-                              _replay = trace;
-                              _layerRadio = identity;
-                            });
-                          },
-                          camera: _mapController,
-                          model: widget.model,
-                          store: widget.controller?.store,
-                          drawings: _drawings,
-                          onDraw: (kind) {
-                            if (mounted)
-                              setState(() => _draft = FieldDrawing(kind, []));
-                          },
-                          onDrawings: (items) {
-                            if (mounted) setState(() => _drawings = items);
-                          },
-                          trail: _trail,
-                          onTrail: (item) {
-                            if (mounted) setState(() => _trail = item);
-                          },
-                          initial: visibleLayers,
-                          onUpdate: (layers) {
-                            if (mounted)
-                              setState(() {
-                                _layerRadio = identity;
-                                _layers = layers;
-                                if (!layers.containsKey(FieldKind.trace))
-                                  _replay = null;
-                              });
-                          },
-                        ),
-                      ),
+                      onPressed: () => _openLayers(),
                     ),
                   ),
                 Positioned(
