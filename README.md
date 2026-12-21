@@ -40,7 +40,7 @@ It ships Dark (default), Light and System themes with six curated accents
 | **Coordinate in the field** | Swipe to reply, use editable templates, share a public contact card or coordinates, and tap a location to preview it on the map. |
 | **Plan for lost coverage** | Save a map region, record waypoints and coverage, and compare observed paths. Keep contacts in a phone directory even when the radio is full. |
 | **Investigate a missing reply** | [Meshbase Insights](docs/insights.md) shows recent activity, connection drops and direct-message acknowledgement times. **Signal info** separates the Bluetooth link from the radio’s LoRa readings. |
-| **Make it yours** | Choose colours, text size and chat density. Reorder toolbar icons or import, preview and reset a font in **Settings → App → Appearance → App font**. |
+| **Make it yours** | Choose colours and chat text size. Reorder toolbar icons or import, preview and reset a font in **Settings → App → Chat → App font**. |
 
 <details>
 <summary><strong>Chats, reactions and notifications</strong></summary>
