@@ -59,6 +59,7 @@ It ships Dark (default), Light and System themes with six curated accents
 - Add saved or heard nodes to a [local watchlist](docs/node-watchlist.md) and choose which advert alerts to receive.
 - In a chat contact’s [Delivery insights](docs/insights.md), optionally estimate the likelihood of an acknowledgement from recent conversation history. Delivery predictions are **Experimental** and off by default.
 - Scan a contact QR code, import an advert or enter a public key. Organize contacts with private names, groups, notes and favourites. **Heard devices** includes unsaved nodes.
+- Open [Field mode](docs/field-mode.md) for large controls, radio voltage, recent adverts, favourites and one-tap private waypoints from a phone location fix.
 - Find nearby repeaters and sensors, trace a route and inspect signal quality at each hop. Compare two nodes’ telemetry on one timeline, set thresholds and export CSV. Readings may include locations.
 - Search and filter markers on OpenStreetMap. Your phone’s location stays separate from reported node positions.
 - [Save an area](docs/maps.md#offline-vector-regions) at your preferred detail level or import GeoJSON and raster MBTiles. Downloads share nearby tile coordinates with OpenFreeMap.

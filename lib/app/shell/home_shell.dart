@@ -7,8 +7,10 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../../features/chats/chats_page.dart';
 import '../../features/contacts/contacts_page.dart';
+import '../../features/map/field_layers.dart';
 import '../../features/map/map_page.dart';
 import '../../features/settings/settings_page.dart';
+import '../../features/tools/field_mode_page.dart';
 import '../theme/meshbase_theme.dart';
 import '../widgets/unread_count_badge.dart';
 
@@ -39,6 +41,7 @@ class _HomeShellState extends State<HomeShell> {
     ContactsPage(model: widget.model, controller: widget.controller),
     const SizedBox.shrink(),
     SettingsPage(
+      openFieldMode: _openFieldMode,
       model: widget.model,
       controller: widget.controller,
       deviceLocation: widget.deviceLocation,
@@ -46,12 +49,38 @@ class _HomeShellState extends State<HomeShell> {
     ),
   ];
   Widget? _mapPage;
+  final _mapKey = GlobalKey<MapPageState>();
+
+  Future<void> _openFieldMode() async {
+    final controller = widget.controller;
+    if (controller == null) return;
+    final tool = await Navigator.push<FieldMapTool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FieldModePage(
+          radio: controller,
+          location:
+              widget.deviceLocation ?? const GeolocatorDeviceLocationService(),
+        ),
+      ),
+    );
+    if (!mounted || tool == null) return;
+    _select(2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selected == 2)
+        _mapKey.currentState?.openFieldTool(
+          tool,
+          () => mounted && _selected == 2,
+        );
+    });
+  }
 
   void _select(int index) {
     setState(() {
       _selected = index;
       if (index == 2) {
         _mapPage ??= MapPage(
+          key: _mapKey,
           model: widget.model,
           controller: widget.controller,
           tileProvider: widget.mapTileProvider,
