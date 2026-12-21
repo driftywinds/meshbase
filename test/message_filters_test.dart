@@ -54,7 +54,10 @@ void main() {
     expect(hidden.map((e) => e.message.text), ['test', 'ok']);
     expect(await store.resolveHidden(hidden.first, restore: true), isTrue);
     expect(await store.resolveHidden(hidden.first, restore: true), isFalse);
-    expect((await store.loadThreads())['channel:0']!.single.text, 'test');
+    final restored = (await store.loadThreads())['channel:0']!.single;
+    expect(restored.text, 'test');
+    expect(restored.wireTimestamp, isNotNull);
+    expect(restored.wireTimestamp, hidden.first.message.wireTimestamp);
     expect(await store.resolveHidden(hidden.last, restore: false), isTrue);
     expect(await store.hiddenMessages(), isEmpty);
     await store.hideInbound(
