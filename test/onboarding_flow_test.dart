@@ -305,6 +305,7 @@ void main() {
       'New Zealand (Narrow)',
       'Portugal 868',
       'USA/Canada (Recommended)',
+      'India (Meshbase)',
     ]) {
       expect(find.text(title), findsOneWidget);
     }

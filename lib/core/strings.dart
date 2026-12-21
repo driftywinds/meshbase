@@ -624,7 +624,7 @@ abstract final class Strings {
       'Pick a starter preset for your local mesh, keep the radio as it is, or '
       'open Custom to edit the settings yourself.';
   static const onboardingPresetSnapshot =
-      'Starter presets from the MeshCore docs (snapshot 2026-12-18). '
+      'MeshCore docs snapshot (2026-12-18) plus the Meshbase India preset. '
       'Suggestions only — not a legal, regulatory or network check. Check the '
       'preset for your local mesh before applying.';
   static const onboardingRadioReadback = 'Radio reports';

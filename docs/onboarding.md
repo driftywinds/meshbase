@@ -30,7 +30,13 @@ radio**; every radio write is an explicit button on its own step.
 
 ## Offline starter presets
 
-The only shipped presets are the static, dated snapshot from research #134
+India (Meshbase) is an additional local choice at 867.200 MHz, BW 62.5 kHz,
+SF7 and CR5, based on the project radio in `test/fixtures.dart` and
+`docs/ble-verification.md`. It leaves repeat, power and path hash unchanged.
+Confirm the local network settings before applying. This choice is separate
+from the upstream catalog and makes no regulatory claim.
+
+The four other starter presets come from the static, dated snapshot from research #134
 (read from the MeshCore docs on **2026-12-18**, `meshcore-dev/MeshCore`
 `room-server-v1.19.0`, commit `a292187`):
 
@@ -45,7 +51,7 @@ Sources: upstream `docs/radio_presets.md` example entries (Australia, New
 Zealand with `network_settings.path_hash_size: 2`, Portugal) and `docs/faq.md`
 §2.3 (USA/Canada 910.525 MHz, SF7, BW62.5, CR5). Upstream says presets are
 suggestions only, can change and are not legal or network verification, so the
-UI says "Starter presets from the MeshCore docs (snapshot 2026-12-18).
+UI says "MeshCore docs snapshot (2026-12-18) plus the Meshbase India preset.
 Suggestions only — not a legal, regulatory or network check."
 
 `RadioPreset` / `RadioPresetSource` in `lib/core/radio/radio_presets.dart`

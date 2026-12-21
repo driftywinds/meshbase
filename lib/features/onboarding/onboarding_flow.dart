@@ -28,14 +28,14 @@ import '../settings/radio_settings_page.dart';
 class OnboardingFlow extends StatefulWidget {
   const OnboardingFlow({
     required this.controller,
-    this.presetSource = const MeshcoreDocsRadioPresetSource(),
+    this.presetSource = const MeshbaseRadioPresetSource(),
     super.key,
   });
 
   final RadioController controller;
 
   /// Offline starter presets; tests inject their own source. Production uses
-  /// the static MeshCore docs snapshot and never touches the network.
+  /// the static docs snapshot plus the Meshbase India profile and never touches the network.
   final RadioPresetSource presetSource;
 
   @override
