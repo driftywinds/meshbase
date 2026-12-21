@@ -20,6 +20,22 @@ class ChatLibrary extends ChangeNotifier {
     }
   }
 
+  bool pinned(String key) => _values.containsKey('$_prefix$key/pinned');
+
+  Future<void> togglePin(String key) => _toggle(key, 'pinned');
+
+  Future<void> _toggle(String key, String flag) async {
+    final name = '$_prefix$key/$flag';
+    final enable = !_values.containsKey(name);
+    await _persist(name, enable ? '1' : '');
+    if (enable) {
+      _values[name] = '1';
+    } else {
+      _values.remove(name);
+    }
+    notifyListeners();
+  }
+
   String? draft(String key) => _values['$_prefix$key/draft'];
 
   void writeDraft(String key, String text) {
@@ -36,17 +52,21 @@ class ChatLibrary extends ChangeNotifier {
 
   Future<void> _save(String name, String text) async {
     try {
-      if (text.isEmpty) {
-        await _db?.delete('meta', where: 'key = ?', whereArgs: [name]);
-      } else {
-        await _db?.insert('meta', {
-          'key': name,
-          'value': text,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
+      await _persist(name, text);
     } on Object {
       // Preserve the draft in memory without logging user text or SQL.
       debugPrint('Meshbase: draft retained in memory only');
+    }
+  }
+
+  Future<void> _persist(String name, String text) async {
+    if (text.isEmpty) {
+      await _db?.delete('meta', where: 'key = ?', whereArgs: [name]);
+    } else {
+      await _db?.insert('meta', {
+        'key': name,
+        'value': text,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 
