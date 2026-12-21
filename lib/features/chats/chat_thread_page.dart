@@ -824,6 +824,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       children: <Widget>[
         MeshAvatar(
           seed: widget.title,
+          toneIndex: widget.library?.tone(widget.threadKey),
           icon: widget.isChannel ? Icons.tag : null,
           size: 38,
         ),

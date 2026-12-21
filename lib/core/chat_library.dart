@@ -42,6 +42,18 @@ class ChatLibrary extends ChangeNotifier {
   bool compact(String key) => _values.containsKey('$_prefix$key/compact');
   Future<void> toggleCompact(String key) => _toggle(key, 'compact');
 
+  int? tone(String key) => int.tryParse(_values['$_prefix$key/tone'] ?? '');
+  Future<void> setTone(String key, int? index) async {
+    final name = '$_prefix$key/tone';
+    await _persist(name, index?.toString() ?? '');
+    if (index == null) {
+      _values.remove(name);
+    } else {
+      _values[name] = index.toString();
+    }
+    notifyListeners();
+  }
+
   bool marked(String key) => _values.containsKey('$_prefix$key/unread');
   Future<void> toggleMarked(String key) => _toggle(key, 'unread');
   Future<void> opened(String key) async {

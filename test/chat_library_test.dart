@@ -110,6 +110,13 @@ void main() {
       expect((await reopen()).compact('contact:a'), isFalse);
     },
   );
+  test('avatar tone survives restart and can reset to automatic', () async {
+    await store.library.setTone('contact:a', 3);
+    expect((await reopen()).tone('contact:a'), 3);
+    expect((await reopen()).tone('contact:b'), isNull);
+    await store.library.setTone('contact:a', null);
+    expect((await reopen()).tone('contact:a'), isNull);
+  });
   test('pins survive restart and unpin independently', () async {
     await store.library.togglePin('channel:1');
     expect((await reopen()).pinned('channel:1'), isTrue);

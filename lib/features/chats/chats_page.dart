@@ -363,6 +363,31 @@ class _ThreadRow extends StatelessWidget {
                 onChanged: (_) =>
                     Navigator.pop(sheet, () => data.toggleCompact(key)),
               ),
+              const SectionHeader(Strings.chatColor),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: Strings.autoColor,
+                    icon: const Icon(Icons.autorenew),
+                    onPressed: () =>
+                        Navigator.pop(sheet, () => data.setTone(key, null)),
+                  ),
+                  for (final (i, tone) in context.palette.tones.indexed)
+                    IconButton(
+                      tooltip: Strings.colorLabels[i],
+                      isSelected: data.tone(key) == i,
+                      icon: Icon(Icons.circle, color: tone.foreground),
+                      selectedIcon: Icon(
+                        Icons.check_circle,
+                        color: tone.foreground,
+                      ),
+                      onPressed: () =>
+                          Navigator.pop(sheet, () => data.setTone(key, i)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
             ],
           ),
         ),
@@ -483,7 +508,11 @@ class _ThreadRow extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 48,
                   child: Center(
-                    child: MeshAvatar(seed: title, icon: avatarIcon),
+                    child: MeshAvatar(
+                      seed: title,
+                      icon: avatarIcon,
+                      toneIndex: library?.tone(key),
+                    ),
                   ),
                 ),
               ),
