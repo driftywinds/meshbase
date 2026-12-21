@@ -168,6 +168,7 @@ class _BackupPageState extends State<BackupPage> {
                 icon: const Icon(Icons.save_alt),
                 label: const Text('Create encrypted backup'),
               ),
+              const SizedBox(height: MeshbaseSpace.md),
               OutlinedButton.icon(
                 onPressed: busy || selected.isEmpty ? null : () => run(true),
                 icon: const Icon(Icons.restore),
