@@ -597,6 +597,7 @@ class RadioController implements RadioLink {
     model.setToolbarConfig(await store.loadToolbarConfig());
     model.setThemeMode(await store.loadThemeMode());
     model.setAccent(await store.loadAccent());
+    model.setSystemAccent(await store.loadSystemAccent());
     final savedOnboarding = await store.loadOnboarding();
     if (savedOnboarding != null) model.setOnboarding(savedOnboarding);
   }
@@ -615,6 +616,7 @@ class RadioController implements RadioLink {
     model.setToolbarConfig(await store.loadToolbarConfig());
     model.setThemeMode(await store.loadThemeMode());
     model.setAccent(await store.loadAccent());
+    model.setSystemAccent(await store.loadSystemAccent());
     final device = await store.loadDevice();
     final savedOnboarding = await store.loadOnboarding();
     if (savedOnboarding != null) {

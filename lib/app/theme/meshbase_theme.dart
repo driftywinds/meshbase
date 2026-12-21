@@ -505,6 +505,24 @@ abstract final class MeshbaseTheme {
   static ThemeData light({MeshbaseAccent accent = MeshbaseAccent.green}) =>
       _build(MeshbasePalette.forAccent(Brightness.light, accent));
 
+  static ThemeData wallpaper(Brightness brightness, int seed) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: Color(seed),
+      brightness: brightness,
+    );
+    final base = brightness == Brightness.dark
+        ? MeshbasePalette.dark
+        : MeshbasePalette.light;
+    return _build(
+      base.copyWith(
+        accent: scheme.primary,
+        onAccent: scheme.onPrimary,
+        accentContainer: scheme.primaryContainer,
+        onAccentContainer: scheme.onPrimaryContainer,
+      ),
+    );
+  }
+
   static ThemeData _build(MeshbasePalette p) {
     final scheme =
         ColorScheme.fromSeed(
