@@ -32,6 +32,7 @@ import 'alert_rules_page.dart';
 import 'backup_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
+import 'message_filters_page.dart';
 import 'quick_replies_page.dart';
 import 'radio_settings_page.dart';
 
@@ -429,6 +430,23 @@ class _AppTabState extends State<_AppTab> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => AlertRulesPage(radio: radio),
+                      ),
+                    ),
+                  ),
+                if (widget.controller?.store case final store?)
+                  ListTile(
+                    leading: const Icon(Icons.filter_alt_outlined),
+                    title: const Text('Message filters'),
+                    subtitle: const Text(
+                      'Blocked senders, spam rules and hidden messages',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MessageFiltersPage(
+                          store: store,
+                          model: widget.model,
+                        ),
                       ),
                     ),
                   ),

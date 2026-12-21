@@ -1,14 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/message_filters.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
 import 'radio_controller_test.dart' show scriptedTransport, channelMessageFrame;
-
-import 'package:meshbase/core/chat_message.dart';
-import 'package:meshbase/core/message_filters.dart';
 
 ChatMessageView incoming({
   String? sender,
