@@ -19,6 +19,16 @@ void main() {
     store = AppStore(db);
   });
   tearDown(() => store.close());
+  test('comparison picker restricts options to the selected radio and excludes this node', () async {
+    final bytes = Uint8List.fromList([1, 103, 0, 42]);
+    for (final id in ['r', 'peer', 'self']) {
+      await store.recordTelemetry('r', id, 10, bytes);
+    }
+    await store.recordTelemetry('other', 'otherPeer', 20, bytes);
+    final peers = await store.telemetryPeers('r', 'self');
+    expect(peers.keys, unorderedEquals(['r', 'peer']));
+    expect(peers['r'], contains('This radio'));
+  });
   test(
     'shorter retention trims only this node and limits future writes',
     () async {
