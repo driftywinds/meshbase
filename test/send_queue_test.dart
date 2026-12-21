@@ -18,6 +18,29 @@ const channel = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  test('zero disables busy retries and invalid limits are rejected', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final radio = scriptedTransport();
+    await controller.attach(radio);
+    addTearDown(() => controller.disconnect());
+    await controller.setRetryLimit(0);
+    await expectLater(controller.setRetryLimit(-1), throwsRangeError);
+    await expectLater(controller.setRetryLimit(4), throwsRangeError);
+    var writes = 0;
+    radio.onSend = (frame) {
+      writes++;
+      radio.emit([PacketCode.error, ErrorCode.tableFull]);
+    };
+    final msg = model.sendMessage(contact, 'zero');
+    await controller.send(
+      threadKey: contact,
+      text: msg.text,
+      messageId: msg.id,
+    );
+    expect(writes, 1);
+    expect(model.messageById(msg.id)?.status, MessageStatus.rejected);
+  });
   test(
     'table full refusals back off and stop after two resubmissions',
     () async {

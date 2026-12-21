@@ -166,6 +166,29 @@ class _OutboxPageState extends State<OutboxPage> {
                         ? null
                         : (v) => _run(() => radio.pauseOutbox(v)),
                   ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Busy radio retries'),
+                    subtitle: const Text(
+                      'Direct messages only, when the radio explicitly reports a full queue.',
+                    ),
+                    trailing: DropdownButton<int>(
+                      value: radio.retryLimit,
+                      onChanged: radio.editingOutbox
+                          ? null
+                          : (value) {
+                              if (value != null)
+                                _run(() => radio.setRetryLimit(value));
+                            },
+                      items: [
+                        for (var i = 0; i <= OutboxPlan.maxRetries; i++)
+                          DropdownMenuItem(
+                            value: i,
+                            child: Text(i == 0 ? 'Off' : '$i'),
+                          ),
+                      ],
+                    ),
+                  ),
                   if (entries.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
