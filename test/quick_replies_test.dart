@@ -37,6 +37,25 @@ void main() {
     }
 
     await tap(find.text('Edit'));
+    final replies = find.byType(TextFormField);
+    expect(
+      tester.getTopLeft(replies.last).dy -
+          tester.getBottomLeft(replies.first).dy,
+      greaterThanOrEqualTo(16),
+    );
+    expect(
+      tester
+              .getTopLeft(
+                find.widgetWithText(TextButton, Strings.resetTemplates),
+              )
+              .dy -
+          tester
+              .getBottomLeft(
+                find.widgetWithText(OutlinedButton, Strings.addTemplate),
+              )
+              .dy,
+      greaterThanOrEqualTo(12),
+    );
     await tester.enterText(find.byType(TextFormField).first, 'new');
     await tap(find.byTooltip(Strings.removeTemplate).last);
     await tap(find.text(Strings.addTemplate));
