@@ -339,7 +339,10 @@ class ContactDetailPage extends StatelessWidget {
                     _tool(
                       Icons.route_outlined,
                       Strings.pathDiscoveryAction,
-                      connected ? () => _discoverPath(context, contact) : null,
+                      connected
+                          ? () =>
+                                showPathDiscovery(context, controller!, contact)
+                          : null,
                     ),
                     _tool(
                       Icons.timeline,
@@ -635,8 +638,11 @@ class ContactDetailPage extends StatelessWidget {
     });
   }
 
-  Future<void> _discoverPath(BuildContext context, ContactView contact) async {
-    final radio = controller!;
+  static Future<void> showPathDiscovery(
+    BuildContext context,
+    RadioController radio,
+    ContactView contact,
+  ) async {
     final prefix = contact.publicKeyPrefix;
     await _guard(context, () async {
       final event = await _sendAndWait<PathDiscovered>(
@@ -833,7 +839,7 @@ class ContactDetailPage extends StatelessWidget {
     });
   }
 
-  Duration _eventTimeout(int estimatedTimeoutMs) => Duration(
+  static Duration _eventTimeout(int estimatedTimeoutMs) => Duration(
     milliseconds: estimatedTimeoutMs > 0 ? estimatedTimeoutMs : 5000,
   );
 
@@ -847,7 +853,7 @@ class ContactDetailPage extends StatelessWidget {
       .firstWhere(test)
       .timeout(_eventTimeout(timeoutMs));
 
-  Future<T> _sendAndWait<T extends RadioEvent>(
+  static Future<T> _sendAndWait<T extends RadioEvent>(
     RadioController radio,
     Future<SentInfo> Function() send,
     bool Function(T event) test,
@@ -872,7 +878,7 @@ class ContactDetailPage extends StatelessWidget {
     }
   }
 
-  Future<void> _guard(
+  static Future<void> _guard(
     BuildContext context,
     Future<void> Function() action,
   ) async {
@@ -885,7 +891,7 @@ class ContactDetailPage extends StatelessWidget {
     }
   }
 
-  void _snack(BuildContext context, String message) {
+  static void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
