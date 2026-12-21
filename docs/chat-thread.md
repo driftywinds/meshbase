@@ -500,3 +500,9 @@ in SQLite metadata. Expiry is checked on restore, while viewing the outbox,
 and before submission, including after a busy delay. No airtime or queue
 time is invented. A full ACK window explains why the next DM must wait.
 After repeated direct failures, route discovery is available on request.
+
+## Unread inbox
+
+Tap Unread in Chats to show conversations with unread messages or a manual
+reminder. The number counts conversations. Archived matches expand in
+place and stay archived. Pinned conversations appear once.

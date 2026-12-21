@@ -19,7 +19,7 @@ import 'thread_route.dart';
 
 /// The chat list: channels first, then direct conversations, each row carrying
 /// the last message, its time and an unread badge.
-class ChatsPage extends StatelessWidget {
+class ChatsPage extends StatefulWidget {
   const ChatsPage({
     required this.model,
     this.controller,
@@ -33,19 +33,35 @@ class ChatsPage extends StatelessWidget {
   static final _session = Expando<ChatLibrary>();
 
   @override
+  State<ChatsPage> createState() => _ChatsPageState();
+}
+
+class _ChatsPageState extends State<ChatsPage> {
+  AppModel get model => widget.model;
+  RadioController? get controller => widget.controller;
+  bool _unreadOnly = false;
+
+  @override
   Widget build(BuildContext context) {
     final metadata =
-        library ??
+        widget.library ??
         controller?.store?.library ??
-        (_session[model] ??= ChatLibrary());
+        (ChatsPage._session[model] ??= ChatLibrary());
     return ListenableBuilder(
       listenable: Listenable.merge([model, metadata]),
       builder: (BuildContext context, Widget? _) {
         final all = model.chatList;
-        final archived = all
+        final unread = all
+            .where(
+              (entry) =>
+                  model.unreadFor(entry.key) > 0 || metadata.marked(entry.key),
+            )
+            .toList();
+        final visible = _unreadOnly ? unread : all;
+        final archived = visible
             .where((e) => metadata.archived(e.key) == true)
             .toList();
-        final active = all.where((e) => metadata.archived(e.key) != true);
+        final active = visible.where((e) => metadata.archived(e.key) != true);
         final pins = active.where((e) => metadata.pinned(e.key) == true);
         final entries = active.where((e) => metadata.pinned(e.key) != true);
         final channelEntries = entries
@@ -150,8 +166,39 @@ class ChatsPage extends StatelessWidget {
                               )
                             : null,
                       ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilterChip(
+                          avatar: _unreadOnly
+                              ? null
+                              : const Icon(
+                                  Icons.mark_chat_unread_outlined,
+                                  size: 18,
+                                ),
+                          label: Text('Unread (${unread.length})'),
+                          selected: _unreadOnly,
+                          onSelected: (value) =>
+                              setState(() => _unreadOnly = value),
+                        ),
+                      ),
+                    ),
+                    if (_unreadOnly && unread.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(MeshbaseSpace.xl),
+                        child: Text(
+                          'All caught up',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     if (archived.isNotEmpty)
                       ExpansionTile(
+                        key: ValueKey(_unreadOnly),
+                        initiallyExpanded: _unreadOnly,
                         shape: const Border(),
                         leading: const Icon(Icons.archive_outlined),
                         title: const Text(Strings.archivedChats),
@@ -205,7 +252,8 @@ class ChatsPage extends StatelessWidget {
                           controller: controller,
                         ),
                     ],
-                    if (directEntries.isEmpty &&
+                    if (!_unreadOnly &&
+                        directEntries.isEmpty &&
                         model.contacts.every(
                           (contact) => contact.type != ContactType.chat,
                         ))
