@@ -96,6 +96,11 @@ void main() {
       ),
     );
     expect(find.textContaining('Average'), findsWidgets);
+    expect(find.textContaining('1 gap longer'), findsWidgets);
+    final plots = find.byWidgetPredicate(
+      (w) => w.key.toString().contains('sensor-plot-'),
+    );
+    expect(plots, findsNWidgets(2));
     await tester.tap(find.text('24h'));
     await tester.pumpAndSettle();
     expect(find.text('No readings in this range.'), findsOneWidget);

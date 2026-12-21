@@ -219,7 +219,7 @@ class _DashboardState extends State<SensorDashboard> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Choose up to three sensors. Each line uses its own minimum and maximum.',
+                'Choose up to three sensors. Graphs align in time. Each sensor has its own scale.',
               ),
               Wrap(
                 spacing: 8,
@@ -259,18 +259,35 @@ class _DashboardState extends State<SensorDashboard> {
                 const Text('No readings in this range.')
               else ...[
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 170,
-                  child: CustomPaint(
-                    painter: _Graph(
-                      plotted,
-                      gap,
-                      times.first,
-                      times.last,
-                      context.palette.outline,
+                for (final label in selected)
+                  if (series[label] case final s?) ...[
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      children: [
+                        Text(label, style: theme.labelLarge),
+                        Text(s.format(s.values.last), style: theme.labelLarge),
+                      ],
                     ),
-                  ),
-                ),
+                    Semantics(
+                      label:
+                          '$label · ${s.format(s.values.first)} to ${s.format(s.values.last)}',
+                      child: SizedBox(
+                        height: plotted.length == 1 ? 140 : 84,
+                        child: CustomPaint(
+                          key: ValueKey('sensor-plot-$label'),
+                          painter: _Graph(
+                            {s: plotted[s]!},
+                            gap,
+                            times.first,
+                            times.last,
+                            context.palette.outline,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   children: [
@@ -282,6 +299,7 @@ class _DashboardState extends State<SensorDashboard> {
                   ],
                 ),
               ],
+              const SizedBox(height: 12),
               for (final key in selected)
                 if (series[key] case final s?)
                   Card(
@@ -300,7 +318,7 @@ class _DashboardState extends State<SensorDashboard> {
                             ],
                           ),
                           Text(
-                            '${s.format(s.values.last)} · ${s.points.length} samples',
+                            '${s.format(s.values.last)} · ${s.points.length} ${s.points.length == 1 ? 'sample' : 'samples'}',
                             style: theme.titleMedium,
                           ),
                           Text(
@@ -316,7 +334,9 @@ class _DashboardState extends State<SensorDashboard> {
                               'Stale · last received ${s.points.last.time.toLocal().toString().split('.').first}',
                             ),
                           if (s.gaps(gap) > 0)
-                            Text('${s.gaps(gap)} gaps longer than $hours h'),
+                            Text(
+                              '${s.gaps(gap)} ${s.gaps(gap) == 1 ? 'gap' : 'gaps'} longer than $hours h',
+                            ),
                         ],
                       ),
                     ),
