@@ -16,6 +16,7 @@ import 'chat_text_size.dart';
 import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
+import 'mesh_insights.dart';
 import 'message_time.dart';
 import 'onboarding.dart';
 import 'theme_preference.dart';
@@ -1202,6 +1203,37 @@ class AppStore {
   }
 
   // -------------------------------------------------------------- messages
+
+  /// Insights need metadata across pages, never message bodies or keys.
+  Future<MeshInsights> insights(DateTime now, {String? contactKey}) async {
+    final summary = MeshInsights();
+    final start =
+        now.subtract(const Duration(days: 14)).millisecondsSinceEpoch ~/ 1000;
+    final rows = await _db.rawQuery(
+      """
+      SELECT direction, sent_at, received_at, status, attempt, ack_trip_ms,
+        thread_key LIKE 'contact:%' AS direct
+      FROM messages
+      WHERE ${contactKey == null ? "(thread_key LIKE 'contact:%' OR thread_key LIKE 'channel:%')" : 'thread_key = ?'}
+        AND ((direction = 1 AND sent_at >= ?) OR (direction = 0 AND received_at >= ?))
+    """,
+      [?contactKey, start, start],
+    );
+    for (final row in rows) {
+      final outgoing = row['direction'] == 1;
+      final seconds = row[outgoing ? 'sent_at' : 'received_at'] as int;
+      summary.record(
+        at: DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
+        now: now,
+        outgoing: outgoing,
+        direct: row['direct'] == 1,
+        status: statusFromInt(row['status'] as int?),
+        attempt: row['attempt'] as int? ?? 0,
+        tripMs: row['ack_trip_ms'] as int?,
+      );
+    }
+    return summary;
+  }
 
   static int statusToInt(MessageStatus? status) => switch (status) {
     null => 4,
