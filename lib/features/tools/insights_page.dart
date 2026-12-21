@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
@@ -7,6 +8,7 @@ import '../../core/chat_message.dart';
 import '../../core/mesh_insights.dart';
 import '../../core/radio/radio_controller.dart';
 import 'signal_info.dart';
+import 'stats_page.dart';
 
 class InsightsPage extends StatefulWidget {
   const InsightsPage({required this.radio, this.contact, super.key});
@@ -224,6 +226,59 @@ class _InsightsPageState extends State<InsightsPage> {
                   value: '${device.firmwareVersion}',
                 ),
             ],
+          ],
+        ),
+        const SectionHeader('Connection log · This app session'),
+        MeshCard(
+          children: [
+            if (radio.session?.lastReply case final reply?)
+              ValueRow(label: 'Last radio response', value: formatAge(reply)),
+            ValueRow(label: 'Link losses', value: '${radio.history.losses}'),
+            ValueRow(
+              label: 'Reconnect attempts',
+              value: '${radio.history.retries}',
+            ),
+            ValueRow(label: 'Session errors', value: '${radio.history.errors}'),
+            if (connected && device != null && device.supports(8))
+              ListTile(
+                title: const Text('Uptime and radio statistics'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StatsPage(controller: radio),
+                  ),
+                ),
+              ),
+            if (radio.history.events.isNotEmpty)
+              ExpansionTile(
+                title: const Text('Recent events'),
+                children: [
+                  for (final item in radio.history.events)
+                    ValueRow(
+                      label: item.event.label,
+                      value:
+                          '${formatListTimestamp(item.time)} · ${formatMessageTime(item.time)}',
+                    ),
+                ],
+              ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: const Text('Copy diagnostics'),
+              subtitle: const Text('Protocol, counts and events only'),
+              onTap: () async {
+                await Clipboard.setData(
+                  ClipboardData(
+                    text: radio.history.report(
+                      protocol: device?.firmwareVersion,
+                    ),
+                  ),
+                );
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Diagnostics copied')),
+                  );
+              },
+            ),
           ],
         ),
         if (device != null &&

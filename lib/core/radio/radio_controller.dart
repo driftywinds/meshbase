@@ -22,6 +22,7 @@ import '../strings.dart';
 import '../theme_preference.dart';
 import '../toolbar_config.dart';
 import 'framed_transport.dart';
+import 'link_history.dart';
 import 'link_rssi.dart';
 import 'link_service.dart';
 import 'lora_scan.dart';
@@ -79,6 +80,7 @@ class RadioController implements RadioLink {
     await store?.markThreadRead(threadKey);
   }
 
+  final history = LinkHistory();
   final AppModel model;
   final AppStore? store;
 
@@ -377,6 +379,7 @@ class RadioController implements RadioLink {
       );
       // The transport closing is the only signal that the BLE link died.
       unawaited(session.done.then((_) => _onLinkLost(session, generation)));
+      history.add(LinkEvent.attached);
       model.setConnection(RadioConnection.connected);
       ready = true;
       for (final frame in pending) {
@@ -399,6 +402,7 @@ class RadioController implements RadioLink {
   }
 
   Future<void> disconnect({bool notifyModel = true}) async {
+    if (isConnected) history.add(LinkEvent.disconnected);
     _manualDisconnect = true;
     _linkGeneration++;
     model.setLinkGeneration(_linkGeneration);
@@ -1758,6 +1762,7 @@ class RadioController implements RadioLink {
         generation != _linkGeneration) {
       return;
     }
+    history.add(LinkEvent.lost);
     // The session has already failed its waiters. Retire this link now, before
     // any await yields, so a clock read from the lost radio is never accepted
     // even if the next reconnect reuses the same generation number.
@@ -1879,6 +1884,7 @@ class RadioController implements RadioLink {
     _reconnectCountdown?.cancel();
     _reconnectCountdown = null;
     model.setReconnectSeconds(null);
+    history.add(LinkEvent.reconnect);
     _reconnecting = true;
     model.setConnection(RadioConnection.connecting);
     var failed = false;
@@ -1901,6 +1907,7 @@ class RadioController implements RadioLink {
       await attach(transport);
     } on Object {
       failed = true;
+      history.add(LinkEvent.failed);
       _reconnectAttempt++;
     } finally {
       _reconnecting = false;
@@ -2213,6 +2220,7 @@ class RadioController implements RadioLink {
   /// Frames the session rejected never vanish silently. Log only type/length
   /// fields from the exception, never the payload or arbitrary transport text.
   void _onSessionError(Object error) {
+    history.add(LinkEvent.error);
     developer.log(_describeSessionError(error), name: 'meshbase');
   }
 
