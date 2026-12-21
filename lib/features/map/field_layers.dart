@@ -10,6 +10,7 @@ import '../../core/app_store.dart';
 import '../../core/radio/radio_controller.dart';
 import 'coverage_heatmap.dart';
 import 'coverage_page.dart';
+import 'field_drawing.dart';
 import 'field_trace.dart';
 import 'field_trail.dart';
 import 'map_markers.dart';
@@ -137,9 +138,15 @@ class FieldLayers extends StatefulWidget {
     this.replay,
     this.trail,
     this.onTrail,
+    this.drawings = const [],
+    this.onDrawings,
+    this.onDraw,
     required this.onUpdate,
     super.key,
   });
+  final List<FieldDrawing> drawings;
+  final ValueChanged<List<FieldDrawing>>? onDrawings;
+  final ValueChanged<DrawingKind>? onDraw;
   final TrailSelection? trail;
   final ValueChanged<TrailSelection?>? onTrail;
   final MapController camera;
@@ -160,6 +167,52 @@ class _FieldLayersState extends State<FieldLayers> {
   bool busy = false;
 
   late TrailSelection? trail = widget.trail;
+  late List<FieldDrawing> drawings = widget.drawings;
+  Future<void> _drawings() async {
+    setState(() => busy = true);
+    try {
+      final store = DrawingStore(await FieldStore.open());
+      if (!mounted) return;
+      var focused = false;
+      final kind = await Navigator.push<DrawingKind>(
+        context,
+        MaterialPageRoute(
+          builder: (c) => DrawingBrowser(
+            store: store,
+            active: drawings,
+            update: (items) {
+              if (!mounted) return;
+              setState(() => drawings = items);
+              widget.onDrawings?.call(items);
+            },
+            focus: (item) {
+              if (item.points.length == 1) {
+                widget.camera.move(item.points.first, 15);
+              } else {
+                widget.camera.fitCamera(
+                  CameraFit.coordinates(
+                    coordinates: item.focusPoints,
+                    padding: const EdgeInsets.all(60),
+                    maxZoom: 15,
+                  ),
+                );
+              }
+              focused = true;
+              Navigator.pop(c);
+            },
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (kind != null) widget.onDraw?.call(kind);
+      if (focused || kind != null) Navigator.pop(context);
+    } on Object {
+      error = 'Could not open drawings.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> _trails() async {
     setState(() => busy = true);
     try {
@@ -449,6 +502,19 @@ class _FieldLayersState extends State<FieldLayers> {
               ],
             ),
         ],
+        if (widget.onDraw != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.draw_outlined),
+            title: const Text('Drawings'),
+            subtitle: Text(
+              drawings.isEmpty
+                  ? 'Routes, boundaries, circles and notes'
+                  : '${drawings.length} visible',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: busy ? null : _drawings,
+          ),
         if (widget.onTrail != null)
           ListTile(
             contentPadding: EdgeInsets.zero,

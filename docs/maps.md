@@ -386,3 +386,16 @@ limits, with up to 2 MiB, 5,000 points and 256 segments. Export writes a
 GPX 1.1 track, preserving gaps, coordinates, available elevations and
 timezone-qualified times in UTC. Other metadata is discarded. Exported files
 contain sensitive location data and are independent of saved trails.
+## Local drawings
+
+Map → Field layers → Drawings starts a route, boundary, circle or annotated
+point. Pan until the crosshair is over the intended location and tap Add
+point. Use Undo to correct placement, then Save to name the shape or enter
+the point annotation. Circle placement takes the centre and one edge point.
+Distance and perimeter are spherical estimates, independent of terrain.
+Each line or boundary supports up to 128 vertices. Up to 100 drawings can
+be kept in the local field notes database. No drawing is broadcast.
+
+Tap a saved drawing to focus it, switch visibility without moving the map,
+or delete with confirmation. Visibility and unfinished drafts are temporary.
+Touch a drawing marker on the map for its label and measurements.
