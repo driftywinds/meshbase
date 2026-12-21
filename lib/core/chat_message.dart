@@ -196,7 +196,7 @@ String formatMessageTime(DateTime time) {
   return '$hour:$minute';
 }
 
-final List<String> _weekdays = <String>[
+List<String> get _weekdays => <String>[
   strings.chatMessageMon,
   strings.chatMessageTue,
   strings.chatMessageWed,
@@ -206,7 +206,7 @@ final List<String> _weekdays = <String>[
   strings.chatMessageSun,
 ];
 
-final List<String> _months = <String>[
+List<String> get _months => <String>[
   strings.chatMessageJan,
   strings.chatMessageFeb,
   strings.chatMessageMar,
@@ -240,9 +240,14 @@ String formatDayLabel(DateTime day, {DateTime? now}) {
   final diff = _calendarDaysBetween(day, current);
   if (diff == 0) return strings.chatMessageToday;
   if (diff == 1) return strings.chatMessageYesterday;
-  final base =
-      '${_weekdays[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
-  return day.year == current.year ? base : '$base ${day.year}';
+  final base = strings.chatDayLabel(
+    _weekdays[day.weekday - 1],
+    day.day,
+    _months[day.month - 1],
+  );
+  return day.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, day.year);
 }
 
 /// The compact timestamp on a chat-list row: the time today, `Yesterday`, the
@@ -254,8 +259,10 @@ String formatListTimestamp(DateTime time, {DateTime? now}) {
   if (diff <= 0) return formatMessageTime(time);
   if (diff == 1) return strings.chatMessageYesterday;
   if (diff < 7) return _weekdays[time.weekday - 1];
-  final base = '${time.day} ${_months[time.month - 1]}';
-  return time.year == current.year ? base : '$base ${time.year}';
+  final base = strings.chatShortDate(time.day, _months[time.month - 1]);
+  return time.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, time.year);
 }
 
 /// How long ago [time] was, for a node row: `just now`, `12m ago`, `3h ago`,
@@ -285,5 +292,7 @@ String formatShortAge(DateTime time, {DateTime? now}) {
     return '${elapsed.inHours}h';
   }
   final base = '${time.day} ${_months[time.month - 1]}';
-  return time.year == current.year ? base : '$base ${time.year}';
+  return time.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, time.year);
 }

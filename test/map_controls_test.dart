@@ -691,10 +691,10 @@ void main() {
       );
       expect(find.text(strings.mapAppliedFiltersLabel), findsOneWidget);
       final repeaterChip = find.byKey(
-        const ValueKey<String>('map-applied-filter-Repeater'),
+        const ValueKey<String>('map-applied-filter-kind-repeater'),
       );
       final ageChip = find.byKey(
-        const ValueKey<String>('map-applied-filter-24 hours'),
+        const ValueKey<String>('map-applied-filter-age'),
       );
       expect(repeaterChip, findsOneWidget);
       expect(ageChip, findsOneWidget);

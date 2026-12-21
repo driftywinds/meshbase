@@ -61,6 +61,27 @@ void main() {
     );
   });
 
+  test('identical chip labels still remove only the selected filter', () {
+    final filters = const MapFilters()
+        .toggleKind(MapMarkerKind.chat, false)
+        .toggleKind(MapMarkerKind.repeater, false)
+        .withMaxAgeHours(24)
+        .withKeyPrefix(enabled: true, prefix: 'ab12');
+    final chips = <AppliedMapFilter>[
+      for (final chip in filters.appliedFilters)
+        (id: chip.id, label: 'Same translation', remove: chip.remove),
+    ];
+    final ids = chips.map((chip) => chip.id).toSet();
+    expect(ids, {'kind-chat', 'kind-repeater', 'age', 'prefix'});
+    for (final selected in chips) {
+      final remaining = selected.remove(filters).appliedFilters;
+      expect(
+        remaining.map((chip) => chip.id).toSet(),
+        ids.difference({selected.id}),
+      );
+    }
+  });
+
   test('saved filter decoding rejects unknown kinds and keeps fallback', () {
     const saved = SavedMapState(
       lat: 1,

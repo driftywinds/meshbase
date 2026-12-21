@@ -4191,5 +4191,73 @@
   "presetAustraliaNarrow": "Australia (Narrow)",
   "presetNewZealandNarrow": "New Zealand (Narrow)",
   "presetPortugal868": "Portugal 868",
-  "presetUsaCanada": "USA/Canada (Recommended)"
+  "presetUsaCanada": "USA/Canada (Recommended)",
+  "backupChats": "Chat history and saved notes",
+  "backupDirectory": "Contacts and private notes",
+  "backupAppearance": "Appearance and toolbar settings",
+  "backupTelemetry": "Sensor readings including locations",
+  "telemetryThisRadio": "This radio",
+  "activityAdvert": "Advert from {key}",
+  "@activityAdvert": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUnstoredAdvert": "Advert from {key} (not stored)",
+  "@activityUnstoredAdvert": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "activityArchived": "Archived {previous} history before {current}",
+  "@activityArchived": {
+    "placeholders": {
+      "previous": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDayLabel": "{weekday} {day} {month}",
+  "@chatDayLabel": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShortDate": "{day} {month}",
+  "@chatShortDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDateWithYear": "{date} {year}",
+  "@chatDateWithYear": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  }
 }

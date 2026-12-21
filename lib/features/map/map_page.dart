@@ -461,28 +461,6 @@ class MapPageState extends State<MapPage> {
 
   void _clearFilters() => _setFilters(const MapFilters());
 
-  /// Removes one applied condition from the compact bar, leaving others.
-  void _removeFilterChip(String label) {
-    final trimmedKey = _filters.keyPrefix.trim();
-    if (label == strings.mapFiltersKey(trimmedKey) &&
-        _filters.keyPrefixActive) {
-      _setFilters(_filters.clearKeyPrefix());
-      return;
-    }
-    if (label == mapFilterAgeLabel(_filters.maxAgeHours) &&
-        _filters.maxAgeHours > 0) {
-      _setFilters(_filters.clearMaxAge());
-      return;
-    }
-    for (final kind in kMapFilterKinds) {
-      if (mapMarkerKindLabel(kind) == label &&
-          !_filters.visibleKinds.contains(kind)) {
-        _setFilters(_filters.toggleKind(kind, true));
-        return;
-      }
-    }
-  }
-
   Future<void> _loadMapState() async {
     SavedMapState? saved;
     var loadFailed = false;
@@ -1525,8 +1503,8 @@ class MapPageState extends State<MapPage> {
   /// A compact row of applied filters above the legend. Each chip has its
   /// own remove action; the bar disappears when no condition is applied.
   Widget _buildAppliedFilterBar(BuildContext context, double top) {
-    final labels = _filters.appliedLabels;
-    if (labels.isEmpty) return const SizedBox.shrink();
+    final chips = _filters.appliedFilters;
+    if (chips.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Positioned(
       top: top,
@@ -1555,15 +1533,15 @@ class MapPageState extends State<MapPage> {
                   color: context.palette.textSecondary,
                 ),
               ),
-              for (final label in labels)
+              for (final chip in chips)
                 InputChip(
-                  key: ValueKey<String>('map-applied-filter-$label'),
-                  label: Text(label, maxLines: 1),
+                  key: ValueKey<String>('map-applied-filter-${chip.id}'),
+                  label: Text(chip.label, maxLines: 1),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onDeleted: () => _removeFilterChip(label),
+                  onDeleted: () => _setFilters(chip.remove(_filters)),
                   deleteIcon: const Icon(Icons.close, size: 16),
-                  tooltip: strings.mapFilterRemoveSemantics(label),
+                  tooltip: strings.mapFilterRemoveSemantics(chip.label),
                 ),
             ],
           ),
@@ -2274,7 +2252,7 @@ class MapPageState extends State<MapPage> {
                 _buildLegend(
                   context,
                   markers,
-                  _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
+                  _filters.activeCount == 0 ? topOffset : topOffset + 52,
                 ),
                 _buildFilterButton(context, topOffset),
                 if (_selectedMarkerId == null && replay == null)

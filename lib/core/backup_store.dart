@@ -8,15 +8,20 @@ import 'app_model.dart';
 import 'app_store.dart';
 import 'chat_message.dart';
 import 'contact_directory.dart';
+import 'strings.dart';
 
 enum BackupSection {
-  chats('Chat history and saved notes'),
-  directory('Contacts and private notes'),
-  settings('Appearance and toolbar settings'),
-  telemetry('Sensor readings including locations');
+  chats,
+  directory,
+  settings,
+  telemetry;
 
-  const BackupSection(this.label);
-  final String label;
+  String get label => switch (this) {
+    chats => strings.backupChats,
+    directory => strings.backupDirectory,
+    settings => strings.backupAppearance,
+    telemetry => strings.backupTelemetry,
+  };
 }
 
 class BackupStore {

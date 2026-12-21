@@ -23,6 +23,7 @@ import 'message_filters.dart';
 import 'message_time.dart';
 import 'node_watchlist.dart';
 import 'onboarding.dart';
+import 'strings.dart';
 import 'telemetry_monitor.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
@@ -475,7 +476,9 @@ class AppStore {
     final peers = <String, String>{};
     for (final row in rows) {
       final id = row['node'] as String;
-      final title = id == radio ? 'This radio' : row['name'] as String;
+      final title = id == radio
+          ? strings.telemetryThisRadio
+          : row['name'] as String;
       final suffix = id.substring(0, min(12, id.length));
       peers[id] = title.isEmpty ? suffix : '$title · $suffix';
     }

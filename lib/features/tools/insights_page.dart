@@ -92,11 +92,12 @@ class _EstimateSummary extends StatelessWidget {
     );
   }
 
-  static final _requirements = strings.insightsNeedsPartsSpanningAtLeastHours(
-    AckEstimate.minimumParts,
-    AckEstimate.minimumSpan.inHours,
-    AckEstimate.maximumAge.inHours,
-  );
+  static String get _requirements =>
+      strings.insightsNeedsPartsSpanningAtLeastHours(
+        AckEstimate.minimumParts,
+        AckEstimate.minimumSpan.inHours,
+        AckEstimate.maximumAge.inHours,
+      );
 
   String _percent(double probability) => switch ((probability * 100).round()) {
     0 => '<1%',

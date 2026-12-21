@@ -212,12 +212,16 @@ class RadioController implements RadioLink {
       e.push.data.length,
     ),
     AdvertReceived e =>
-      'Advert from ${hexOf(e.pubkey)}${e.isNew ? ' (not stored)' : ''}',
+      e.isNew
+          ? strings.activityUnstoredAdvert(hexOf(e.pubkey))
+          : strings.activityAdvert(hexOf(e.pubkey)),
     PathUpdated e => strings.radioControllerPathUpdated(hexOf(e.pubkey)),
     ContactDeleted e => strings.radioControllerContactDeleted(hexOf(e.pubkey)),
     ContactsFull() => strings.radioControllerContactTableFull,
-    RadioHistoryArchived e =>
-      'Archived ${e.previousRadioName} history before ${e.newRadioName}',
+    RadioHistoryArchived e => strings.activityArchived(
+      e.previousRadioName,
+      e.newRadioName,
+    ),
   };
 
   /// True after a `LOGIN_SUCCESS` from this node in the current link; cleared

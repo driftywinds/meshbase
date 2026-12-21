@@ -30,6 +30,13 @@ const List<MapMarkerKind> kMapLegendOrder = <MapMarkerKind>[
 /// Last-seen cutoffs in hours; `0` is the reference all-time value.
 const List<int> kMapTimeFilterHours = <int>[0, 1, 24, 168, 720, 4380];
 
+/// A chip's identity and action are independent of its translated label.
+typedef AppliedMapFilter = ({
+  String id,
+  String label,
+  MapFilters Function(MapFilters current) remove,
+});
+
 /// In-memory map filter state for the core local map.
 class MapFilters {
   const MapFilters({
@@ -68,11 +75,30 @@ class MapFilters {
   /// Types removed from [visibleKinds] are active conditions; the last-seen
   /// window and a valid key prefix are active when set. An invalid key prefix
   /// is not applied, so it is not shown here (the sheet explains the error).
-  List<String> get appliedLabels => <String>[
+  List<AppliedMapFilter> get appliedFilters => <AppliedMapFilter>[
     for (final kind in kMapFilterKinds)
-      if (!visibleKinds.contains(kind)) mapMarkerKindLabel(kind),
-    if (maxAgeHours > 0) mapFilterAgeLabel(maxAgeHours),
-    if (keyPrefixActive) strings.mapFiltersKey(keyPrefix.trim()),
+      if (!visibleKinds.contains(kind))
+        (
+          id: 'kind-${kind.name}',
+          label: mapMarkerKindLabel(kind),
+          remove: (current) => current.toggleKind(kind, true),
+        ),
+    if (maxAgeHours > 0)
+      (
+        id: 'age',
+        label: mapFilterAgeLabel(maxAgeHours),
+        remove: (current) => current.clearMaxAge(),
+      ),
+    if (keyPrefixActive)
+      (
+        id: 'prefix',
+        label: strings.mapFiltersKey(keyPrefix.trim()),
+        remove: (current) => current.clearKeyPrefix(),
+      ),
+  ];
+
+  List<String> get appliedLabels => [
+    for (final chip in appliedFilters) chip.label,
   ];
 
   MapFilters clearMaxAge() => withMaxAgeHours(0);

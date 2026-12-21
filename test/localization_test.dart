@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/core/backup_store.dart';
 import 'package:meshbase/core/chat_library.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/saved_messages.dart';
 import 'package:meshbase/l10n/generated/app_localizations_en.dart';
@@ -28,6 +30,15 @@ class _TestDelegate extends LocalizationsDelegate<AppLocalizations> {
 }
 
 void main() {
+  test('backup keys stay stable and date labels use the active catalog', () {
+    expect(BackupSection.settings.name, 'settings');
+    expect(BackupSection.settings.label, strings.backupAppearance);
+    final day = DateTime(2025, 2, 3);
+    final today = DateTime(2026, 4, 6);
+    expect(formatDayLabel(day, now: today), 'Mon 3 Feb 2025');
+    expect(formatListTimestamp(day, now: today), '3 Feb 2025');
+  });
+
   test('English messages preserve plurals, data and radio formatting', () {
     final en = AppLocalizationsEn();
     expect(en.archivedCount(1, 0), '1 chat · 0 unread');
