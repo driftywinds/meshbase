@@ -2718,6 +2718,7 @@ class RadioController implements RadioLink {
     required String text,
     required String messageId,
     int attempt = 0,
+    int busyRetries = 0,
   }) async {
     final client = _client;
     if (client == null) return;
@@ -2866,6 +2867,30 @@ class RadioController implements RadioLink {
           link != _linkGeneration ||
           model.messageById(messageId)?.status == MessageStatus.acknowledged)
         return;
+      // companion-v1.19.0 MyMesh.cpp CMD_SEND_TXT_MSG explicitly
+      // rejects MSG_SEND_FAILED with ERR_CODE_TABLE_FULL. Retry only
+      // that refusal, never a timeout, CLI, or an ambiguous response.
+      // 1s then 2s is bounded app backoff, not a radio time estimate.
+      if (error is MeshcoreProtocolException &&
+          error.errorCode == ErrorCode.tableFull &&
+          threadKey.startsWith('contact:') &&
+          busyRetries < 2) {
+        model.updateMessageStatus(messageId, MessageStatus.queued);
+        await store?.updateMessageStatus(messageId, MessageStatus.queued);
+        await Future<void>.delayed(Duration(seconds: 1 << busyRetries));
+        if (_isCurrentSend(generation, messageId) &&
+            link == _linkGeneration &&
+            model.messageById(messageId)?.status == MessageStatus.queued) {
+          await _sendNow(
+            threadKey: threadKey,
+            text: text,
+            messageId: messageId,
+            attempt: attempt,
+            busyRetries: busyRetries + 1,
+          );
+        }
+        return;
+      }
       final status = !submitted || error is ArgumentError
           ? MessageStatus.localFailure
           : error is MeshcoreProtocolException && error.errorCode != null

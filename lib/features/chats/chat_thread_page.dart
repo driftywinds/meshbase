@@ -489,7 +489,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _showMessageActions(ChatMessageView message) async {
     unawaited(_tryHaptic());
-    final failed = message.status?.retryable == true;
+    final failed = message.status?.retryable == true && message.attempt < 255;
     final direct = !widget.isChannel && !widget.isCli;
     final hasContact = direct && widget.contactExists == true;
     final hasUnresolvedContact = direct && widget.contactExists == false;
@@ -1782,7 +1782,7 @@ class _MessageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final out = message.isOutbound;
-    final failed = message.status?.retryable == true;
+    final failed = message.status?.retryable == true && message.attempt < 255;
     // Channel messages carry a claimed name and nothing else, so the avatar is
     // a cue for telling names apart, not a statement of identity.
     final showAvatar = isChannel && !out;
