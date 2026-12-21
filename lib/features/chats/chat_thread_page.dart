@@ -1476,6 +1476,23 @@ class _ComposerState extends State<_Composer> {
     final suggestions = _mentionSuggestions();
     final parts = _parts;
     final multipart = parts.length > 1;
+    final text = _controller.text.trim();
+    final overhead = multipart
+        ? parts.fold<int>(
+                0,
+                (total, part) => total + utf8.encode(part).length,
+              ) -
+              _byteCount
+        : 0;
+    final savings = widget.isCli
+        ? 0
+        : _byteCount -
+              utf8.encode(text.replaceAll(RegExp(r'[ \t]{2,}'), ' ')).length;
+    final details = [
+      if (multipart) Strings.partOverhead(_byteCount, overhead),
+      if (savings > 0) Strings.extraWhitespace(savings),
+      _budgetExplanation(),
+    ].join(' ');
     final tooLong = parts.isEmpty && _byteCount > widget.maxBytes;
     final remaining = widget.maxBytes - _byteCount;
     final nearLimit = remaining > 0 && remaining <= _counterThreshold;
@@ -1585,7 +1602,7 @@ class _ComposerState extends State<_Composer> {
                       multipart || nearLimit || tooLong || _mentionTooLong,
                   label:
                       '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
-                      '${_budgetExplanation()}',
+                      '$details',
                   child: InkWell(
                     key: const ValueKey<String>('composer-byte-counter'),
                     onTap: () =>
@@ -1612,7 +1629,7 @@ class _ComposerState extends State<_Composer> {
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
-                                  _budgetExplanation(),
+                                  details,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: context.palette.textSecondary,
                                   ),

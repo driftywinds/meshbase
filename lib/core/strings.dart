@@ -37,6 +37,10 @@ abstract final class Strings {
   ];
   static const insertLocation = 'Choose coordinates';
   static const previewLocation = 'Insert coordinates into draft?';
+  static String partOverhead(int bytes, int extra) =>
+      '$bytes text bytes + $extra numbering bytes.';
+  static String extraWhitespace(int bytes) =>
+      'Single spaces could save $bytes ${bytes == 1 ? 'byte' : 'bytes'}.';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';
