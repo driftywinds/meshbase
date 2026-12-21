@@ -15,6 +15,7 @@ import '../../core/strings.dart';
 import '../chats/cli_transcript_page.dart';
 import '../chats/thread_route.dart';
 import '../settings/input_dialog.dart';
+import '../tools/insights_page.dart';
 import 'contact_edit_page.dart';
 import 'node_tools.dart';
 import 'telemetry_format.dart';
@@ -169,6 +170,19 @@ class ContactDetailPage extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              if (controller?.store != null && contact.type == ContactType.chat)
+                Center(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.insights),
+                    label: const Text('Delivery insights'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            InsightsPage(radio: controller!, contact: contact),
+                      ),
+                    ),
                   ),
                 ),
               const SectionHeader(Strings.contactDetailsSection),
