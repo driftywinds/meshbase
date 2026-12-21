@@ -66,6 +66,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        final compare = find.widgetWithText(TextButton, 'Compare readings');
+        final alert = find.widgetWithText(TextButton, 'Sensor alert');
+        expect(
+          tester.getTopLeft(alert).dy - tester.getBottomLeft(compare).dy,
+          greaterThanOrEqualTo(12),
+        );
         expect(find.byKey(const ValueKey('telemetry-plot')), findsOneWidget);
         expect(find.textContaining('55 °C'), findsWidgets);
         await tester.tap(find.byKey(const ValueKey('telemetry-metric')));

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_store.dart';
 import '../../core/telemetry_monitor.dart';
 import 'telemetry_dashboard.dart';
@@ -20,6 +21,7 @@ Future<void> editSensorRule(
       final remove = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
+          scrollable: true,
           title: const Text('Sensor unavailable'),
           content: Text(
             'No retained samples for ${current.label}. Remove the existing alert to select another sensor?',
@@ -125,11 +127,13 @@ class _RuleState extends State<SensorRuleDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
+    actionsOverflowButtonSpacing: MeshbaseSpace.sm,
     title: const Text('Sensor alert'),
     content: SizedBox(
       width: 340,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: MeshbaseSpace.lg,
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
@@ -157,15 +161,20 @@ class _RuleState extends State<SensorRuleDialog> {
           for (final control in [low, high])
             TextField(
               controller: control,
+              textInputAction: control == low
+                  ? TextInputAction.next
+                  : TextInputAction.done,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
                 signed: true,
               ),
               decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
                 labelText: control == low ? 'Alert below' : 'Alert above',
               ),
             ),
           DropdownButton<int>(
+            itemHeight: null,
             value: hours,
             isExpanded: true,
             items: [

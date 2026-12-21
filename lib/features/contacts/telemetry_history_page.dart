@@ -91,6 +91,7 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.telemetryClearTitle),
         content: Text(
           '${Strings.telemetryClearBody(widget.name)} This also removes the sensor rule for this node.',
@@ -206,6 +207,7 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                           label: const Text('Compare readings'),
                         ),
                       ),
+                      const SizedBox(height: MeshbaseSpace.md),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: MeshbaseSpace.gutter,

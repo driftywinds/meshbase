@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/telemetry_monitor.dart';
 import 'package:meshbase/features/contacts/telemetry_dashboard.dart';
@@ -56,6 +57,45 @@ void main() {
     expect(alerts, hasLength(5));
     await store.clearTelemetry('r', 'n');
     expect(await monitor.load('r', 'n'), isNull);
+  });
+  testWidgets('sensor limits stay separated and reachable above keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 792);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final series = MetricSeries.group([
+      (
+        time: now,
+        entries: parseCayenneLpp(Uint8List.fromList([1, 103, 0, 120])),
+      ),
+    ], null);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: SensorRuleDialog(current: rule, series: series, name: 'Shed'),
+      ),
+    );
+    final fields = find.byType(TextField);
+    expect(
+      tester.getTopLeft(fields.first).dy -
+          tester.getBottomLeft(find.textContaining('Latest:')).dy,
+      greaterThanOrEqualTo(16),
+    );
+    expect(
+      tester.getTopLeft(fields.last).dy - tester.getBottomLeft(fields.first).dy,
+      greaterThanOrEqualTo(16),
+    );
+    await tester.enterText(fields.first, '5');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 377);
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(fields.last);
+    await tester.pumpAndSettle();
+    expect(fields.last.hitTestable(), findsOneWidget);
+    expect(find.text('Save').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
   testWidgets('inverted sensor bounds cannot be saved', (tester) async {
     final series = MetricSeries.group([
