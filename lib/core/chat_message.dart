@@ -287,11 +287,11 @@ String formatShortAge(DateTime time, {DateTime? now}) {
   final elapsed = current.difference(time);
   if (elapsed.isNegative || elapsed.inMinutes < 1)
     return strings.chatMessageJustNow;
-  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m';
+  if (elapsed.inMinutes < 60) return strings.compactMinutes(elapsed.inMinutes);
   if (elapsed.inHours < 24 && isSameDay(time, current)) {
-    return '${elapsed.inHours}h';
+    return strings.compactHours(elapsed.inHours);
   }
-  final base = '${time.day} ${_months[time.month - 1]}';
+  final base = strings.chatShortDate(time.day, _months[time.month - 1]);
   return time.year == current.year
       ? base
       : strings.chatDateWithYear(base, time.year);

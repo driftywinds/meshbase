@@ -4259,5 +4259,23 @@
         "type": "int"
       }
     }
+  },
+  "compactMinutes": "{count}m",
+  "@compactMinutes": {
+    "description": "Compact elapsed minutes in a contact row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compactHours": "{count}h",
+  "@compactHours": {
+    "description": "Compact elapsed hours in a contact row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

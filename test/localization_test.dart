@@ -37,6 +37,9 @@ void main() {
     final today = DateTime(2026, 4, 6);
     expect(formatDayLabel(day, now: today), 'Mon 3 Feb 2025');
     expect(formatListTimestamp(day, now: today), '3 Feb 2025');
+    expect(formatShortAge(day, now: today), '3 Feb 2025');
+    expect(formatShortAge(day, now: day.add(const Duration(minutes: 5))), '5m');
+    expect(formatShortAge(day, now: day.add(const Duration(hours: 2))), '2h');
   });
 
   test('English messages preserve plurals, data and radio formatting', () {
