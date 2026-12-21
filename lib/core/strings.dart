@@ -16,6 +16,7 @@ abstract final class Strings {
   static const searchDay = 'Jump to date';
   static const searchChannelSender = 'Channel sender name';
   static const applySender = 'Apply';
+  static const quoteReply = 'Reply with quote';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';
