@@ -1,0 +1,310 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../../app/theme/meshbase_theme.dart';
+import '../../core/app_model.dart';
+import '../../core/app_store.dart';
+import 'map_markers.dart';
+
+typedef FieldPin = ({String label, LatLng point});
+
+enum FieldKind {
+  waypoint('Private waypoints', Icons.flag_outlined),
+  shared('Shared coordinates', Icons.chat_bubble_outline),
+  activity('Adverts in the last hour', Icons.schedule),
+  sensor('Telemetry GPS', Icons.sensors);
+
+  const FieldKind(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
+
+class FieldStore {
+  static Future<Database> open({String path = 'field_notes.db'}) =>
+      openDatabase(
+        path,
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE pins(id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT,lat REAL,lon REAL)',
+          );
+        },
+      );
+  static Future<void> add(Database db, FieldPin pin) => db.insert('pins', {
+    'label': pin.label,
+    'lat': pin.point.latitude,
+    'lon': pin.point.longitude,
+  });
+  static Future<Map<int, FieldPin>> pins(Database db) async => {
+    for (final row in await db.query('pins', orderBy: 'id DESC'))
+      row['id'] as int: (
+        label: row['label'] as String,
+        point: LatLng(row['lat'] as double, row['lon'] as double),
+      ),
+  };
+}
+
+final _pair = RegExp(
+  r'^(?:geo:)?(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)$',
+  caseSensitive: false,
+);
+LatLng? sharedPoint(String text) {
+  final match = _pair.firstMatch(text.trim());
+  if (match == null) return null;
+  final lat = double.parse(match[1]!), lon = double.parse(match[2]!);
+  return lat.abs() <= 85.05112878 && lon.abs() <= 180 ? LatLng(lat, lon) : null;
+}
+
+List<FieldPin> sharedPins(AppModel model) {
+  final pins = <FieldPin>[];
+  final sources = {
+    for (final c in model.contacts) 'contact:${c.id}': c.name,
+    for (final c in model.channels) c.key: '${c.name} · unverified channel',
+  };
+  for (final entry in sources.entries) {
+    for (final m in model.messagesFor(entry.key).reversed) {
+      if (m.isOutbound || m.txtType != 0) continue;
+      final point = sharedPoint(m.text);
+      if (point != null)
+        pins.add((label: '${entry.value} · ${m.time}', point: point));
+      if (pins.length >= 250) return pins;
+    }
+  }
+  return pins;
+}
+
+List<FieldPin> activityPins(AppModel model, DateTime now) => [
+  for (final marker in mapMarkersFromModel(model))
+    if (!marker.isSelf)
+      if (model.contactById(marker.id)?.lastAdvert case final time?)
+        if (!time.isAfter(now) &&
+            now.difference(time) < const Duration(hours: 1))
+          (label: '${marker.label} · advert $time', point: marker.point),
+];
+
+Future<List<FieldPin>> gpsPins(AppModel model, AppStore? store) async {
+  final radio = model.device?.publicKeyHex.toLowerCase();
+  if (store == null || radio == null) throw StateError('No saved radio');
+  final peers = {
+    radio: 'Self',
+    for (final c in model.contacts) c.publicKeyHex.toLowerCase(): c.name,
+  };
+  final points = <FieldPin>[];
+  for (final node in peers.entries) {
+    for (final sample in await store.loadTelemetry(radio, node.key)) {
+      final gps = sample.entries
+          .where((e) => e.kind == CayenneLppKind.gps)
+          .firstOrNull;
+      if (gps == null) continue;
+      if (gps.values[0].abs() <= 85.05112878 && gps.values[1].abs() <= 180)
+        points.add((
+          label: '${node.value} · GPS ${sample.time}',
+          point: LatLng(gps.values[0], gps.values[1]),
+        ));
+      break;
+    }
+  }
+  return points;
+}
+
+class FieldLayers extends StatefulWidget {
+  const FieldLayers({
+    required this.camera,
+    required this.model,
+    required this.store,
+    required this.initial,
+    required this.onUpdate,
+    super.key,
+  });
+  final MapController camera;
+  final AppModel model;
+  final AppStore? store;
+  final Map<FieldKind, List<FieldPin>> initial;
+  final ValueChanged<Map<FieldKind, List<FieldPin>>> onUpdate;
+  @override
+  State<FieldLayers> createState() => _FieldLayersState();
+}
+
+class _FieldLayersState extends State<FieldLayers> {
+  late final selected = {...widget.initial};
+  String? error;
+  bool busy = false;
+  Map<int, FieldPin> pins = {};
+  final name = TextEditingController();
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _change(
+    FieldKind kind,
+    bool show, {
+    Future<void> Function(Database)? save,
+  }) async {
+    setState(() {
+      error = null;
+      busy = true;
+    });
+    try {
+      if (!show) {
+        selected.remove(kind);
+      } else {
+        switch (kind) {
+          case FieldKind.waypoint:
+            final db = await FieldStore.open();
+            await save?.call(db);
+            pins = await FieldStore.pins(db);
+            selected[kind] = pins.values.toList();
+          case FieldKind.activity:
+            selected[kind] = activityPins(widget.model, DateTime.now());
+          case FieldKind.shared:
+            selected[kind] = sharedPins(widget.model);
+          case FieldKind.sensor:
+            final points = await gpsPins(widget.model, widget.store);
+            if (!mounted) return;
+            selected[kind] = points;
+        }
+      }
+      if (mounted) widget.onUpdate({...selected});
+    } on Object {
+      error = 'Layer unavailable. Check local storage and radio details.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: ListView(
+      shrinkWrap: true,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      children: [
+        Text('Field layers', style: Theme.of(context).textTheme.titleLarge),
+        const Text(
+          'Local snapshots. Toggle to refresh. Shared coordinates come from loaded messages and are unverified.',
+        ),
+        if (error != null)
+          Text(
+            error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        if (busy) const LinearProgressIndicator(),
+        for (final kind in FieldKind.values) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: Icon(kind.icon),
+            title: Text(kind.title),
+            subtitle: selected.containsKey(kind)
+                ? Text('${selected[kind]!.length} points')
+                : null,
+            value: selected.containsKey(kind),
+            onChanged: busy ? null : (value) => _change(kind, value),
+          ),
+          if (kind == FieldKind.waypoint && selected.containsKey(kind))
+            TextField(
+              controller: name,
+              maxLength: 60,
+              decoration: InputDecoration(
+                labelText: 'Name a pin at map center',
+                helperText: formatMapCoordinates(widget.camera.camera.center),
+                suffixIcon: IconButton(
+                  tooltip: 'Save private waypoint',
+                  icon: const Icon(Icons.add_location_alt_outlined),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final label = name.text.trim();
+                          if (label.isEmpty) {
+                            setState(() => error = 'Enter a waypoint name.');
+                            return;
+                          }
+                          final point = widget.camera.camera.center;
+                          await _change(
+                            kind,
+                            true,
+                            save: (db) => FieldStore.add(db, (
+                              label: label,
+                              point: point,
+                            )),
+                          );
+                          if (mounted && error == null) name.clear();
+                        },
+                ),
+              ),
+            ),
+          if (selected.containsKey(kind))
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text('Browse ${kind.title.toLowerCase()}'),
+              children: [
+                for (final pin in selected[kind]!)
+                  ListTile(
+                    title: Text(pin.label),
+                    subtitle: Text(formatMapCoordinates(pin.point)),
+                    onTap: () {
+                      widget.camera.move(pin.point, 15);
+                      Navigator.pop(context);
+                    },
+                    trailing: kind == FieldKind.waypoint
+                        ? IconButton(
+                            tooltip: 'Delete ${pin.label}',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    final id = pins.entries
+                                        .firstWhere((e) => e.value == pin)
+                                        .key;
+                                    _change(
+                                      kind,
+                                      true,
+                                      save: (db) => db.delete(
+                                        'pins',
+                                        where: 'id=?',
+                                        whereArgs: [id],
+                                      ),
+                                    );
+                                  },
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+        ],
+      ],
+    ),
+  );
+}
+
+Widget fieldMarkers(
+  BuildContext context,
+  Map<FieldKind, List<FieldPin>> selected,
+) => MarkerLayer(
+  markers: [
+    for (final layer in selected.entries)
+      for (final pin in layer.value)
+        Marker(
+          point: pin.point,
+          width: 38,
+          height: 38,
+          child: Tooltip(
+            triggerMode: TooltipTriggerMode.tap,
+            message: pin.label,
+            child: CircleAvatar(
+              backgroundColor: context.palette.surface,
+              foregroundColor: context.palette.accent,
+              child: Icon(layer.key.icon, size: 20),
+            ),
+          ),
+        ),
+  ],
+);
