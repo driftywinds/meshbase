@@ -10,6 +10,8 @@
 
 <p align="center">A modern Android client for MeshCore mesh radios — chat, configure and tinker.</p>
 
+<p align="center"><strong><a href="https://meshbase-cv1.pages.dev/">Read the Meshbase user manual</a></strong></p>
+
 <p align="center">
   <a href="https://github.com/driftywinds/meshbase/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/driftywinds/meshbase?include_prereleases&amp;label=release"></a>
   <a href="pubspec.yaml"><img alt="Flutter 3.50.3" src="https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&amp;logoColor=white"></a>

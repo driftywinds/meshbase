@@ -1,0 +1,22 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+---
+<Search />
+<a class="release" href="https://github.com/driftywinds/meshbase/releases/latest">Latest release</a>
+
+<style>
+  .release {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    color: var(--sl-color-text-accent);
+    font-size: .94rem;
+    font-weight: 600;
+    text-underline-offset: .2em;
+    white-space: nowrap;
+  }
+  @media (max-width: 25rem) {
+    .release { padding-inline-start: .65rem; font-size: .85rem; }
+  }
+</style>
