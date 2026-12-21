@@ -12,6 +12,7 @@ TextStyle terminalStyle(
   double size = 13.5,
 }) => TextStyle(
   fontFamily: 'monospace',
+  fontFamilyFallback: MeshbaseTheme.emojiFallback,
   fontSize: size,
   height: 1.45,
   color: color ?? context.palette.textPrimary,

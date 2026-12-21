@@ -39,6 +39,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: JoyPixels
+      fonts:
+        - asset: assets/JoyPixels.ttf
   assets:
     - assets/meshbase-logo.svg
     - third_party/meshcore-open/LICENSE
