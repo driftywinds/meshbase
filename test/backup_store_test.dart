@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_store.dart';
@@ -21,6 +22,47 @@ void main() {
     await store.saveDevice(device);
   });
   tearDown(() async => store.close());
+  test(
+    'sensor restore skips existing histories and validates new payloads',
+    () async {
+      final bytes = Uint8List.fromList([
+        1,
+        103,
+        0x02,
+        0x26,
+      ]); // telemetry_history_test.dart
+      await store.recordTelemetry(key, 'local', 100, bytes);
+      final data = {
+        'radio': key,
+        'telemetry': [
+          ['local', 1, base64Encode(bytes)],
+          ['new', 2, base64Encode(bytes)],
+        ],
+      };
+      await store.backups.restore(key, data, {BackupSection.telemetry});
+      expect(
+        (await store.loadTelemetry(
+          key,
+          'local',
+        )).single.time.millisecondsSinceEpoch,
+        100,
+      );
+      expect(await store.loadTelemetry(key, 'new'), hasLength(1));
+      await expectLater(
+        store.backups.restore(
+          key,
+          {
+            'radio': key,
+            'telemetry': [
+              ['bad', 3, ''],
+            ],
+          },
+          {BackupSection.telemetry},
+        ),
+        throwsFormatException,
+      );
+    },
+  );
   test(
     'restore merges selected sections without ever reviving an outbox or CLI',
     () async {

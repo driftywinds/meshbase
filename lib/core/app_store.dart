@@ -33,11 +33,11 @@ typedef TelemetrySample = ({DateTime time, List<CayenneLppEntry> entries});
 class AppStore {
   AppStore(this._db, {this.recoveryBackupPath, this.databasePath});
 
+  late final backups = BackupStore(_db);
   final Database _db;
   late final directory = ContactDirectory(_db);
   late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
-  late final backups = BackupStore(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
   /// test database.
