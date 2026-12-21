@@ -865,8 +865,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                               child: Text(
                                                 emoji,
                                                 style: const TextStyle(
-                                                  fontFamily:
-                                                      MeshbaseTheme.emojiFont,
+                                                  fontFamily: 'JoyPixels',
                                                   fontSize: 22,
                                                 ),
                                               ),
