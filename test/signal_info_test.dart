@@ -122,7 +122,16 @@ void main() {
     expect(find.text(Strings.signalRfSection), findsOneWidget);
     expect(find.text(Strings.signalBatterySection), findsOneWidget);
 
-    // Phone↔radio BLE link: exact dBm and the qualitative bars.
+    expect(find.text('Phone-to-radio connection'), findsOneWidget);
+    expect(
+      [
+        Strings.signalNoRadioBody,
+        Strings.signalBleScope,
+        Strings.signalBleSection,
+      ].join(),
+      isNot(contains('\u2194')),
+    );
+    // BLE link: exact dBm and the qualitative bars.
     expect(find.text('-56 dBm'), findsOneWidget);
     expect(find.text('Strong'), findsOneWidget);
     for (var bar = 1; bar <= 4; bar++) {

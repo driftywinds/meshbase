@@ -5,7 +5,7 @@ separate measurements and never combines them into one “signal” verdict:
 
 | Section | Measurement | Scope |
 | --- | --- | --- |
-| Phone ↔ radio BLE link RSSI | exact dBm plus four qualitative bars | this phone's Bluetooth connection to the companion radio |
+| Phone-to-radio connection | exact dBm plus four qualitative bars | this phone's Bluetooth connection to the companion radio |
 | Radio latest LoRa RF stats | last RSSI, last SNR and noise floor | the radio's latest LoRa packet, radio-wide |
 | Radio battery | volts from the latest `batteryMv` | the companion radio; never a percentage |
 
@@ -32,7 +32,7 @@ The sheet follows the active light/dark palette and uses theme tokens
 content scrolls inside a height-capped safe area so the three groups fit phone
 widths.
 
-## Phone ↔ radio BLE link RSSI
+## Phone-to-radio connection
 
 `BleMeshcoreTransport` implements the app-level `LinkRssiSource` capability in
 `lib/core/radio/link_rssi.dart`. It reads the connected peripheral through
