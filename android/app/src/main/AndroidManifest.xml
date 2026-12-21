@@ -64,6 +64,15 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <service android:name=".ConnectionTile"
+            android:label="@string/shortcut_connect"
+            android:icon="@drawable/ic_stat_link"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <receiver android:name=".ReplyReceiver" android:exported="false" />
         <service
             android:name=".LinkService"

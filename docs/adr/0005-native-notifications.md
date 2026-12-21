@@ -70,3 +70,12 @@ an active Flutter engine. Dart checks the radio and peer identity again and
 only queues a single-frame plain text reply. Hidden previews disable reply.
 Use the composer for longer drafts. See the Android notification guide at
 https://developer.android.com/develop/ui/views/notifications/build-notification.
+
+### Android entry points
+
+Long-press the launcher icon for radio controls, search or the outbox.
+Add Radio connection to Quick Settings to open the same controls without
+triggering an automatic disconnect. Shares accept only plain text up to
+16,384 UTF-16 code units. The user chooses a destination and reviews the
+draft in the composer before sending. No external intent sends messages.
+Native build and physical-device checks remain release verification tasks.
