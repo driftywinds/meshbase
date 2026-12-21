@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/notifications.dart';
 import '../../core/notifications/alert_rules.dart';
 import '../../core/radio/radio_controller.dart';
 
@@ -123,6 +124,35 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
                 ),
               ),
             ),
+          ExpansionTile(
+            title: const Text('Conversation sounds'),
+            subtitle: const Text(
+              'Open Android settings for a conversation. Changes apply immediately.',
+            ),
+            children: [
+              if (widget.radio.model.chatList.isEmpty)
+                const ListTile(title: Text('No conversations')),
+              for (final entry in widget.radio.model.chatList)
+                if (!entry.key.startsWith('cli:'))
+                  ListTile(
+                    title: Text(widget.radio.model.displayTitleFor(entry.key)),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: () async {
+                      final opened = await ChatNotifications.configureSound(
+                        entry.key,
+                      );
+                      if (!opened && context.mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Conversation sounds require Android 8 or later.',
+                            ),
+                          ),
+                        );
+                    },
+                  ),
+            ],
+          ),
           ExpansionTile(
             title: const Text('Priority contacts'),
             subtitle: const Text(

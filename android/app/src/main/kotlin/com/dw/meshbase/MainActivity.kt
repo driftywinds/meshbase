@@ -63,6 +63,12 @@ class MainActivity : FlutterActivity() {
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "sound" -> {
+                        val key = call.argument<String>("threadKey")
+                        result.success(key != null && runCatching {
+                            MessageNotifications.configureSound(this@MainActivity, key)
+                        }.getOrDefault(false))
+                    }
                     "notify" -> {
                         val threadKey = call.argument<String>("threadKey")
                         if (threadKey == null) {

@@ -64,6 +64,12 @@ void main() {
     );
   });
 
+  test('open per-conversation settings with just the key', () async {
+    await ChatNotifications.configureSound('channel:0');
+    expect(calls.single.method, 'sound');
+    expect(calls.single.arguments, {'threadKey': 'channel:0'});
+  });
+
   test('show and cancel use one method channel per conversation', () async {
     await ChatNotifications.show(
       threadKey: 'contact:abc',
