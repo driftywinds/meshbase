@@ -6,6 +6,10 @@ sidebar: { order: 2 }
 
 In a direct or channel chat, tap the message field to type. Meshbase keeps your draft for that conversation. The send arrow submits the draft. The **+** button inside the field opens the insertion menu.
 
+![Empty direct message field with a plus button, send arrow and byte counter below](/screens/composer.webp)
+
+*Tap the count below the field to check how much text fits in one transmission.*
+
 ## Check how many messages you'll send
 
 The small count below the field measures **UTF-8 bytes**. Tap it for an explanation. You can collapse the explanation even near the limit. With large Android text and the keyboard open, scroll the details to read the rest.
@@ -45,6 +49,10 @@ To enlarge the text inside bubbles, choose **Settings → App → Chat → Text 
 Removing every row and saving hides quick replies. To get the original set back, choose **Restore defaults** and **Save replies**. These preferences apply across chats on the phone. For longer reusable notes, use [Saved Messages](/chats/search/).
 
 ## Share a point, contact or text
+
+![Chat insertion menu with options to choose coordinates or share a contact](/screens/insert.webp)
+
+*Open this menu with the plus button inside the message field. Coordinates go into your draft, while a confirmed contact card goes out separately.*
 
 - **+ → Choose coordinates** opens a map picker. Select the point and check the decimal coordinates in the preview before inserting them. Edit or remove the text before sending.
 - **+ → Share contact** lets you find a public contact by name or key. Verify the recipient and full key. Confirmation sends a separate card that must fit one part. Your current draft stays in place.

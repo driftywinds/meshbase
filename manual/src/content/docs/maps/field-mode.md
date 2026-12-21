@@ -6,6 +6,10 @@ sidebar: { order: 8 }
 
 Open **Settings → MeshCore → Tools → Field mode**. The dashboard groups large, high-contrast controls for outdoor use. Opening it does not request a location, poll the radio or send a message. Tap **×** or use Android Back to leave.
 
+![Field mode showing a Bluetooth connection, radio voltage, Keep screen awake and Get location](/screens/field.webp)
+
+*Use Get location when you need a fix. Opening Field mode alone leaves your position private.*
+
 ## Check the radio and mesh
 
 - The top panel shows the phone’s connection to the companion. A connected phone can still be out of range of other nodes.

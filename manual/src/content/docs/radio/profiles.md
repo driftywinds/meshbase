@@ -10,6 +10,10 @@ A tuning profile leaves TX power, path hash mode, timing parameters, identity, c
 
 ## Save and switch
 
+![Tuning profiles showing Save current tuning, Import profile link and the India preset.](/screens/profiles.webp)
+
+*Save your current tuning before trying a preset so you can switch back later.*
+
 1. Tap **Save current tuning**. Check the summary and enter a unique name of 1–60 characters. **Before last change** is reserved for recovery.
 2. To switch, tap a saved profile's name. Compare **Current** and **Profile** line by line, including repeat. Bandwidth appears in Hz in this summary.
 3. Choose **Continue**. If the four modulation or frequency fields change, confirm **Apply parameters** in the radio warning. A profile matching the radio already needs no write.

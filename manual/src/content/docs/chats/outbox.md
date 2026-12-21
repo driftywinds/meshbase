@@ -6,6 +6,10 @@ sidebar: { order: 3 }
 
 Open **Chats → Outbox** in the top bar, beside Search. To locate a particular pending message, hold its bubble and choose **View in outbox**. Check the conversation name, text preview and queue position before changing anything.
 
+![Outbox with no pending messages, a pause switch and a retry limit control.](/screens/outbox.webp)
+
+*An empty Outbox means nothing is waiting to send. Check the direct chat for an acknowledgement.*
+
 ## What happened to my message?
 
 | Status | What you know |

@@ -7,6 +7,10 @@ sidebar:
 
 Tap the signal bars in the main toolbar, or open **Meshbase Insights → Troubleshoot → Open Signal info** while connected. The sheet requests a fresh snapshot. Use the information controls beside each group to check where the reading came from. Tap refresh after moving the phone or after the packet you want to observe.
 
+![Signal info showing BLE link strength, the radio’s last RSSI and SNR, noise floor and battery voltage.](/screens/signal.webp)
+
+*Use the BLE bars to check the phone link and the LoRa readings to assess radio reception.*
+
 ## Phone to radio
 
 **BLE link RSSI** measures Bluetooth reception at the phone. In dBm, −55 is stronger than −85. The bars use the following display scale.

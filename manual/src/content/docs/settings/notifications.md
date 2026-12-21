@@ -7,6 +7,10 @@ sidebar:
 
 Start at **Settings → App → Notification rules**. Tap **Save** after editing rules. Conversation sounds open Android’s own settings and changes there take effect immediately.
 
+![Notification rules with Quiet hours off, a 0-minute cooldown and activity summaries off.](/screens/notification-rules.webp)
+
+*Enable Quiet hours to set a schedule. A zero-minute cooldown turns off the general delay between alerts.*
+
 ## Set up quiet hours with one exception
 
 1. Enable **Quiet hours**. Choose a **From** and **Until** hour in phone-local time. For example, 22:00 to 07:00 spans midnight and allows alerts again at 07:00. The two hours must differ.

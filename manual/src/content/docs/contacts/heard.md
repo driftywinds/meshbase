@@ -26,6 +26,10 @@ To save the node, verify the full key, connect the radio and tap **Add to contac
 3. Tap **+** beside the saved or heard node. It moves to **Watching**. Watches begin silent.
 4. Tap the bell to enable advert alerts for this node. Tap it again to silence them, or use **−** to remove the watch.
 
+![Node watchlist with an empty Watching section, a search field and instructions for adding nodes](/screens/watchlist.webp)
+
+*Search by name or public key to add your first node. Use the bell if you also want advert alerts.*
+
 Watching is local to the phone and radio. It doesn't poll the node, transmit your location or consume a radio contact slot. For example, watch a trailhead repeater before a trip to learn when your phone next receives its advert.
 
 ## Why didn't I get an alert?

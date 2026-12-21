@@ -6,6 +6,10 @@ sidebar: { order: 5 }
 
 Hold an incoming plain-text bubble in a direct chat or channel to open its actions. You can react without replacing a draft you're writing.
 
+![Reaction picker with six choices in a single row](/screens/reactions.webp)
+
+*Hold the message you want to react to, then tap a choice in this row.*
+
 ## Send a reaction
 
 1. Choose a reaction from the row of six choices.

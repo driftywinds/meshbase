@@ -27,6 +27,10 @@ To compare periods, note uptime and the counter you care about. Refresh after th
 4. Change one thing at a time, such as moving away from a charger. Keep the radio, tuning and antenna arrangement consistent. A less negative noise reading means more noise.
 5. Stop sampling before leaving the screen. Record any figures you need before starting again.
 
+![Live radio trends sampling noise floor and battery voltage](/screens/trends.webp)
+
+*Keep this screen visible for several readings before comparing the two charts.*
+
 :::caution[Short-lived history]
 The charts keep only the last 120 readings in memory. Starting again clears them. Leaving the screen, backgrounding the app or losing the link stops sampling. Return to Statistics and start a fresh session after reconnecting.
 :::

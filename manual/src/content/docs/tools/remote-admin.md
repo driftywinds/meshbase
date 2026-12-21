@@ -15,6 +15,10 @@ To administer a remote node, connect your own companion, then open **Contacts �
 
 A repeater or sensor can appear under Chats because it has a command history. It cannot receive an ordinary chat message. If a contact appears to have the wrong type, select **Node tools → Refresh from radio** to read its current stored record by full public key.
 
+![Repeater contact showing Node tools and the Log in action under Admin](/screens/repeater.webp)
+
+*You can check a repeater’s route before logging in. Log in to request its status.*
+
 ## Log in
 
 1. In the contact details, scroll to **Admin → Log in**. While logged out, this is the only action in **Admin**.

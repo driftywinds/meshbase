@@ -7,6 +7,10 @@ sidebar:
 
 Open **Contacts**, choose a chat contact and tap **Delivery insights**. Start with the observed results. Use **Refresh** when a late acknowledgement arrives or you remove history.
 
+![Delivery insights showing direct-message results and the experimental Delivery predictions switch](/screens/delivery.webp)
+
+*You can review past acknowledgements with predictions turned off.*
+
 ## Read the evidence
 
 - **Acknowledged** counts direct-message parts that received a matching acknowledgement (ACK). This confirms a radio-level response. Only the recipient can tell you whether a person read the message.

@@ -13,6 +13,10 @@ Use a **star** to get back to the original message in its conversation. Use **Sa
 3. Narrow the list with **Jump to date**, **Channel sender name** or **Starred messages**. On a small screen, look below the title for these tools.
 4. Tap a result to see the highlighted message with nearby messages. Choose **Open chat** to return to the conversation.
 
+![Search messages toolbar and empty search field before a query](/screens/search.webp)
+
+*If you remember the day but little of the wording, try Jump to date in the toolbar.*
+
 Results run from newest to oldest. Tap **Load older messages** at the end for another page.
 
 :::tip

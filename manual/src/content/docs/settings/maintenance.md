@@ -7,6 +7,10 @@ sidebar:
 
 Before maintenance, confirm the connected radio name and public key. Finish or cancel outstanding work in Outbox and make a [phone backup](/settings/backups/). Radio maintenance is under **Settings → MeshCore → Maintenance**. Availability depends on the connection and firmware.
 
+![Maintenance menu with Bluetooth PIN, private key controls, reboot and factory reset](/screens/maintenance.webp)
+
+*For a simple restart, choose Reboot radio. Factory reset erases the radio’s configuration.*
+
 ## Choose the least disruptive action
 
 | Goal | Control | Effect |

@@ -10,6 +10,10 @@ Use **Contacts** for the radio's current list. Open **Contacts → Archive** for
 
 Search Contacts by display name, radio name or public-key prefix. Tap **Sort contacts** to switch between **Last heard**, **A–Z** and **Last modified**. The arrow reverses the order. Last heard uses the sender's advert time. Last modified uses the radio's clock.
 
+![Contacts with sort controls above a chat contact and a repeater, both names hidden.](/screens/contacts.webp)
+
+*Use the sort button to choose a field, then tap the arrow to reverse the order.*
+
 Open a contact and check the **Public key**. Under **Details**, choose the pencil beside the name you want to change.
 
 - **Local name** changes the label shown on this phone. For two contacts called Alex, try `Alex · West team` for one. Clear the alias to return to the radio name.
@@ -27,6 +31,10 @@ Swipe left on a Contacts row to toggle its favourite status, or choose **More �
 Groups help you find people. They don't create a channel or send a group message.
 
 ## Free slots without losing chat history
+
+![Contact directory toolbar with the radio slot count, search box and contact filters](/screens/archive.webp)
+
+*Use On radio to find entries occupying slots and Local only to check what you’ve archived.*
 
 1. Connect the radio. In the directory, choose **On radio** or **Review**. Review suggests non-favourites with an advert timestamp older than 90 days. An inaccurate sender clock can put an active node here.
 2. Select the checkboxes beside the entries you want to archive. Favourites and unknown contact types cannot be selected.

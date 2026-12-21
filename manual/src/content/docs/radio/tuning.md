@@ -10,6 +10,10 @@ Open **Settings → MeshCore**. The **Radio** section shows a summary. To edit v
 Before changing anything, tap **Tuning profiles → Save current tuning**. Give it a recognisable name such as *Home before trip*. Record TX power and path hash mode separately. See [profiles and presets](/radio/profiles/) for exactly what a profile restores.
 :::
 
+![Radio settings showing tuning profiles, frequency, bandwidth, spreading factor, coding rate and device time](/screens/radio-settings.webp)
+
+*Compare the four tuning values with a working radio before changing power.*
+
 ## Compare two radios
 
 Ask someone on the intended mesh for their frequency, bandwidth, spreading factor and coding rate. Compare all four on the screen. A shared channel name alone cannot make differently tuned radios hear one another.
