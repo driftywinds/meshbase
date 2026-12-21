@@ -244,6 +244,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   /// Bluetooth can take a minute or never answer (radio off, out of range,
   /// Bluetooth disabled), so it runs after the first frame, never before it.
   Future<void> _boot() async {
+    final font = _model.fonts.restore();
     try {
       await _controller.restore().timeout(_restoreTimeout);
       if (!mounted) return;
@@ -257,6 +258,12 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       // A bad or slow store: the app stays usable with an empty model.
     }
     if (!mounted) return;
+    final family = await font.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () => null,
+    );
+    if (!mounted) return;
+    _model.setAppFont(family);
     final recovered = widget.store?.recoveryBackupPath;
     if (recovered != null) {
       _messengerKey.currentState?.showSnackBar(
@@ -419,11 +426,19 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
           scaffoldMessengerKey: _messengerKey,
           debugShowCheckedModeBanner: false,
           theme: seed == null
-              ? MeshbaseTheme.light(accent: _model.accent)
-              : MeshbaseTheme.wallpaper(Brightness.light, seed),
+              ? MeshbaseTheme.light(accent: _model.accent, font: _model.appFont)
+              : MeshbaseTheme.wallpaper(
+                  Brightness.light,
+                  seed,
+                  font: _model.appFont,
+                ),
           darkTheme: seed == null
-              ? MeshbaseTheme.dark(accent: _model.accent)
-              : MeshbaseTheme.wallpaper(Brightness.dark, seed),
+              ? MeshbaseTheme.dark(accent: _model.accent, font: _model.appFont)
+              : MeshbaseTheme.wallpaper(
+                  Brightness.dark,
+                  seed,
+                  font: _model.appFont,
+                ),
           themeMode: switch (_model.themeMode) {
             AppThemeMode.dark => ThemeMode.dark,
             AppThemeMode.light => ThemeMode.light,

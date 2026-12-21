@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app_font.dart';
 import 'channel_notifications.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
@@ -273,6 +274,7 @@ class ContactView {
 /// launch and from the handshake when a radio connects.
 class AppModel extends ChangeNotifier {
   AppModel({
+    AppFont? fonts,
     this.connection = RadioConnection.disconnected,
     this.device,
     List<ChatChannelView> channels = const <ChatChannelView>[],
@@ -282,7 +284,8 @@ class AppModel extends ChangeNotifier {
     Map<String, int>? unread,
     Map<String, String>? unreadBoundaries,
     List<HeardNode> heardNodes = const <HeardNode>[],
-  }) : _channels = List<ChatChannelView>.of(channels),
+  }) : fonts = fonts ?? AppFont(),
+       _channels = List<ChatChannelView>.of(channels),
        _contacts = List<ContactView>.of(contacts),
        _threads = <String, List<ChatMessageView>>{
          for (final entry in threads.entries)
@@ -325,6 +328,16 @@ class AppModel extends ChangeNotifier {
   /// Whether the app is resumed in the foreground. Notifications and unread
   /// accounting for the open thread only pause while this is true.
   bool appActive = true;
+
+  final AppFont fonts;
+  String? _appFont;
+  String? get appFont => _appFont;
+
+  void setAppFont(String? family) {
+    if (_appFont == family) return;
+    _appFont = family;
+    notifyListeners();
+  }
 
   /// App-only chat bubble text size. Loaded from the store by the controller;
   /// defaults to the theme's current message body size.

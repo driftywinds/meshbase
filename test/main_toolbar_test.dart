@@ -57,6 +57,16 @@ Future<void> _openAppSettings(
   await tester.pumpAndSettle();
   await tester.tap(find.text(Strings.appTab));
   await tester.pumpAndSettle();
+  await tester.dragUntilVisible(
+    find.text(Strings.sectionToolbar),
+    find.text(Strings.sectionAppearance),
+    const Offset(0, -240),
+  );
+  await Scrollable.ensureVisible(
+    tester.element(find.text(Strings.sectionToolbar)),
+    alignment: 0.4,
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<AppStore> _memoryStore() async {
