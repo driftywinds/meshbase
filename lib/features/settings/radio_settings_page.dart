@@ -279,7 +279,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
           content: Text(
             result.delete
                 ? 'The radio will keep its current settings.'
-                : 'Current\n${current.summary}\n\nProfile\n${target.summary}\n\nThe previous tuning will be saved as “${RadioProfiles.undo}”.',
+                : 'Current\n${current.summary}\n\nProfile\n${target.summary}\n\n${name == RadioProfiles.undo ? 'This keeps the saved recovery profile.' : 'The previous tuning will be saved as “${RadioProfiles.undo}”.'}',
           ),
           actions: [
             TextButton(
@@ -307,12 +307,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         repeat: target.repeat,
         beforeApply: () async {
           if (!unchanged()) throw StateError('Radio changed');
-          await profiles.save(
-            owner,
-            RadioProfiles.undo,
-            current,
-            previous: true,
-          );
+          await profiles.preserveBeforeApply(owner, name, current);
           if (!unchanged()) throw StateError('Radio changed');
         },
       );

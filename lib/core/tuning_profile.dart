@@ -13,7 +13,7 @@ class TuningProfile {
   final int freq, bw, sf, cr;
   final bool repeat;
   String get summary =>
-      '${(freq / 1000).toStringAsFixed(3)} MHz · $bw Hz · SF$sf · CR $cr/5 · Repeat ${repeat ? 'on' : 'off'}';
+      '${(freq / 1000).toStringAsFixed(3)} MHz · $bw Hz · SF$sf · CR $cr · Repeat ${repeat ? 'on' : 'off'}';
   String get encoded => jsonEncode([freq, bw, sf, cr, repeat]);
   factory TuningProfile.decode(String data) {
     final values = jsonDecode(data);
@@ -48,6 +48,15 @@ class RadioProfiles {
           row['value'] as String,
         ),
     };
+  }
+
+  Future<void> preserveBeforeApply(
+    String owner,
+    String target,
+    TuningProfile current,
+  ) async {
+    // Undo must remain retryable if the link drops during the write.
+    if (target != undo) await save(owner, undo, current, previous: true);
   }
 
   Future<void> save(

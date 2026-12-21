@@ -28,6 +28,17 @@ void main() {
       );
       await profiles.save(key, RadioProfiles.undo, profile, previous: true);
       expect(await profiles.load('aa' * 32), isEmpty);
+      await profiles.preserveBeforeApply(
+        key,
+        RadioProfiles.undo,
+        TuningProfile(
+          profile.freq,
+          profile.bw,
+          profile.sf,
+          profile.cr,
+          !profile.repeat,
+        ),
+      );
       final loaded = await RadioProfiles(db).load(key);
       expect(loaded[RadioProfiles.undo]!.matches(device), isTrue);
       expect(loaded['Home']!.summary, contains(device.frequencyLabel));
