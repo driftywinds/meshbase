@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
+import 'chat_library.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
 import 'delivery_status_display.dart';
@@ -29,6 +30,7 @@ class AppStore {
   AppStore(this._db, {this.recoveryBackupPath, this.databasePath});
 
   final Database _db;
+  late final library = ChatLibrary(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
   /// test database.
@@ -430,11 +432,13 @@ class AppStore {
       await txn.delete('contacts');
       await txn.delete('channels');
       await txn.delete('thread_state');
+      await ChatLibrary.deleteRows(txn);
       // Heard rows belong to the radio that heard them; the archive above
       // already holds them. A different radio must never inherit them.
       await txn.delete(_heardTable);
       await txn.delete('telemetry');
     });
+    library.forget();
     return archive;
   }
 
@@ -1526,7 +1530,9 @@ class AppStore {
         where: 'thread_key = ?',
         whereArgs: <Object?>[threadKey],
       );
+      await ChatLibrary.deleteRows(txn, threadKey);
     });
+    library.forget(threadKey);
   }
 
   /// Removes a stale persisted read mark after a history clear raced a
@@ -1546,7 +1552,9 @@ class AppStore {
     await _db.transaction((Transaction txn) async {
       await txn.delete('messages');
       await txn.delete('thread_state');
+      await ChatLibrary.deleteRows(txn);
     });
+    library.forget();
     await deleteArchives();
   }
 

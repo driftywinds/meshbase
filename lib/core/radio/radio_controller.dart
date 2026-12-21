@@ -594,6 +594,7 @@ class RadioController implements RadioLink {
   Future<bool> restore() async {
     final store = this.store;
     if (store == null) return false;
+    await store.library.restore();
     ChatNotifications.hidePreviews = await store.loadHidePreviews();
     model.setChatTextSize(await store.loadChatTextSize());
     model.setDeliveryStatusDisplay(await store.loadDeliveryStatusDisplay());

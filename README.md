@@ -44,7 +44,7 @@ It ships Dark (default), Light and System themes with six curated accents
   numbered parts with a notice and individual delivery states. Tap **Read
   together** on the final part of a complete incoming sequence to copy or
   read it as one message.
-- **Reading and composing** — Per-thread in-session drafts, a live UTF-8 byte-budget counter,
+- **Reading and composing** — Persistent per-thread drafts (CLI drafts stay in memory), a live UTF-8 byte-budget counter,
   four chat text-size presets, retained scrollback with older-message paging,
   unread counts and a jump-to-unread divider. Channel bubbles label sender names
   as claimed and offer `@[Name]` autocomplete; a channel can notify for mentions

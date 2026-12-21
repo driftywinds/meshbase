@@ -9,6 +9,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
+import '../../core/chat_library.dart';
 import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
@@ -57,6 +58,7 @@ class ChatThreadPage extends StatefulWidget {
     this.mentionContacts = const <String>[],
     this.localNodeName = '',
     required this.threadKey,
+    this.library,
     super.key,
   });
 
@@ -64,6 +66,7 @@ class ChatThreadPage extends StatefulWidget {
   /// Unsent drafts are keyed by it, never by the editable display title, so a
   /// rename, advert change or duplicate title cannot move or disclose a draft.
   final String threadKey;
+  final ChatLibrary? library;
 
   final String title;
   final bool isChannel;
@@ -833,6 +836,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 isChannel: widget.isChannel,
                 isCli: widget.isCli,
                 draftKey: widget.threadKey,
+                library: widget.library ?? ComposerDrafts.session,
                 onSend: _send,
                 maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
                 mentionsEnabled: widget.isChannel,
@@ -1118,6 +1122,7 @@ class _Composer extends StatefulWidget {
     required this.isChannel,
     required this.isCli,
     required this.draftKey,
+    required this.library,
     required this.onSend,
     required this.maxBytes,
     required this.mentionsEnabled,
@@ -1135,7 +1140,9 @@ class _Composer extends StatefulWidget {
   /// direct-message BLE header allowance.
   final bool isCli;
 
-  /// In-memory draft key: the route's stable thread key, never its title.
+  final ChatLibrary library;
+
+  /// Draft key: the route's stable thread key, never its title.
   final String draftKey;
 
   /// Returns true when the parent accepted the message.
@@ -1169,7 +1176,7 @@ class _ComposerState extends State<_Composer> {
   @override
   void initState() {
     super.initState();
-    final draft = ComposerDrafts.read(widget.draftKey);
+    final draft = widget.library.draft(widget.draftKey);
     if (draft != null) {
       _controller.text = draft;
       _controller.selection = TextSelection.collapsed(offset: draft.length);
@@ -1185,7 +1192,7 @@ class _ComposerState extends State<_Composer> {
       _showBudgetHelp = false;
       // A different thread must never inherit or overwrite this controller.
       _controller.value = TextEditingValue(
-        text: ComposerDrafts.read(widget.draftKey) ?? '',
+        text: widget.library.draft(widget.draftKey) ?? '',
         selection: const TextSelection.collapsed(offset: 0),
       );
     }
@@ -1222,7 +1229,7 @@ class _ComposerState extends State<_Composer> {
 
   void _onTextChanged() {
     _mentionTooLong = false;
-    ComposerDrafts.write(widget.draftKey, _controller.text);
+    widget.library.writeDraft(widget.draftKey, _controller.text);
     setState(() {});
   }
 
@@ -1288,18 +1295,19 @@ class _ComposerState extends State<_Composer> {
     if (parts.isEmpty) return;
     final original = _controller.text;
     final key = widget.draftKey;
+    final library = widget.library;
     final result = widget.onSend(parts);
     if (result is Future<bool>) {
       setState(() => _saving.add(original));
       final saved = await result;
       if (mounted) setState(() => _saving.remove(original));
-      if (!saved || ComposerDrafts.read(key) != original) return;
-      ComposerDrafts.discard(key);
+      if (!saved || library.draft(key) != original) return;
+      library.writeDraft(key, '');
       if (!mounted || widget.draftKey != key || _controller.text != original)
         return;
     } else if (!result)
       return;
-    ComposerDrafts.discard(widget.draftKey);
+    library.writeDraft(key, '');
     _controller.clear();
     if (parts.length > 1 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
