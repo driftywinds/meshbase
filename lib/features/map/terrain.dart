@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
+import '../../core/strings.dart';
+
 /// NASA SRTM User Guide v3 sections on HGT layout and naming:
 /// https://lpdaac.usgs.gov/documents/179/SRTM_User_Guide_V3.pdf
 /// https://srtm.kurviger.de/Documentation/Quickstart.pdf
@@ -23,18 +25,14 @@ class TerrainTile {
   factory TerrainTile.read(String name, Uint8List bytes) {
     final match = _filename.firstMatch(name.toUpperCase());
     if (match == null)
-      throw const FormatException(
-        'Choose an unzipped HGT file named like N12E077.hgt.',
-      );
+      throw FormatException(strings.terrainChooseAnUnzippedHGTFileNamed);
     final y = int.parse(match[2]!) * (match[1] == 'S' ? -1 : 1);
     final x = int.parse(match[4]!) * (match[3] == 'W' ? -1 : 1);
     if (y < -90 || y >= 90 || x < -180 || x >= 180)
-      throw const FormatException('The HGT filename has invalid coordinates.');
+      throw FormatException(strings.terrainTheHGTFilenameHasInvalidCoordinates);
     final side = bytes.length == maxBytes ? 3601 : 1201;
     if (bytes.length != side * side * 2)
-      throw const FormatException(
-        'Use an uncompressed 1201 or 3601 square HGT grid.',
-      );
+      throw FormatException(strings.terrainUseAnUncompressed1201Or3601);
     return TerrainTile._(
       nameAt(LatLng(y.toDouble(), x.toDouble())),
       y,
@@ -50,9 +48,7 @@ class TerrainTile {
     final row = (y * (side - 1)).round(), col = (x * (side - 1)).round();
     final h = _grid.getInt16((row * side + col) * 2, Endian.big);
     if (h == -32768)
-      throw FormatException(
-        'Missing elevation in $name. Try a void-filled tile.',
-      );
+      throw FormatException(strings.terrainMissingElevationInTryA(name));
     return h;
   }
 }
@@ -77,17 +73,17 @@ class TerrainProfile {
       a,
       b,
     ].any((p) => !(p.latitude.abs() <= 90 && p.longitude.abs() <= 180)))
-      throw const FormatException('Check both coordinates.');
+      throw FormatException(strings.terrainCheckBothCoordinates);
     if ([mastA, mastB].any((v) => !v.isFinite || v < 0 || v > 1000))
-      throw const FormatException(
-        'Enter antenna heights from 0 to 1000 m above ground.',
-      );
+      throw FormatException(strings.terrainEnterAntennaHeightsFrom0To);
     double ground(LatLng p) {
       for (final tile in tiles) {
         final metres = tile.elevation(p);
         if (metres != null) return metres.toDouble();
       }
-      throw FormatException('Add ${TerrainTile.nameAt(p)} to cover this path.');
+      throw FormatException(
+        strings.terrainAddToCoverThisPath(TerrainTile.nameAt(p)),
+      );
     }
 
     final start = ground(a) + mastA, end = ground(b) + mastB;
@@ -122,7 +118,7 @@ class TerrainProfile {
         );
     final metres = radius * angle;
     if (metres < 1 || metres > 500000)
-      throw const FormatException('Choose points 1 m to 500 km apart.');
+      throw FormatException(strings.terrainChoosePoints1MTo500);
     final count = math.max(2, (metres / 12).ceil());
     final samples = <TerrainSample>[];
     var worst = double.infinity;

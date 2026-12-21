@@ -78,7 +78,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
     if (controller == null || contact == null) return;
     try {
       await controller.logout(bytesFromHex(contact.publicKeyHex));
-      if (mounted) _snack(Strings.loggedOut);
+      if (mounted) _snack(strings.loggedOut);
     } on Object catch (error) {
       if (mounted) _snack(describeError(error));
     }
@@ -91,6 +91,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
@@ -102,9 +103,9 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
         final canSend = connected && loggedIn;
         final messages = widget.model.messagesFor(_threadKey);
         final notice = !connected
-            ? Strings.radioDisconnectedBar
+            ? strings.radioDisconnectedBar
             : !loggedIn
-            ? Strings.cliNeedsLogin
+            ? strings.cliNeedsLogin
             : null;
 
         return Scaffold(
@@ -113,8 +114,8 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             backgroundColor: context.palette.terminal,
             title: Text(
               contact == null
-                  ? Strings.cliConsoleTitle
-                  : '${contact.displayName} · ${Strings.cliPageTitle}',
+                  ? strings.cliConsoleTitle
+                  : '${contact.displayName} · ${strings.cliPageTitle}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -122,8 +123,8 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
               if (widget.controller != null && connected && contact != null)
                 IconButton(
                   tooltip: loggedIn
-                      ? Strings.logoutAction
-                      : Strings.loginAction,
+                      ? strings.logoutAction
+                      : strings.loginAction,
                   icon: Icon(loggedIn ? Icons.logout : Icons.login),
                   onPressed: loggedIn ? _logout : _login,
                 ),
@@ -133,7 +134,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
             children: <Widget>[
               Expanded(
                 child: messages.isEmpty
-                    ? const TerminalEmpty(text: Strings.cliEmpty)
+                    ? TerminalEmpty(text: strings.cliEmpty)
                     : TerminalLog(
                         itemCount: messages.length,
                         revision: messages.length,
@@ -156,7 +157,7 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
               else
                 TerminalInput(
                   controller: _input,
-                  hint: Strings.cliPlaceholder,
+                  hint: strings.cliPlaceholder,
                   canSend:
                       canSend && !_tooLong && _input.text.trim().isNotEmpty,
                   enabled: canSend,

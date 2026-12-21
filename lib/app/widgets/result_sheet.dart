@@ -26,17 +26,17 @@ Future<void> copyRawValue(BuildContext context, String value) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.copiedToClipboard)));
+        .showSnackBar(SnackBar(content: Text(strings.copiedToClipboard)));
   } on Object {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.copyFailed)));
+        .showSnackBar(SnackBar(content: Text(strings.copyFailed)));
   }
 }
 
 /// A labelled value kept selectable and directly copyable. The optional
 /// [caption] identifies where the reading came from without altering it; a
-/// missing value is shown as [Strings.notReported], never as a blank field.
+/// missing value is shown as [strings.notReported], never as a blank field.
 class RawValueRow extends StatelessWidget {
   const RawValueRow({
     required this.label,
@@ -53,11 +53,12 @@ class RawValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final raw = value;
     final primary = raw == null || raw.isEmpty;
     final display = raw == null || raw.isEmpty
-        ? Strings.notReported
+        ? strings.notReported
         : monospace
         ? groupedHexForDisplay(raw)
         : raw;
@@ -111,7 +112,7 @@ class RawValueRow extends StatelessWidget {
           if (raw != null && raw.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.copy, size: 18),
-              tooltip: Strings.copyFieldValue(label),
+              tooltip: strings.copyFieldValue(label),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: () => copyRawValue(context, raw),
             ),
@@ -163,9 +164,10 @@ class ResultSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final copyAll = transcript.trim().isEmpty
-        ? Strings.notReported
+        ? strings.notReported
         : transcript;
     return SafeArea(
       top: false,
@@ -190,7 +192,7 @@ class ResultSheet extends StatelessWidget {
                     child: Text(title, style: theme.textTheme.titleMedium),
                   ),
                   IconButton(
-                    tooltip: Strings.closeAction,
+                    tooltip: strings.closeAction,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -221,7 +223,7 @@ class ResultSheet extends StatelessWidget {
                   MeshbaseSpace.md,
                 ),
                 child: SelectableText(
-                  transcript.trim().isEmpty ? Strings.notReported : transcript,
+                  transcript.trim().isEmpty ? strings.notReported : transcript,
                   key: const ValueKey<String>('result-transcript'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontFamily: 'monospace',
@@ -246,7 +248,7 @@ class ResultSheet extends StatelessWidget {
                     key: const ValueKey<String>('result-copy-all'),
                     onPressed: () => copyRawValue(context, copyAll),
                     icon: const Icon(Icons.copy),
-                    label: const Text(Strings.copyAllAction),
+                    label: Text(strings.copyAllAction),
                   ),
                 ],
               ),

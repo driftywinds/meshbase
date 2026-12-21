@@ -198,8 +198,8 @@ Future<({AppStore store, Database db})> _openStore() async {
 }
 
 Future<void> _confirmRadioWarning(WidgetTester tester) async {
-  expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
-  expect(find.text(Strings.radioParamsWarningBody), findsOneWidget);
+  expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
+  expect(find.text(strings.radioParamsWarningBody), findsOneWidget);
   await tester.tap(find.byKey(const ValueKey<String>('radio-params-confirm')));
   await tester.pumpAndSettle();
 }
@@ -232,16 +232,16 @@ void main() {
       """);
       final before = transport.sent.length;
       await tester.tap(switch (action) {
-        'advance' => find.text(Strings.onboardingKeepCurrentAction),
+        'advance' => find.text(strings.onboardingKeepCurrentAction),
         'finish' => find.byKey(const ValueKey<String>('onboarding-finish')),
-        'offline skip' => find.text(Strings.skipOnboarding),
+        'offline skip' => find.text(strings.skipOnboarding),
         _ => find.byKey(const ValueKey<String>('onboarding-skip')),
       });
       await tester.pumpAndSettle();
       expect(controller.model.onboarding, OnboardingState(stage: stage));
-      expect(find.text(Strings.retryInlineAction), findsOneWidget);
+      expect(find.text(strings.retryInlineAction), findsOneWidget);
       await opened.db.execute('DROP TRIGGER block_progress');
-      await tester.tap(find.text(Strings.retryInlineAction));
+      await tester.tap(find.text(strings.retryInlineAction));
       await tester.pumpAndSettle();
       final expected = switch (action) {
         'advance' => 'stage:nodeName',
@@ -298,8 +298,8 @@ void main() {
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.onboardingRadioTitle), findsOneWidget);
-    expect(find.text(Strings.onboardingPresetSnapshot), findsOneWidget);
+    expect(find.text(strings.onboardingRadioTitle), findsOneWidget);
+    expect(find.text(strings.onboardingPresetSnapshot), findsOneWidget);
     for (final title in <String>[
       'Australia (Narrow)',
       'New Zealand (Narrow)',
@@ -309,8 +309,8 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget);
     }
-    expect(find.text(Strings.onboardingCustomAction), findsOneWidget);
-    expect(find.text(Strings.onboardingKeepCurrentAction), findsOneWidget);
+    expect(find.text(strings.onboardingCustomAction), findsOneWidget);
+    expect(find.text(strings.onboardingKeepCurrentAction), findsOneWidget);
     expect(find.byType(MainTabToolbar), findsNothing);
 
     final before = transport.sent.length;
@@ -350,8 +350,8 @@ void main() {
       expect(radio.pathHashFrames, 0);
       expect(controller.model.device!.freqKhz, 916575);
       expect(controller.model.onboarding.stage, OnboardingStage.nodeName);
-      expect(find.text(Strings.onboardingNameTitle), findsOneWidget);
-      expect(find.text(Strings.onboardingPresetApplied), findsOneWidget);
+      expect(find.text(strings.onboardingNameTitle), findsOneWidget);
+      expect(find.text(strings.onboardingPresetApplied), findsOneWidget);
       expect(find.byType(MainTabToolbar), findsNothing);
     },
   );
@@ -381,8 +381,8 @@ void main() {
       await _confirmRadioWarning(tester);
 
       expect(controller.model.onboarding.stage, OnboardingStage.radio);
-      expect(find.text(Strings.onboardingPresetNotApplied), findsOneWidget);
-      expect(find.text(Strings.onboardingRadioReadback), findsOneWidget);
+      expect(find.text(strings.onboardingPresetNotApplied), findsOneWidget);
+      expect(find.text(strings.onboardingRadioReadback), findsOneWidget);
       expect(radio.radioParamFrames, 1);
       expect(radio.pathHashFrames, 0);
       expect(controller.model.device!.freqKhz, 867200);
@@ -405,7 +405,7 @@ void main() {
         find.byKey(const ValueKey<String>('onboarding-save-name')),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining(Strings.onboardingNameBytes), findsWidgets);
+      expect(find.textContaining(strings.onboardingNameBytes), findsWidgets);
       expect(radio.advertFrames, 0);
 
       await tester.enterText(field, 'River');
@@ -424,7 +424,7 @@ void main() {
       );
       expect(controller.model.device!.nodeName, 'River');
       expect(controller.model.onboarding.stage, OnboardingStage.channel);
-      expect(find.text(Strings.onboardingNameSaved), findsOneWidget);
+      expect(find.text(strings.onboardingNameSaved), findsOneWidget);
     },
   );
 
@@ -445,8 +445,8 @@ void main() {
       await tester.pumpWidget(_app(controller));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.onboardingChannelFree(2)), findsOneWidget);
-      expect(find.text(Strings.onboardingChannelFree(0)), findsNothing);
+      expect(find.text(strings.onboardingChannelFree(2)), findsOneWidget);
+      expect(find.text(strings.onboardingChannelFree(0)), findsNothing);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('onboarding-channel-add')),
@@ -462,14 +462,14 @@ void main() {
         0x8b, 0x33, 0x87, 0xe9, 0xc5, 0xcd, 0xea, 0x6a, //
         0xc9, 0xe5, 0xed, 0xba, 0xa1, 0x15, 0xcd, 0x72,
       ]);
-      expect(find.text(Strings.onboardingChannelAdded), findsOneWidget);
+      expect(find.text(strings.onboardingChannelAdded), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('onboarding-channel-continue')),
       );
       await tester.pumpAndSettle();
       expect(controller.model.onboarding.stage, OnboardingStage.finish);
-      expect(find.text(Strings.onboardingFinishTitle), findsOneWidget);
+      expect(find.text(strings.onboardingFinishTitle), findsOneWidget);
 
       final beforeFinish = transport.sent.length;
       await tester.tap(find.byKey(const ValueKey<String>('onboarding-finish')));
@@ -492,7 +492,7 @@ void main() {
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.onboardingChannelOtherPublic(0)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelOtherPublic(0)), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('onboarding-channel-add')),
       findsNothing,
@@ -519,7 +519,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(radio.channelWrites, 1);
-    expect(find.text(Strings.onboardingChannelUnconfirmed), findsOneWidget);
+    expect(find.text(strings.onboardingChannelUnconfirmed), findsOneWidget);
     expect(controller.model.onboarding.stage, OnboardingStage.channel);
   });
 
@@ -535,7 +535,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.model.onboarding.stage, OnboardingStage.radio);
-    expect(find.text(Strings.onboardingRadioTitle), findsOneWidget);
+    expect(find.text(strings.onboardingRadioTitle), findsOneWidget);
   });
 
   testWidgets('the channel step opens the existing first-contact editor', (
@@ -580,7 +580,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.model.onboarding.stage, OnboardingStage.nodeName);
-    expect(find.text(Strings.onboardingNameUnconfirmed), findsOneWidget);
+    expect(find.text(strings.onboardingNameUnconfirmed), findsOneWidget);
     expect(radio.nodeName, 'drifty');
     expect(radio.advertFrames, 0);
     expect(
@@ -618,7 +618,7 @@ void main() {
 
     expect(controller.model.onboarding.stage, OnboardingStage.nodeName);
     expect(
-      find.text(Strings.onboardingPresetPathHashUnsupported),
+      find.text(strings.onboardingPresetPathHashUnsupported),
       findsOneWidget,
     );
     expect(radio.radioParamFrames, 1);
@@ -647,8 +647,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
-      expect(find.text(Strings.radioParamsWarningBody), findsOneWidget);
+      expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
+      expect(find.text(strings.radioParamsWarningBody), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-cancel')),
       );
@@ -669,7 +669,7 @@ void main() {
       expect(radio.pathHashFrames, 0);
       expect(controller.model.onboarding.stage, OnboardingStage.nodeName);
       expect(controller.model.device!.freqKhz, 916575);
-      expect(find.text(Strings.onboardingPresetApplied), findsOneWidget);
+      expect(find.text(strings.onboardingPresetApplied), findsOneWidget);
     },
   );
 
@@ -682,7 +682,7 @@ void main() {
     await controller.setOnboardingStage(OnboardingStage.channel);
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.onboardingChannelFree(0)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsOneWidget);
 
     // The link drops, and the next connection sees different slot contents.
     controller.model.setConnection(RadioConnection.disconnected);
@@ -691,8 +691,8 @@ void main() {
     controller.model.setConnection(RadioConnection.connected);
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.onboardingChannelFree(0)), findsNothing);
-    expect(find.text(Strings.onboardingChannelFree(1)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsNothing);
+    expect(find.text(strings.onboardingChannelFree(1)), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey<String>('onboarding-channel-add')),
     );
@@ -714,14 +714,14 @@ void main() {
     await controller.setOnboardingStage(OnboardingStage.channel);
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.onboardingChannelFree(0)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsOneWidget);
 
     radio.slots[0] = _Slot('Other radio slot', List<int>.filled(16, 0x42));
     controller.model.updateDevice(testModel().device!);
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.onboardingChannelFree(0)), findsNothing);
-    expect(find.text(Strings.onboardingChannelFree(1)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsNothing);
+    expect(find.text(strings.onboardingChannelFree(1)), findsOneWidget);
   });
 
   testWidgets('the chosen slot is revalidated immediately before the write', (
@@ -733,7 +733,7 @@ void main() {
     await controller.setOnboardingStage(OnboardingStage.channel);
     await tester.pumpWidget(_app(controller));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.onboardingChannelFree(0)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsOneWidget);
 
     // Another client claims the slot after the scan, with no model event.
     radio.slots[0] = _Slot('Late', List<int>.filled(16, 0x43));
@@ -745,9 +745,9 @@ void main() {
     expect(radio.channelWrites, 0);
     expect(radio.slots[0].name, 'Late');
     expect(radio.slots[0].secret, List<int>.filled(16, 0x43));
-    expect(find.text(Strings.onboardingChannelSlotTaken), findsOneWidget);
-    expect(find.text(Strings.onboardingChannelFree(0)), findsNothing);
-    expect(find.text(Strings.onboardingChannelFree(1)), findsOneWidget);
+    expect(find.text(strings.onboardingChannelSlotTaken), findsOneWidget);
+    expect(find.text(strings.onboardingChannelFree(0)), findsNothing);
+    expect(find.text(strings.onboardingChannelFree(1)), findsOneWidget);
   });
 
   testWidgets(
@@ -777,7 +777,7 @@ void main() {
       expect(radio.channelWrites, 1);
       expect(radio.slots[0].name, 'Public');
       expect(radio.slots[0].secret, meshcorePublicChannelSecret);
-      expect(find.text(Strings.onboardingChannelAdded), findsOneWidget);
+      expect(find.text(strings.onboardingChannelAdded), findsOneWidget);
 
       final expectedHash = ChannelInfo(
         index: 0,

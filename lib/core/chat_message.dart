@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'strings.dart';
+
 /// The state of an outbound direct message, as the radio reported it.
 enum MessageStatus {
   queued,
@@ -194,29 +196,29 @@ String formatMessageTime(DateTime time) {
   return '$hour:$minute';
 }
 
-const List<String> _weekdays = <String>[
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
+List<String> get _weekdays => <String>[
+  strings.chatMessageMon,
+  strings.chatMessageTue,
+  strings.chatMessageWed,
+  strings.chatMessageThu,
+  strings.chatMessageFri,
+  strings.chatMessageSat,
+  strings.chatMessageSun,
 ];
 
-const List<String> _months = <String>[
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+List<String> get _months => <String>[
+  strings.chatMessageJan,
+  strings.chatMessageFeb,
+  strings.chatMessageMar,
+  strings.chatMessageApr,
+  strings.chatMessageMay,
+  strings.chatMessageJun,
+  strings.chatMessageJul,
+  strings.chatMessageAug,
+  strings.chatMessageSep,
+  strings.chatMessageOct,
+  strings.chatMessageNov,
+  strings.chatMessageDec,
 ];
 
 /// True when both instants fall on the same calendar day (local time).
@@ -236,11 +238,16 @@ int _calendarDaysBetween(DateTime from, DateTime to) {
 String formatDayLabel(DateTime day, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final diff = _calendarDaysBetween(day, current);
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  final base =
-      '${_weekdays[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
-  return day.year == current.year ? base : '$base ${day.year}';
+  if (diff == 0) return strings.chatMessageToday;
+  if (diff == 1) return strings.chatMessageYesterday;
+  final base = strings.chatDayLabel(
+    _weekdays[day.weekday - 1],
+    day.day,
+    _months[day.month - 1],
+  );
+  return day.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, day.year);
 }
 
 /// The compact timestamp on a chat-list row: the time today, `Yesterday`, the
@@ -250,10 +257,12 @@ String formatListTimestamp(DateTime time, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final diff = _calendarDaysBetween(time, current);
   if (diff <= 0) return formatMessageTime(time);
-  if (diff == 1) return 'Yesterday';
+  if (diff == 1) return strings.chatMessageYesterday;
   if (diff < 7) return _weekdays[time.weekday - 1];
-  final base = '${time.day} ${_months[time.month - 1]}';
-  return time.year == current.year ? base : '$base ${time.year}';
+  final base = strings.chatShortDate(time.day, _months[time.month - 1]);
+  return time.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, time.year);
 }
 
 /// How long ago [time] was, for a node row: `just now`, `12m ago`, `3h ago`,
@@ -261,10 +270,11 @@ String formatListTimestamp(DateTime time, {DateTime? now}) {
 String formatAge(DateTime time, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final elapsed = current.difference(time);
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
-  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m ago';
+  if (elapsed.isNegative || elapsed.inMinutes < 1)
+    return strings.chatMessageJustNow;
+  if (elapsed.inMinutes < 60) return strings.chatMessageMAgo(elapsed.inMinutes);
   if (elapsed.inHours < 24 && isSameDay(time, current)) {
-    return '${elapsed.inHours}h ago';
+    return strings.chatMessageHAgo(elapsed.inHours);
   }
   return formatListTimestamp(time, now: current);
 }
@@ -275,11 +285,14 @@ String formatAge(DateTime time, {DateTime? now}) {
 String formatShortAge(DateTime time, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final elapsed = current.difference(time);
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
-  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m';
+  if (elapsed.isNegative || elapsed.inMinutes < 1)
+    return strings.chatMessageJustNow;
+  if (elapsed.inMinutes < 60) return strings.compactMinutes(elapsed.inMinutes);
   if (elapsed.inHours < 24 && isSameDay(time, current)) {
-    return '${elapsed.inHours}h';
+    return strings.compactHours(elapsed.inHours);
   }
-  final base = '${time.day} ${_months[time.month - 1]}';
-  return time.year == current.year ? base : '$base ${time.year}';
+  final base = strings.chatShortDate(time.day, _months[time.month - 1]);
+  return time.year == current.year
+      ? base
+      : strings.chatDateWithYear(base, time.year);
 }

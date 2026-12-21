@@ -100,7 +100,7 @@ void main() {
 
       // The semantics announcement is the full count, never the capped label.
       expect(
-        find.bySemanticsLabel(Strings.unreadCountSemantics(count)),
+        find.bySemanticsLabel(strings.unreadCountSemantics(count)),
         findsOneWidget,
       );
       semantics.dispose();

@@ -105,8 +105,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.usbEmpty), findsOneWidget);
-      await tester.tap(find.text(Strings.refreshAction));
+      expect(find.text(strings.usbEmpty), findsOneWidget);
+      await tester.tap(find.text(strings.refreshAction));
       await tester.pumpAndSettle();
       expect(find.text('Companion'), findsNWidgets(2));
       expect(find.text('usb1'), findsOneWidget);

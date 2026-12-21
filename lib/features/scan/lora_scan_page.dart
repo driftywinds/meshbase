@@ -56,12 +56,13 @@ class LoraScanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final session = controller?.loraScan;
     final listenable = session == null
         ? model
         : Listenable.merge(<Listenable>[model, session]);
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.loraScanTitle)),
+      appBar: AppBar(title: Text(strings.loraScanTitle)),
       body: ListenableBuilder(
         listenable: listenable,
         builder: (BuildContext context, Widget? _) => _LoraScanBody(
@@ -90,6 +91,7 @@ class _LoraScanBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final phase = session?.phase ?? LoraScanPhase.idle;
     final scanning = session?.isScanning ?? false;
@@ -107,26 +109,26 @@ class _LoraScanBody extends StatelessWidget {
         if (!connected)
           StatusBanner(
             text: connecting
-                ? Strings.loraScanConnecting
-                : Strings.loraScanDisconnected,
+                ? strings.loraScanConnecting
+                : strings.loraScanDisconnected,
             icon: Icons.bluetooth_disabled,
             tone: BannerTone.warning,
           )
         else if (device == null)
-          const StatusBanner(
-            text: Strings.loraScanDeviceUnknown,
+          StatusBanner(
+            text: strings.loraScanDeviceUnknown,
             icon: Icons.info_outline,
             tone: BannerTone.warning,
           )
         else if (!supported)
-          const StatusBanner(
-            text: Strings.loraScanUnsupported,
+          StatusBanner(
+            text: strings.loraScanUnsupported,
             icon: Icons.system_update_alt,
             tone: BannerTone.warning,
           )
         else if (phase == LoraScanPhase.failed)
           StatusBanner(
-            text: session?.error ?? Strings.loraScanFailed,
+            text: session?.error ?? strings.loraScanFailed,
             icon: Icons.error_outline,
             tone: BannerTone.danger,
           ),
@@ -141,7 +143,7 @@ class _LoraScanBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                Strings.loraScanIntro,
+                strings.loraScanIntro,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: context.palette.textSecondary,
                 ),
@@ -151,7 +153,7 @@ class _LoraScanBody extends StatelessWidget {
                 const LinearProgressIndicator(),
                 const SizedBox(height: MeshbaseSpace.sm),
                 Text(
-                  Strings.loraScanScanning,
+                  strings.loraScanScanning,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -160,7 +162,7 @@ class _LoraScanBody extends StatelessWidget {
                   key: const ValueKey<String>('lora-scan-cancel'),
                   onPressed: () => controller?.cancelLoraScan(),
                   icon: const Icon(Icons.close, size: 18),
-                  label: const Text(Strings.loraScanCancel),
+                  label: Text(strings.loraScanCancel),
                 ),
               ] else ...<Widget>[
                 FilledButton.icon(
@@ -171,14 +173,14 @@ class _LoraScanBody extends StatelessWidget {
                   icon: const Icon(Icons.radar),
                   label: Text(
                     phase == LoraScanPhase.idle
-                        ? Strings.loraScanStart
-                        : Strings.loraScanAgain,
+                        ? strings.loraScanStart
+                        : strings.loraScanAgain,
                   ),
                 ),
                 if (phase == LoraScanPhase.cancelled) ...<Widget>[
                   const SizedBox(height: MeshbaseSpace.sm),
                   Text(
-                    Strings.loraScanCancelled,
+                    strings.loraScanCancelled,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: context.palette.textSecondary,
@@ -187,7 +189,7 @@ class _LoraScanBody extends StatelessWidget {
                 ] else if (phase == LoraScanPhase.finished) ...<Widget>[
                   const SizedBox(height: MeshbaseSpace.sm),
                   Text(
-                    Strings.loraScanFinished,
+                    strings.loraScanFinished,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: context.palette.textSecondary,
@@ -198,8 +200,8 @@ class _LoraScanBody extends StatelessWidget {
             ],
           ),
         ),
-        const SectionHeader(Strings.loraScanAnsweredTitle),
-        _note(context, Strings.loraScanAnsweredNote),
+        SectionHeader(strings.loraScanAnsweredTitle),
+        _note(context, strings.loraScanAnsweredNote),
         if (answers.isEmpty)
           _hint(context, _answeredEmptyText(phase))
         else
@@ -208,10 +210,10 @@ class _LoraScanBody extends StatelessWidget {
               for (final answer in answers) _answeredRow(context, answer),
             ],
           ),
-        const SectionHeader(Strings.loraScanRecentlyHeardTitle),
-        _note(context, Strings.loraScanRecentlyHeardNote),
+        SectionHeader(strings.loraScanRecentlyHeardTitle),
+        _note(context, strings.loraScanRecentlyHeardNote),
         if (recent.isEmpty)
-          _hint(context, Strings.loraScanRecentlyHeardEmpty)
+          _hint(context, strings.loraScanRecentlyHeardEmpty)
         else
           MeshCard(
             children: <Widget>[
@@ -223,11 +225,11 @@ class _LoraScanBody extends StatelessWidget {
   }
 
   String _answeredEmptyText(LoraScanPhase phase) => switch (phase) {
-    LoraScanPhase.idle => Strings.loraScanAnsweredIdle,
-    LoraScanPhase.scanning => Strings.loraScanAnsweredWaiting,
-    LoraScanPhase.cancelled => Strings.loraScanAnsweredCancelled,
-    LoraScanPhase.finished => Strings.loraScanAnsweredEmpty,
-    LoraScanPhase.failed => Strings.loraScanAnsweredFailed,
+    LoraScanPhase.idle => strings.loraScanAnsweredIdle,
+    LoraScanPhase.scanning => strings.loraScanAnsweredWaiting,
+    LoraScanPhase.cancelled => strings.loraScanAnsweredCancelled,
+    LoraScanPhase.finished => strings.loraScanAnsweredEmpty,
+    LoraScanPhase.failed => strings.loraScanAnsweredFailed,
   };
 
   Widget _note(BuildContext context, String text) => Padding(
@@ -310,7 +312,7 @@ class _LoraScanBody extends StatelessWidget {
     );
     if (saved == true && context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(Strings.changeApplied)));
+          .showSnackBar(SnackBar(content: Text(strings.changeApplied)));
     }
   }
 
@@ -345,6 +347,7 @@ class _AnsweredRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final current = contact;
     final hasContact = current != null;
@@ -354,8 +357,8 @@ class _AnsweredRow extends StatelessWidget {
       color: context.palette.textSecondary,
     );
     final path = answer.pathLength == 0
-        ? Strings.loraScanDirectPath
-        : Strings.loraScanPathLength(answer.pathLength);
+        ? strings.loraScanDirectPath
+        : strings.loraScanPathLength(answer.pathLength);
     return ListTile(
       key: ValueKey<String>('lora-scan-answer-${answer.identityHex}'),
       leading: MeshAvatar(
@@ -363,7 +366,7 @@ class _AnsweredRow extends StatelessWidget {
         icon: _nodeTypeIcon(answer.nodeType),
       ),
       title: Text(
-        hasContact ? current.displayName : Strings.loraScanUnknownNode,
+        hasContact ? current.displayName : strings.loraScanUnknownNode,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
@@ -377,19 +380,23 @@ class _AnsweredRow extends StatelessWidget {
               style: muted?.copyWith(fontFamily: 'monospace'),
             ),
           Text(
-            '${scanNodeTypeLabel(answer.nodeType)} · RSSI '
-            '${Strings.loraScanRssi(answer.rssi)}',
+            strings.loraScanRSSI(
+              scanNodeTypeLabel(answer.nodeType),
+              strings.loraScanRssi(answer.rssi),
+            ),
             style: muted,
           ),
           Text(
-            'Local SNR ${Strings.loraScanSnr(answer.localSnr)} · Remote SNR '
-            '${Strings.loraScanSnr(answer.remoteSnr)}',
+            strings.loraScanLocalSNRRemoteSNR(
+              strings.loraScanSnr(answer.localSnr),
+              strings.loraScanSnr(answer.remoteSnr),
+            ),
             style: muted,
           ),
           Text(path, style: muted),
           if (answer.isPrefixOnly)
             Text(
-              Strings.loraScanPrefixOnly,
+              strings.loraScanPrefixOnly,
               style: muted?.copyWith(color: context.palette.warning),
             ),
         ],
@@ -399,7 +406,7 @@ class _AnsweredRow extends StatelessWidget {
               key: ValueKey<String>(
                 'lora-scan-answer-map-${answer.identityHex}',
               ),
-              tooltip: Strings.loraScanShowOnMapTooltip,
+              tooltip: strings.loraScanShowOnMapTooltip,
               icon: const Icon(Icons.map_outlined),
               onPressed: onShowOnMap,
             )
@@ -426,6 +433,7 @@ class _HeardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     return ListTile(
       key: ValueKey<String>('lora-scan-heard-${contact.id}'),
@@ -440,7 +448,7 @@ class _HeardRow extends StatelessWidget {
       ),
       subtitle: Text(
         '${contact.typeLabel} · '
-        '${Strings.loraScanHeard(formatAge(contact.lastAdvert!))}',
+        '${strings.loraScanHeard(formatAge(contact.lastAdvert!))}',
         style: theme.textTheme.bodySmall?.copyWith(
           color: context.palette.textSecondary,
         ),
@@ -448,7 +456,7 @@ class _HeardRow extends StatelessWidget {
       trailing: onShowOnMap != null
           ? IconButton(
               key: ValueKey<String>('lora-scan-heard-map-${contact.id}'),
-              tooltip: Strings.loraScanShowOnMapTooltip,
+              tooltip: strings.loraScanShowOnMapTooltip,
               icon: const Icon(Icons.map_outlined),
               onPressed: onShowOnMap,
             )
@@ -515,11 +523,11 @@ ContactType contactTypeForNodeType(int nodeType) => switch (nodeType) {
 };
 
 String scanNodeTypeLabel(int nodeType) => switch (nodeType) {
-  AdvertType.chat => 'Chat',
-  AdvertType.repeater => 'Repeater',
-  AdvertType.room => 'Room server',
-  AdvertType.sensor => 'Sensor',
-  _ => 'Unknown node type',
+  AdvertType.chat => strings.mapChatLabel,
+  AdvertType.repeater => strings.mapRepeaterLabel,
+  AdvertType.room => strings.mapRoomServerLabel,
+  AdvertType.sensor => strings.mapSensorLabel,
+  _ => strings.loraScanUnknownNodeType,
 };
 
 IconData _nodeTypeIcon(int nodeType) => switch (nodeType) {

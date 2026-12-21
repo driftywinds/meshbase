@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
+import '../../core/strings.dart';
 
 Future<void> reviewRetry(
   BuildContext context,
@@ -13,19 +14,17 @@ Future<void> reviewRetry(
     final allow = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Send again?'),
+        title: Text(strings.retryDeliverySendAgain),
         scrollable: true,
-        content: const Text(
-          'This message might already have arrived. Sending again could create a duplicate.',
-        ),
+        content: Text(strings.retryDeliveryThisMessageMightAlreadyHaveArrived),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(strings.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Send again'),
+            child: Text(strings.retryDeliverySendAgain2),
           ),
         ],
       ),

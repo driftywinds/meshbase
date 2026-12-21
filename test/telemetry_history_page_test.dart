@@ -79,16 +79,16 @@ void main() {
         await tester.tap(find.text('ch 3 voltage').last);
         await tester.pumpAndSettle();
         expect(find.textContaining('30.86 V'), findsWidgets);
-        await tester.tap(find.byTooltip(Strings.clearHistoryConfirmAction));
+        await tester.tap(find.byTooltip(strings.clearHistoryConfirmAction));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.cancelAction));
+        await tester.tap(find.text(strings.cancelAction));
         await tester.pumpAndSettle();
         expect(history.rows, hasLength(2));
-        await tester.tap(find.byTooltip(Strings.clearHistoryConfirmAction));
+        await tester.tap(find.byTooltip(strings.clearHistoryConfirmAction));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.clearHistoryConfirmAction));
+        await tester.tap(find.text(strings.clearHistoryConfirmAction));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.telemetryNoHistory), findsOneWidget);
+        expect(find.text(strings.telemetryNoHistory), findsOneWidget);
         expect(history.rows, isEmpty);
       },
     );
@@ -108,8 +108,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     history.fail = false;
-    await tester.tap(find.text(Strings.refreshAction));
+    await tester.tap(find.text(strings.refreshAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.telemetryNoHistory), findsOneWidget);
+    expect(find.text(strings.telemetryNoHistory), findsOneWidget);
   });
 }

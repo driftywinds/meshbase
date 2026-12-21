@@ -95,9 +95,9 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.unreadMessages(2)), findsOneWidget);
-    final marker = tester.getRect(find.text(Strings.unreadMessages(2)));
+    expect(find.text(strings.unreadMessages(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.unreadMessages(2)), findsOneWidget);
+    final marker = tester.getRect(find.text(strings.unreadMessages(2)));
     expect(
       marker.bottom,
       lessThan(tester.getTopLeft(find.text('first unread')).dy),
@@ -160,10 +160,10 @@ void main() {
           ),
         ),
       );
-      expect(find.text(Strings.unreadAbovePage), findsOneWidget);
-      expect(find.text(Strings.unreadMessages(4)), findsNothing);
+      expect(find.text(strings.unreadAbovePage), findsOneWidget);
+      expect(find.text(strings.unreadMessages(4)), findsNothing);
       expect(
-        tester.getTopLeft(find.text(Strings.unreadAbovePage)).dy,
+        tester.getTopLeft(find.text(strings.unreadAbovePage)).dy,
         lessThan(tester.getTopLeft(find.text('page outbound')).dy),
       );
 
@@ -195,10 +195,10 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text(Strings.unreadAbovePage), findsNothing);
-      expect(find.text(Strings.unreadMessages(4)), findsOneWidget);
+      expect(find.text(strings.unreadAbovePage), findsNothing);
+      expect(find.text(strings.unreadMessages(4)), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(Strings.unreadMessages(4))).dy,
+        tester.getTopLeft(find.text(strings.unreadMessages(4))).dy,
         lessThan(tester.getTopLeft(find.text('oldest unread')).dy),
       );
     },
@@ -215,9 +215,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(model.unreadFor('channel:ops'), 0);
-      expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
+      expect(find.text(strings.unreadMessages(2)), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(Strings.unreadMessages(2))).dy,
+        tester.getTopLeft(find.text(strings.unreadMessages(2))).dy,
         lessThan(tester.getTopLeft(find.text('Net check at 20:00')).dy),
       );
 
@@ -236,9 +236,9 @@ void main() {
 
       expect(model.unreadFor('channel:ops'), 0);
       expect(find.text('live while open'), findsOneWidget);
-      expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
-      expect(find.text(Strings.unreadAbovePage), findsNothing);
-      final marker = tester.getRect(find.text(Strings.unreadMessages(2)));
+      expect(find.text(strings.unreadMessages(2)), findsOneWidget);
+      expect(find.text(strings.unreadAbovePage), findsNothing);
+      final marker = tester.getRect(find.text(strings.unreadMessages(2)));
       final firstUnread = tester.getRect(find.text('Net check at 20:00'));
       final live = tester.getRect(find.text('live while open'));
       expect(marker.bottom, lessThan(firstUnread.top));
@@ -310,9 +310,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.unreadMessages(2)), findsOneWidget);
+      expect(find.text(strings.unreadMessages(2)), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(Strings.unreadMessages(2))).dy,
+        tester.getTopLeft(find.text(strings.unreadMessages(2))).dy,
         lessThan(tester.getTopLeft(find.text('first unread')).dy),
       );
       expect(model.unreadFor('contact:a1'), 0);
@@ -336,8 +336,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.unreadMessages(2)), findsNothing);
-      expect(find.text(Strings.unreadAbovePage), findsNothing);
+      expect(find.text(strings.unreadMessages(2)), findsNothing);
+      expect(find.text(strings.unreadAbovePage), findsNothing);
       expect(restartedModel.unreadFirstMessageIdFor('contact:a1'), isNull);
       await store.close();
     },
@@ -395,9 +395,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
-      expect(find.text(Strings.unreadAbovePage), findsNothing);
-      final marker = tester.getRect(find.text(Strings.unreadMessages(1)));
+      expect(find.text(strings.unreadMessages(1)), findsOneWidget);
+      expect(find.text(strings.unreadAbovePage), findsNothing);
+      final marker = tester.getRect(find.text(strings.unreadMessages(1)));
       final newUnread = tester.getRect(find.text('new but slow clock'));
       final read = tester.getRect(find.text('read at ten'));
       expect(marker.bottom, lessThan(newUnread.top));
@@ -458,17 +458,17 @@ void main() {
         ),
       );
       expect(scrollable.position.pixels, 0);
-      expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+      expect(find.text(strings.unreadMessages(1)), findsOneWidget);
 
       scrollable.position.jumpTo(500);
       await tester.pump();
-      await tester.tap(find.byTooltip(Strings.jumpToLatestTooltip));
+      await tester.tap(find.byTooltip(strings.jumpToLatestTooltip));
       await tester.pumpAndSettle();
 
       expect(scrollable.position.pixels, 0);
-      expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+      expect(find.text(strings.unreadMessages(1)), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(Strings.unreadMessages(1))).dy,
+        tester.getTopLeft(find.text(strings.unreadMessages(1))).dy,
         lessThan(tester.getTopLeft(find.text('newest unread')).dy),
       );
     },
@@ -505,7 +505,7 @@ void main() {
     // Advance a viewport at a time; extent estimates alone can skip rows.
     for (
       var i = 0;
-      i < 20 && find.text(Strings.loadOlderMessages).evaluate().isEmpty;
+      i < 20 && find.text(strings.loadOlderMessages).evaluate().isEmpty;
       i++
     ) {
       scrollable.position.jumpTo(
@@ -514,14 +514,14 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.loadOlderMessages));
+    await tester.tap(find.text(strings.loadOlderMessages));
     await tester.pump();
-    expect(find.text(Strings.olderMessagesFailed), findsOneWidget);
-    expect(find.text(Strings.endOfHistory), findsNothing);
-    await tester.tap(find.text(Strings.retryOlderAction));
+    expect(find.text(strings.olderMessagesFailed), findsOneWidget);
+    expect(find.text(strings.endOfHistory), findsNothing);
+    await tester.tap(find.text(strings.retryOlderAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.endOfHistory), findsOneWidget);
-    expect(find.text(Strings.loadOlderMessages), findsNothing);
+    expect(find.text(strings.endOfHistory), findsOneWidget);
+    expect(find.text(strings.loadOlderMessages), findsNothing);
     expect(calls, 2);
   });
 
@@ -569,15 +569,15 @@ void main() {
     await tester.pump();
     expect(scrollable.position.maxScrollExtent, greaterThan(0));
     final viewport = tester.getRect(find.byType(ListView));
-    await tester.tap(find.byTooltip(Strings.jumpToUnreadTooltip));
+    await tester.tap(find.byTooltip(strings.jumpToUnreadTooltip));
     await tester.pumpAndSettle();
     // The lazy list estimate may equal max until older rows are built. The
     // observable outcome is that the unread row and boundary pill are now on
     // screen (rather than the page-edge unread anchor).
     final afterTop = tester.getTopLeft(find.text('old 5')).dy;
     expect(afterTop, inInclusiveRange(viewport.top, viewport.bottom));
-    expect(find.text(Strings.unreadAbovePage), findsNothing);
-    expect(find.text(Strings.unreadMessages(1)), findsOneWidget);
+    expect(find.text(strings.unreadAbovePage), findsNothing);
+    expect(find.text(strings.unreadMessages(1)), findsOneWidget);
   });
 
   test('the first unread inbound message is remembered as the in-memory '

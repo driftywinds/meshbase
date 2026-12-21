@@ -37,7 +37,7 @@ Future<void> _save(WidgetTester tester, String text) async {
       ? dialogField.first
       : find.byType(TextField).first;
   await tester.enterText(field, text);
-  await tester.tap(find.text(Strings.saveAction));
+  await tester.tap(find.text(strings.saveAction));
   await tester.pumpAndSettle();
 }
 
@@ -56,13 +56,13 @@ void main() {
     await tester.pumpWidget(_app(ChannelsPage(controller: controller)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip(Strings.channelSendData));
+    await tester.tap(find.byTooltip(strings.channelSendData));
     await tester.pumpAndSettle();
     await _save(tester, 'zz');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsOneWidget);
     await _drainSnackbars(tester);
 
-    await tester.tap(find.byTooltip(Strings.channelSendData));
+    await tester.tap(find.byTooltip(strings.channelSendData));
     await tester.pumpAndSettle();
     await _save(tester, '2');
     await _save(tester, 'aabb');
@@ -88,24 +88,24 @@ void main() {
     await tester.pumpWidget(_app(AdvancedToolsPage(controller: controller)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.rawPacketAction));
+    await tester.tap(find.text(strings.rawPacketAction));
     await tester.pumpAndSettle();
     await _save(tester, '300');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsOneWidget);
     await _drainSnackbars(tester);
 
-    await tester.tap(find.text(Strings.rawPacketAction));
+    await tester.tap(find.text(strings.rawPacketAction));
     await tester.pumpAndSettle();
     await _save(tester, '0');
     await _save(tester, '01');
     // The hex field keeps the draft open and names the exact problem.
-    expect(find.text(Strings.hexNeedAtLeast(2, 1)), findsOneWidget);
-    expect(find.text(Strings.invalidValue), findsNothing);
-    await tester.tap(find.text(Strings.cancelAction));
+    expect(find.text(strings.hexNeedAtLeast(2, 1)), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsNothing);
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pumpAndSettle();
     await _drainSnackbars(tester);
 
-    await tester.tap(find.text(Strings.rawPacketAction));
+    await tester.tap(find.text(strings.rawPacketAction));
     await tester.pumpAndSettle();
     await _save(tester, '0');
     await _save(tester, '0102');
@@ -128,14 +128,14 @@ void main() {
     await tester.pumpWidget(_app(StatsPage(controller: controller)));
     await tester.pumpAndSettle();
     final statsBefore = await count(Command.getStats);
-    await tester.tap(find.byTooltip(Strings.refreshAction));
+    await tester.tap(find.byTooltip(strings.refreshAction));
     await tester.pumpAndSettle();
     expect(await count(Command.getStats), greaterThan(statsBefore));
 
     await tester.pumpWidget(_app(CustomVarsPage(controller: controller)));
     await tester.pumpAndSettle();
     final varsBefore = await count(Command.getCustomVars);
-    await tester.tap(find.byTooltip(Strings.refreshAction));
+    await tester.tap(find.byTooltip(strings.refreshAction));
     await tester.pumpAndSettle();
     expect(await count(Command.getCustomVars), greaterThan(varsBefore));
   });
@@ -150,40 +150,40 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip(Strings.addContactAction));
+    await tester.tap(find.byTooltip(strings.addContactAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.scanContactQr), findsOneWidget);
-    expect(find.text(Strings.showMyContactQr), findsOneWidget);
-    expect(find.text(Strings.addContactAction), findsOneWidget);
-    expect(find.text(Strings.importContactAction), findsOneWidget);
+    expect(find.text(strings.scanContactQr), findsOneWidget);
+    expect(find.text(strings.showMyContactQr), findsOneWidget);
+    expect(find.text(strings.addContactAction), findsOneWidget);
+    expect(find.text(strings.importContactAction), findsOneWidget);
 
-    await tester.tap(find.text(Strings.addContactAction));
+    await tester.tap(find.text(strings.addContactAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.addContactTitle), findsOneWidget);
+    expect(find.text(strings.addContactTitle), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip(Strings.addContactAction));
+    await tester.tap(find.byTooltip(strings.addContactAction));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.showMyContactQr));
+    await tester.tap(find.text(strings.showMyContactQr));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.contactQrTitle), findsOneWidget);
+    expect(find.text(strings.contactQrTitle), findsOneWidget);
     expect(find.byType(ContactQrImage), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip(Strings.addContactAction));
+    await tester.tap(find.byTooltip(strings.addContactAction));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.importContactAction));
+    await tester.tap(find.text(strings.importContactAction));
     await tester.pumpAndSettle();
     await _save(tester, 'aa');
-    expect(find.text(Strings.invalidValue), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsOneWidget);
     await _drainSnackbars(tester);
 
     final packet = List<int>.generate(98, (int i) => i & 0xFF);
-    await tester.tap(find.byTooltip(Strings.addContactAction));
+    await tester.tap(find.byTooltip(strings.addContactAction));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.importContactAction));
+    await tester.tap(find.text(strings.importContactAction));
     await tester.pumpAndSettle();
     await _save(tester, _hex(packet));
     expect(
@@ -192,7 +192,7 @@ void main() {
           .single,
       Commands.importContact(packet).encode(),
     );
-    expect(find.text(Strings.importSent), findsOneWidget);
+    expect(find.text(strings.importSent), findsOneWidget);
   });
 
   testWidgets('CLI transcript login and logout buttons drive the session', (
@@ -218,20 +218,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip(Strings.loginAction));
+    await tester.tap(find.byTooltip(strings.loginAction));
     await tester.pumpAndSettle();
     await _save(tester, 'secret');
-    expect(find.text(Strings.loginSuccess), findsOneWidget);
+    expect(find.text(strings.loginSuccess), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     await _drainSnackbars(tester);
 
-    await tester.tap(find.byTooltip(Strings.logoutAction));
+    await tester.tap(find.byTooltip(strings.logoutAction));
     await tester.pumpAndSettle();
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.logout),
       hasLength(1),
     );
-    expect(find.text(Strings.loggedOut), findsOneWidget);
+    expect(find.text(strings.loggedOut), findsOneWidget);
   });
 
   testWidgets('long-press Copy puts the message text on the clipboard', (
@@ -273,7 +273,7 @@ void main() {
     );
     await tester.longPress(find.text('copy me'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.copyAction));
+    await tester.tap(find.text(strings.copyAction));
     await tester.pumpAndSettle();
     expect(copied, <String>['copy me']);
   });
@@ -292,10 +292,10 @@ void main() {
       ],
     );
     await tester.pumpWidget(_app(ChatsPage(model: model)));
-    await tester.tap(find.byTooltip(Strings.newChatTooltip));
+    await tester.tap(find.byTooltip(strings.newChatTooltip));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.newChatTitle), findsOneWidget);
-    expect(find.text(Strings.noChatContacts), findsOneWidget);
+    expect(find.text(strings.newChatTitle), findsOneWidget);
+    expect(find.text(strings.noChatContacts), findsOneWidget);
     expect(find.byType(ContactEditPage), findsNothing);
   });
 }

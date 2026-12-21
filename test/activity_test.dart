@@ -87,20 +87,20 @@ void main() {
         home: ActivityPage(controller: controller),
       ),
     );
-    expect(find.text(Strings.activityEmpty), findsOneWidget);
+    expect(find.text(strings.activityEmpty), findsOneWidget);
 
     transport.emit(<int>[PushCode.contactsFull]);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.activityEmpty), findsNothing);
+    expect(find.text(strings.activityEmpty), findsNothing);
     expect(
-      find.textContaining(Strings.contactsFullNotice.split(';').first),
+      find.textContaining(strings.contactsFullNotice.split(';').first),
       findsNothing,
     );
     expect(find.textContaining('Contact table full'), findsOneWidget);
 
-    await tester.tap(find.text(Strings.activityClearAction));
+    await tester.tap(find.text(strings.activityClearAction));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.activityEmpty), findsOneWidget);
+    expect(find.text(strings.activityEmpty), findsOneWidget);
   });
 
   test('self info names the board maximum TX power', () async {

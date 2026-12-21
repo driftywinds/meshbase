@@ -447,11 +447,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.appTab));
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.themeLabel), findsOneWidget);
-      expect(find.text(Strings.accentLabel), findsOneWidget);
+      expect(find.text(strings.themeLabel), findsOneWidget);
+      expect(find.text(strings.accentLabel), findsOneWidget);
       for (final mode in AppThemeMode.values) {
         expect(
           find.byKey(ValueKey<String>('theme-mode-${mode.storageKey}')),
@@ -544,7 +544,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text(Strings.appTab));
+          await tester.tap(find.text(strings.appTab));
           await tester.pumpAndSettle();
           final swatch = find.byKey(
             ValueKey<String>('theme-accent-${accent.storageKey}'),
@@ -686,7 +686,7 @@ void main() {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(Strings.closeAction),
+              child: Text(strings.closeAction),
             ),
           ],
         ),
@@ -703,7 +703,7 @@ void main() {
     );
     expect(dialogMaterial.color, palette.surfaceRaised);
     expect(dialogTheme.dialogTheme.titleTextStyle?.color, palette.textPrimary);
-    await tester.tap(find.text(Strings.closeAction));
+    await tester.tap(find.text(strings.closeAction));
     await tester.pumpAndSettle();
   });
 

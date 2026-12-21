@@ -23,14 +23,14 @@ void _bigScreen(WidgetTester tester) {
 }
 
 Future<void> _openChannelInfo(WidgetTester tester) async {
-  await tester.tap(find.byTooltip(Strings.moreTooltip));
+  await tester.tap(find.byTooltip(strings.moreTooltip));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(Strings.channelInfo));
+  await tester.tap(find.text(strings.channelInfo));
   await tester.pumpAndSettle();
 }
 
 Future<void> _setMutedMenu(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip(Strings.moreTooltip));
+  await tester.tap(find.byTooltip(strings.moreTooltip));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
@@ -400,31 +400,31 @@ void main() {
       await tester.pumpAndSettle();
       await _openChannelInfo(tester);
 
-      expect(find.text(Strings.channelNotificationsTitle), findsOneWidget);
-      expect(find.text(Strings.channelNotificationsNote), findsOneWidget);
-      expect(_chip(tester, Strings.notificationModeAll).selected, isTrue);
-      expect(_chip(tester, Strings.notificationModeMentions).selected, isFalse);
-      expect(_chip(tester, Strings.notificationModeMuted).selected, isFalse);
+      expect(find.text(strings.channelNotificationsTitle), findsOneWidget);
+      expect(find.text(strings.channelNotificationsNote), findsOneWidget);
+      expect(_chip(tester, strings.notificationModeAll).selected, isTrue);
+      expect(_chip(tester, strings.notificationModeMentions).selected, isFalse);
+      expect(_chip(tester, strings.notificationModeMuted).selected, isFalse);
 
-      await tester.tap(find.text(Strings.notificationModeMentions));
+      await tester.tap(find.text(strings.notificationModeMentions));
       await tester.pump();
       expect(
         model.notificationModeFor('channel:public'),
         ChannelNotificationMode.mentionsOnly,
       );
-      expect(_chip(tester, Strings.notificationModeMentions).selected, isTrue);
-      expect(_chip(tester, Strings.notificationModeAll).selected, isFalse);
+      expect(_chip(tester, strings.notificationModeMentions).selected, isTrue);
+      expect(_chip(tester, strings.notificationModeAll).selected, isFalse);
 
-      await tester.tap(find.text(Strings.notificationModeMuted));
+      await tester.tap(find.text(strings.notificationModeMuted));
       await tester.pump();
       expect(
         model.notificationModeFor('channel:public'),
         ChannelNotificationMode.muted,
       );
       expect(model.isMuted('channel:public'), isTrue);
-      expect(_chip(tester, Strings.notificationModeMuted).selected, isTrue);
+      expect(_chip(tester, strings.notificationModeMuted).selected, isTrue);
 
-      await tester.tap(find.text(Strings.notificationModeAll));
+      await tester.tap(find.text(strings.notificationModeAll));
       await tester.pump();
       expect(
         model.notificationModeFor('channel:public'),
@@ -432,9 +432,9 @@ void main() {
       );
       expect(model.isMuted('channel:public'), isFalse);
       expect(model.mentionsOnlyThreads, isEmpty);
-      expect(_chip(tester, Strings.notificationModeAll).selected, isTrue);
+      expect(_chip(tester, strings.notificationModeAll).selected, isTrue);
 
-      await tester.tap(find.text(Strings.closeAction));
+      await tester.tap(find.text(strings.closeAction));
       await tester.pumpAndSettle();
     });
 
@@ -448,15 +448,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _setMutedMenu(tester, Strings.muteConversation);
+      await _setMutedMenu(tester, strings.muteConversation);
       expect(
         model.notificationModeFor('channel:public'),
         ChannelNotificationMode.muted,
       );
       expect(model.isMuted('channel:public'), isTrue);
 
-      expect(find.text(Strings.muteConversation), findsNothing);
-      await _setMutedMenu(tester, Strings.unmuteConversation);
+      expect(find.text(strings.muteConversation), findsNothing);
+      await _setMutedMenu(tester, strings.unmuteConversation);
       expect(
         model.notificationModeFor('channel:public'),
         ChannelNotificationMode.all,
@@ -476,14 +476,14 @@ void main() {
           _app(ThreadRoute(model: model, threadKey: key)),
         );
         await tester.pumpAndSettle();
-        await _setMutedMenu(tester, Strings.unmuteConversation);
+        await _setMutedMenu(tester, strings.unmuteConversation);
         expect(model.notificationModeFor(key), ChannelNotificationMode.all);
         expect(model.isMuted(key), isFalse);
         expect(model.mentionsOnlyThreads, isEmpty);
         await _openChannelInfo(tester);
-        expect(_chip(tester, Strings.notificationModeAll).selected, isTrue);
+        expect(_chip(tester, strings.notificationModeAll).selected, isTrue);
         expect(
-          _chip(tester, Strings.notificationModeMentions).selected,
+          _chip(tester, strings.notificationModeMentions).selected,
           isFalse,
         );
       },
@@ -498,10 +498,10 @@ void main() {
         _app(ThreadRoute(model: model, threadKey: 'channel:public')),
       );
       await tester.pumpAndSettle();
-      await _setMutedMenu(tester, Strings.muteConversation);
+      await _setMutedMenu(tester, strings.muteConversation);
       await _openChannelInfo(tester);
-      expect(_chip(tester, Strings.notificationModeMuted).selected, isTrue);
-      expect(_chip(tester, Strings.notificationModeAll).selected, isFalse);
+      expect(_chip(tester, strings.notificationModeMuted).selected, isTrue);
+      expect(_chip(tester, strings.notificationModeAll).selected, isFalse);
     });
   });
 }

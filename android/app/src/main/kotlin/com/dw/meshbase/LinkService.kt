@@ -33,8 +33,8 @@ class LinkService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val name = intent.getStringExtra("name") ?: "radio"
-        val status = intent.getStringExtra("status") ?: "Connected to $name"
+        val name = intent.getStringExtra("name") ?: getString(R.string.link_default_radio_name)
+        val status = intent.getStringExtra("status") ?: getString(R.string.link_connected, name)
         startForeground(NOTIFICATION_ID, buildNotification(status))
         return START_NOT_STICKY
     }
@@ -43,10 +43,10 @@ class LinkService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Radio link",
+                getString(R.string.link_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Keeps the MeshCore radio connection alive"
+                description = getString(R.string.link_channel_description)
                 setShowBadge(false)
             }
             getSystemService(NotificationManager::class.java)
@@ -69,7 +69,7 @@ class LinkService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("Meshbase")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(status)
             .setSmallIcon(R.drawable.ic_stat_link)
             .setContentIntent(pending)

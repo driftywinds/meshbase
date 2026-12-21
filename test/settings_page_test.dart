@@ -71,7 +71,7 @@ Future<void> _openMeshCoreAt(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text(Strings.meshCoreTab));
+  await tester.tap(find.text(strings.meshCoreTab));
   await tester.pumpAndSettle();
 }
 
@@ -82,7 +82,7 @@ void _expectConnectedCardFits(WidgetTester tester, {required String context}) {
     of: row,
     matching: find.textContaining('Connected to '),
   );
-  final disconnect = find.byTooltip(Strings.disconnectAction);
+  final disconnect = find.byTooltip(strings.disconnectAction);
   final button = tester.getRect(disconnect);
   final heading = tester.getRect(title);
   final avatar = find.descendant(of: row, matching: find.byType(MeshAvatar));
@@ -123,7 +123,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Heltec V3'), findsOneWidget);
-      expect(find.text(Strings.themeLabel), findsNothing);
+      expect(find.text(strings.themeLabel), findsNothing);
     });
 
     testWidgets('reopens on the last tab stored by the app', (tester) async {
@@ -146,7 +146,7 @@ void main() {
       );
       for (
         var i = 0;
-        i < 20 && find.text(Strings.hidePreviewsLabel).evaluate().isEmpty;
+        i < 20 && find.text(strings.hidePreviewsLabel).evaluate().isEmpty;
         i++
       ) {
         await tester.runAsync(
@@ -156,7 +156,7 @@ void main() {
       }
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.hidePreviewsLabel), findsOneWidget);
+      expect(find.text(strings.hidePreviewsLabel), findsOneWidget);
       await store.close();
     });
     testWidgets('the MeshCore tab shows the radio, battery and network data', (
@@ -170,7 +170,7 @@ void main() {
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.tap(find.text(strings.meshCoreTab));
       await tester.pumpAndSettle();
 
       expect(find.text('Heltec V3'), findsOneWidget);
@@ -194,7 +194,7 @@ void main() {
         model: testModel(),
         textScale: 1.3,
       );
-      await tester.tap(find.text(Strings.appTab));
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text(SettingsPage.appVersion),
@@ -208,7 +208,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final version = tester.getRect(find.text(SettingsPage.appVersion));
-      final label = tester.getRect(find.text(Strings.versionLabel));
+      final label = tester.getRect(find.text(strings.versionLabel));
       expect(version.top, greaterThanOrEqualTo(label.bottom));
       expect(version.left, closeTo(label.left, 0.1));
       expect(tester.takeException(), isNull);
@@ -223,15 +223,15 @@ void main() {
       final model = testModel();
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.appTab));
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.appTagline), findsOneWidget);
-      expect(find.text(Strings.themeLabel), findsOneWidget);
-      expect(find.text(Strings.hidePreviewsLabel), findsOneWidget);
-      expect(find.text(Strings.versionLabel), findsOneWidget);
+      expect(find.text(strings.appTagline), findsOneWidget);
+      expect(find.text(strings.themeLabel), findsOneWidget);
+      expect(find.text(strings.hidePreviewsLabel), findsOneWidget);
+      expect(find.text(strings.versionLabel), findsOneWidget);
       expect(find.text(SettingsPage.appVersion), findsOneWidget);
-      expect(find.text(Strings.licencesLabel), findsOneWidget);
+      expect(find.text(strings.licencesLabel), findsOneWidget);
     });
 
     testWidgets('the App tab persists each chat text size preset', (
@@ -258,17 +258,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.appTab));
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.sectionChat), findsOneWidget);
-      expect(find.text(Strings.chatTextSizeLabel), findsOneWidget);
-      expect(find.text(Strings.chatTextSizeHint), findsOneWidget);
+      expect(find.text(strings.sectionChat), findsOneWidget);
+      expect(find.text(strings.chatTextSizeLabel), findsOneWidget);
+      expect(find.text(strings.chatTextSizeHint), findsOneWidget);
       for (final label in <String>[
-        Strings.chatTextSizeSmall,
-        Strings.chatTextSizeDefault,
-        Strings.chatTextSizeLarge,
-        Strings.chatTextSizeExtraLarge,
+        strings.chatTextSizeSmall,
+        strings.chatTextSizeDefault,
+        strings.chatTextSizeLarge,
+        strings.chatTextSizeExtraLarge,
       ]) {
         expect(find.text(label), findsOneWidget);
       }
@@ -340,14 +340,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.appTab));
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.deliveryStatusDisplayLabel), findsOneWidget);
-      expect(find.text(Strings.deliveryStatusDisplayHint), findsOneWidget);
-      expect(find.text(Strings.deliveryStatusDisplayCompact), findsOneWidget);
+      expect(find.text(strings.deliveryStatusDisplayLabel), findsOneWidget);
+      expect(find.text(strings.deliveryStatusDisplayHint), findsOneWidget);
+      expect(find.text(strings.deliveryStatusDisplayCompact), findsOneWidget);
       expect(
-        find.text(Strings.deliveryStatusDisplayDescriptive),
+        find.text(strings.deliveryStatusDisplayDescriptive),
         findsOneWidget,
       );
 
@@ -423,9 +423,9 @@ void main() {
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.tap(find.text(strings.meshCoreTab));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.radioDisconnectedBar), findsOneWidget);
+      expect(find.text(strings.radioDisconnectedBar), findsOneWidget);
     });
 
     testWidgets('an empty model shows no radio data and explains why', (
@@ -435,11 +435,11 @@ void main() {
       await tester.pumpWidget(_app(model));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.tap(find.text(strings.meshCoreTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.settingsEmptyBody), findsOneWidget);
-      expect(find.text(Strings.deviceLabel), findsNothing);
+      expect(find.text(strings.settingsEmptyBody), findsOneWidget);
+      expect(find.text(strings.deviceLabel), findsNothing);
     });
 
     testWidgets(
@@ -454,13 +454,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text(Strings.meshCoreTab));
+        await tester.tap(find.text(strings.meshCoreTab));
         await tester.pumpAndSettle();
-        final disconnect = find.byTooltip(Strings.disconnectAction);
+        final disconnect = find.byTooltip(strings.disconnectAction);
         expect(disconnect, findsOneWidget);
         await tester.tap(disconnect);
         await tester.pumpAndSettle();
-        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(find.text(strings.disconnectConfirmTitle), findsOneWidget);
         expect(
           find.textContaining('no ACK will not be retried'),
           findsOneWidget,
@@ -489,17 +489,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.tap(find.text(strings.meshCoreTab));
       await tester.pumpAndSettle();
 
       expect(
-        find.text(Strings.connectedTo(model.device!.nodeName)),
+        find.text(strings.connectedTo(model.device!.nodeName)),
         findsOneWidget,
       );
       expect(find.text(model.device!.name), findsWidgets);
       expect(find.text(model.device!.firmware), findsWidgets);
       _expectConnectedCardFits(tester, context: 'tablet');
-      expect(find.text(Strings.connectRadio), findsNothing);
+      expect(find.text(strings.connectRadio), findsNothing);
     });
 
     testWidgets(
@@ -512,7 +512,7 @@ void main() {
           const ValueKey<String>('connected-card-content'),
         );
         expect(tester.getSize(card).height, lessThanOrEqualTo(72));
-        final titleFinder = find.text(Strings.connectedTo('goreth'));
+        final titleFinder = find.text(strings.connectedTo('goreth'));
         final paragraph = tester.renderObject<RenderParagraph>(titleFinder);
         expect(
           paragraph.didExceedMaxLines,

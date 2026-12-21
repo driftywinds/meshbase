@@ -67,22 +67,22 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.searchChannelSender),
+        title: Text(strings.searchChannelSender),
         content: TextFormField(
           autofocus: true,
           initialValue: sender,
-          decoration: const InputDecoration(helperText: Strings.channelWarning),
+          decoration: InputDecoration(helperText: strings.channelWarning),
           onChanged: (value) => sender = value,
           onFieldSubmitted: (value) => Navigator.pop(dialog, value.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text(Strings.closeAction),
+            child: Text(strings.closeAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, sender.trim()),
-            child: const Text(Strings.applySender),
+            child: Text(strings.applySender),
           ),
         ],
       ),
@@ -286,9 +286,8 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
           ModalRoute.of(context)?.isCurrent != true)
         return;
       if (messages.isEmpty) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(Strings.missingSearchHit)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.missingSearchHit)));
         await _retry();
         return;
       }
@@ -299,7 +298,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
       Widget row(BuildContext page, ChatMessageView message) {
         final selected = message.id == messageId;
         final sender = message.isOutbound
-            ? Strings.you
+            ? strings.you
             : message.senderName ?? title;
         final palette = page.palette;
         final type = Theme.of(page).textTheme;
@@ -333,7 +332,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                         Icons.search,
                         size: MeshbaseSpace.lg,
                         color: foreground,
-                        semanticLabel: Strings.searchMatch,
+                        semanticLabel: strings.searchMatch,
                       ),
                     Text(
                       sender,
@@ -384,8 +383,8 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
             body: Column(
               children: [
                 if (channel)
-                  const StatusBanner(
-                    text: Strings.channelWarning,
+                  StatusBanner(
+                    text: strings.channelWarning,
                     icon: Icons.info_outline,
                   ),
                 Expanded(
@@ -425,7 +424,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                         ),
                       ),
                     ),
-                    label: const Text(Strings.mapOpenChatAction),
+                    label: Text(strings.mapOpenChatAction),
                   ),
                 ),
               ],
@@ -444,6 +443,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     const searchBorder = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.pill)),
       borderSide: BorderSide.none,
@@ -453,7 +453,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     final actions = <Widget>[
       if (widget.controller.store case final store?)
         IconButton(
-          tooltip: Strings.savedMessages,
+          tooltip: strings.savedMessages,
           icon: const Icon(Icons.bookmarks_outlined),
           onPressed: () => Navigator.push(
             context,
@@ -464,20 +464,20 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
         ),
       if (!storeMissing)
         IconButton(
-          tooltip: Strings.searchDay,
+          tooltip: strings.searchDay,
           icon: const Icon(Icons.calendar_today_outlined),
           onPressed: _pickDay,
         ),
       if (!storeMissing &&
           (widget.thread == null || widget.thread!.startsWith('channel:')))
         IconButton(
-          tooltip: Strings.searchChannelSender,
+          tooltip: strings.searchChannelSender,
           icon: const Icon(Icons.person_search_outlined),
           onPressed: _pickSender,
         ),
       if (!storeMissing)
         IconButton(
-          tooltip: Strings.starredMessages,
+          tooltip: strings.starredMessages,
           isSelected: _starred,
           selectedIcon: const Icon(Icons.star),
           icon: const Icon(Icons.star_outline),
@@ -499,9 +499,9 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     return Scaffold(
       appBar: AppBar(
         title: widget.thread == null
-            ? const FittedBox(
+            ? FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(Strings.searchMessagesTitle, maxLines: 1),
+                child: Text(strings.searchMessagesTitle, maxLines: 1),
               )
             : Text(
                 widget.model.displayTitleFor(widget.thread!),
@@ -534,7 +534,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
               onChanged: _schedule,
               onSubmitted: _submit,
               decoration: InputDecoration(
-                hintText: Strings.searchMessagesHint,
+                hintText: strings.searchMessagesHint,
                 prefixIcon: const Icon(Icons.search),
                 border: searchBorder,
                 enabledBorder: searchBorder,
@@ -547,7 +547,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                 suffixIcon: _query.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: Strings.clearSearch,
+                        tooltip: strings.clearSearch,
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _query.clear();
@@ -590,10 +590,10 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
           if (_loading && _results.isNotEmpty) const LinearProgressIndicator(),
           Expanded(
             child: storeMissing
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.search_off,
-                    title: Strings.searchUnavailableTitle,
-                    body: Strings.searchUnavailableBody,
+                    title: strings.searchUnavailableTitle,
+                    body: strings.searchUnavailableBody,
                   )
                 : _loading && _results.isEmpty
                 ? const LoadingView()
@@ -603,11 +603,11 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                 ? EmptyState(
                     icon: Icons.search_off,
                     title: _searched
-                        ? Strings.noMessagesMatch
-                        : Strings.searchMessagesTitle,
+                        ? strings.noMessagesMatch
+                        : strings.searchMessagesTitle,
                     body: _searched
-                        ? Strings.noMessagesMatchBody
-                        : Strings.searchMessagesHint,
+                        ? strings.noMessagesMatchBody
+                        : strings.searchMessagesHint,
                   )
                 : ListView.builder(
                     itemCount: _results.length + (_more ? 1 : 0),
@@ -617,7 +617,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                           onPressed: _paging || _loading ? null : _loadMore,
                           child: _paging
                               ? const CircularProgressIndicator()
-                              : const Text(Strings.loadOlderMessages),
+                              : Text(strings.loadOlderMessages),
                         );
                       }
                       final hit = _results[index];

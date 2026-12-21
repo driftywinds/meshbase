@@ -48,9 +48,9 @@ void main() {
         await tester.pumpWidget(_app(_thread(DeliveryStatusDisplay.compact)));
         await tester.pump();
         for (final label in <String>[
-          Strings.statusSent,
-          Strings.statusAcknowledged,
-          Strings.statusFailed,
+          strings.statusSent,
+          strings.statusAcknowledged,
+          strings.statusFailed,
         ]) {
           expect(
             find.text(label),
@@ -59,7 +59,7 @@ void main() {
           );
         }
         // The queued caption already says Waiting to send; no second label.
-        expect(find.text(Strings.statusQueued), findsOneWidget);
+        expect(find.text(strings.statusQueued), findsOneWidget);
         expect(find.byIcon(Icons.schedule), findsOneWidget);
         expect(find.byIcon(Icons.check), findsOneWidget);
         expect(find.byIcon(Icons.done_all), findsOneWidget);
@@ -69,10 +69,10 @@ void main() {
           _app(_thread(DeliveryStatusDisplay.descriptive)),
         );
         await tester.pump();
-        expect(find.text(Strings.statusQueued), findsNWidgets(2));
-        expect(find.text(Strings.statusSent), findsOneWidget);
-        expect(find.text(Strings.statusAcknowledged), findsOneWidget);
-        expect(find.text(Strings.statusFailed), findsOneWidget);
+        expect(find.text(strings.statusQueued), findsNWidgets(2));
+        expect(find.text(strings.statusSent), findsOneWidget);
+        expect(find.text(strings.statusAcknowledged), findsOneWidget);
+        expect(find.text(strings.statusFailed), findsOneWidget);
       },
     );
 
@@ -98,25 +98,25 @@ void main() {
         expect(icon(Icons.close).color, MeshbasePalette.dark.danger);
         expect(find.byIcon(Icons.hourglass_top), findsNothing);
         expect(find.byIcon(Icons.error_outline), findsNothing);
-        expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
-        expect(find.byTooltip(Strings.statusSent), findsOneWidget);
-        expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+        expect(find.byTooltip(strings.statusQueued), findsOneWidget);
+        expect(find.byTooltip(strings.statusSent), findsOneWidget);
+        expect(find.byTooltip(strings.statusAcknowledged), findsOneWidget);
         // Failure keeps no tooltip mark in Compact, but all four states have
         // a screen-reader label, and Compact adds no visible state labels.
         expect(
-          find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          find.bySemanticsLabel(strings.statusQueuedSemantics),
           findsNWidgets(2),
         );
         expect(
-          find.bySemanticsLabel(Strings.statusSentSemantics),
+          find.bySemanticsLabel(strings.statusSentSemantics),
           findsOneWidget,
         );
         expect(
-          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          find.bySemanticsLabel(strings.statusAcknowledgedSemantics),
           findsOneWidget,
         );
         expect(
-          find.bySemanticsLabel(Strings.statusFailedSemantics),
+          find.bySemanticsLabel(strings.statusFailedSemantics),
           findsOneWidget,
         );
 
@@ -134,25 +134,25 @@ void main() {
         expect(icon(Icons.error_outline).color, MeshbasePalette.dark.danger);
         expect(find.byIcon(Icons.close), findsNothing);
         for (final label in <String>[
-          Strings.statusSent,
-          Strings.statusAcknowledged,
-          Strings.statusFailed,
+          strings.statusSent,
+          strings.statusAcknowledged,
+          strings.statusFailed,
         ]) {
           expect(find.byTooltip(label), findsOneWidget);
         }
         // The bubble mark has a tooltip; the caption is read as one label.
-        expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
+        expect(find.byTooltip(strings.statusQueued), findsOneWidget);
         for (final label in <String>[
-          Strings.statusSentSemantics,
-          Strings.statusAcknowledgedSemantics,
-          Strings.statusFailedSemantics,
+          strings.statusSentSemantics,
+          strings.statusAcknowledgedSemantics,
+          strings.statusFailedSemantics,
         ]) {
           expect(find.bySemanticsLabel(label), findsOneWidget);
         }
         // Descriptive labels the queued caption itself; both expose the same
         // always-visible wording. Two nodes are allowed in that mode.
         expect(
-          find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          find.bySemanticsLabel(strings.statusQueuedSemantics),
           findsWidgets,
         );
         semantics.dispose();
@@ -184,11 +184,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text(Strings.statusAcknowledged), findsNothing);
-        expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+        expect(find.text(strings.statusAcknowledged), findsNothing);
+        expect(find.byTooltip(strings.statusAcknowledged), findsOneWidget);
         expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 14);
         expect(
-          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          find.bySemanticsLabel(strings.statusAcknowledgedSemantics),
           findsOneWidget,
         );
         var notifications = 0;
@@ -203,10 +203,10 @@ void main() {
         await tester.pump();
 
         expect(notifications, 1);
-        expect(find.text(Strings.statusAcknowledged), findsOneWidget);
+        expect(find.text(strings.statusAcknowledged), findsOneWidget);
         expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 18);
         expect(
-          find.bySemanticsLabel(Strings.statusAcknowledgedSemantics),
+          find.bySemanticsLabel(strings.statusAcknowledgedSemantics),
           findsOneWidget,
         );
         expect(
@@ -221,7 +221,7 @@ void main() {
         );
         await tester.pump();
         expect(notifications, 2);
-        expect(find.text(Strings.statusAcknowledged), findsNothing);
+        expect(find.text(strings.statusAcknowledged), findsNothing);
         expect(tester.widget<Icon>(find.byIcon(Icons.done_all)).size, 14);
         expect(
           await store.loadDeliveryStatusDisplay(),

@@ -75,14 +75,14 @@ void main() {
       find.byKey(const ValueKey<String>('channel-key-field')),
       findsNothing,
     );
-    expect(find.text(Strings.channelKeyStoredHint), findsOneWidget);
-    expect(find.text(Strings.replaceChannelKeyAction), findsOneWidget);
+    expect(find.text(strings.channelKeyStoredHint), findsOneWidget);
+    expect(find.text(strings.replaceChannelKeyAction), findsOneWidget);
     expect(firstSecure.map((MethodCall c) => c.method), <String>[
       'authenticate',
       'protect',
     ]);
     await tester.enterText(find.byType(TextField).first, 'Ops');
-    await tester.tap(find.text(Strings.saveAction));
+    await tester.tap(find.text(strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(lastName, 'Ops');
@@ -101,16 +101,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '😀' * 17);
     await tester.pump();
-    await tester.tap(find.text(Strings.saveAction));
+    await tester.tap(find.text(strings.saveAction));
     await tester.pump();
-    expect(find.text(Strings.invalidChannelName), findsOneWidget);
+    expect(find.text(strings.invalidChannelName), findsOneWidget);
     expect(
       transport.sent
           .where((Uint8List frame) => frame[0] == Command.setChannel)
           .length,
       nameBefore,
     );
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pumpAndSettle();
     expect(secondSecure.last.method, 'unprotect');
     await tester.pump(const Duration(seconds: 5));
@@ -118,11 +118,11 @@ void main() {
 
     // Add a new channel on the next free slot. No stored key exists, so no
     // screen-lock confirmation is needed; the typed key is obscured.
-    await tester.tap(find.byTooltip(Strings.addChannelAction));
+    await tester.tap(find.byTooltip(strings.addChannelAction));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Field');
-    await tester.tap(find.text(Strings.generateKeyAction));
-    await tester.tap(find.text(Strings.saveAction));
+    await tester.tap(find.text(strings.generateKeyAction));
+    await tester.tap(find.text(strings.saveAction));
     await tester.pumpAndSettle();
 
     expect(lastIndex, 1);
@@ -135,7 +135,7 @@ void main() {
     await tester.tap(find.text('Field'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '#test');
-    await tester.tap(find.text(Strings.hashtagKeyAction));
+    await tester.tap(find.text(strings.hashtagKeyAction));
     await tester.pumpAndSettle();
     final derived = tester
         .widget<TextField>(find.byType(TextField).at(1))
@@ -147,17 +147,17 @@ void main() {
           .join(),
       derived,
     );
-    await tester.tap(find.text(Strings.saveAction));
+    await tester.tap(find.text(strings.saveAction));
     await tester.pumpAndSettle();
     expect(lastName, '#test');
     expect(lastSecret, hashtagChannelKey('#test'));
 
     // Removing clears the radio slot with an empty name and zero key.
-    await tester.tap(find.byTooltip(Strings.removeChannelAction).last);
+    await tester.tap(find.byTooltip(strings.removeChannelAction).last);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.removeChannelConfirmTitle), findsOneWidget);
+    expect(find.text(strings.removeChannelConfirmTitle), findsOneWidget);
     await tester.tap(
-      find.widgetWithText(TextButton, Strings.removeChannelAction),
+      find.widgetWithText(TextButton, strings.removeChannelAction),
     );
     await tester.pumpAndSettle();
     expect(lastName, '');
@@ -205,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('11' * 16), findsNothing);
-      expect(find.text(Strings.screenLockFailed), findsOneWidget);
+      expect(find.text(strings.screenLockFailed), findsOneWidget);
       expect(denied.map((MethodCall c) => c.method), <String>['authenticate']);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
@@ -244,7 +244,7 @@ void main() {
       expect(
         tester
                 .getTopLeft(
-                  find.widgetWithText(TextButton, Strings.generateKeyAction),
+                  find.widgetWithText(TextButton, strings.generateKeyAction),
                 )
                 .dy -
             tester.getBottomLeft(fieldFinder).dy,
@@ -258,7 +258,7 @@ void main() {
       expect(field.enableIMEPersonalizedLearning, isFalse);
       expect(field.autofillHints, isEmpty);
       await tester.enterText(fieldFinder, '22' * 16);
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
       expect(secret, List<int>.filled(16, 0x22));
       expect(secure.last.method, 'unprotect');
@@ -288,7 +288,7 @@ void main() {
         find.byKey(const ValueKey<String>('channel-key-field')),
         findsNothing,
       );
-      await tester.tap(find.text(Strings.cancelAction));
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(reveal.last.method, 'unprotect');
       expect(find.text('22222222 22222222 22222222 22222222'), findsNothing);

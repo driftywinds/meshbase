@@ -1,5 +1,6 @@
 import '../app_store.dart';
 import '../notifications.dart';
+import '../strings.dart';
 import 'alert_rules.dart';
 
 /// Phone-local calendar days. Calendar arithmetic handles DST boundaries.
@@ -58,9 +59,12 @@ class ActivityDigest {
       await ChatNotifications.show(
         threadKey: 'alert:digest',
         title: period.weekly
-            ? "Last week's mesh activity"
-            : "Yesterday's mesh activity",
-        body: '$incoming received · $acknowledged direct messages acknowledged',
+            ? strings.activityDigestLastWeekSMeshActivity
+            : strings.activityDigestYesterdaySMeshActivity,
+        body: strings.activityDigestReceivedDirectMessagesAcknowledged(
+          incoming,
+          acknowledged,
+        ),
       );
     } finally {
       _busy = false;

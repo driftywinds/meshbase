@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../core/strings.dart';
 import 'map_markers.dart';
 import 'terrain.dart';
 
@@ -90,14 +91,14 @@ class _TerrainPageState extends State<TerrainPage> {
       final file = await (widget.pick?.call() ?? openFile());
       if (file == null || !mounted) return;
       if (await file.length() > TerrainTile.maxBytes)
-        throw const FormatException(
-          'This file exceeds the largest supported HGT grid.',
+        throw FormatException(
+          strings.terrainThisFileExceedsTheLargestSupported,
         );
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in file.openRead()) {
         if (!mounted) return;
         if (bytes.length + chunk.length > TerrainTile.maxBytes)
-          throw const FormatException('The HGT file is too large.');
+          throw FormatException(strings.terrainTheHGTFileIsTooLarge);
         bytes.add(chunk);
       }
       final tile = TerrainTile.read(file.name, bytes.takeBytes());
@@ -111,10 +112,7 @@ class _TerrainPageState extends State<TerrainPage> {
       if (mounted) setState(() => error = e.message);
     } on Object {
       if (mounted)
-        setState(
-          () => error =
-              'Could not open that file. Choose a local, unzipped HGT tile.',
-        );
+        setState(() => error = strings.terrainCouldNotOpenThatFileChoose);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -136,7 +134,7 @@ class _TerrainPageState extends State<TerrainPage> {
       _clear();
       final a = _point(0), b = _point(1);
       if (a == null || b == null) {
-        error = 'Enter latitude, longitude for both points.';
+        error = strings.terrainEnterLatitudeLongitudeForBothPoints;
         return;
       }
       try {
@@ -160,7 +158,7 @@ class _TerrainPageState extends State<TerrainPage> {
   }
 
   Widget _endpoint(int i) {
-    final label = i == 0 ? 'Start' : 'End';
+    final label = i == 0 ? strings.terrainStart : strings.terrainEnd;
     final point = _point(i);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,15 +176,15 @@ class _TerrainPageState extends State<TerrainPage> {
           }),
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
-            labelText: 'Latitude, longitude',
+            labelText: strings.terrainLatitudeLongitude,
             hintText: '12.97, 77.59',
             helperText: point == null
-                ? 'Decimal degrees'
+                ? strings.terrainDecimalDegrees
                 : TerrainTile.nameAt(point),
             suffixIcon: widget.nodes.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Choose $label node',
+                    tooltip: strings.terrainChooseNode(label),
                     onPressed: () => _choose(i),
                     icon: const Icon(Icons.place_outlined),
                   ),
@@ -197,8 +195,8 @@ class _TerrainPageState extends State<TerrainPage> {
           controller: heights[i],
           onChanged: (_) => setState(_clear),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Antenna above ground',
+          decoration: InputDecoration(
+            labelText: strings.terrainAntennaAboveGround,
             suffixText: 'm',
           ),
         ),
@@ -207,94 +205,91 @@ class _TerrainPageState extends State<TerrainPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Terrain profile')),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Experimental',
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: context.palette.warning),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Estimate geometric line of sight offline. Terrain, antenna heights and reported positions may be inaccurate. This is not a radio measurement.',
-            ),
-            if (widget.nodes.isNotEmpty) ...[
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.fieldLayersTerrainProfile)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.terrainExperimental,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: context.palette.warning),
+              ),
               const SizedBox(height: 8),
-              const Text(
-                'Tap a pin icon to use a known node, or enter coordinates.',
-              ),
-            ],
-            const SizedBox(height: 20),
-            _endpoint(0),
-            const SizedBox(height: 20),
-            _endpoint(1),
-            const SizedBox(height: 24),
-            Text(
-              'Elevation tiles',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Add up to four unzipped SRTM .hgt files covering the entire path. Tiles stay in memory until you leave.',
-            ),
-            for (final tile in tiles)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(tile.name),
-                subtitle: Text('${tile.side} × ${tile.side}'),
-                trailing: IconButton(
-                  tooltip: 'Remove ${tile.name}',
-                  icon: const Icon(Icons.close),
-                  onPressed: loading
-                      ? null
-                      : () => setState(() {
-                          tiles.remove(tile);
-                          _clear();
-                        }),
-                ),
-              ),
-            const SizedBox(height: 16),
-            if (tiles.length < 4)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.file_open_outlined),
-                label: const Text('Add HGT tile'),
-                onPressed: loading ? null : _add,
-              ),
-            if (loading) ...[
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-            ],
-            if (error != null) ...[
-              const SizedBox(height: 12),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  error!,
-                  style: TextStyle(color: context.palette.danger),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              icon: const Icon(Icons.terrain),
-              label: const Text('Estimate line of sight'),
-              onPressed: tiles.isEmpty || loading ? null : _estimate,
-            ),
-            if (result case final profile?) ...[
+              Text(strings.terrainEstimateGeometricLineOfSightOffline),
+              if (widget.nodes.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(strings.terrainTapAPinIconToUse),
+              ],
               const SizedBox(height: 20),
-              KeyedSubtree(key: _summary, child: _Result(profile)),
+              _endpoint(0),
+              const SizedBox(height: 20),
+              _endpoint(1),
+              const SizedBox(height: 24),
+              Text(
+                strings.terrainElevationTiles,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(strings.terrainAddUpToFourUnzippedSRTM),
+              for (final tile in tiles)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tile.name),
+                  subtitle: Text('${tile.side} × ${tile.side}'),
+                  trailing: IconButton(
+                    tooltip: strings.terrainRemove(tile.name),
+                    icon: const Icon(Icons.close),
+                    onPressed: loading
+                        ? null
+                        : () => setState(() {
+                            tiles.remove(tile);
+                            _clear();
+                          }),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              if (tiles.length < 4)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(strings.terrainAddHGTTile),
+                  onPressed: loading ? null : _add,
+                ),
+              if (loading) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(),
+              ],
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error!,
+                    style: TextStyle(color: context.palette.danger),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                icon: const Icon(Icons.terrain),
+                label: Text(strings.terrainEstimateLineOfSight),
+                onPressed: tiles.isEmpty || loading ? null : _estimate,
+              ),
+              if (result case final profile?) ...[
+                const SizedBox(height: 20),
+                KeyedSubtree(key: _summary, child: _Result(profile)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Result extends StatelessWidget {
@@ -302,14 +297,15 @@ class _Result extends StatelessWidget {
   final TerrainProfile profile;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final clear = profile.clearance > 0;
     final text = clear
-        ? 'No sampled obstruction'
-        : 'Possible terrain obstruction';
+        ? strings.terrainNoSampledObstruction
+        : strings.terrainPossibleTerrainObstruction;
     final palette = context.palette;
     String length(double metres) => metres < 1000
         ? '${metres.round()} m'
-        : '${(metres / 1000).toStringAsFixed(2)} km';
+        : strings.terrainKm((metres / 1000).toStringAsFixed(2));
     final distance = length(profile.metres);
     final low = length(
       profile.metres * profile.lowest / (profile.samples.length - 1),
@@ -327,7 +323,11 @@ class _Result extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '$distance · Lowest sampled clearance ${profile.clearance.toStringAsFixed(1)} m at $low from start',
+          strings.terrainLowestSampledClearanceMAt(
+            distance,
+            profile.clearance.toStringAsFixed(1),
+            low,
+          ),
         ),
         const SizedBox(height: 16),
         SizedBox(
@@ -336,16 +336,17 @@ class _Result extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Start and end elevations · ${profile.samples.first.ground.round()} m to ${profile.samples.last.ground.round()} m',
+          strings.terrainStartAndEndElevationsM(
+            profile.samples.first.ground.round(),
+            profile.samples.last.ground.round(),
+          ),
         ),
         Text(
-          'Line · sight path    Dot · lowest clearance',
+          strings.terrainLineSightPathDot,
           style: TextStyle(color: palette.accent),
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Estimate only. Includes Earth curvature. Excludes refraction, Fresnel clearance and obstacles missing from the elevation grid.',
-        ),
+        Text(strings.terrainEstimateOnlyIncludesEarthCurvatureExcludes),
       ],
     );
   }

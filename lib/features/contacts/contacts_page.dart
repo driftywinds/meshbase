@@ -62,6 +62,7 @@ class _ContactsPageState extends State<ContactsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final actionStyle = TextButton.styleFrom(
       padding: EdgeInsets.zero,
       textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 13),
@@ -89,7 +90,7 @@ class _ContactsPageState extends State<ContactsPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(Strings.tabContacts),
+            title: Text(strings.tabContacts),
             actions: <Widget>[
               MainTabToolbar(
                 model: widget.model,
@@ -100,7 +101,7 @@ class _ContactsPageState extends State<ContactsPage> {
           floatingActionButton: widget.controller == null
               ? null
               : FloatingActionButton(
-                  tooltip: Strings.addContactAction,
+                  tooltip: strings.addContactAction,
                   onPressed: _showAddSheet,
                   child: const Icon(Icons.person_add),
                 ),
@@ -118,11 +119,11 @@ class _ContactsPageState extends State<ContactsPage> {
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: Strings.contactsSearchHint,
+                    hintText: strings.contactsSearchHint,
                     suffixIcon: _search.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: Strings.clearContactSearch,
+                            tooltip: strings.clearContactSearch,
                             icon: const Icon(Icons.clear),
                             onPressed: () => setState(_search.clear),
                           ),
@@ -177,7 +178,7 @@ class _ContactsPageState extends State<ContactsPage> {
                           TextButton.icon(
                             style: actionStyle,
                             key: const ValueKey<String>('contacts-archive'),
-                            label: const Text('Archive'),
+                            label: Text(strings.contactsArchive),
                             icon: const Icon(
                               Icons.inventory_2_outlined,
                               size: 18,
@@ -194,7 +195,7 @@ class _ContactsPageState extends State<ContactsPage> {
                           key: const ValueKey<String>('contacts-heard'),
                           onPressed: _openHeard,
                           icon: const Icon(Icons.hearing, size: 18),
-                          label: const Text(Strings.heardAction),
+                          label: Text(strings.heardAction),
                         ),
                         TextButton.icon(
                           style: actionStyle,
@@ -205,7 +206,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               ? null
                               : () => _openQr(1),
                           icon: const Icon(Icons.qr_code_2, size: 18),
-                          label: const Text(Strings.shareMeAction),
+                          label: Text(strings.shareMeAction),
                         ),
                       ],
                     ),
@@ -214,7 +215,7 @@ class _ContactsPageState extends State<ContactsPage> {
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            Strings.contactCount(contacts.length),
+                            strings.contactCount(contacts.length),
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
@@ -233,7 +234,7 @@ class _ContactsPageState extends State<ContactsPage> {
                           children: <Widget>[
                             MeshbasePopupMenuButton<ContactSortField>(
                               key: const ValueKey<String>('contacts-sort-menu'),
-                              tooltip: Strings.contactSortTooltip,
+                              tooltip: strings.contactSortTooltip,
                               icon: Icon(
                                 Icons.sort,
                                 size: 24,
@@ -252,18 +253,18 @@ class _ContactsPageState extends State<ContactsPage> {
                               ),
                               itemBuilder: (BuildContext context) =>
                                   <PopupMenuEntry<ContactSortField>>[
-                                    const PopupMenuItem<ContactSortField>(
+                                    PopupMenuItem<ContactSortField>(
                                       value: ContactSortField.lastHeard,
-                                      child: Text(Strings.contactSortLastHeard),
+                                      child: Text(strings.contactSortLastHeard),
                                     ),
-                                    const PopupMenuItem<ContactSortField>(
+                                    PopupMenuItem<ContactSortField>(
                                       value: ContactSortField.name,
-                                      child: Text(Strings.contactSortName),
+                                      child: Text(strings.contactSortName),
                                     ),
-                                    const PopupMenuItem<ContactSortField>(
+                                    PopupMenuItem<ContactSortField>(
                                       value: ContactSortField.lastModified,
                                       child: Text(
-                                        Strings.contactSortLastModified,
+                                        strings.contactSortLastModified,
                                       ),
                                     ),
                                   ],
@@ -277,8 +278,8 @@ class _ContactsPageState extends State<ContactsPage> {
                                 'contacts-sort-direction',
                               ),
                               tooltip: _sort.ascending
-                                  ? Strings.contactSortDescending
-                                  : Strings.contactSortAscending,
+                                  ? strings.contactSortDescending
+                                  : strings.contactSortAscending,
                               icon: Icon(
                                 _sort.ascending
                                     ? Icons.arrow_upward
@@ -303,14 +304,14 @@ class _ContactsPageState extends State<ContactsPage> {
               Expanded(
                 child: contacts.isEmpty
                     ? (all.isEmpty
-                          ? const EmptyState(
+                          ? EmptyState(
                               icon: Icons.badge_outlined,
-                              title: Strings.contactsEmptyTitle,
-                              body: Strings.contactsEmptyBody,
+                              title: strings.contactsEmptyTitle,
+                              body: strings.contactsEmptyBody,
                             )
-                          : const EmptyState(
+                          : EmptyState(
                               icon: Icons.search_off,
-                              title: Strings.noContactsMatch,
+                              title: strings.noContactsMatch,
                             ))
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 88),
@@ -329,7 +330,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               onMessageUnavailable:
                                   contacts[index].type == ContactType.chat
                                   ? null
-                                  : () => _snack(Strings.messageUnavailable),
+                                  : () => _snack(strings.messageUnavailable),
                               lastSnr: widget.model.latestReceivedSnrFor(
                                 contacts[index].key,
                               ),
@@ -385,12 +386,12 @@ class _ContactsPageState extends State<ContactsPage> {
     final controller = widget.controller;
     if (controller == null) return;
     if (widget.model.connection != RadioConnection.connected) {
-      _snack(Strings.noRadioForTools);
+      _snack(strings.noRadioForTools);
       return;
     }
     try {
       await controller.resetContactPath(bytesFromHex(contact.publicKeyHex));
-      _snack(Strings.commandSent);
+      _snack(strings.commandSent);
     } on Object catch (error) {
       _snack(describeError(error));
     }
@@ -400,12 +401,12 @@ class _ContactsPageState extends State<ContactsPage> {
     final controller = widget.controller;
     if (controller == null ||
         widget.model.connection != RadioConnection.connected) {
-      _snack(Strings.noRadioForTools);
+      _snack(strings.noRadioForTools);
       return;
     }
     try {
       final favourite = await controller.toggleFavourite(contact);
-      _snack(favourite ? Strings.favouriteAdded : Strings.favouriteRemoved);
+      _snack(favourite ? strings.favouriteAdded : strings.favouriteRemoved);
     } on Object catch (error) {
       _snack(describeError(error));
     }
@@ -420,7 +421,7 @@ class _ContactsPageState extends State<ContactsPage> {
           children: <Widget>[
             ListTile(
               leading: const Icon(Icons.qr_code_scanner),
-              title: const Text(Strings.scanContactQr),
+              title: Text(strings.scanContactQr),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _openQr(0);
@@ -428,7 +429,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             ListTile(
               leading: const Icon(Icons.qr_code_2),
-              title: const Text(Strings.showMyContactQr),
+              title: Text(strings.showMyContactQr),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _openQr(1);
@@ -436,7 +437,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             ListTile(
               leading: const Icon(Icons.key),
-              title: const Text(Strings.addContactAction),
+              title: Text(strings.addContactAction),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _addByKey();
@@ -444,7 +445,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             ListTile(
               leading: const Icon(Icons.download),
-              title: const Text(Strings.importContactAction),
+              title: Text(strings.importContactAction),
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _importPacket();
@@ -486,7 +487,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ContactEditPage(controller: controller),
       ),
     );
-    if (saved == true && mounted) _snack(Strings.changeApplied);
+    if (saved == true && mounted) _snack(strings.changeApplied);
   }
 
   Future<void> _importPacket() async {
@@ -494,18 +495,18 @@ class _ContactsPageState extends State<ContactsPage> {
     if (controller == null) return;
     final text = await promptText(
       context,
-      title: Strings.importContactTitle,
-      hint: Strings.packetHexHint,
+      title: strings.importContactTitle,
+      hint: strings.packetHexHint,
     );
     if (text == null || !mounted) return;
     final bytes = parseAnyHexBytes(text);
     if (bytes == null || bytes.length < 98) {
-      _snack(Strings.invalidValue);
+      _snack(strings.invalidValue);
       return;
     }
     try {
       await controller.importContact(bytes);
-      _snack(Strings.importSent);
+      _snack(strings.importSent);
     } on Object catch (error) {
       _snack(describeError(error));
     }
@@ -545,6 +546,7 @@ class _ContactRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final palette = context.palette;
     final advert = contact.lastAdvert;
@@ -557,12 +559,12 @@ class _ContactRow extends StatelessWidget {
     final canMessage = onMessage != null;
     final statusParts = <String>[
       contact.routeLabel,
-      if (heard != null) 'heard ${formatShortAge(heard)}',
-      if (lastSnr != null) Strings.lastMsgSnr(lastSnr!),
+      if (heard != null) strings.contactsHeard(formatShortAge(heard)),
+      if (lastSnr != null) strings.lastMsgSnr(lastSnr!),
     ];
     final favouriteLabel = contact.favourite
-        ? Strings.removeFavouriteAction
-        : Strings.addFavouriteAction;
+        ? strings.removeFavouriteAction
+        : strings.addFavouriteAction;
     return _SwipeActionRow(
       dismissKey: ValueKey<String>('contact-swipe-${contact.id}'),
       // A swipe is an action, never a removal: returning false brings the
@@ -581,7 +583,7 @@ class _ContactRow extends StatelessWidget {
       background: _SwipeActionBackground(
         alignment: Alignment.centerLeft,
         icon: Icons.chat_bubble_outline,
-        label: canMessage ? Strings.messageAction : Strings.messageUnavailable,
+        label: canMessage ? strings.messageAction : strings.messageUnavailable,
         backgroundColor: canMessage
             ? palette.accentContainer
             : palette.surfaceRaised,
@@ -647,7 +649,7 @@ class _ContactRow extends StatelessWidget {
           ],
         ),
         trailing: MeshbasePopupMenuButton<_RowAction>(
-          tooltip: Strings.moreTooltip,
+          tooltip: strings.moreTooltip,
           padding: EdgeInsets.zero,
           icon: Icon(Icons.more_vert, size: 20, color: palette.textSecondary),
           onSelected: (_RowAction action) {
@@ -663,11 +665,11 @@ class _ContactRow extends StatelessWidget {
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<_RowAction>>[
-            const PopupMenuItem<_RowAction>(
+            PopupMenuItem<_RowAction>(
               value: _RowAction.info,
               child: _RowMenuItem(
                 icon: Icons.info_outline,
-                label: Strings.contactInfoAction,
+                label: strings.contactInfoAction,
               ),
             ),
             PopupMenuItem<_RowAction>(
@@ -678,19 +680,19 @@ class _ContactRow extends StatelessWidget {
               ),
             ),
             if (onMessage != null)
-              const PopupMenuItem<_RowAction>(
+              PopupMenuItem<_RowAction>(
                 value: _RowAction.message,
                 child: _RowMenuItem(
                   icon: Icons.chat_bubble_outline,
-                  label: Strings.messageAction,
+                  label: strings.messageAction,
                 ),
               ),
             if (onResetPath != null)
-              const PopupMenuItem<_RowAction>(
+              PopupMenuItem<_RowAction>(
                 value: _RowAction.resetPath,
                 child: _RowMenuItem(
                   icon: Icons.link_off,
-                  label: Strings.resetPathAction,
+                  label: strings.resetPathAction,
                 ),
               ),
           ],

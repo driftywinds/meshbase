@@ -29,8 +29,8 @@ class ChatLibrary extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<String> _templates = Strings.quickReplies;
-  List<String> get templates => _templates;
+  List<String>? _templates;
+  List<String> get templates => _templates ?? strings.quickReplies;
   Future<void> setTemplates(List<String> values) async {
     if (values.any((v) => v.trim().isEmpty)) throw ArgumentError();
     final next = List<String>.unmodifiable(values);

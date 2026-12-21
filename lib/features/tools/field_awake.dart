@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/strings.dart';
+
 /// Applies a window flag only while the opted-in Field route is visible.
 /// No service, wake lock or stored preference is involved.
 class FieldAwake extends StatefulWidget {
@@ -67,7 +69,9 @@ class _FieldAwakeState extends State<FieldAwake> with WidgetsBindingObserver {
       _active = false;
       if (!_current) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Couldn’t change the screen timeout.')),
+        SnackBar(
+          content: Text(strings.fieldAwakeCouldnTChangeTheScreenTimeout),
+        ),
       );
       widget.onError?.call();
     }

@@ -35,7 +35,7 @@ Future<void> _openAndSave(
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), value);
-  await tester.tap(find.text(Strings.saveAction));
+  await tester.tap(find.text(strings.saveAction));
   await tester.pumpAndSettle();
 }
 
@@ -113,7 +113,7 @@ void main() {
 
       final cases = <(String, String, int, int, int, int)>[
         (
-          Strings.frequencyLabel,
+          strings.frequencyLabel,
           '869.525',
           869525,
           device.bwHz,
@@ -121,7 +121,7 @@ void main() {
           device.cr,
         ),
         (
-          Strings.bandwidthLabel,
+          strings.bandwidthLabel,
           '125.0',
           device.freqKhz,
           125000,
@@ -129,7 +129,7 @@ void main() {
           device.cr,
         ),
         (
-          Strings.spreadingFactorLabel,
+          strings.spreadingFactorLabel,
           '8',
           device.freqKhz,
           device.bwHz,
@@ -137,7 +137,7 @@ void main() {
           device.cr,
         ),
         (
-          Strings.codingRateLabel,
+          strings.codingRateLabel,
           '6/5',
           device.freqKhz,
           device.bwHz,
@@ -146,10 +146,10 @@ void main() {
         ),
       ];
       // TX power goes through the same RF warning before the first frame.
-      await tester.ensureVisible(find.text(Strings.txPowerLabel));
+      await tester.ensureVisible(find.text(strings.txPowerLabel));
       await tester.pumpAndSettle();
-      await _openAndSave(tester, Strings.txPowerLabel, '21');
-      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await _openAndSave(tester, strings.txPowerLabel, '21');
+      expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-cancel')),
       );
@@ -158,8 +158,8 @@ void main() {
         transport.sent.where((Uint8List f) => f[0] == Command.setTxPower),
         isEmpty,
       );
-      await _openAndSave(tester, Strings.txPowerLabel, '21');
-      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await _openAndSave(tester, strings.txPowerLabel, '21');
+      expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-confirm')),
       );
@@ -171,15 +171,15 @@ void main() {
         Commands.setTxPower(21).encode(),
       );
       await _drainSnackbars(tester);
-      await tester.ensureVisible(find.text(Strings.frequencyLabel));
+      await tester.ensureVisible(find.text(strings.frequencyLabel));
       await tester.pumpAndSettle();
       for (final (label, input, freq, bw, sf, cr) in cases) {
         final before = paramFrames();
 
         // Cancel: warning is shown and no frame is sent.
         await _openAndSave(tester, label, input);
-        expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
-        expect(find.text(Strings.radioParamsWarningBody), findsOneWidget);
+        expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
+        expect(find.text(strings.radioParamsWarningBody), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey<String>('radio-params-cancel')),
         );
@@ -188,7 +188,7 @@ void main() {
 
         // Confirm: the warning is shown again and exactly one frame is sent.
         await _openAndSave(tester, label, input);
-        expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+        expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey<String>('radio-params-confirm')),
         );
@@ -207,7 +207,7 @@ void main() {
           ).encode(),
           reason: '$label frame',
         );
-        expect(find.text(Strings.changeApplied), findsOneWidget);
+        expect(find.text(strings.changeApplied), findsOneWidget);
         await _drainSnackbars(tester);
       }
     },
@@ -228,16 +228,16 @@ void main() {
       await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
       await tester.pumpAndSettle();
 
-      await _openAndSave(tester, Strings.bandwidthLabel, '125.0');
-      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      await _openAndSave(tester, strings.bandwidthLabel, '125.0');
+      expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-confirm')),
       );
       await tester.pumpAndSettle();
 
       expect(controller.paramWrites, 1);
-      expect(find.text(Strings.radioParamsUnconfirmed), findsOneWidget);
-      expect(find.text(Strings.changeApplied), findsNothing);
+      expect(find.text(strings.radioParamsUnconfirmed), findsOneWidget);
+      expect(find.text(strings.changeApplied), findsNothing);
 
       // The page stays idle after the failure: no automatic retry, no second
       // warning or write, and the old value is still on screen to read.
@@ -259,15 +259,15 @@ void main() {
     await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
     await tester.pumpAndSettle();
 
-    await _openAndSave(tester, Strings.frequencyLabel, '869.525');
+    await _openAndSave(tester, strings.frequencyLabel, '869.525');
     await tester.tap(
       find.byKey(const ValueKey<String>('radio-params-confirm')),
     );
     await tester.pumpAndSettle();
 
     expect(controller.paramWrites, 1);
-    expect(find.text(Strings.radioParamsUnconfirmed), findsOneWidget);
-    expect(find.text(Strings.changeApplied), findsNothing);
+    expect(find.text(strings.radioParamsUnconfirmed), findsOneWidget);
+    expect(find.text(strings.changeApplied), findsNothing);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(controller.paramWrites, 1);
@@ -278,13 +278,13 @@ void main() {
     (tester) async {
       _bigScreen(tester);
       final cases = <(String, String, String?)>[
-        (Strings.txPowerLabel, '20', 'radio-params-confirm'),
-        (Strings.nodeNameLabel, 'renamed', null),
-        (Strings.floodScopeRow, 'region,${'11' * 16}', null),
-        (Strings.autoAddRow, '7,2', null),
-        (Strings.otherParamsRow, '1,3,0,2', null),
-        (Strings.tuningRow, '100,200', null),
-        (Strings.locationRow, '', null),
+        (strings.txPowerLabel, '20', 'radio-params-confirm'),
+        (strings.nodeNameLabel, 'renamed', null),
+        (strings.floodScopeRow, 'region,${'11' * 16}', null),
+        (strings.autoAddRow, '7,2', null),
+        (strings.otherParamsRow, '1,3,0,2', null),
+        (strings.tuningRow, '100,200', null),
+        (strings.locationRow, '', null),
       ];
       for (final (row, value, confirmKey) in cases) {
         final model = testModel();
@@ -297,8 +297,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        if (row == Strings.locationRow) {
-          await tester.tap(find.text(Strings.locationRow));
+        if (row == strings.locationRow) {
+          await tester.tap(find.text(strings.locationRow));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey<String>('location-set')));
           await tester.pumpAndSettle();
@@ -313,11 +313,11 @@ void main() {
         }
 
         expect(
-          find.text(Strings.radioParamsUnconfirmed),
+          find.text(strings.radioParamsUnconfirmed),
           findsOneWidget,
           reason: row,
         );
-        expect(find.text(Strings.changeApplied), findsNothing, reason: row);
+        expect(find.text(strings.changeApplied), findsNothing, reason: row);
         await tester.pumpWidget(const SizedBox());
         await tester.pumpAndSettle();
       }
@@ -332,11 +332,11 @@ void main() {
           Duration(seconds: 5),
         ),
       ),
-      Strings.radioParamsUnconfirmed,
+      strings.radioParamsUnconfirmed,
     );
     expect(
       describeRadioParamsError(StateError('anything else')),
-      Strings.radioParamsUnconfirmed,
+      strings.radioParamsUnconfirmed,
     );
     expect(
       describeRadioParamsError(StateError('No radio connected')),
@@ -351,8 +351,8 @@ void main() {
       ),
       "This radio's firmware does not support this.",
     );
-    expect(Strings.radioParamsUnconfirmed, contains('may already be applied'));
-    expect(Strings.radioParamsUnconfirmed, isNot(contains('rolled back')));
-    expect(Strings.radioParamsUnconfirmed, isNot(contains('Try again')));
+    expect(strings.radioParamsUnconfirmed, contains('may already be applied'));
+    expect(strings.radioParamsUnconfirmed, isNot(contains('rolled back')));
+    expect(strings.radioParamsUnconfirmed, isNot(contains('Try again')));
   });
 }

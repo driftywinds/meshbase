@@ -17,18 +17,18 @@ Future<bool?> confirmRadioDisconnect(BuildContext context) => showDialog<bool>(
   builder: (BuildContext dialogContext) => AlertDialog(
     scrollable: true,
     actionsOverflowButtonSpacing: MeshbaseSpace.md,
-    title: const Text(Strings.disconnectConfirmTitle),
-    content: const Text(Strings.disconnectConfirmBody),
+    title: Text(strings.disconnectConfirmTitle),
+    content: Text(strings.disconnectConfirmBody),
     actions: <Widget>[
       TextButton(
         key: const ValueKey<String>('radio-disconnect-cancel'),
         onPressed: () => Navigator.of(dialogContext).pop(false),
-        child: const Text(Strings.cancelAction),
+        child: Text(strings.cancelAction),
       ),
       TextButton(
         key: const ValueKey<String>('radio-disconnect-confirm'),
         onPressed: () => Navigator.of(dialogContext).pop(true),
-        child: const Text(Strings.disconnectAction),
+        child: Text(strings.disconnectAction),
       ),
     ],
   ),
@@ -90,7 +90,7 @@ class MainTabToolbar extends StatelessWidget {
         ),
         ToolbarAction.loraScan => IconButton(
           key: const ValueKey<String>('toolbar-lora-scan'),
-          tooltip: Strings.loraScanTitle,
+          tooltip: strings.loraScanTitle,
           icon: const Icon(Icons.radar),
           onPressed: () =>
               openLoraScan(context, model: model, controller: controller),
@@ -128,25 +128,26 @@ class _BluetoothActionBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final connected = _radioConnected;
     final canTap = connected || controller != null;
     final connecting = model.connection == RadioConnection.connecting;
     final state = connected
-        ? Strings.radioConnectedState
+        ? strings.radioConnectedState
         : connecting
-        ? Strings.radioConnectingTooltip
-        : Strings.radioNotConnectedState;
+        ? strings.radioConnectingTooltip
+        : strings.radioNotConnectedState;
     // Keep one live semantics node for the icon and its current state. The
     // IconButton's tooltip message supplies the explanatory text to TalkBack.
     return Semantics(
       container: true,
       button: true,
       label: state,
-      hint: '${Strings.radioConnectionTooltip} — $state',
+      hint: '${strings.radioConnectionTooltip} — $state',
       child: ExcludeSemantics(
         excluding: true,
         child: IconButton(
-          tooltip: Strings.radioConnectionTooltip,
+          tooltip: strings.radioConnectionTooltip,
           onPressed: canTap ? () => _onPressed(context) : null,
           icon: Icon(
             connected

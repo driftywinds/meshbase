@@ -12,7 +12,9 @@ void main() {
     expect(source, isNot(contains('idFor(threadKey)')));
     expect(source, contains('setVisibility(Notification.VISIBILITY_PRIVATE)'));
     expect(source, contains('setPublicVersion(publicVersion)'));
-    expect(source, contains('"New message"'));
+    expect(source, contains('R.string.notification_new_message'));
+    expect(source, contains('.setContentTitle(publicTitle)'));
+    expect(source, contains('R.string.notification_public_body'));
     expect(
       source,
       contains('val publicBuilder = newBuilder(context, channelId)'),

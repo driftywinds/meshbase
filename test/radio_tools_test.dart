@@ -121,17 +121,17 @@ void main() {
       await tester.pumpWidget(
         _app(SettingsPage(model: controller.model, controller: controller)),
       );
-      await tester.tap(find.text(Strings.meshCoreTab));
+      await tester.tap(find.text(strings.meshCoreTab));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.radioSettingsTitle), findsOneWidget);
-      expect(find.text(Strings.cliConsoleTitle), findsOneWidget);
-      expect(find.text(Strings.statsTitle), findsOneWidget);
-      expect(find.text(Strings.customVarsTitle), findsOneWidget);
+      expect(find.text(strings.radioSettingsTitle), findsOneWidget);
+      expect(find.text(strings.cliConsoleTitle), findsOneWidget);
+      expect(find.text(strings.statsTitle), findsOneWidget);
+      expect(find.text(strings.customVarsTitle), findsOneWidget);
 
-      await tester.tap(find.text(Strings.cliConsoleTitle));
+      await tester.tap(find.text(strings.cliConsoleTitle));
       await tester.pumpAndSettle();
-      expect(find.textContaining(Strings.cliWelcome), findsOneWidget);
+      expect(find.textContaining(strings.cliWelcome), findsOneWidget);
     });
 
     testWidgets('radio settings loads the extras and writes new frequency', (
@@ -145,10 +145,10 @@ void main() {
       expect(find.textContaining('mask 31'), findsOneWidget);
       expect(find.textContaining('433.000 MHz'), findsOneWidget);
 
-      await tester.tap(find.text(Strings.frequencyLabel));
+      await tester.tap(find.text(strings.frequencyLabel));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '868.000');
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-confirm')),
@@ -181,12 +181,12 @@ void main() {
       await tester.pumpAndSettle();
       final device = controller.model.device!;
 
-      await tester.tap(find.text(Strings.spreadingFactorLabel));
+      await tester.tap(find.text(strings.spreadingFactorLabel));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '8');
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.radioParamsWarningTitle), findsOneWidget);
+      expect(find.text(strings.radioParamsWarningTitle), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('radio-params-confirm')),
       );
@@ -206,7 +206,7 @@ void main() {
         ).encode(),
       );
       // The nested prompt is gone: we are back on the settings list.
-      expect(find.text(Strings.spreadingFactorLabel), findsOneWidget);
+      expect(find.text(strings.spreadingFactorLabel), findsOneWidget);
     });
 
     testWidgets('radio settings refuses an out-of-range frequency', (
@@ -220,10 +220,10 @@ void main() {
           .where((Uint8List f) => f[0] == Command.setRadioParams)
           .length;
 
-      await tester.tap(find.text(Strings.frequencyLabel));
+      await tester.tap(find.text(strings.frequencyLabel));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '3000.000');
-      await tester.tap(find.text(Strings.saveAction));
+      await tester.tap(find.text(strings.saveAction));
       await tester.pumpAndSettle();
 
       final field = tester.widget<TextField>(find.byType(TextField));
@@ -231,7 +231,7 @@ void main() {
         field.decoration!.helperText,
         'MHz, 150.000 to 2500.000 · now 867.200',
       );
-      expect(field.decoration!.errorText, Strings.invalidValue);
+      expect(field.decoration!.errorText, strings.invalidValue);
       expect(field.controller!.text, '3000.000');
       expect(
         transport.sent
@@ -252,10 +252,10 @@ void main() {
           .where((Uint8List f) => f[0] == Command.setRadioParams)
           .length;
 
-      await tester.tap(find.widgetWithText(SwitchListTile, Strings.repeatRow));
+      await tester.tap(find.widgetWithText(SwitchListTile, strings.repeatRow));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.repeatNeedsAllowedFrequency), findsOneWidget);
+      expect(find.text(strings.repeatNeedsAllowedFrequency), findsOneWidget);
       expect(
         transport.sent
             .where((Uint8List f) => f[0] == Command.setRadioParams)
@@ -269,7 +269,7 @@ void main() {
       await tester.pumpWidget(_app(CliConsolePage(controller: controller)));
 
       await tester.enterText(find.byType(TextField), 'ver');
-      await tester.tap(find.text(Strings.sendAction));
+      await tester.tap(find.text(strings.sendAction));
       await tester.pump();
       await tester.pump();
 
@@ -291,10 +291,10 @@ void main() {
       await tester.enterText(find.byType(TextField), fits);
       await tester.pump();
       expect(
-        find.text(Strings.messageByteCounter(maxTextLength, maxTextLength)),
+        find.text(strings.messageByteCounter(maxTextLength, maxTextLength)),
         findsOneWidget,
       );
-      await tester.tap(find.text(Strings.sendAction));
+      await tester.tap(find.text(strings.sendAction));
       await tester.pump();
       expect(cliFrames(), before + 1);
       final frame = transport.sent.lastWhere(
@@ -307,12 +307,12 @@ void main() {
       final tooLong = '${'a' * 157}🛰';
       await tester.enterText(find.byType(TextField), tooLong);
       await tester.pump();
-      expect(find.text(Strings.bytesOverShorten(1)), findsOneWidget);
+      expect(find.text(strings.bytesOverShorten(1)), findsOneWidget);
       final send = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, Strings.sendAction),
+        find.widgetWithText(TextButton, strings.sendAction),
       );
       expect(send.onPressed, isNull);
-      await tester.tap(find.text(Strings.sendAction), warnIfMissed: false);
+      await tester.tap(find.text(strings.sendAction), warnIfMissed: false);
       await tester.pump();
       expect(cliFrames(), before + 1);
       expect(
@@ -324,7 +324,7 @@ void main() {
       final near = '${'a' * 154}🛰';
       await tester.enterText(find.byType(TextField), near);
       await tester.pump();
-      expect(find.text(Strings.bytesLeftShorten(2)), findsOneWidget);
+      expect(find.text(strings.bytesLeftShorten(2)), findsOneWidget);
     });
 
     testWidgets('statistics renders core, radio and packet values', (

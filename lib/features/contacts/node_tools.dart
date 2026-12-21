@@ -106,15 +106,15 @@ Future<bool> loginToNode(
           await controller.forgetPassword(contact.publicKeyHex);
         }
       } on Object {
-        if (context.mounted) _snack(context, Strings.passwordRememberFailed);
+        if (context.mounted) _snack(context, strings.passwordRememberFailed);
       }
     }
     if (context.mounted) {
-      _snack(context, succeeded ? Strings.loginSuccess : Strings.loginFailed);
+      _snack(context, succeeded ? strings.loginSuccess : strings.loginFailed);
     }
     return succeeded;
   } on TimeoutException {
-    if (context.mounted) _snack(context, Strings.noResponse);
+    if (context.mounted) _snack(context, strings.noResponse);
   } on Object catch (error) {
     if (context.mounted) _snack(context, describeError(error));
   }
@@ -162,9 +162,10 @@ class _LoginDialogState extends State<_LoginDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return AlertDialog(
       scrollable: true,
-      title: const Text(Strings.loginAction),
+      title: Text(strings.loginAction),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,8 +179,8 @@ class _LoginDialogState extends State<_LoginDialog> {
             enableSuggestions: false,
             autocorrect: false,
             maxLength: 15,
-            decoration: const InputDecoration(
-              hintText: Strings.passwordHint,
+            decoration: InputDecoration(
+              hintText: strings.passwordHint,
               counterText: '',
             ),
             onSubmitted: (_) => _save(),
@@ -187,8 +188,8 @@ class _LoginDialogState extends State<_LoginDialog> {
           const SizedBox(height: MeshbaseSpace.md),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.rememberPasswordLabel),
-            subtitle: const Text(Strings.rememberPasswordHint),
+            title: Text(strings.rememberPasswordLabel),
+            subtitle: Text(strings.rememberPasswordHint),
             value: _remember,
             onChanged: (bool value) => setState(() => _remember = value),
           ),
@@ -197,9 +198,9 @@ class _LoginDialogState extends State<_LoginDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
-        TextButton(onPressed: _save, child: const Text(Strings.saveAction)),
+        TextButton(onPressed: _save, child: Text(strings.saveAction)),
       ],
     );
   }
@@ -223,7 +224,7 @@ Future<void> requestTelemetryAndShow(
     var fields = const <ResultField>[];
     try {
       final lines = telemetryLines(parseCayenneLpp(event.response.data));
-      body = lines.isEmpty ? Strings.telemetryEmpty : lines.join('\n');
+      body = lines.isEmpty ? strings.telemetryEmpty : lines.join('\n');
       fields = <ResultField>[
         for (final line in lines)
           if (line.contains(':'))
@@ -240,13 +241,13 @@ Future<void> requestTelemetryAndShow(
     await showResultSheet(
       context,
       title:
-          '${contact.name} · ${Strings.telemetryTitle} · '
+          '${contact.name} · ${strings.telemetryTitle} · '
           '${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
       transcript: body,
       fields: fields,
     );
   } on TimeoutException {
-    if (context.mounted) _snack(context, Strings.noResponse);
+    if (context.mounted) _snack(context, strings.noResponse);
   } on Object catch (error) {
     if (context.mounted) _snack(context, describeError(error));
   }
@@ -263,7 +264,7 @@ Future<void> showPathHashModeDialog(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       scrollable: true,
-      title: const Text(Strings.pathHashModeLabel),
+      title: Text(strings.pathHashModeLabel),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -273,7 +274,7 @@ Future<void> showPathHashModeDialog(
                 mode == current ? Icons.radio_button_checked : Icons.circle,
                 size: 18,
               ),
-              title: Text('${mode + 1} byte'),
+              title: Text(strings.nodeToolsByte(mode + 1)),
               onTap: () => Navigator.of(dialogContext).pop(mode),
             ),
         ],
@@ -281,7 +282,7 @@ Future<void> showPathHashModeDialog(
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
       ],
     ),
@@ -290,7 +291,7 @@ Future<void> showPathHashModeDialog(
   if (chosen == current) return;
   try {
     await controller.setPathHashMode(chosen);
-    if (context.mounted) _snack(context, Strings.pathHashModeSaved);
+    if (context.mounted) _snack(context, strings.pathHashModeSaved);
   } on Object catch (error) {
     if (context.mounted) _snack(context, describeError(error));
   }
@@ -315,29 +316,29 @@ Future<void> showFloodScopeDialog(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       scrollable: true,
-      title: const Text(Strings.floodScopeAction),
+      title: Text(strings.floodScopeAction),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '${Strings.defaultScopeLabel}: ${defaultScope.name ?? '—'}',
+            '${strings.defaultScopeLabel}: ${defaultScope.name ?? '—'}',
             style: TextStyle(color: context.palette.textSecondary),
           ),
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.useDefaultScopeAction),
+            title: Text(strings.useDefaultScopeAction),
             onTap: () => Navigator.of(dialogContext).pop('default'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.unscopedAction),
+            title: Text(strings.unscopedAction),
             onTap: () => Navigator.of(dialogContext).pop('unscoped'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(Strings.setSessionKeyAction),
+            title: Text(strings.setSessionKeyAction),
             onTap: () => Navigator.of(dialogContext).pop('key'),
           ),
         ],
@@ -345,7 +346,7 @@ Future<void> showFloodScopeDialog(
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
       ],
     ),
@@ -359,18 +360,18 @@ Future<void> showFloodScopeDialog(
     } else if (action == 'key') {
       final text = await promptText(
         context,
-        title: Strings.setSessionKeyAction,
-        hint: Strings.sessionKeyHint,
+        title: strings.setSessionKeyAction,
+        hint: strings.sessionKeyHint,
       );
       if (text == null) return;
       final key = parseHexBytes(text, length: 16);
       if (key == null) {
-        if (context.mounted) _snack(context, Strings.invalidValue);
+        if (context.mounted) _snack(context, strings.invalidValue);
         return;
       }
       await controller.setFloodScopeKey(key: key);
     }
-    if (context.mounted) _snack(context, Strings.scopeApplied);
+    if (context.mounted) _snack(context, strings.scopeApplied);
   } on Object catch (error) {
     if (context.mounted) _snack(context, describeError(error));
   }

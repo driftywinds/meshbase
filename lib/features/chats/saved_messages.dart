@@ -31,9 +31,8 @@ class _SavedMessagesState extends State<SavedMessages> {
       if (mounted && id == null && text == _input.text) _input.clear();
     } on Object {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(Strings.chatOrganizeError)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.chatOrganizeError)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -44,151 +43,155 @@ class _SavedMessagesState extends State<SavedMessages> {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted)
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(Strings.savedCopied)));
+            .showSnackBar(SnackBar(content: Text(strings.savedCopied)));
     } on Object {
       if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(Strings.copyFailedNote)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.copyFailedNote)));
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(Strings.savedMessages)),
-    body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MeshbaseSpace.gutter),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              Strings.savedNotice,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: widget.library,
-                builder: (context, _) {
-                  final notes = widget.library.notes;
-                  return ListView(
-                    padding: const EdgeInsets.only(top: MeshbaseSpace.md),
-                    children: [
-                      if (notes.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: MeshbaseSpace.xl,
-                          ),
-                          child: Text(
-                            Strings.emptySaved,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      for (final entry in notes)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(MeshbaseSpace.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SelectableText(entry.value),
-                                const SizedBox(height: MeshbaseSpace.sm),
-                                Wrap(
-                                  alignment: WrapAlignment.end,
-                                  spacing: MeshbaseSpace.sm,
-                                  runSpacing: MeshbaseSpace.sm,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: Strings.deleteNote,
-                                      onPressed: _busy
-                                          ? null
-                                          : () async {
-                                              final yes = await showDialog<bool>(
-                                                context: context,
-                                                builder: (dialog) =>
-                                                    AlertDialog(
-                                                      title: const Text(
-                                                        Strings
-                                                            .confirmDeleteNote,
-                                                      ),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                dialog,
-                                                              ),
-                                                          child: const Text(
-                                                            Strings.closeAction,
-                                                          ),
-                                                        ),
-                                                        FilledButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                dialog,
-                                                                true,
-                                                              ),
-                                                          child: const Text(
-                                                            Strings.deleteNote,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                              );
-                                              if (yes == true && mounted)
-                                                await _write('', entry.key);
-                                            },
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.copy_outlined),
-                                      tooltip: Strings.copyAction,
-                                      onPressed: () => _copy(entry.value),
-                                    ),
-                                    if (widget.insert)
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(context, entry.value),
-                                        child: const Text(Strings.insertText),
-                                      ),
-                                  ],
-                                ),
-                              ],
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.savedMessages)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: MeshbaseSpace.gutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.savedNotice,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: widget.library,
+                  builder: (context, _) {
+                    final notes = widget.library.notes;
+                    return ListView(
+                      padding: const EdgeInsets.only(top: MeshbaseSpace.md),
+                      children: [
+                        if (notes.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: MeshbaseSpace.xl,
+                            ),
+                            child: Text(
+                              strings.emptySaved,
+                              textAlign: TextAlign.center,
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
+                        for (final entry in notes)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(MeshbaseSpace.md),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SelectableText(entry.value),
+                                  const SizedBox(height: MeshbaseSpace.sm),
+                                  Wrap(
+                                    alignment: WrapAlignment.end,
+                                    spacing: MeshbaseSpace.sm,
+                                    runSpacing: MeshbaseSpace.sm,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline),
+                                        tooltip: strings.deleteNote,
+                                        onPressed: _busy
+                                            ? null
+                                            : () async {
+                                                final yes = await showDialog<bool>(
+                                                  context: context,
+                                                  builder: (dialog) =>
+                                                      AlertDialog(
+                                                        title: Text(
+                                                          strings
+                                                              .confirmDeleteNote,
+                                                        ),
+                                                        actions: [
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  dialog,
+                                                                ),
+                                                            child: Text(
+                                                              strings
+                                                                  .closeAction,
+                                                            ),
+                                                          ),
+                                                          FilledButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  dialog,
+                                                                  true,
+                                                                ),
+                                                            child: Text(
+                                                              strings
+                                                                  .deleteNote,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                );
+                                                if (yes == true && mounted)
+                                                  await _write('', entry.key);
+                                              },
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.copy_outlined),
+                                        tooltip: strings.copyAction,
+                                        onPressed: () => _copy(entry.value),
+                                      ),
+                                      if (widget.insert)
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(
+                                            context,
+                                            entry.value,
+                                          ),
+                                          child: Text(strings.insertText),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: MeshbaseSpace.md),
-            Row(
-              spacing: MeshbaseSpace.sm,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    minLines: 1,
-                    maxLines: 3,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: Strings.newNote,
+              const SizedBox(height: MeshbaseSpace.md),
+              Row(
+                spacing: MeshbaseSpace.sm,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 3,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(hintText: strings.newNote),
                     ),
                   ),
-                ),
-                IconButton.filled(
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  tooltip: Strings.saveNote,
-                  onPressed: _busy || _input.text.trim().isEmpty
-                      ? null
-                      : () => _write(_input.text),
-                ),
-              ],
-            ),
-            const SizedBox(height: MeshbaseSpace.sm),
-          ],
+                  IconButton.filled(
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    tooltip: strings.saveNote,
+                    onPressed: _busy || _input.text.trim().isEmpty
+                        ? null
+                        : () => _write(_input.text),
+                  ),
+                ],
+              ),
+              const SizedBox(height: MeshbaseSpace.sm),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

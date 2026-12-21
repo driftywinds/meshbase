@@ -95,14 +95,14 @@ void main() {
     testWidgets('each destination swaps the body', (tester) async {
       await tester.pumpWidget(MeshbaseApp(model: testModel()));
 
-      await tester.tap(find.text(Strings.tabContacts));
+      await tester.tap(find.text(strings.tabContacts));
       await tester.pumpAndSettle();
       expect(find.text('Anne'), findsOneWidget);
 
-      await tester.tap(find.text(Strings.tabSettings));
+      await tester.tap(find.text(strings.tabSettings));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.appTab), findsOneWidget);
-      expect(find.text(Strings.meshCoreTab), findsOneWidget);
+      expect(find.text(strings.appTab), findsOneWidget);
+      expect(find.text(strings.meshCoreTab), findsOneWidget);
     });
 
     testWidgets('the map tab lazily loads the OSM base map', (tester) async {
@@ -110,13 +110,13 @@ void main() {
       await tester.pumpWidget(MeshbaseApp(mapTileProvider: tiles));
       expect(tiles.requests, 0);
 
-      await tester.tap(find.text(Strings.tabMap));
+      await tester.tap(find.text(strings.tabMap));
       await tester.pumpAndSettle();
 
       expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.text(Strings.mapAttribution), findsOneWidget);
+      expect(find.text(strings.mapAttribution), findsOneWidget);
       expect(tiles.requests, greaterThan(0));
-      expect(find.text(Strings.mapEmptyTitle), findsOneWidget);
+      expect(find.text(strings.mapEmptyTitle), findsOneWidget);
     });
 
     testWidgets('the interface defaults to the original dark theme', (
@@ -226,7 +226,7 @@ void main() {
       expect(model.activeThread, 'contact:mc-c');
 
       // The overflow menu is a non-opaque route; the thread stays visible.
-      await tester.tap(find.byTooltip(Strings.moreTooltip));
+      await tester.tap(find.byTooltip(strings.moreTooltip));
       await tester.pumpAndSettle();
       expect(model.activeThread, 'contact:mc-c');
       await tester.tapAt(const Offset(20, 20));

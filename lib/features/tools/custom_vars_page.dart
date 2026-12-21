@@ -54,7 +54,7 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
       context,
       title: name,
       initial: value,
-      helper: Strings.customVarsTitle,
+      helper: strings.customVarsTitle,
     );
     if (text == null) return;
     try {
@@ -69,12 +69,13 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.customVarsTitle),
+        title: Text(strings.customVarsTitle),
         actions: <Widget>[
           IconButton(
-            tooltip: Strings.refreshAction,
+            tooltip: strings.refreshAction,
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -85,9 +86,9 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
           : _error != null
           ? LoadFailure(error: _error!, onRetry: _load)
           : _vars.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.settings_input_component,
-              title: Strings.customVarsEmpty,
+              title: strings.customVarsEmpty,
             )
           : ListView(
               padding: const EdgeInsets.only(

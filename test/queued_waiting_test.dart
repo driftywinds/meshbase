@@ -57,33 +57,33 @@ void main() {
         );
         await tester.pump();
         expect(
-          find.text(Strings.queuedWaitingLabel),
+          find.text(strings.queuedWaitingLabel),
           display == DeliveryStatusDisplay.compact
               ? findsOneWidget
               : findsNWidgets(2),
         );
-        expect(find.text(Strings.queuedMessagesWaiting(1)), findsOneWidget);
-        expect(find.byTooltip(Strings.statusQueued), findsOneWidget);
+        expect(find.text(strings.queuedMessagesWaiting(1)), findsOneWidget);
+        expect(find.byTooltip(strings.statusQueued), findsOneWidget);
         if (display == DeliveryStatusDisplay.compact) {
           expect(find.byIcon(Icons.schedule), findsOneWidget);
           expect(find.byIcon(Icons.hourglass_top), findsNothing);
           // The always-visible caption already says Waiting to send.
-          expect(find.text(Strings.statusQueued), findsOneWidget);
+          expect(find.text(strings.statusQueued), findsOneWidget);
         } else {
           expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
           expect(find.byIcon(Icons.schedule), findsNothing);
-          expect(find.text(Strings.statusQueued), findsNWidgets(2));
+          expect(find.text(strings.statusQueued), findsNWidgets(2));
         }
         expect(find.byIcon(Icons.check), findsNothing);
         expect(find.byIcon(Icons.done_all), findsNothing);
-        expect(find.byTooltip(Strings.statusSent), findsNothing);
-        expect(find.byTooltip(Strings.statusAcknowledged), findsNothing);
-        expect(find.text(Strings.statusAcknowledged), findsNothing);
+        expect(find.byTooltip(strings.statusSent), findsNothing);
+        expect(find.byTooltip(strings.statusAcknowledged), findsNothing);
+        expect(find.text(strings.statusAcknowledged), findsNothing);
         expect(find.text('Delivered'), findsNothing);
         expect(find.text('Read'), findsNothing);
         final semantics = tester.ensureSemantics();
         expect(
-          find.bySemanticsLabel(Strings.statusQueuedSemantics),
+          find.bySemanticsLabel(strings.statusQueuedSemantics),
           findsNWidgets(2),
         );
         semantics.dispose();
@@ -136,11 +136,11 @@ void main() {
 
       final semantics = tester.ensureSemantics();
       expect(model.connection, RadioConnection.disconnected);
-      expect(find.text(Strings.queuedWaitingLabel), findsOneWidget);
-      expect(find.text(Strings.queuedMessagesWaiting(1)), findsOneWidget);
+      expect(find.text(strings.queuedWaitingLabel), findsOneWidget);
+      expect(find.text(strings.queuedMessagesWaiting(1)), findsOneWidget);
       expect(find.byIcon(Icons.schedule), findsOneWidget);
       expect(find.byIcon(Icons.check), findsNothing);
-      expect(find.byTooltip(Strings.statusAcknowledged), findsNothing);
+      expect(find.byTooltip(strings.statusAcknowledged), findsNothing);
       final queued = model.messagesFor('contact:010203040506').single;
       expect(queued.status, MessageStatus.queued);
       expect(queued.ackTripTimeMs, isNull);
@@ -161,12 +161,12 @@ void main() {
       await tester.runAsync(() => controller.attach(transport));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.queuedWaitingLabel), findsNothing);
+      expect(find.text(strings.queuedWaitingLabel), findsNothing);
       expect(find.byIcon(Icons.schedule), findsNothing);
       expect(find.byIcon(Icons.check), findsOneWidget);
-      expect(find.byTooltip(Strings.statusSent), findsOneWidget);
-      expect(find.byTooltip(Strings.statusAcknowledged), findsNothing);
-      expect(find.text(Strings.queuedMessagesWaiting(1)), findsNothing);
+      expect(find.byTooltip(strings.statusSent), findsOneWidget);
+      expect(find.byTooltip(strings.statusAcknowledged), findsNothing);
+      expect(find.text(strings.queuedMessagesWaiting(1)), findsNothing);
       final sent = model.messagesFor('contact:010203040506').single;
       expect(sent.status, MessageStatus.sent);
       expect(sent.ackTripTimeMs, isNull);
@@ -180,9 +180,9 @@ void main() {
       await tester.pump();
 
       expect(find.byIcon(Icons.done_all), findsOneWidget);
-      expect(find.byTooltip(Strings.statusAcknowledged), findsOneWidget);
+      expect(find.byTooltip(strings.statusAcknowledged), findsOneWidget);
       expect(find.text('Waiting to send'), findsNothing);
-      expect(find.text(Strings.statusAcknowledged), findsNothing);
+      expect(find.text(strings.statusAcknowledged), findsNothing);
       final acknowledged = model.messagesFor('contact:010203040506').single;
       expect(acknowledged.status, MessageStatus.acknowledged);
       expect(acknowledged.ackTripTimeMs, 42);

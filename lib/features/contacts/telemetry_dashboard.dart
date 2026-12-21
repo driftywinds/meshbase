@@ -7,6 +7,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_store.dart';
 import '../../core/document_save.dart';
+import '../../core/strings.dart';
 import 'telemetry_format.dart';
 
 typedef Reading = ({DateTime time, CayenneLppEntry entry});
@@ -94,20 +95,30 @@ Future<void> exportTelemetryCsv(
     context: context,
     builder: (c) => AlertDialog(
       scrollable: true,
-      title: Text(file ? 'Save CSV?' : 'Copy CSV?'),
+      title: Text(
+        file
+            ? strings.telemetryDashboardSaveCSV
+            : strings.telemetryDashboardCopyCSV,
+      ),
       content: Text(
         file
-            ? 'Save all ${samples.length} readings as a plain CSV file? This may include precise locations and timestamps. Choose a trusted destination.'
-            : 'Copy all ${samples.length} saved samples for this node to the clipboard? This may include precise locations and timestamps. Other apps may be able to read your clipboard.',
+            ? strings.telemetryDashboardSaveAllReadingsAsAPlain(samples.length)
+            : strings.telemetryDashboardCopyAllSavedSamplesForThis(
+                samples.length,
+              ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(c),
-          child: const Text('Cancel'),
+          child: Text(strings.cancelAction),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(c, true),
-          child: Text(file ? 'Save CSV' : 'Copy CSV'),
+          child: Text(
+            file
+                ? strings.telemetryDashboardSaveCSV2
+                : strings.telemetryDashboardCopyCSV2,
+          ),
         ),
       ],
     ),
@@ -123,13 +134,15 @@ Future<void> exportTelemetryCsv(
         'text/csv',
       ))
         return;
-      message = 'Telemetry CSV saved.';
+      message = strings.telemetryDashboardTelemetryCSVSaved;
     } else {
       await Clipboard.setData(ClipboardData(text: csv));
-      message = 'Telemetry CSV copied.';
+      message = strings.telemetryDashboardTelemetryCSVCopied;
     }
   } on Object {
-    message = file ? 'Could not save telemetry.' : 'Could not copy telemetry.';
+    message = file
+        ? strings.telemetryDashboardCouldNotSaveTelemetry
+        : strings.telemetryDashboardCouldNotCopyTelemetry;
   }
   if (context.mounted)
     ScaffoldMessenger.of(context)
@@ -186,7 +199,11 @@ class _DashboardState extends State<SensorDashboard> {
       if (!mounted) return;
       if (peers.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No other nodes with saved readings.')),
+          SnackBar(
+            content: Text(
+              strings.telemetryDashboardNoOtherNodesWithSavedReadings,
+            ),
+          ),
         );
         return;
       }
@@ -220,7 +237,11 @@ class _DashboardState extends State<SensorDashboard> {
         if (extra.isEmpty) {
           _clearPeer();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No matching numeric measurements.')),
+            SnackBar(
+              content: Text(
+                strings.telemetryDashboardNoMatchingNumericMeasurements,
+              ),
+            ),
           );
           return;
         }
@@ -236,7 +257,9 @@ class _DashboardState extends State<SensorDashboard> {
     } on Object {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to load comparison.')),
+          SnackBar(
+            content: Text(strings.telemetryDashboardUnableToLoadComparison),
+          ),
         );
     } finally {
       if (mounted) setState(() => loading = false);
@@ -251,6 +274,7 @@ class _DashboardState extends State<SensorDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final now = DateTime.now();
     final gap = Duration(hours: hours);
     final series = _series(
@@ -272,15 +296,15 @@ class _DashboardState extends State<SensorDashboard> {
     final theme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Compare readings'),
+        title: Text(strings.telemetryDashboardCompareReadings),
         actions: [
           IconButton(
-            tooltip: 'Copy CSV',
+            tooltip: strings.telemetryDashboardCopyCSV2,
             icon: const Icon(Icons.copy_outlined),
             onPressed: () => exportTelemetryCsv(context, widget.samples),
           ),
           IconButton(
-            tooltip: 'Save CSV',
+            tooltip: strings.telemetryDashboardSaveCSV2,
             icon: const Icon(Icons.file_download_outlined),
             onPressed: () =>
                 exportTelemetryCsv(context, widget.samples, file: true),
@@ -293,7 +317,7 @@ class _DashboardState extends State<SensorDashboard> {
           children: [
             Text(widget.name, style: theme.titleLarge),
             if (all.isEmpty)
-              const Text('No numeric sensors in this history.')
+              Text(strings.telemetryDashboardNoNumericSensorsInThisHistory)
             else ...[
               if (widget.peers != null && widget.readPeer != null) ...[
                 if (loading)
@@ -304,16 +328,18 @@ class _DashboardState extends State<SensorDashboard> {
                     child: TextButton.icon(
                       onPressed: _compare,
                       icon: const Icon(Icons.compare_arrows),
-                      label: const Text('Compare another node'),
+                      label: Text(strings.telemetryDashboardCompareAnotherNode),
                     ),
                   )
                 else
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(peer!),
-                    subtitle: Text('CSV exports only ${widget.name}.'),
+                    subtitle: Text(
+                      strings.telemetryDashboardCSVExportsOnly(widget.name),
+                    ),
                     trailing: IconButton(
-                      tooltip: 'Remove comparison',
+                      tooltip: strings.telemetryDashboardRemoveComparison,
                       onPressed: () => setState(_clearPeer),
                       icon: const Icon(Icons.close),
                     ),
@@ -326,7 +352,7 @@ class _DashboardState extends State<SensorDashboard> {
                     ChoiceChip(
                       label: Text(
                         d == 0
-                            ? 'All'
+                            ? strings.directoryAll
                             : d == 1
                             ? '24h'
                             : '${d}d',
@@ -337,9 +363,7 @@ class _DashboardState extends State<SensorDashboard> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Choose up to three sensors. Matching measurements share a scale and timeline.',
-              ),
+              Text(strings.telemetryDashboardChooseUpToThreeSensorsMatching),
               Wrap(
                 spacing: 8,
                 children: [
@@ -367,15 +391,15 @@ class _DashboardState extends State<SensorDashboard> {
                   for (final h in [1, 6, 12, 24, 48, 168])
                     DropdownMenuItem(
                       value: h,
-                      child: Text('Mark gaps after $h h'),
+                      child: Text(strings.telemetryDashboardMarkGapsAfterH(h)),
                     ),
                 ],
                 onChanged: (h) => setState(() => hours = h!),
               ),
               if (selected.isEmpty)
-                const Text('Choose a sensor to compare readings.')
+                Text(strings.telemetryDashboardChooseASensorToCompareReadings)
               else if (times.isEmpty)
-                const Text('No readings in this range.')
+                Text(strings.telemetryDashboardNoReadingsInThisRange)
               else ...[
                 const SizedBox(height: 12),
                 for (final label in selected)
@@ -389,8 +413,11 @@ class _DashboardState extends State<SensorDashboard> {
                       ],
                     ),
                     Semantics(
-                      label:
-                          '$label · ${s.format(s.values.first)} to ${s.format(s.values.last)}',
+                      label: strings.telemetryDashboardTo(
+                        label,
+                        s.format(s.values.first),
+                        s.format(s.values.last),
+                      ),
                       child: SizedBox(
                         height: plotted.length == 1 ? 140 : 84,
                         child: CustomPaint(
@@ -439,31 +466,51 @@ class _DashboardState extends State<SensorDashboard> {
                             ],
                           ),
                           Text(
-                            '${s.format(s.values.last)} · ${s.points.length} ${s.points.length == 1 ? 'sample' : 'samples'}',
+                            strings.telemetrySamples(
+                              s.format(s.values.last),
+                              s.points.length,
+                            ),
                             style: theme.titleMedium,
                           ),
                           Text(
-                            'Min ${s.format(s.low)} · Max ${s.format(s.high)}',
+                            strings.telemetryDashboardMinMax(
+                              s.format(s.low),
+                              s.format(s.high),
+                            ),
                           ),
-                          Text('Average ${s.format(s.mean)}'),
+                          Text(
+                            strings.telemetryDashboardAverage(s.format(s.mean)),
+                          ),
                           if (s.points.length > 1)
                             Text(
-                              'Change ${s.change > 0 ? '+' : ''}${s.format(s.change)}',
+                              strings.telemetryDashboardChange(
+                                s.change > 0 ? '+' : '',
+                                s.format(s.change),
+                              ),
                             ),
                           if (s.stale(now, gap))
                             Text(
-                              'Stale · last received ${s.points.last.time.toLocal().toString().split('.').first}',
+                              strings.telemetryDashboardStaleLastReceived(
+                                s.points.last.time
+                                    .toLocal()
+                                    .toString()
+                                    .split('.')
+                                    .first,
+                              ),
                             ),
                           if (s.gaps(gap) > 0)
                             Text(
-                              '${s.gaps(gap)} ${s.gaps(gap) == 1 ? 'gap' : 'gaps'} longer than $hours h',
+                              strings.telemetryDashboardLongerThanH(
+                                s.gaps(gap),
+                                hours,
+                              ),
                             ),
                         ],
                       ),
                     ),
                   )
                 else
-                  Text('$key · no samples in range'),
+                  Text(strings.telemetryDashboardNoSamplesInRange(key)),
             ],
           ],
         ),

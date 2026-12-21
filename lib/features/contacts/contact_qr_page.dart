@@ -119,7 +119,7 @@ class _ContactQrPageState extends State<ContactQrPage>
       );
       if (!mounted) return;
       Navigator.of(context).pop(
-        existing != null ? Strings.contactQrUpdated : Strings.contactQrAdded,
+        existing != null ? strings.contactQrUpdated : strings.contactQrAdded,
       );
     } on Object catch (error) {
       if (mounted) {
@@ -132,24 +132,25 @@ class _ContactQrPageState extends State<ContactQrPage>
   }
 
   String _failureText(ContactQrFailure failure) => switch (failure) {
-    ContactQrFailure.notContact => Strings.qrNotContact,
-    ContactQrFailure.channelNotSupported => Strings.qrChannelNotSupported,
-    ContactQrFailure.missingField => Strings.qrMissingField,
-    ContactQrFailure.nameTooLong => Strings.qrNameTooLong,
-    ContactQrFailure.invalidPublicKey => Strings.qrInvalidPublicKey,
-    ContactQrFailure.invalidType => Strings.qrInvalidType,
+    ContactQrFailure.notContact => strings.qrNotContact,
+    ContactQrFailure.channelNotSupported => strings.qrChannelNotSupported,
+    ContactQrFailure.missingField => strings.qrMissingField,
+    ContactQrFailure.nameTooLong => strings.qrNameTooLong,
+    ContactQrFailure.invalidPublicKey => strings.qrInvalidPublicKey,
+    ContactQrFailure.invalidType => strings.qrInvalidType,
   };
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.contactQrTitle),
+        title: Text(strings.contactQrTitle),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const <Widget>[
-            Tab(text: Strings.scanQrTab),
-            Tab(text: Strings.myQrTab),
+          tabs: <Widget>[
+            Tab(text: strings.scanQrTab),
+            Tab(text: strings.myQrTab),
           ],
         ),
       ),
@@ -163,13 +164,13 @@ class _ContactQrPageState extends State<ContactQrPage>
         MeshQrCamera(onDetected: _handleScan);
     return Column(
       children: <Widget>[
-        const StatusBanner(
-          text: Strings.scanQrInstruction,
+        StatusBanner(
+          text: strings.scanQrInstruction,
           icon: Icons.qr_code_scanner,
         ),
         if (!_connected)
-          const StatusBanner(
-            text: Strings.radioDisconnectedBar,
+          StatusBanner(
+            text: strings.radioDisconnectedBar,
             icon: Icons.sensors_off_outlined,
             tone: BannerTone.warning,
           ),
@@ -214,10 +215,10 @@ class _ContactQrPageState extends State<ContactQrPage>
       builder: (BuildContext context, Widget? _) {
         final device = widget.model.device;
         if (device == null) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.qr_code_2,
-            title: Strings.myQrNeedsRadioTitle,
-            body: Strings.myQrNeedsRadioBody,
+            title: strings.myQrNeedsRadioTitle,
+            body: strings.myQrNeedsRadioBody,
           );
         }
         final name = device.nodeName.trim().isEmpty
@@ -231,9 +232,9 @@ class _ContactQrPageState extends State<ContactQrPage>
             type: 1,
           );
         } on ArgumentError {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.error_outline,
-            title: Strings.myQrUnusable,
+            title: strings.myQrUnusable,
           );
         }
         return ListView(
@@ -247,7 +248,7 @@ class _ContactQrPageState extends State<ContactQrPage>
             Center(
               child: ContactQrImage(
                 data: uri,
-                semanticsLabel: Strings.contactQrSemantics(name),
+                semanticsLabel: strings.contactQrSemantics(name),
               ),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
@@ -258,7 +259,7 @@ class _ContactQrPageState extends State<ContactQrPage>
             ),
             const SizedBox(height: MeshbaseSpace.xs),
             Text(
-              Strings.myQrNote,
+              strings.myQrNote,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: context.palette.textSecondary),
@@ -267,7 +268,7 @@ class _ContactQrPageState extends State<ContactQrPage>
             MeshCard(
               children: <Widget>[
                 RawValueRow(
-                  label: Strings.publicKeyLabel,
+                  label: strings.publicKeyLabel,
                   value: device.publicKeyHex,
                   monospace: true,
                 ),
@@ -328,6 +329,7 @@ class _ScannedContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     return MeshCard(
       children: <Widget>[
@@ -359,7 +361,7 @@ class _ScannedContactCard extends StatelessWidget {
               ),
               const SizedBox(height: MeshbaseSpace.md),
               RawValueRow(
-                label: Strings.publicKeyLabel,
+                label: strings.publicKeyLabel,
                 value: data.publicKeyHex,
                 monospace: true,
               ),
@@ -377,11 +379,11 @@ class _ScannedContactCard extends StatelessWidget {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text(Strings.addScannedContactAction),
+                        : Text(strings.addScannedContactAction),
                   ),
                   TextButton(
                     onPressed: onScanAgain,
-                    child: const Text(Strings.scanAgainAction),
+                    child: Text(strings.scanAgainAction),
                   ),
                 ],
               ),
@@ -468,6 +470,7 @@ class _MeshQrCameraState extends State<MeshQrCamera> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     switch (_state) {
       case _CameraState.checking:
         return const LoadingView();
@@ -487,12 +490,12 @@ class _MeshQrCameraState extends State<MeshQrCamera> {
                 ),
                 const SizedBox(height: MeshbaseSpace.md),
                 Text(
-                  Strings.cameraAccessTitle,
+                  strings.cameraAccessTitle,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: MeshbaseSpace.sm),
                 Text(
-                  Strings.cameraAccessBody,
+                  strings.cameraAccessBody,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: context.palette.textSecondary,
@@ -508,8 +511,8 @@ class _MeshQrCameraState extends State<MeshQrCamera> {
                       : () => unawaited(openAppSettings()),
                   child: Text(
                     _state == _CameraState.denied
-                        ? Strings.allowCameraAction
-                        : Strings.openSettingsAction,
+                        ? strings.allowCameraAction
+                        : strings.openSettingsAction,
                   ),
                 ),
               ],
@@ -535,7 +538,7 @@ class _MeshQrCameraState extends State<MeshQrCamera> {
                     ),
                     const SizedBox(height: MeshbaseSpace.md),
                     Text(
-                      Strings.cameraUnavailable,
+                      strings.cameraUnavailable,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: MeshbaseSpace.sm),
@@ -547,7 +550,7 @@ class _MeshQrCameraState extends State<MeshQrCamera> {
                     const SizedBox(height: MeshbaseSpace.lg),
                     OutlinedButton(
                       onPressed: _retry,
-                      child: const Text(Strings.cameraTryAgainAction),
+                      child: Text(strings.cameraTryAgainAction),
                     ),
                   ],
                 ),
@@ -576,9 +579,9 @@ int _typeByte(ContactType type) => switch (type) {
 };
 
 String _typeLabel(int type) => switch (type) {
-  1 => 'Chat',
-  2 => 'Repeater',
-  3 => 'Room server',
-  4 => 'Sensor',
-  _ => 'Unknown',
+  1 => strings.mapChatLabel,
+  2 => strings.mapRepeaterLabel,
+  3 => strings.mapRoomServerLabel,
+  4 => strings.mapSensorLabel,
+  _ => strings.mapUnknownLabel,
 };

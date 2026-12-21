@@ -12,6 +12,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/document_save.dart';
 import '../../core/location/device_location.dart';
+import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
 import 'field_trail.dart';
 
@@ -62,7 +63,7 @@ Future<bool> confirmField(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
+            child: Text(strings.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
@@ -129,7 +130,7 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (gps != null && state != AppLifecycleState.resumed)
-      _finish('Recording stopped when you left the app.');
+      _finish(strings.trailRecordingStoppedWhenYouLeftThe);
   }
 
   void _stop() {
@@ -152,9 +153,7 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
     try {
       await action();
     } on Object {
-      if (mounted)
-        issue =
-            'Could not read or save this trail. Check storage and GPX format.';
+      if (mounted) issue = strings.trailCouldNotReadOrSaveThis;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -167,9 +166,9 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
   Future<void> _start() async {
     if (!await confirmField(
           context,
-          'Record phone location?',
-          'Only while this screen stays open in the foreground. Up to 5,000 positions with times and available elevation. Save locally or discard. Nothing is sent to the radio.',
-          'Record',
+          strings.trailRecordPhoneLocation,
+          strings.trailOnlyWhileThisScreenStaysOpen,
+          strings.trailRecord,
         ) ||
         !mounted)
       return;
@@ -177,13 +176,12 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
     if (!mounted) return;
     if (first is! DeviceLocationFix ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      issue =
-          'No foreground location. Check app permissions and phone location.';
+      issue = strings.trailNoForegroundLocationCheckAppPermissions;
       return;
     }
     final point = LatLng(first.lat, first.lon);
     if (!validFieldPoint(point)) {
-      issue = 'Phone position outside the map area.';
+      issue = strings.trailPhonePositionOutsideTheMapArea;
       return;
     }
     draft.add((point: point, time: null, elevation: null));
@@ -202,13 +200,14 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
           initial = false;
         });
         if (draft.length >= FieldTrail.maxPoints)
-          _finish('Trail full. Save or discard to continue.');
+          _finish(strings.trailTrailFullSaveOrDiscardTo);
       },
       onError: (Object e) {
-        if (current == generation) _finish('Phone location unavailable.');
+        if (current == generation)
+          _finish(strings.trailPhoneLocationUnavailable);
       },
       onDone: () {
-        if (current == generation) _finish('Location stream ended.');
+        if (current == generation) _finish(strings.trailLocationStreamEnded);
       },
     );
   }
@@ -216,12 +215,11 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
   Future<void> _save(FieldTrail trail, String initial) async {
     final label = await promptText(
       context,
-      title: 'Save trail',
+      title: strings.trailSaveTrail,
       initial: initial,
-      helper:
-          '${trail.count} points with any times and elevations. Stored on this phone.',
+      helper: strings.trailPointsWithAnyTimesAndElevations(trail.count),
       validator: (s) => s.trim().isEmpty || s.trim().length > 60
-          ? 'Enter 1 to 60 characters'
+          ? strings.trailEnter1To60Characters
           : null,
     );
     if (label == null || !mounted) return;
@@ -263,9 +261,9 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
   Future<void> _export(TrailInfo item) async {
     if (!await confirmField(
           context,
-          'Export GPX?',
-          'The file contains precise locations and any recorded timestamps and elevation. Only share with people you trust.',
-          'Choose file',
+          strings.trailExportGPX,
+          strings.trailTheFileContainsPreciseLocationsAnd,
+          strings.trailChooseFile,
         ) ||
         !mounted)
       return;
@@ -276,11 +274,16 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
     );
     if (ok && mounted)
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('GPX saved')));
+          .showSnackBar(SnackBar(content: Text(strings.trailGPXSaved)));
   }
 
   Future<void> _delete(TrailInfo item) async {
-    if (!await confirmField(context, 'Delete trail?', item.label, 'Delete') ||
+    if (!await confirmField(
+          context,
+          strings.trailDeleteTrail,
+          item.label,
+          strings.coverageDelete,
+        ) ||
         !mounted)
       return;
     await widget.store.delete(item.id);
@@ -292,123 +295,131 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope<bool>(
-    canPop: gps == null && draft.isEmpty,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _finish('Save or discard your trail before leaving.');
-    },
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Trails')),
-      body: SafeArea(
-        child: AbsorbPointer(
-          absorbing: busy,
-          child: ListView(
-            padding: const EdgeInsets.all(MeshbaseSpace.lg),
-            children: [
-              if (busy) const LinearProgressIndicator(),
-              if (issue != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(issue!),
-                  trailing: gps == null && draft.isEmpty
-                      ? TextButton(
-                          onPressed: () => _run(_refresh),
-                          child: const Text('Retry'),
-                        )
-                      : null,
-                ),
-              if (gps != null || draft.isNotEmpty) ...[
-                Text(
-                  '${draft.length} / 5,000 points',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                if (gps != null)
-                  FilledButton.icon(
-                    onPressed: () => _finish(),
-                    icon: const Icon(Icons.stop),
-                    label: const Text('Stop recording'),
-                  )
-                else ...[
-                  FilledButton(
-                    onPressed: () => _run(
-                      () => _save(
-                        FieldTrail([List.unmodifiable(draft)]),
-                        'Trail ${DateTime.now().toString().split('.').first}',
-                      ),
-                    ),
-                    child: const Text('Save trail'),
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return PopScope<bool>(
+      canPop: gps == null && draft.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _finish(strings.trailSaveOrDiscardYourTrailBefore);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(strings.fieldLayersTrails)),
+        body: SafeArea(
+          child: AbsorbPointer(
+            absorbing: busy,
+            child: ListView(
+              padding: const EdgeInsets.all(MeshbaseSpace.lg),
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (issue != null)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(issue!),
+                    trailing: gps == null && draft.isEmpty
+                        ? TextButton(
+                            onPressed: () => _run(_refresh),
+                            child: Text(strings.mapRetryAction),
+                          )
+                        : null,
+                  ),
+                if (gps != null || draft.isNotEmpty) ...[
+                  Text(
+                    strings.trail5000Points(draft.length),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () => _run(() async {
-                      if (await confirmField(
-                        context,
-                        'Discard recording?',
-                        'Unsaved locations will be lost.',
-                        'Discard',
-                      ))
-                        draft.clear();
-                    }),
-                    child: const Text('Discard trail'),
-                  ),
-                ],
-              ] else ...[
-                const Text(
-                  'Import GPX up to 2 MiB, 5,000 points and 256 segments. Each route or waypoint counts as one segment. Trails stay on this phone until exported.',
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => _run(_start),
-                  icon: const Icon(Icons.fiber_manual_record_outlined),
-                  label: const Text('Record trail'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => _run(_import),
-                  icon: const Icon(Icons.file_open_outlined),
-                  label: const Text('Import GPX'),
-                ),
-                const SizedBox(height: 16),
-                if (!busy && saved.isEmpty) const Text('No saved trails'),
-                for (final item in saved)
-                  MeshCard(
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    children: [
-                      ListTile(
-                        title: Text(item.label),
-                        subtitle: Text(
-                          '${item.count} points · ${(item.meters / 1000).toStringAsFixed(2)} km',
+                  if (gps != null)
+                    FilledButton.icon(
+                      onPressed: () => _finish(),
+                      icon: const Icon(Icons.stop),
+                      label: Text(strings.coverageStopRecording),
+                    )
+                  else ...[
+                    FilledButton(
+                      onPressed: () => _run(
+                        () => _save(
+                          FieldTrail([List.unmodifiable(draft)]),
+                          strings.trailTrail(
+                            DateTime.now().toString().split('.').first,
+                          ),
                         ),
                       ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            onPressed: () => _run(() => _select(item)),
-                            child: Text(
-                              selected == item.id ? 'Hide' : 'Show on map',
+                      child: Text(strings.trailSaveTrail),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => _run(() async {
+                        if (await confirmField(
+                          context,
+                          strings.trailDiscardRecording,
+                          strings.trailUnsavedLocationsWillBeLost,
+                          strings.coverageDiscard,
+                        ))
+                          draft.clear();
+                      }),
+                      child: Text(strings.trailDiscardTrail),
+                    ),
+                  ],
+                ] else ...[
+                  Text(strings.trailImportGPXUpTo2MiB),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => _run(_start),
+                    icon: const Icon(Icons.fiber_manual_record_outlined),
+                    label: Text(strings.trailRecordTrail),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _run(_import),
+                    icon: const Icon(Icons.file_open_outlined),
+                    label: Text(strings.trailImportGPX),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!busy && saved.isEmpty) Text(strings.trailNoSavedTrails),
+                  for (final item in saved)
+                    MeshCard(
+                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      children: [
+                        ListTile(
+                          title: Text(item.label),
+                          subtitle: Text(
+                            strings.trailPointsKm(
+                              item.count,
+                              (item.meters / 1000).toStringAsFixed(2),
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Export GPX',
-                            onPressed: () => _run(() => _export(item)),
-                            icon: const Icon(Icons.file_download_outlined),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete trail',
-                            onPressed: () => _run(() => _delete(item)),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: () => _run(() => _select(item)),
+                              child: Text(
+                                selected == item.id
+                                    ? strings.hideAction
+                                    : strings.loraScanShowOnMapTooltip,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: strings.trailExportGPX2,
+                              onPressed: () => _run(() => _export(item)),
+                              icon: const Icon(Icons.file_download_outlined),
+                            ),
+                            IconButton(
+                              tooltip: strings.trailDeleteTrail2,
+                              onPressed: () => _run(() => _delete(item)),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

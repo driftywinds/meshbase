@@ -59,9 +59,9 @@ void main() {
       }
       await tester.longPress(find.byKey(const ValueKey('message-body-id')));
       await tester.pumpAndSettle();
-      expect(find.byTooltip(Strings.selectMessages), findsOneWidget);
-      expect(find.byTooltip(Strings.quoteReply), findsOneWidget);
-      expect(find.byTooltip(Strings.starMessage), findsOneWidget);
+      expect(find.byTooltip(strings.selectMessages), findsOneWidget);
+      expect(find.byTooltip(strings.quoteReply), findsOneWidget);
+      expect(find.byTooltip(strings.starMessage), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('👍')).style?.fontFamily,
         'JoyPixels',
@@ -78,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('React with 🙏'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.cancelAction));
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(sent, isEmpty);
       expect(library.reactionsAccepted, isFalse);

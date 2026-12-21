@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:latlong2/latlong.dart';
 import 'package:vector_tile/vector_tile.dart';
 
+import '../../core/strings.dart';
 import 'offline_region.dart';
 import 'region_download.dart';
 
@@ -25,23 +26,35 @@ int areaWidth(LatLng center) =>
 /// is 49.4 MB including metadata (provider limit 50 MB and 3000 tiles).
 const areaResponseLimit = 1900000;
 
-enum AreaDetail {
-  overview('Overview', 12),
-  standard('Standard', 13),
-  detailed('Detailed', 14);
+class AreaSizeException extends FormatException {
+  AreaSizeException(super.message);
+}
 
-  const AreaDetail(this.label, this.zoom);
-  final String label;
+enum AreaDetail {
+  overview(12),
+  standard(13),
+  detailed(14);
+
+  const AreaDetail(this.zoom);
+  String get label => switch (this) {
+    AreaDetail.overview => strings.quickRegionOverview,
+    AreaDetail.standard => strings.quickRegionStandard,
+    AreaDetail.detailed => strings.quickRegionDetailed,
+  };
   final int zoom;
 }
 
 enum AreaSize {
-  small('Small', 1),
-  medium('Medium', 3),
-  large('Large', 5);
+  small(1),
+  medium(3),
+  large(5);
 
-  const AreaSize(this.label, this.side);
-  final String label;
+  const AreaSize(this.side);
+  String get label => switch (this) {
+    AreaSize.small => strings.chatTextSizeSmall,
+    AreaSize.medium => strings.quickRegionMedium,
+    AreaSize.large => strings.chatTextSizeLarge,
+  };
   final int side;
 }
 
@@ -62,7 +75,11 @@ class AreaPlan {
   String summary(LatLng center) {
     final tiles = areaTiles(center, plan: this).length;
     final max = ((tiles + 1) * areaResponseLimit / 1000000).toStringAsFixed(1);
-    return 'About ${widthKm(center).toStringAsFixed(1)} km across · ${tiles == 1 ? "1 tile" : "$tiles tiles"} · up to $max MB';
+    return strings.quickRegionAboutKmAcrossUp(
+      widthKm(center).toStringAsFixed(1),
+      tiles,
+      max,
+    );
   }
 }
 
@@ -98,8 +115,10 @@ LatLng tileCorner(int x, int y, int zoom) {
   return LatLng(latitude * 180 / math.pi, x / count * 360 - 180);
 }
 
-String areaName(LatLng center) =>
-    'Area · ${center.latitude.toStringAsFixed(3)}, ${center.longitude.toStringAsFixed(3)}';
+String areaName(LatLng center) => strings.quickRegionArea(
+  center.latitude.toStringAsFixed(3),
+  center.longitude.toStringAsFixed(3),
+);
 
 Future<PreparedArea> downloadArea(
   LatLng center,
@@ -111,15 +130,15 @@ Future<PreparedArea> downloadArea(
   final sources = <FieldTile, Uint8List>{};
   var size = 0;
   Future<Uint8List> receive(Uri uri) async {
-    if (transfer.cancelled) throw StateError('Cancelled');
+    if (transfer.cancelled) throw StateError(strings.chatThreadCancelled);
     final bytes = await transfer.fetch(uri, (amount, length) {
       if (amount > areaResponseLimit || length > areaResponseLimit)
-        throw const FormatException('Extract too large.');
+        throw AreaSizeException(strings.quickRegionExtractTooLarge);
       progress(size + amount, sources.length);
     });
-    if (transfer.cancelled) throw StateError('Cancelled');
+    if (transfer.cancelled) throw StateError(strings.chatThreadCancelled);
     if (bytes.length > areaResponseLimit)
-      throw const FormatException('Tile too large. Choose less detail.');
+      throw AreaSizeException(strings.quickRegionTileTooLargeChooseLessDetail);
     size += bytes.length;
     return bytes;
   }
@@ -139,7 +158,7 @@ Future<PreparedArea> downloadArea(
         uri.host != 'tiles.openfreemap.org' ||
         uri.userInfo.isNotEmpty ||
         uri.port != 443)
-      throw const FormatException('Invalid map source.');
+      throw FormatException(strings.quickRegionInvalidMapSource);
     sources[tile] = await receive(uri);
   }
   progress(size, cells.length);
@@ -158,7 +177,7 @@ Uint8List decodeArea(
   Map<FieldTile, Uint8List> sources, {
   int zoom = fieldZoom,
 }) {
-  if (sources.isEmpty) throw const FormatException('Empty area.');
+  if (sources.isEmpty) throw FormatException(strings.quickRegionEmptyArea);
   final features = <Map<String, Object>>[];
   final roads = <({int rank, String style, List<List<double>> line})>[];
   // Cap candidates in each tile before sorting. Give every tile a share
@@ -277,7 +296,7 @@ Uint8List decodeArea(
     }
   }
   if (features.isEmpty)
-    throw const FormatException('No mapped roads, rivers or places here.');
+    throw FormatException(strings.quickRegionNoMappedRoadsRiversOrPlaces);
   return utf8.encode(
     jsonEncode({'type': 'FeatureCollection', 'features': features}),
   );

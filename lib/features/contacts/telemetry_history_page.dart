@@ -44,12 +44,14 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
       final selected = await showDialog<int>(
         context: context,
         builder: (c) => SimpleDialog(
-          title: const Text('Keep samples'),
+          title: Text(strings.telemetryHistoryKeepSamples),
           children: [
             for (final n in AppStore.telemetryLimits)
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(c, n),
-                child: Text(n == limit ? '$n · current' : '$n'),
+                child: Text(
+                  n == limit ? strings.telemetryHistoryCurrent(n) : '$n',
+                ),
               ),
           ],
         ),
@@ -60,18 +62,20 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
           context: context,
           builder: (c) => AlertDialog(
             scrollable: true,
-            title: Text('Keep only $selected samples?'),
+            title: Text(strings.telemetryHistoryKeepOnlySamples(selected)),
             content: Text(
-              'Older readings for ${widget.name} will be permanently deleted.',
+              strings.telemetryHistoryOlderReadingsForWillBePermanently(
+                widget.name,
+              ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(c),
-                child: const Text('Cancel'),
+                child: Text(strings.cancelAction),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(c, true),
-                child: const Text('Apply'),
+                child: Text(strings.applySender),
               ),
             ],
           ),
@@ -92,21 +96,23 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.telemetryClearTitle),
+        title: Text(strings.telemetryClearTitle),
         content: Text(
-          '${Strings.telemetryClearBody(widget.name)} This also removes the sensor rule for this node.',
+          strings.telemetryHistoryThisAlsoRemovesTheSensorRule(
+            strings.telemetryClearBody(widget.name),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(Strings.clearHistoryConfirmAction),
+            child: Text(strings.clearHistoryConfirmAction),
           ),
         ],
       ),
@@ -127,22 +133,23 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.telemetryHistory),
+        title: Text(strings.telemetryHistory),
         actions: [
           IconButton(
-            tooltip: 'History retention',
+            tooltip: strings.telemetryHistoryHistoryRetention,
             onPressed: _retention,
             icon: const Icon(Icons.history_outlined),
           ),
           IconButton(
-            tooltip: Strings.refreshAction,
+            tooltip: strings.refreshAction,
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
-            tooltip: Strings.clearHistoryConfirmAction,
+            tooltip: strings.clearHistoryConfirmAction,
             onPressed: _clear,
             icon: const Icon(Icons.delete_outline),
           ),
@@ -161,10 +168,10 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
               );
             final samples = snapshot.requireData;
             if (samples.isEmpty)
-              return const EmptyState(
+              return EmptyState(
                 icon: Icons.show_chart,
-                title: Strings.telemetryNoHistory,
-                body: Strings.telemetryStart,
+                title: strings.telemetryNoHistory,
+                body: strings.telemetryStart,
               );
             return ListView.builder(
               padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
@@ -204,7 +211,9 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                             ),
                           ),
                           icon: const Icon(Icons.multiline_chart),
-                          label: const Text('Compare readings'),
+                          label: Text(
+                            strings.telemetryDashboardCompareReadings,
+                          ),
                         ),
                       ),
                       const SizedBox(height: MeshbaseSpace.md),
@@ -214,7 +223,7 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                         ),
                         child: TextButton.icon(
                           icon: const Icon(Icons.notifications_outlined),
-                          label: const Text('Sensor alert'),
+                          label: Text(strings.telemetryHistorySensorAlert),
                           onPressed: () => editSensorRule(
                             context,
                             widget.store,
@@ -226,7 +235,7 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                         ),
                       ),
                       _Trends(samples: samples),
-                      const SectionHeader(Strings.telemetryReceipts),
+                      SectionHeader(strings.telemetryReceipts),
                     ],
                   );
                 final sample = samples[index - 1];
@@ -287,6 +296,7 @@ class _TrendsState extends State<_Trends> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     if (_series.isEmpty) return const SizedBox.shrink();
     final key = _selected ?? _series.keys.first;
     final points = _series[key]!;
@@ -323,17 +333,17 @@ class _TrendsState extends State<_Trends> {
               const SizedBox(height: MeshbaseSpace.md),
               Text(value(points.last), style: text.headlineSmall),
               if (points.length == 1)
-                const Text(Strings.telemetryNeedMore)
+                Text(strings.telemetryNeedMore)
               else ...[
                 Text(
-                  Strings.telemetryRange(value(low), value(high)),
+                  strings.telemetryRange(value(low), value(high)),
                   style: text.bodyMedium?.copyWith(
                     color: palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: MeshbaseSpace.lg),
                 Semantics(
-                  label: Strings.telemetryGraphDescription(
+                  label: strings.telemetryGraphDescription(
                     points.length,
                     value(points.first),
                     value(points.last),

@@ -5,7 +5,16 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
 import '../../core/message_filters.dart';
+import '../../core/strings.dart';
 import 'input_dialog.dart';
+
+String _reasonLabel(String reason) => switch (reason) {
+  MessageFilters.blockedContact => strings.messageFiltersBlockedContact,
+  MessageFilters.blockedChannelName => strings.messageFiltersBlockedChannelName,
+  MessageFilters.filteredPhrase => strings.messageFiltersFilteredPhrase,
+  MessageFilters.repeatedMessage => strings.messageFiltersRepeatedMessage,
+  _ => reason,
+};
 
 class MessageFiltersPage extends StatefulWidget {
   const MessageFiltersPage({
@@ -69,7 +78,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
       await widget.store.saveFilters(next);
       if (mounted) setState(() => filters = next);
     } on Object {
-      _error('Could not save filters.');
+      _error(strings.messageFiltersCouldNotSaveFilters);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -83,11 +92,15 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
   Future<void> _add({required bool name}) async {
     final text = await promptText(
       context,
-      title: name ? 'Block channel name' : 'Hide phrase',
-      hint: name ? 'Claimed sender name' : 'Text to match',
+      title: name
+          ? strings.messageFiltersBlockChannelName
+          : strings.messageFiltersHidePhrase,
+      hint: name
+          ? strings.messageFiltersClaimedSenderName
+          : strings.messageFiltersTextToMatch,
       autocorrect: false,
       validator: (s) => s.trim().isEmpty || s.trim().length > 80
-          ? 'Enter 1 to 80 characters'
+          ? strings.messageFiltersEnter1To80Characters
           : null,
     );
     if (text == null || !mounted) return;
@@ -120,15 +133,15 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
                 )
                 .toList();
             return Scaffold(
-              appBar: AppBar(title: const Text('Block contact')),
+              appBar: AppBar(title: Text(strings.messageFiltersBlockContact)),
               body: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(MeshbaseSpace.lg),
                     child: TextField(
-                      decoration: const InputDecoration(
-                        labelText: 'Search contacts',
-                        prefixIcon: Icon(Icons.search),
+                      decoration: InputDecoration(
+                        labelText: strings.contactsSearchHint,
+                        prefixIcon: const Icon(Icons.search),
                       ),
                       onChanged: (s) =>
                           update(() => query = s.trim().toLowerCase()),
@@ -136,7 +149,11 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
                   ),
                   Expanded(
                     child: matches.isEmpty
-                        ? const Center(child: Text('No matching chat contacts'))
+                        ? Center(
+                            child: Text(
+                              strings.messageFiltersNoMatchingChatContacts,
+                            ),
+                          )
                         : ListView.builder(
                             itemCount: matches.length,
                             itemBuilder: (context, i) {
@@ -172,7 +189,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
         widget.model.addMessage(item.thread, item.message, unread: true);
       if (mounted) setState(() => hidden.remove(item));
     } on Object {
-      _error('Could not update hidden messages.');
+      _error(strings.messageFiltersCouldNotUpdateHiddenMessages);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -180,6 +197,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final rules = filters;
     return PopScope<void>(
       canPop: !review,
@@ -191,13 +209,17 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
           leading: review
               ? BackButton(onPressed: () => setState(() => review = false))
               : null,
-          title: Text(review ? 'Hidden messages' : 'Message filters'),
+          title: Text(
+            review
+                ? strings.messageFiltersHiddenMessages
+                : strings.channelPreferencesMessageFilters,
+          ),
         ),
         body: failed
             ? Center(
                 child: TextButton(
                   onPressed: _load,
-                  child: const Text('Could not load filters. Retry'),
+                  child: Text(strings.messageFiltersCouldNotLoadFiltersRetry),
                 ),
               )
             : rules == null
@@ -217,10 +239,8 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
         children: [
           ListTile(
             leading: const Icon(Icons.visibility_off_outlined),
-            title: const Text('Hidden messages'),
-            subtitle: const Text(
-              'Review up to 200 recent matches. Older matches are discarded.',
-            ),
+            title: Text(strings.messageFiltersHiddenMessages),
+            subtitle: Text(strings.messageFiltersReviewUpTo200RecentMatches),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
               await _load();
@@ -229,13 +249,13 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
           ),
         ],
       ),
-      const SectionHeader('Direct messages'),
+      SectionHeader(strings.directMessagesSection),
       MeshCard(
         children: [
           ListTile(
-            title: const Text('Block contact'),
-            subtitle: const Text(
-              'Hide future messages from this contact on this phone.',
+            title: Text(strings.messageFiltersBlockContact),
+            subtitle: Text(
+              strings.messageFiltersHideFutureMessagesFromThisContact,
             ),
             trailing: const Icon(Icons.add),
             onTap: _contact,
@@ -245,7 +265,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
               title: Text(e.value),
               subtitle: Text(e.key.substring('contact:'.length)),
               trailing: IconButton(
-                tooltip: 'Unblock contact',
+                tooltip: strings.messageFiltersUnblockContact,
                 onPressed: () =>
                     _save(contacts: {...rules.contacts}..remove(e.key)),
                 icon: const Icon(Icons.close),
@@ -253,13 +273,13 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
             ),
         ],
       ),
-      const SectionHeader('All channels'),
+      SectionHeader(strings.messageFiltersAllChannels),
       MeshCard(
         children: [
           ListTile(
-            title: const Text('Block channel name'),
-            subtitle: const Text(
-              'Matches a claimed name exactly, ignoring case. Names can be spoofed.',
+            title: Text(strings.messageFiltersBlockChannelName),
+            subtitle: Text(
+              strings.messageFiltersMatchesAClaimedNameExactlyIgnoring,
             ),
             trailing: const Icon(Icons.add),
             onTap: () => _add(name: true),
@@ -268,15 +288,15 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
             ListTile(
               title: Text(name),
               trailing: IconButton(
-                tooltip: 'Unblock name',
+                tooltip: strings.messageFiltersUnblockName,
                 onPressed: () => _save(names: {...rules.names}..remove(name)),
                 icon: const Icon(Icons.close),
               ),
             ),
           ListTile(
-            title: const Text('Hide phrase'),
-            subtitle: const Text(
-              'Matches anywhere in a message, ignoring case.',
+            title: Text(strings.messageFiltersHidePhrase),
+            subtitle: Text(
+              strings.messageFiltersMatchesAnywhereInAMessageIgnoring,
             ),
             trailing: const Icon(Icons.add),
             onTap: () => _add(name: false),
@@ -285,17 +305,15 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
             ListTile(
               title: Text(text),
               trailing: IconButton(
-                tooltip: 'Remove phrase',
+                tooltip: strings.messageFiltersRemovePhrase,
                 onPressed: () =>
                     _save(phrases: {...rules.phrases}..remove(text)),
                 icon: const Icon(Icons.close),
               ),
             ),
           SwitchListTile.adaptive(
-            title: const Text('Hide repeats'),
-            subtitle: const Text(
-              'Same text and claimed name on the same channel within a minute. May hide genuine repeats.',
-            ),
+            title: Text(strings.messageFiltersHideRepeats),
+            subtitle: Text(strings.messageFiltersSameTextAndClaimedNameOn),
             value: rules.repeats,
             onChanged: (v) => _save(repeats: v),
           ),
@@ -312,8 +330,8 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
         return ListTile(
           title: Text(
             hidden.isEmpty
-                ? 'No hidden messages'
-                : 'Restoring adds a message to Chats without a notification.',
+                ? strings.messageFiltersNoHiddenMessages
+                : strings.messageFiltersRestoringAddsAMessageToChats,
           ),
         );
       final item = hidden[i - 1];
@@ -328,7 +346,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
             title: Text(title),
             subtitle: Text(
               [
-                item.reason,
+                _reasonLabel(item.reason),
                 ?m.receivedAt?.toLocal().toString().split('.').first,
               ].join(' / '),
             ),
@@ -345,11 +363,11 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
               children: [
                 TextButton(
                   onPressed: () => _resolve(item, false),
-                  child: const Text('Discard'),
+                  child: Text(strings.coverageDiscard),
                 ),
                 TextButton(
                   onPressed: () => _resolve(item, true),
-                  child: const Text('Restore'),
+                  child: Text(strings.directoryRestore),
                 ),
               ],
             ),

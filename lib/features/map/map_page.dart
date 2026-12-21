@@ -221,11 +221,7 @@ class MapPageState extends State<MapPage> {
         _sourceFailed = true;
       });
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not restore your map. Select a source in Offline maps.',
-          ),
-        ),
+        SnackBar(content: Text(strings.mapCouldNotRestoreYourMapSelect)),
       );
     }
   }
@@ -465,27 +461,6 @@ class MapPageState extends State<MapPage> {
 
   void _clearFilters() => _setFilters(const MapFilters());
 
-  /// Removes one applied condition from the compact bar, leaving others.
-  void _removeFilterChip(String label) {
-    final trimmedKey = _filters.keyPrefix.trim();
-    if (label == 'Key $trimmedKey' && _filters.keyPrefixActive) {
-      _setFilters(_filters.clearKeyPrefix());
-      return;
-    }
-    if (label == mapFilterAgeLabel(_filters.maxAgeHours) &&
-        _filters.maxAgeHours > 0) {
-      _setFilters(_filters.clearMaxAge());
-      return;
-    }
-    for (final kind in kMapFilterKinds) {
-      if (mapMarkerKindLabel(kind) == label &&
-          !_filters.visibleKinds.contains(kind)) {
-        _setFilters(_filters.toggleKind(kind, true));
-        return;
-      }
-    }
-  }
-
   Future<void> _loadMapState() async {
     SavedMapState? saved;
     var loadFailed = false;
@@ -723,7 +698,7 @@ class MapPageState extends State<MapPage> {
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   String _phoneLocationLabel(DateTime capturedAt) =>
-      Strings.mapPhoneLocationAge(_mapPhoneAge(capturedAt, _now()));
+      strings.mapPhoneLocationAge(_mapPhoneAge(capturedAt, _now()));
 
   Color _markerColor(MapMarkerKind kind) => switch (kind) {
     MapMarkerKind.self => context.palette.surface,
@@ -876,7 +851,7 @@ class MapPageState extends State<MapPage> {
       child: Semantics(
         container: true,
         button: true,
-        label: Strings.mapClusterSemantics(count),
+        label: strings.mapClusterSemantics(count),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _zoomToCluster(cluster),
@@ -957,7 +932,7 @@ class MapPageState extends State<MapPage> {
         container: true,
         button: true,
         selected: selected,
-        label: Strings.mapStackSemantics(count),
+        label: strings.mapStackSemantics(count),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _showOverlapStackSheet(stack),
@@ -1200,7 +1175,7 @@ class MapPageState extends State<MapPage> {
     MapMarker marker,
     ContactView? contact,
   ) {
-    final title = marker.isSelf ? Strings.mapSelfLabel : marker.label;
+    final title = marker.isSelf ? strings.mapSelfLabel : marker.label;
     final rawType = !marker.isSelf && contact != null
         ? contact.typeLabel
         : marker.kindLabel;
@@ -1270,8 +1245,8 @@ class MapPageState extends State<MapPage> {
                       ),
                       child: Text(
                         members.isEmpty
-                            ? Strings.mapStackChooserEmpty
-                            : Strings.mapStackChooserTitle(members.length),
+                            ? strings.mapStackChooserEmpty
+                            : strings.mapStackChooserTitle(members.length),
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
@@ -1284,7 +1259,7 @@ class MapPageState extends State<MapPage> {
                           MeshbaseSpace.sm,
                         ),
                         child: Text(
-                          Strings.mapStackChooserHint,
+                          strings.mapStackChooserHint,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: context.palette.textSecondary,
                           ),
@@ -1346,7 +1321,7 @@ class MapPageState extends State<MapPage> {
     );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.copiedToClipboard)));
+        .showSnackBar(SnackBar(content: Text(strings.copiedToClipboard)));
   }
 
   void _openChat(BuildContext context, ContactView contact) {
@@ -1443,7 +1418,7 @@ class MapPageState extends State<MapPage> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: Strings.closeAction,
+                  tooltip: strings.closeAction,
                   onPressed: _closeCard,
                 ),
               ],
@@ -1455,18 +1430,18 @@ class MapPageState extends State<MapPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   _MapInfoLine(
-                    label: Strings.positionLabel,
+                    label: strings.positionLabel,
                     value: formatMapCoordinates(marker.point),
                   ),
                   if (!isSelf) ...<Widget>[
                     _MapInfoLine(
-                      label: Strings.lastHeardLabel,
+                      label: strings.lastHeardLabel,
                       value: contact?.lastAdvert == null
                           ? '—'
                           : formatAge(contact!.lastAdvert!),
                     ),
                     _MapInfoLine(
-                      label: Strings.connectionLabel,
+                      label: strings.connectionLabel,
                       value: contact?.pathLabel ?? '—',
                     ),
                   ],
@@ -1481,7 +1456,7 @@ class MapPageState extends State<MapPage> {
                     child: FilledButton.icon(
                       onPressed: () => _openChat(context, contact),
                       icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                      label: const Text(Strings.mapOpenChatAction),
+                      label: Text(strings.mapOpenChatAction),
                     ),
                   ),
                   const SizedBox(width: MeshbaseSpace.sm),
@@ -1489,7 +1464,7 @@ class MapPageState extends State<MapPage> {
                     child: OutlinedButton.icon(
                       onPressed: () => _openDetails(context, contact),
                       icon: const Icon(Icons.info_outline, size: 18),
-                      label: const Text(Strings.contactDetailsSection),
+                      label: Text(strings.contactDetailsSection),
                     ),
                   ),
                 ],
@@ -1506,7 +1481,7 @@ class MapPageState extends State<MapPage> {
                   child: TextButton.icon(
                     onPressed: () => _centerOn(marker),
                     icon: const Icon(Icons.my_location, size: 18),
-                    label: const Text(Strings.mapCenterAction),
+                    label: Text(strings.mapCenterAction),
                   ),
                 ),
                 Align(
@@ -1514,7 +1489,7 @@ class MapPageState extends State<MapPage> {
                   child: TextButton.icon(
                     onPressed: () => _copyCoordinates(context, marker),
                     icon: const Icon(Icons.copy, size: 18),
-                    label: const Text(Strings.copyAction),
+                    label: Text(strings.copyAction),
                   ),
                 ),
               ],
@@ -1528,8 +1503,8 @@ class MapPageState extends State<MapPage> {
   /// A compact row of applied filters above the legend. Each chip has its
   /// own remove action; the bar disappears when no condition is applied.
   Widget _buildAppliedFilterBar(BuildContext context, double top) {
-    final labels = _filters.appliedLabels;
-    if (labels.isEmpty) return const SizedBox.shrink();
+    final chips = _filters.appliedFilters;
+    if (chips.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Positioned(
       top: top,
@@ -1553,20 +1528,20 @@ class MapPageState extends State<MapPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
-                Strings.mapAppliedFiltersLabel,
+                strings.mapAppliedFiltersLabel,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: context.palette.textSecondary,
                 ),
               ),
-              for (final label in labels)
+              for (final chip in chips)
                 InputChip(
-                  key: ValueKey<String>('map-applied-filter-$label'),
-                  label: Text(label, maxLines: 1),
+                  key: ValueKey<String>('map-applied-filter-${chip.id}'),
+                  label: Text(chip.label, maxLines: 1),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onDeleted: () => _removeFilterChip(label),
+                  onDeleted: () => _setFilters(chip.remove(_filters)),
                   deleteIcon: const Icon(Icons.close, size: 16),
-                  tooltip: Strings.mapFilterRemoveSemantics(label),
+                  tooltip: strings.mapFilterRemoveSemantics(chip.label),
                 ),
             ],
           ),
@@ -1621,13 +1596,13 @@ class MapPageState extends State<MapPage> {
                         const SizedBox(width: MeshbaseSpace.xs),
                         MergeSemantics(
                           child: Text(
-                            Strings.mapVisibleCount(visibleMarkers.length),
+                            strings.mapVisibleCount(visibleMarkers.length),
                             style: theme.textTheme.titleSmall,
                           ),
                         ),
                         Text(
-                          '${Strings.contactCount(contactCount)} · '
-                          '${Strings.mapSelfCount(selfCount)}',
+                          '${strings.contactCount(contactCount)} · '
+                          '${strings.mapSelfCount(selfCount)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: context.palette.textSecondary,
                           ),
@@ -1689,7 +1664,7 @@ class MapPageState extends State<MapPage> {
       right: MeshbaseSpace.md,
       child: IconButton.filledTonal(
         key: const ValueKey<String>('map-filter-button'),
-        tooltip: Strings.mapFiltersTooltip,
+        tooltip: strings.mapFiltersTooltip,
         onPressed: () => _showFilterSheet(context),
         icon: Badge.count(
           count: activeCount,
@@ -1712,12 +1687,12 @@ class MapPageState extends State<MapPage> {
               key: const ValueKey<String>('map-tile-error'),
               borderRadius: BorderRadius.circular(MeshbaseRadius.md),
               child: StatusBanner(
-                text: Strings.mapTileError,
+                text: strings.mapTileError,
                 icon: Icons.cloud_off_outlined,
                 tone: BannerTone.warning,
                 action: TextButton(
                   onPressed: _retryTiles,
-                  child: const Text(Strings.mapRetryAction),
+                  child: Text(strings.mapRetryAction),
                 ),
               ),
             ),
@@ -1738,7 +1713,7 @@ class MapPageState extends State<MapPage> {
           child: Semantics(
             key: const ValueKey<String>('map-tile-loading'),
             liveRegion: true,
-            label: Strings.mapTileLoading,
+            label: strings.mapTileLoading,
             child: Material(
               color: context.palette.surface,
               elevation: 4,
@@ -1760,7 +1735,7 @@ class MapPageState extends State<MapPage> {
                       ),
                       const SizedBox(width: MeshbaseSpace.xs),
                       Text(
-                        Strings.mapTileLoading,
+                        strings.mapTileLoading,
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -1780,7 +1755,7 @@ class MapPageState extends State<MapPage> {
       right: 64,
       child: IconButton.filledTonal(
         key: const ValueKey<String>('map-search-button'),
-        tooltip: Strings.mapSearchTooltip,
+        tooltip: strings.mapSearchTooltip,
         onPressed: _toggleSearch,
         icon: const Icon(Icons.search),
       ),
@@ -1825,7 +1800,7 @@ class MapPageState extends State<MapPage> {
                       focusNode: _searchFocusNode,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: Strings.mapSearchHint,
+                        hintText: strings.mapSearchHint,
                         isDense: true,
                         prefixIcon: const Icon(Icons.search, size: 20),
                         border: InputBorder.none,
@@ -1833,7 +1808,7 @@ class MapPageState extends State<MapPage> {
                             ? null
                             : IconButton(
                                 key: const ValueKey<String>('map-search-clear'),
-                                tooltip: Strings.closeAction,
+                                tooltip: strings.closeAction,
                                 icon: const Icon(Icons.backspace_outlined),
                                 onPressed: () {
                                   _searchController.clear();
@@ -1845,7 +1820,7 @@ class MapPageState extends State<MapPage> {
                   ),
                   IconButton(
                     key: const ValueKey<String>('map-search-close'),
-                    tooltip: Strings.closeAction,
+                    tooltip: strings.closeAction,
                     icon: const Icon(Icons.close),
                     onPressed: _closeSearch,
                   ),
@@ -1858,7 +1833,7 @@ class MapPageState extends State<MapPage> {
                 Padding(
                   padding: const EdgeInsets.all(MeshbaseSpace.md),
                   child: Text(
-                    Strings.mapSearchNoResults,
+                    strings.mapSearchNoResults,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: context.palette.textSecondary,
                     ),
@@ -1888,9 +1863,9 @@ class MapPageState extends State<MapPage> {
     final kind = mapMarkerKindForContact(contact.type);
     final enabled = marker != null;
     final subtitle = !match.hasReportedLocation
-        ? Strings.mapSearchNoLocation
+        ? strings.mapSearchNoLocation
         : !enabled
-        ? Strings.mapSearchHiddenByFilters
+        ? strings.mapSearchHiddenByFilters
         : '${contact.typeLabel} · ${formatMapCoordinates(marker.point)}';
     return InkWell(
       key: ValueKey<String>('map-search-result-${contact.id}'),
@@ -1949,26 +1924,26 @@ class MapPageState extends State<MapPage> {
           children: <Widget>[
             IconButton(
               key: const ValueKey<String>('map-zoom-in'),
-              tooltip: Strings.mapZoomInTooltip,
+              tooltip: strings.mapZoomInTooltip,
               icon: const Icon(Icons.add),
               onPressed: () => _zoomBy(1),
             ),
             IconButton(
               key: const ValueKey<String>('map-zoom-out'),
-              tooltip: Strings.mapZoomOutTooltip,
+              tooltip: strings.mapZoomOutTooltip,
               icon: const Icon(Icons.remove),
               onPressed: () => _zoomBy(-1),
             ),
             IconButton(
               key: const ValueKey<String>('map-fit-markers'),
-              tooltip: Strings.mapFitMarkersTooltip,
+              tooltip: strings.mapFitMarkersTooltip,
               icon: const Icon(Icons.crop_free),
               onPressed: _fitVisibleMarkers,
             ),
             if (selfMarker != null)
               IconButton(
                 key: const ValueKey<String>('map-center-self'),
-                tooltip: Strings.mapCenterOnSelfTooltip,
+                tooltip: strings.mapCenterOnSelfTooltip,
                 icon: Icon(Icons.my_location, color: context.palette.accent),
                 onPressed: () => _centerOnSelf(selfMarker),
               ),
@@ -1992,11 +1967,11 @@ class MapPageState extends State<MapPage> {
           container: true,
           button: true,
           enabled: !_locatingPhone,
-          label: Strings.mapGoToMyLocationTooltip,
+          label: strings.mapGoToMyLocationTooltip,
           child: ExcludeSemantics(
             child: IconButton(
               key: const ValueKey<String>('map-my-location'),
-              tooltip: Strings.mapGoToMyLocationTooltip,
+              tooltip: strings.mapGoToMyLocationTooltip,
               onPressed: _locatingPhone ? null : _goToMyLocation,
               icon: _locatingPhone
                   ? const SizedBox(
@@ -2030,13 +2005,13 @@ class MapPageState extends State<MapPage> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              Strings.mapFilteredEmptyTitle,
+              strings.mapFilteredEmptyTitle,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: MeshbaseSpace.xs),
             Text(
-              Strings.mapFilteredEmptyBody,
+              strings.mapFilteredEmptyBody,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: context.palette.textSecondary,
@@ -2047,7 +2022,7 @@ class MapPageState extends State<MapPage> {
               key: const ValueKey<String>('map-filtered-clear'),
               onPressed: _clearFilters,
               icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-              label: const Text(Strings.mapClearFiltersAction),
+              label: Text(strings.mapClearFiltersAction),
             ),
           ],
         ),
@@ -2057,11 +2032,12 @@ class MapPageState extends State<MapPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _region?.info.name ?? Strings.tabMap,
+          _region?.info.name ?? strings.tabMap,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -2163,7 +2139,8 @@ class MapPageState extends State<MapPage> {
                               Icons.location_pin,
                               size: 44,
                               color: Theme.of(context).colorScheme.primary,
-                              semanticLabel: 'Shared coordinates',
+                              semanticLabel:
+                                  strings.fieldLayersSharedCoordinates,
                             ),
                           ),
                         ),
@@ -2252,13 +2229,13 @@ class MapPageState extends State<MapPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Text(
-                              Strings.mapEmptyTitle,
+                              strings.mapEmptyTitle,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.titleSmall,
                             ),
                             const SizedBox(height: MeshbaseSpace.xs),
                             Text(
-                              Strings.mapEmptyBody,
+                              strings.mapEmptyBody,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: context.palette.textSecondary,
@@ -2275,7 +2252,7 @@ class MapPageState extends State<MapPage> {
                 _buildLegend(
                   context,
                   markers,
-                  _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
+                  _filters.activeCount == 0 ? topOffset : topOffset + 52,
                 ),
                 _buildFilterButton(context, topOffset),
                 if (_selectedMarkerId == null && replay == null)
@@ -2283,7 +2260,7 @@ class MapPageState extends State<MapPage> {
                     right: MeshbaseSpace.md,
                     bottom: 106,
                     child: IconButton.filledTonal(
-                      tooltip: 'Field layers',
+                      tooltip: strings.fieldLayersFieldLayers,
                       icon: Badge.count(
                         count:
                             visibleLayers.length +
@@ -2302,7 +2279,7 @@ class MapPageState extends State<MapPage> {
                   right: MeshbaseSpace.md,
                   top: topOffset + 52,
                   child: IconButton.filledTonal(
-                    tooltip: 'Offline maps',
+                    tooltip: strings.mapOfflineMaps,
                     icon: Icon(
                       _region == null
                           ? Icons.file_download_outlined
@@ -2337,7 +2314,7 @@ class MapPageState extends State<MapPage> {
                             const SizedBox(width: MeshbaseSpace.xs),
                             Expanded(
                               child: Text(
-                                Strings.mapStateLoadError,
+                                strings.mapStateLoadError,
                                 maxLines: 2,
                                 style: theme.textTheme.bodySmall,
                               ),
@@ -2359,7 +2336,7 @@ class MapPageState extends State<MapPage> {
                     child: _buildBoundedOverlay(
                       context,
                       maxWidth: 560,
-                      semanticLabel: 'Observed path',
+                      semanticLabel: strings.mapObservedPath,
                       child: TraceReplay(
                         key: ObjectKey(replay),
                         trace: replay,
@@ -2377,7 +2354,7 @@ class MapPageState extends State<MapPage> {
                     child: _buildBoundedOverlay(
                       context,
                       maxWidth: 560,
-                      semanticLabel: Strings.mapMarkerCardTitle,
+                      semanticLabel: strings.mapMarkerCardTitle,
                       child: _buildMarkerCard(
                         context,
                         selected,
@@ -2442,10 +2419,11 @@ class _MapLifecycleObserver with WidgetsBindingObserver {
 /// `just now`, `3 min ago`, `2 h ago`, `3 d ago`.
 String _mapPhoneAge(DateTime capturedAt, DateTime now) {
   final elapsed = now.difference(capturedAt);
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
-  if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
-  if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
-  return '${elapsed.inDays} d ago';
+  if (elapsed.isNegative || elapsed.inMinutes < 1)
+    return strings.chatMessageJustNow;
+  if (elapsed.inHours < 1) return strings.mapMinAgo(elapsed.inMinutes);
+  if (elapsed.inDays < 1) return strings.mapHAgo(elapsed.inHours);
+  return strings.mapDAgo(elapsed.inDays);
 }
 
 class _MapInfoLine extends StatelessWidget {

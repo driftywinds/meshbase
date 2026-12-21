@@ -130,11 +130,15 @@ The project targets **Flutter 3.50.3 / Dart 3.14.3**. The Flutter app entry
 point is `lib/main.dart`, the Android application ID is `com.dw.meshbase`, and
 the minimum Android version follows Flutter's `minSdkVersion`.
 
+For user-facing text or a new language, follow the
+[localization guide](docs/localization.md) for Flutter and native Android.
+
 There is deliberately **no Android SDK on the development machine**: APKs are
 built in GitHub Actions. The local gate is:
 
 ```powershell
 flutter pub get
+flutter gen-l10n
 dart pub get -C packages/meshcore_protocol
 dart format --output=none --set-exit-if-changed lib test packages/meshcore_protocol/lib packages/meshcore_protocol/test
 flutter analyze

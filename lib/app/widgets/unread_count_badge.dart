@@ -8,7 +8,7 @@ import '../theme/meshbase_theme.dart';
 /// This is a deliberate app display cap (like M3 `Badge.count`'s default
 /// `999+`), not a protocol limit: it keeps the badge narrow on both the chat
 /// list row and the navigation bar. The true count is still what
-/// [Strings.unreadCountSemantics] announces on the chat-list row.
+/// [strings.unreadCountSemantics] announces on the chat-list row.
 const int _maxUnreadCount = 99;
 
 /// The visible label for an unread count badge.
@@ -53,7 +53,7 @@ class UnreadCountLabel extends StatelessWidget {
 ///
 /// It is handed to the [ListTile] as `trailing`, a loose-height slot; nothing
 /// in here may expand to fill that slot. The row already announces
-/// [Strings.unreadCountSemantics] in its own semantics node, so the count text
+/// [strings.unreadCountSemantics] in its own semantics node, so the count text
 /// is excluded from semantics and only the pill carries the full-count label.
 ///
 /// The pill is 20dp high and at least 20dp wide with 6dp of horizontal
@@ -66,6 +66,7 @@ class UnreadCountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Material(
       // Transparency avoids an extra opaque surface, but inherits the
       // Material 3 default elevation tint; elevation 0 keeps the token colour.
@@ -73,7 +74,7 @@ class UnreadCountBadge extends StatelessWidget {
       elevation: 0,
       child: Semantics(
         container: false,
-        label: Strings.unreadCountSemantics(count),
+        label: strings.unreadCountSemantics(count),
         child: Container(
           key: const ValueKey<String>('unread-badge-pill'),
           height: 20,

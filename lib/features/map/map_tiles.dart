@@ -110,13 +110,13 @@ SimpleAttributionLayer buildMapAttribution(BuildContext context) {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         Text(
-          Strings.mapAttribution,
+          strings.mapAttribution,
           style: theme.textTheme.labelSmall?.copyWith(
             color: context.palette.textSecondary,
           ),
         ),
         Text(
-          Strings.mapCopyrightUrl,
+          strings.mapCopyrightUrl,
           style: theme.textTheme.labelSmall?.copyWith(
             color: context.palette.textSecondary,
             fontSize: 10,

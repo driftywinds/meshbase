@@ -16,7 +16,7 @@ Future<void> _openClear(WidgetTester tester, AppModel model) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text(Strings.appTab));
+  await tester.tap(find.text(strings.appTab));
   await tester.pumpAndSettle();
   await tester.ensureVisible(
     find.byKey(const ValueKey<String>('clear-history-setting')),
@@ -35,14 +35,14 @@ void main() {
       final model = testModel();
       model.setMuted('channel:public', true);
       await _openClear(tester, model);
-      expect(find.text(Strings.clearHistoryLabel), findsWidgets);
+      expect(find.text(strings.clearHistoryLabel), findsWidgets);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('clear-history-setting')),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.clearHistoryConfirmTitle), findsOneWidget);
-      await tester.tap(find.text(Strings.cancelAction));
+      expect(find.text(strings.clearHistoryConfirmTitle), findsOneWidget);
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(model.threadKeys, isNotEmpty);
 
@@ -59,7 +59,7 @@ void main() {
       expect(model.contacts, isNotEmpty);
       expect(model.channels, isNotEmpty);
       expect(model.mutedThreads, isNotEmpty);
-      expect(find.text(Strings.clearHistoryDone), findsOneWidget);
+      expect(find.text(strings.clearHistoryDone), findsOneWidget);
       expect(
         tester
             .widget<ListTile>(
@@ -87,7 +87,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.appTab));
+    await tester.tap(find.text(strings.appTab));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey<String>('clear-history-setting')),
@@ -100,9 +100,9 @@ void main() {
       find.byKey(const ValueKey<String>('clear-history-confirm')),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.clearHistoryFailed), findsOneWidget);
+    expect(find.text(strings.clearHistoryFailed), findsOneWidget);
     expect(model.threadKeys, isNotEmpty);
-    expect(find.text(Strings.clearHistoryDone), findsNothing);
+    expect(find.text(strings.clearHistoryDone), findsNothing);
   });
 }
 

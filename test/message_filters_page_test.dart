@@ -101,6 +101,7 @@ void main() {
       await tap('Save');
       expect(store.rules.names, {'alice'});
       await tap('Hidden messages');
+      expect(find.text('Blocked channel name'), findsOneWidget);
       expect(find.text('test restore'), findsOneWidget);
       final unread = model.unreadFor('channel:public');
       await tap('Restore');

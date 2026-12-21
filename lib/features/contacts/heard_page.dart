@@ -24,6 +24,7 @@ class HeardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: model,
       builder: (BuildContext context, Widget? _) {
@@ -31,11 +32,11 @@ class HeardPage extends StatelessWidget {
         final radio = model.device?.publicKeyHex ?? '';
         return Scaffold(
           appBar: AppBar(
-            title: const Text(Strings.heardTitle),
+            title: Text(strings.heardTitle),
             actions: <Widget>[
               if (controller?.store != null && NodeWatchlist.valid(radio))
                 IconButton(
-                  tooltip: 'Node watchlist',
+                  tooltip: strings.heardNodeWatchlist,
                   icon: const Icon(Icons.visibility_outlined),
                   onPressed: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
@@ -50,23 +51,23 @@ class HeardPage extends StatelessWidget {
               if (nodes.isNotEmpty)
                 IconButton(
                   key: const ValueKey<String>('heard-clear'),
-                  tooltip: Strings.heardClearAction,
+                  tooltip: strings.heardClearAction,
                   icon: const Icon(Icons.delete_sweep_outlined),
                   onPressed: () => _confirmClear(context),
                 ),
             ],
           ),
           body: nodes.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.hearing_disabled,
-                  title: Strings.heardEmptyTitle,
-                  body: Strings.heardEmptyBody,
+                  title: strings.heardEmptyTitle,
+                  body: strings.heardEmptyBody,
                 )
               : Column(
                   children: <Widget>[
-                    const StatusBanner(
+                    StatusBanner(
                       text:
-                          '${Strings.heardScopeCaveat}. ${Strings.heardScopeNote}',
+                          '${strings.heardScopeCaveat}. ${strings.heardScopeNote}',
                       icon: Icons.info_outline,
                     ),
                     Expanded(
@@ -111,7 +112,7 @@ class HeardPage extends StatelessWidget {
       ),
     );
     if (added == true && context.mounted) {
-      _snack(context, Strings.heardAdded);
+      _snack(context, strings.heardAdded);
     }
   }
 
@@ -119,19 +120,19 @@ class HeardPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(Strings.heardClearConfirmTitle),
-        content: const Text(Strings.heardClearConfirmBody),
+        title: Text(strings.heardClearConfirmTitle),
+        content: Text(strings.heardClearConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.heardClearConfirmAction),
+            child: Text(strings.heardClearConfirmAction),
           ),
         ],
       ),
@@ -144,7 +145,7 @@ class HeardPage extends StatelessWidget {
       } else {
         model.clearHeardNodes();
       }
-      if (context.mounted) _snack(context, Strings.heardClearDone);
+      if (context.mounted) _snack(context, strings.heardClearDone);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }
@@ -172,6 +173,7 @@ class _HeardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final secondary = theme.textTheme.bodySmall?.copyWith(
       color: context.palette.textSecondary,
@@ -203,27 +205,27 @@ class _HeardRow extends StatelessWidget {
             children: <Widget>[
               if (node.appObserved)
                 MeshChip(
-                  label: Strings.heardAppObserved,
+                  label: strings.heardAppObserved,
                   icon: Icons.hearing,
                   color: context.palette.onAccentContainer,
                   background: context.palette.accentContainer,
                 ),
               if (node.radioRetained)
-                const MeshChip(
-                  label: Strings.heardRadioRetained,
+                MeshChip(
+                  label: strings.heardRadioRetained,
                   icon: Icons.contacts_outlined,
                 ),
               MeshChip(
                 label: node.saved
-                    ? Strings.heardInContacts
-                    : Strings.heardNotInContacts,
+                    ? strings.heardInContacts
+                    : strings.heardNotInContacts,
                 icon: node.saved ? Icons.check : Icons.person_add_alt,
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            'Route: ${node.routeLabel} · Location: ${node.locationLabel}',
+            strings.heardRouteLocation(node.routeLabel, node.locationLabel),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: secondary,

@@ -5,6 +5,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/notifications.dart';
 import '../../core/profile_link.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 import '../../core/tuning_profile.dart';
 
 class ProfileRow extends StatelessWidget {
@@ -22,10 +23,8 @@ class ProfileRow extends StatelessWidget {
       value = link.encoded;
     } on Object {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'This profile cannot be shared. Check its name and tuning.',
-          ),
+        SnackBar(
+          content: Text(strings.profileTransferThisProfileCannotBeSharedCheck),
         ),
       );
       return;
@@ -46,12 +45,12 @@ class ProfileRow extends StatelessWidget {
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
-        title: const Text('Share tuning profile'),
+        title: Text(strings.profileTransferShareTuningProfile),
         content: SelectableText(value),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('Close'),
+            child: Text(strings.closeAction),
           ),
           FilledButton(
             onPressed: () async {
@@ -61,13 +60,15 @@ class ProfileRow extends StatelessWidget {
               } on Object {
                 if (context.mounted)
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Select the link to copy it manually.'),
+                    SnackBar(
+                      content: Text(
+                        strings.profileTransferSelectTheLinkToCopyIt,
+                      ),
                     ),
                   );
               }
             },
-            child: const Text('Copy link'),
+            child: Text(strings.profileTransferCopyLink),
           ),
         ],
       ),
@@ -76,16 +77,17 @@ class ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Share profile',
+          tooltip: strings.profileTransferShareProfile,
           icon: const Icon(Icons.share_outlined),
           onPressed: () => _share(context),
         ),
         IconButton(
-          tooltip: 'Delete profile',
+          tooltip: strings.profileTransferDeleteProfile,
           icon: const Icon(Icons.delete_outline),
           onPressed: remove,
         ),
@@ -94,7 +96,10 @@ class ProfileRow extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(link.name, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          link.name == RadioProfiles.undo ? strings.profileUndoName : link.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 4),
         Text(
           link.profile.summary,
@@ -156,7 +161,9 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
   void _parse() {
     preview = ProfileLink.parse(input.text);
     final suggested = preview?.name ?? '';
-    name.text = suggested == RadioProfiles.undo ? 'Imported tuning' : suggested;
+    name.text = suggested == RadioProfiles.undo
+        ? strings.profileTransferImportedTuning
+        : suggested;
     error = null;
   }
 
@@ -172,7 +179,7 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
     if (value == null || saving) return;
     final label = name.text.trim();
     if (!ProfileLink.validName(label) || label == RadioProfiles.undo) {
-      setState(() => error = 'Choose a name of 1–60 characters.');
+      setState(() => error = strings.profileTransferChooseANameOf160Characters);
       return;
     }
     setState(() => saving = true);
@@ -182,16 +189,20 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
         throw StateError('No profile store');
       if ((await store.profiles.load(owner)).containsKey(label)) {
         if (mounted)
-          setState(() => error = 'A profile with this name already exists.');
+          setState(
+            () => error = strings.profileTransferAProfileWithThisNameAlready,
+          );
         return;
       }
       if (!mounted || widget.radio.model.device?.publicKeyHex != owner)
-        throw StateError('Radio changed');
+        throw StateError(strings.directoryRadioChanged);
       await store.profiles.save(owner, label, value.profile);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile imported. Radio tuning is unchanged.'),
+          SnackBar(
+            content: Text(
+              strings.profileTransferProfileImportedRadioTuningIsUnchanged,
+            ),
           ),
         );
         Navigator.pop(context);
@@ -199,8 +210,7 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
     } on Object {
       if (mounted)
         setState(
-          () => error =
-              'Could not save this profile. Check the radio and storage.',
+          () => error = strings.profileTransferCouldNotSaveThisProfileCheck,
         );
     } finally {
       if (mounted) setState(() => saving = false);
@@ -208,90 +218,94 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Import profile')),
-    body: SafeArea(
-      child: ListenableBuilder(
-        listenable: widget.radio.model,
-        builder: (context, _) {
-          final d = widget.radio.model.device;
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                controller: input,
-                enabled: !saving,
-                minLines: 1,
-                maxLines: 3,
-                autocorrect: false,
-                enableSuggestions: false,
-                onChanged: (_) => setState(_parse),
-                decoration: InputDecoration(
-                  labelText: 'Profile link',
-                  hintText: 'meshbase://profile/…',
-                  errorMaxLines: 3,
-                  errorText: preview == null && input.text.isNotEmpty
-                      ? 'Invalid or unsupported tuning link.'
-                      : null,
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.profileTransferImportProfile)),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: widget.radio.model,
+          builder: (context, _) {
+            final d = widget.radio.model.device;
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                TextField(
+                  controller: input,
+                  enabled: !saving,
+                  minLines: 1,
+                  maxLines: 3,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onChanged: (_) => setState(_parse),
+                  decoration: InputDecoration(
+                    labelText: strings.profileTransferProfileLink,
+                    hintText: 'meshbase://profile/…',
+                    errorMaxLines: 3,
+                    errorText: preview == null && input.text.isNotEmpty
+                        ? strings.profileTransferInvalidOrUnsupportedTuningLink
+                        : null,
+                  ),
                 ),
-              ),
-              if (preview case final value?) ...[
-                const SizedBox(height: 24),
-                Text(
-                  'Shared tuning',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(value.profile.summary),
-                if (d != null) ...[
-                  const SizedBox(height: 16),
+                if (preview case final value?) ...[
+                  const SizedBox(height: 24),
                   Text(
-                    'Last known tuning · ${d.nodeName}',
+                    strings.profileTransferSharedTuning,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(TuningProfile.capture(d).summary),
-                ],
-                const SizedBox(height: 16),
-                const Text(
-                  'Only save profiles from sources you trust. Import stores a local copy. To apply it later, open Tuning profiles and review the radio settings.',
-                ),
-                if (value.profile.repeat) ...[
-                  const SizedBox(height: MeshbaseSpace.sm),
-                  const Text(
-                    'Repeat requires a permitted frequency on the target radio.',
+                  Text(value.profile.summary),
+                  if (d != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      strings.profileTransferLastKnownTuning(d.nodeName),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(TuningProfile.capture(d).summary),
+                  ],
+                  const SizedBox(height: 16),
+                  Text(strings.profileTransferOnlySaveProfilesFromSourcesYou),
+                  if (value.profile.repeat) ...[
+                    const SizedBox(height: MeshbaseSpace.sm),
+                    Text(
+                      strings
+                          .profileTransferRepeatRequiresAPermittedFrequencyOn,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: name,
+                    enabled: !saving,
+                    maxLength: 60,
+                    onChanged: (_) => setState(() => error = null),
+                    decoration: InputDecoration(
+                      labelText: strings.profileTransferProfileName,
+                      errorText: error,
+                      errorMaxLines: 4,
+                    ),
                   ),
-                ],
-                const SizedBox(height: 16),
-                TextField(
-                  controller: name,
-                  enabled: !saving,
-                  maxLength: 60,
-                  onChanged: (_) => setState(() => error = null),
-                  decoration: InputDecoration(
-                    labelText: 'Profile name',
-                    errorText: error,
-                    errorMaxLines: 4,
-                  ),
-                ),
-                if (d == null || widget.radio.store == null) ...[
+                  if (d == null || widget.radio.store == null) ...[
+                    const SizedBox(height: MeshbaseSpace.lg),
+                    Text(strings.profileTransferConnectARadioFirstThenReopen),
+                  ],
                   const SizedBox(height: MeshbaseSpace.lg),
-                  const Text(
-                    'Connect a radio first, then reopen or paste this link.',
+                  FilledButton(
+                    onPressed: saving || d == null || widget.radio.store == null
+                        ? null
+                        : () => _save(d.publicKeyHex),
+                    child: Text(
+                      saving
+                          ? strings.profileTransferSaving
+                          : strings.profileTransferSaveProfile,
+                    ),
                   ),
                 ],
-                const SizedBox(height: MeshbaseSpace.lg),
-                FilledButton(
-                  onPressed: saving || d == null || widget.radio.store == null
-                      ? null
-                      : () => _save(d.publicKeyHex),
-                  child: Text(saving ? 'Saving…' : 'Save profile'),
-                ),
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

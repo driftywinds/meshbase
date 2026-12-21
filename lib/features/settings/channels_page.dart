@@ -48,7 +48,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
     if (_busy) return;
     final session = _controller.session;
     if (session == null) {
-      _snack(Strings.disconnected);
+      _snack(strings.disconnected);
       return;
     }
     try {
@@ -64,11 +64,11 @@ class _ChannelsPageState extends State<ChannelsPage> {
               handled = true;
               final result = ChannelQr.parse(raw);
               Navigator.of(page).pop(result);
-              if (result == null) _snack(Strings.channelQrInvalid);
+              if (result == null) _snack(strings.channelQrInvalid);
             }
 
             return Scaffold(
-              appBar: AppBar(title: const Text(Strings.scanChannelQr)),
+              appBar: AppBar(title: Text(strings.scanChannelQr)),
               body: SafeArea(
                 child:
                     widget.scannerBuilder?.call(page, detected) ??
@@ -80,13 +80,13 @@ class _ChannelsPageState extends State<ChannelsPage> {
       );
       if (imported == null || !mounted) return;
       if (!identical(session, _controller.session)) {
-        _snack(Strings.disconnected);
+        _snack(strings.disconnected);
         return;
       }
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text(Strings.addChannelAction),
+          title: Text(strings.addChannelAction),
           scrollable: true,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,35 +97,35 @@ class _ChannelsPageState extends State<ChannelsPage> {
                 style: Theme.of(dialog).textTheme.titleMedium,
               ),
               const SizedBox(height: MeshbaseSpace.sm),
-              const Text(Strings.channelQrConfirm),
+              Text(strings.channelQrConfirm),
               if (imported.regionScope?.isNotEmpty == true) ...[
                 const SizedBox(height: MeshbaseSpace.sm),
-                Text(Strings.channelQrScope(imported.regionScope!)),
+                Text(strings.channelQrScope(imported.regionScope!)),
               ],
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text(Strings.addChannelAction),
+              child: Text(strings.addChannelAction),
             ),
           ],
         ),
       );
       if (confirmed != true || !mounted) return;
       if (!identical(session, _controller.session)) {
-        _snack(Strings.disconnected);
+        _snack(strings.disconnected);
         return;
       }
       setState(() => _busy = true);
       final slots = await _controller.readChannelSlots();
       if (!mounted) return;
       if (!identical(session, _controller.session)) {
-        _snack(Strings.disconnected);
+        _snack(strings.disconnected);
         return;
       }
       if (slots.any(
@@ -135,7 +135,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
             (s.name == imported.name ||
                 hexOfBytes(s.secret) == imported.secretHex),
       )) {
-        _snack(Strings.channelQrDuplicate);
+        _snack(strings.channelQrDuplicate);
         return;
       }
       final index = slots.indexWhere(
@@ -144,8 +144,8 @@ class _ChannelsPageState extends State<ChannelsPage> {
       if (index < 0) {
         _snack(
           slots.contains(null)
-              ? Strings.channelQrUnread
-              : Strings.noFreeChannel,
+              ? strings.channelQrUnread
+              : strings.noFreeChannel,
         );
         return;
       }
@@ -155,7 +155,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         secret: parseHexBytes(imported.secretHex, length: 16)!,
         onlyIfEmpty: true,
       );
-      _snack(Strings.changeApplied);
+      _snack(strings.changeApplied);
     } on Object catch (error) {
       _snack(describeError(error));
     } finally {
@@ -196,7 +196,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         (int i) => i,
       ).firstWhere((int i) => !used.contains(i), orElse: () => -1);
       if (free < 0) {
-        _snack(Strings.noFreeChannel);
+        _snack(strings.noFreeChannel);
         return;
       }
       index = free;
@@ -207,8 +207,8 @@ class _ChannelsPageState extends State<ChannelsPage> {
     // stay blocked while a stored key can be shown or kept unchanged.
     String? heldSecretHex;
     if (editing && storedSecretHex.isNotEmpty) {
-      if (!await SecureDisplay.authenticate(Strings.channelKeyLabel)) {
-        if (mounted) _snack(Strings.screenLockFailed);
+      if (!await SecureDisplay.authenticate(strings.channelKeyLabel)) {
+        if (mounted) _snack(strings.screenLockFailed);
         return;
       }
       if (!mounted) return;
@@ -234,7 +234,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
               ? null
               : () async {
                   if (!await SecureDisplay.authenticate(
-                    Strings.channelKeyLabel,
+                    strings.channelKeyLabel,
                   )) {
                     return null;
                   }
@@ -253,7 +253,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         name: result.name,
         secret: result.secret,
       );
-      _snack(Strings.changeApplied);
+      _snack(strings.changeApplied);
     } on Object catch (error) {
       _snack(describeError(error));
     } finally {
@@ -266,19 +266,19 @@ class _ChannelsPageState extends State<ChannelsPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.removeChannelConfirmTitle),
-        content: const Text(Strings.removeChannelConfirmBody),
+        title: Text(strings.removeChannelConfirmTitle),
+        content: Text(strings.removeChannelConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.removeChannelAction),
+            child: Text(strings.removeChannelAction),
           ),
         ],
       ),
@@ -293,7 +293,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         name: '',
         secret: List<int>.filled(16, 0),
       );
-      _snack(Strings.changeApplied);
+      _snack(strings.changeApplied);
     } on Object catch (error) {
       _snack(describeError(error));
     } finally {
@@ -304,25 +304,25 @@ class _ChannelsPageState extends State<ChannelsPage> {
   Future<void> _sendData(ChatChannelView channel) async {
     final typeText = await promptText(
       context,
-      title: Strings.channelDataType,
+      title: strings.channelDataType,
       initial: '1',
-      hint: Strings.channelDataTypeHint,
+      hint: strings.channelDataTypeHint,
     );
     if (typeText == null || !mounted) return;
     final dataType = int.tryParse(typeText, radix: 16);
     if (dataType == null || dataType < 1 || dataType > 0xFFFF) {
-      _snack(Strings.invalidValue);
+      _snack(strings.invalidValue);
       return;
     }
     final payloadText = await promptText(
       context,
-      title: Strings.channelDataPayload,
-      hint: Strings.dataHexHint,
+      title: strings.channelDataPayload,
+      hint: strings.dataHexHint,
     );
     if (payloadText == null || !mounted) return;
     final payload = parseAnyHexBytes(payloadText);
     if (payload == null || payload.length > 165) {
-      _snack(Strings.invalidValue);
+      _snack(strings.invalidValue);
       return;
     }
     try {
@@ -331,7 +331,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         dataType: dataType,
         payload: payload,
       );
-      _snack(Strings.commandSent);
+      _snack(strings.commandSent);
     } on Object catch (error) {
       _snack(describeError(error));
     }
@@ -339,13 +339,14 @@ class _ChannelsPageState extends State<ChannelsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.channelsTitle),
+        title: Text(strings.channelsTitle),
         actions: <Widget>[
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
-            tooltip: Strings.scanChannelQr,
+            tooltip: strings.scanChannelQr,
             onPressed: _busy ? null : _scanChannel,
           ),
           if (_busy)
@@ -360,7 +361,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: Strings.addChannelAction,
+        tooltip: strings.addChannelAction,
         onPressed: _busy ? null : () => _edit(),
         child: const Icon(Icons.add),
       ),
@@ -374,10 +375,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
               return ai.compareTo(bi);
             });
           if (channels.isEmpty) {
-            return const EmptyState(
-              icon: Icons.tag,
-              title: Strings.channelsEmpty,
-            );
+            return EmptyState(icon: Icons.tag, title: strings.channelsEmpty);
           }
           return ListView(
             padding: const EdgeInsets.only(top: MeshbaseSpace.md, bottom: 88),
@@ -389,8 +387,8 @@ class _ChannelsPageState extends State<ChannelsPage> {
                       leading: MeshAvatar(seed: channel.name, icon: Icons.tag),
                       title: Text(channel.name),
                       subtitle: Text(
-                        '${Strings.channelSendDataKey} ${channel.hashLabel} · '
-                        '${Strings.channelSlot(int.parse(channel.id))}',
+                        '${strings.channelSendDataKey} ${channel.hashLabel} · '
+                        '${strings.channelSlot(int.parse(channel.id))}',
                         style: TextStyle(color: context.palette.textSecondary),
                       ),
                       onTap: _busy ? null : () => _edit(channel: channel),
@@ -398,12 +396,12 @@ class _ChannelsPageState extends State<ChannelsPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           IconButton(
-                            tooltip: Strings.channelSendData,
+                            tooltip: strings.channelSendData,
                             icon: const Icon(Icons.send_outlined),
                             onPressed: _busy ? null : () => _sendData(channel),
                           ),
                           IconButton(
-                            tooltip: Strings.removeChannelAction,
+                            tooltip: strings.removeChannelAction,
                             icon: const Icon(Icons.delete_outline),
                             onPressed: _busy ? null : () => _remove(channel),
                           ),
@@ -486,8 +484,8 @@ class _ChannelDialogState extends State<_ChannelDialog> {
       if (qr == null) {
         setState(
           () => _keyError = secret == null
-              ? Strings.screenLockFailed
-              : Strings.invalidChannelKey,
+              ? strings.screenLockFailed
+              : strings.invalidChannelKey,
         );
         return;
       }
@@ -516,19 +514,16 @@ class _ChannelDialogState extends State<_ChannelDialog> {
                       fit: BoxFit.scaleDown,
                       child: ContactQrImage(
                         data: qr.encode(),
-                        semanticsLabel: Strings.shareChannelQr,
+                        semanticsLabel: strings.shareChannelQr,
                       ),
                     ),
                   ),
                   const SizedBox(height: MeshbaseSpace.md),
-                  const Text(
-                    Strings.channelQrWarning,
-                    textAlign: TextAlign.center,
-                  ),
+                  Text(strings.channelQrWarning, textAlign: TextAlign.center),
                   const SizedBox(height: MeshbaseSpace.sm),
                   TextButton(
                     onPressed: () => Navigator.pop(dialog),
-                    child: const Text(Strings.closeAction),
+                    child: Text(strings.closeAction),
                   ),
                 ],
               ),
@@ -563,7 +558,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
   void _hashtag() {
     final name = _name.text.trim();
     if (!name.startsWith('#') || name.length < 2) {
-      setState(() => _nameError = Strings.invalidHashtagName);
+      setState(() => _nameError = strings.invalidHashtagName);
       return;
     }
     _secret.text = hexOfBytes(hashtagChannelKey(name));
@@ -582,7 +577,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
     setState(() {
       _busy = false;
       _revealedKey = revealed;
-      if (revealed == null) _keyError = Strings.screenLockFailed;
+      if (revealed == null) _keyError = strings.screenLockFailed;
     });
   }
 
@@ -599,8 +594,8 @@ class _ChannelDialogState extends State<_ChannelDialog> {
         : widget.onKeepSecret == null;
     if (nameInvalid || keyInvalid) {
       setState(() {
-        if (nameInvalid) _nameError = Strings.invalidChannelName;
-        if (keyInvalid) _keyError = Strings.invalidChannelKey;
+        if (nameInvalid) _nameError = strings.invalidChannelName;
+        if (keyInvalid) _keyError = strings.invalidChannelKey;
       });
       return;
     }
@@ -616,13 +611,13 @@ class _ChannelDialogState extends State<_ChannelDialog> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (key == null) {
-      setState(() => _keyError = Strings.invalidChannelKey);
+      setState(() => _keyError = strings.invalidChannelKey);
       return;
     }
     // The firmware refuses an all-zero key for a named channel (it would be
     // the public hashtag key); Commands.setChannel checks the same rule.
     if (key.every((int b) => b == 0)) {
-      setState(() => _keyError = Strings.invalidChannelKey);
+      setState(() => _keyError = strings.invalidChannelKey);
       return;
     }
     Navigator.of(context).pop(_ChannelEdit(name, key));
@@ -645,7 +640,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
               Expanded(
                 child: Text(
                   revealed == null
-                      ? Strings.channelKeyStoredHint
+                      ? strings.channelKeyStoredHint
                       : _formatSpacedHex(revealed),
                   key: const ValueKey<String>('channel-key-status'),
                 ),
@@ -654,7 +649,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
                 TextButton(
                   key: const ValueKey<String>('channel-key-reveal'),
                   onPressed: _busy ? null : _revealStored,
-                  child: const Text(Strings.revealAction),
+                  child: Text(strings.revealAction),
                 ),
             ],
           ),
@@ -676,7 +671,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
       enableIMEPersonalizedLearning: false,
       autofillHints: const <String>[],
       decoration: InputDecoration(
-        hintText: Strings.channelKeyHint,
+        hintText: strings.channelKeyHint,
         errorText: _keyError,
       ),
       onChanged: (_) {
@@ -698,8 +693,9 @@ class _ChannelDialogState extends State<_ChannelDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return AlertDialog(
-      title: const Text(Strings.channelEditTitle),
+      title: Text(strings.channelEditTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -710,7 +706,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
               autofocus: true,
               enabled: !_busy,
               decoration: InputDecoration(
-                hintText: Strings.channelNameHint,
+                hintText: strings.channelNameHint,
                 errorText: _nameError,
               ),
               onChanged: (_) {
@@ -729,21 +725,21 @@ class _ChannelDialogState extends State<_ChannelDialog> {
                   TextButton.icon(
                     onPressed: _busy ? null : _showQr,
                     icon: const Icon(Icons.qr_code),
-                    label: const Text(Strings.shareChannelQr),
+                    label: Text(strings.shareChannelQr),
                   ),
                 if (widget.hasStoredSecret && !_replacingKey)
                   TextButton(
                     key: const ValueKey<String>('channel-key-replace'),
                     onPressed: _busy ? null : _startReplacing,
-                    child: const Text(Strings.replaceChannelKeyAction),
+                    child: Text(strings.replaceChannelKeyAction),
                   ),
                 TextButton(
                   onPressed: _busy ? null : _generate,
-                  child: const Text(Strings.generateKeyAction),
+                  child: Text(strings.generateKeyAction),
                 ),
                 TextButton(
                   onPressed: _busy ? null : _hashtag,
-                  child: const Text(Strings.hashtagKeyAction),
+                  child: Text(strings.hashtagKeyAction),
                 ),
               ],
             ),
@@ -753,11 +749,11 @@ class _ChannelDialogState extends State<_ChannelDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text(Strings.cancelAction),
+          child: Text(strings.cancelAction),
         ),
         TextButton(
           onPressed: _busy ? null : _save,
-          child: const Text(Strings.saveAction),
+          child: Text(strings.saveAction),
         ),
       ],
     );

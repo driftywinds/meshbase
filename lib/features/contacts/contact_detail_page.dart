@@ -37,6 +37,7 @@ class ContactDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ListenableBuilder(
       listenable: model,
       builder: (BuildContext context, Widget? _) {
@@ -44,9 +45,9 @@ class ContactDetailPage extends StatelessWidget {
         if (contact == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(
+            body: EmptyState(
               icon: Icons.person_off_outlined,
-              title: Strings.contactsEmptyTitle,
+              title: strings.contactsEmptyTitle,
             ),
           );
         }
@@ -63,12 +64,12 @@ class ContactDetailPage extends StatelessWidget {
         final loggedIn =
             controller?.isLoggedIn(contact.publicKeyPrefix) ?? false;
         final flagLabels = <String>[
-          if (contact.favourite) Strings.favouriteLabel,
-          if (contact.telemetryBaseAllowed) Strings.telemetryBaseLabel,
-          if (contact.telemetryLocationAllowed) Strings.telemetryLocationLabel,
+          if (contact.favourite) strings.favouriteLabel,
+          if (contact.telemetryBaseAllowed) strings.telemetryBaseLabel,
+          if (contact.telemetryLocationAllowed) strings.telemetryLocationLabel,
           if (contact.telemetryEnvironmentAllowed)
-            Strings.telemetryEnvironmentLabel,
-          if (contact.remoteCliAllowed) Strings.remoteCliLabel,
+            strings.telemetryEnvironmentLabel,
+          if (contact.remoteCliAllowed) strings.remoteCliLabel,
         ];
 
         return Scaffold(
@@ -77,7 +78,7 @@ class ContactDetailPage extends StatelessWidget {
             actions: <Widget>[
               if (controller != null)
                 IconButton(
-                  tooltip: Strings.editContactAction,
+                  tooltip: strings.editContactAction,
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: connected ? () => _edit(context, contact) : null,
                 ),
@@ -121,7 +122,7 @@ class ContactDetailPage extends StatelessWidget {
                         MeshChip(label: contact.typeLabel),
                         if (contact.favourite)
                           MeshChip(
-                            label: Strings.favouriteLabel,
+                            label: strings.favouriteLabel,
                             icon: Icons.star,
                             color: context.palette.onAccentContainer,
                             background: context.palette.accentContainer,
@@ -131,7 +132,9 @@ class ContactDetailPage extends StatelessWidget {
                     if (contact.lastAdvert != null) ...<Widget>[
                       const SizedBox(height: MeshbaseSpace.sm),
                       Text(
-                        'Heard ${formatAge(contact.lastAdvert!)}',
+                        strings.contactDetailHeard(
+                          formatAge(contact.lastAdvert!),
+                        ),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -146,7 +149,7 @@ class ContactDetailPage extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => _openThread(context, contact),
                     icon: const Icon(Icons.forum_outlined),
-                    label: const Text(Strings.messageAction),
+                    label: Text(strings.messageAction),
                   ),
                 )
               else
@@ -164,8 +167,8 @@ class ContactDetailPage extends StatelessWidget {
                       Expanded(
                         child: Text(
                           contact.type == ContactType.roomServer
-                              ? Strings.roomPostNeedsLogin
-                              : Strings.repeaterManagedNote,
+                              ? strings.roomPostNeedsLogin
+                              : strings.repeaterManagedNote,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: context.palette.textSecondary,
                           ),
@@ -180,7 +183,7 @@ class ContactDetailPage extends StatelessWidget {
                   child: Center(
                     child: TextButton.icon(
                       icon: const Icon(Icons.insights),
-                      label: const Text('Delivery insights'),
+                      label: Text(strings.contactDetailDeliveryInsights),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => InsightsPage(
@@ -192,26 +195,26 @@ class ContactDetailPage extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SectionHeader(Strings.contactDetailsSection),
+              SectionHeader(strings.contactDetailsSection),
               MeshCard(
                 children: <Widget>[
                   _InfoRow(
-                    label: Strings.contactType,
+                    label: strings.contactType,
                     value: contact.typeLabel,
                   ),
                   _InfoRow(
-                    label: Strings.nodeNameLabel,
+                    label: strings.nodeNameLabel,
                     value: contact.name,
                     trailing: controller == null
                         ? null
                         : IconButton(
                             icon: const Icon(Icons.edit_outlined, size: 18),
-                            tooltip: Strings.nodeNameEditAction,
+                            tooltip: strings.nodeNameEditAction,
                             onPressed: () => _editNodeName(context, contact),
                           ),
                   ),
                   _InfoRow(
-                    label: Strings.localNameLabel,
+                    label: strings.localNameLabel,
                     value: contact.localName.trim().isEmpty
                         ? '—'
                         : contact.localName,
@@ -219,18 +222,18 @@ class ContactDetailPage extends StatelessWidget {
                         ? null
                         : IconButton(
                             icon: const Icon(Icons.edit_outlined, size: 18),
-                            tooltip: Strings.localNameEditAction,
+                            tooltip: strings.localNameEditAction,
                             onPressed: () => _editLocalName(context, contact),
                           ),
                   ),
                   _InfoRow(
-                    label: Strings.lastHeardLabel,
+                    label: strings.lastHeardLabel,
                     value: contact.lastAdvert == null
                         ? '—'
                         : _formatDateTime(contact.lastAdvert!),
                   ),
                   _InfoRow(
-                    label: Strings.lastModifiedLabel,
+                    label: strings.lastModifiedLabel,
                     value: contact.lastmod == 0
                         ? '—'
                         : _formatDateTime(
@@ -240,32 +243,32 @@ class ContactDetailPage extends StatelessWidget {
                           ),
                   ),
                   _InfoRow(
-                    label: Strings.connectionLabel,
+                    label: strings.connectionLabel,
                     value: contact.pathLabel,
                   ),
                   if (!contact.pathUnknown) ...<Widget>[
                     RawValueRow(
-                      label: Strings.pathBytesLabel,
+                      label: strings.pathBytesLabel,
                       value: hexOrDash(contact.outPathHex),
                       monospace: true,
-                      caption: Strings.pathBytesCaption,
+                      caption: strings.pathBytesCaption,
                     ),
                   ],
                   RawValueRow(
-                    label: Strings.flagsLabel,
+                    label: strings.flagsLabel,
                     value: flagLabels.isEmpty ? '—' : flagLabels.join(', '),
-                    caption: Strings.flagsCaption,
+                    caption: strings.flagsCaption,
                   ),
                   if (contact.latE6 != null && contact.lonE6 != null)
                     RawValueRow(
-                      label: Strings.positionLabel,
+                      label: strings.positionLabel,
                       value:
                           '${(contact.latE6! / 1e6).toStringAsFixed(5)}, '
                           '${(contact.lonE6! / 1e6).toStringAsFixed(5)}',
-                      caption: Strings.positionCaption,
+                      caption: strings.positionCaption,
                     ),
                   RawValueRow(
-                    label: Strings.publicKeyLabel,
+                    label: strings.publicKeyLabel,
                     value: contact.publicKeyHex,
                     monospace: true,
                   ),
@@ -282,7 +285,7 @@ class ContactDetailPage extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _resetPath(context, contact),
                   icon: const Icon(Icons.link_off),
-                  label: const Text(Strings.resetPathAction),
+                  label: Text(strings.resetPathAction),
                 ),
               ),
               Padding(
@@ -298,21 +301,21 @@ class ContactDetailPage extends StatelessWidget {
                   ),
                   onPressed: () => _confirmRemove(context, contact),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text(Strings.removeContactAction),
+                  label: Text(strings.removeContactAction),
                 ),
               ),
               if (controller != null) ...<Widget>[
-                const SectionHeader(Strings.contactToolsSection),
+                SectionHeader(strings.contactToolsSection),
                 MeshCard(
                   children: <Widget>[
                     _tool(
                       Icons.refresh,
-                      Strings.refreshContactAction,
+                      strings.refreshContactAction,
                       connected ? () => _refresh(context, contact) : null,
                     ),
                     _tool(
                       Icons.sensors,
-                      Strings.telemetryAction,
+                      strings.telemetryAction,
                       connected
                           ? () => _requestTelemetry(context, contact)
                           : null,
@@ -320,7 +323,7 @@ class ContactDetailPage extends StatelessWidget {
                     if (controller!.store != null && model.device != null)
                       _tool(
                         Icons.show_chart,
-                        Strings.telemetryHistory,
+                        strings.telemetryHistory,
                         () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => TelemetryHistoryPage(
@@ -334,16 +337,16 @@ class ContactDetailPage extends StatelessWidget {
                       ),
                     _tool(
                       Icons.timeline,
-                      Strings.tracePathAction,
+                      strings.tracePathAction,
                       connected && !contact.pathUnknown && contact.hopCount > 0
                           ? () => _tracePath(context, contact)
                           : connected
-                          ? () => _snack(context, Strings.tracePathNeedsPath)
+                          ? () => _snack(context, strings.tracePathNeedsPath)
                           : null,
                     ),
                     _tool(
                       Icons.route_outlined,
-                      Strings.pathDiscoveryAction,
+                      strings.pathDiscoveryAction,
                       connected
                           ? () =>
                                 showPathDiscovery(context, controller!, contact)
@@ -351,7 +354,7 @@ class ContactDetailPage extends StatelessWidget {
                     ),
                     _tool(
                       Icons.timeline,
-                      Strings.advertPathAction,
+                      strings.advertPathAction,
                       connected
                           ? () => _showAdvertPath(context, contact)
                           : null,
@@ -359,14 +362,14 @@ class ContactDetailPage extends StatelessWidget {
                     if (!infraNode) ...<Widget>[
                       _tool(
                         Icons.code,
-                        Strings.binaryAction,
+                        strings.binaryAction,
                         connected
                             ? () => _binaryRequest(context, contact)
                             : null,
                       ),
                       _tool(
                         Icons.security,
-                        Strings.anonAction,
+                        strings.anonAction,
                         connected
                             ? () => _anonymousRequest(context, contact)
                             : null,
@@ -374,30 +377,30 @@ class ContactDetailPage extends StatelessWidget {
                     ],
                     _tool(
                       Icons.share_outlined,
-                      Strings.shareContactAction,
+                      strings.shareContactAction,
                       connected ? () => _share(context, contact) : null,
                     ),
                     _tool(
                       Icons.file_upload_outlined,
-                      Strings.exportContactAction,
+                      strings.exportContactAction,
                       connected ? () => _export(context, contact) : null,
                     ),
                   ],
                 ),
                 if (infraNode) ...<Widget>[
-                  const SectionHeader(Strings.adminSection),
+                  SectionHeader(strings.adminSection),
                   MeshCard(
                     children: <Widget>[
                       if (!loggedIn)
                         _tool(
                           Icons.login,
-                          Strings.loginAction,
+                          strings.loginAction,
                           connected ? () => _login(context, contact) : null,
                         )
                       else ...<Widget>[
                         _tool(
                           Icons.login,
-                          Strings.statusAction,
+                          strings.statusAction,
                           connected
                               ? () => _requestStatus(context, contact)
                               : null,
@@ -405,26 +408,26 @@ class ContactDetailPage extends StatelessWidget {
                         if (model.device?.supports(14) ?? true)
                           _tool(
                             Icons.terminal,
-                            Strings.cliTranscriptAction,
+                            strings.cliTranscriptAction,
                             () => _openCli(context, contact),
                           ),
                         _tool(
                           Icons.code,
-                          Strings.binaryAction,
+                          strings.binaryAction,
                           connected
                               ? () => _binaryRequest(context, contact)
                               : null,
                         ),
                         _tool(
                           Icons.security,
-                          Strings.anonAction,
+                          strings.anonAction,
                           connected
                               ? () => _anonymousRequest(context, contact)
                               : null,
                         ),
                         _tool(
                           Icons.logout,
-                          Strings.logoutAction,
+                          strings.logoutAction,
                           connected ? () => _logout(context, contact) : null,
                         ),
                       ],
@@ -456,7 +459,7 @@ class ContactDetailPage extends StatelessWidget {
       ),
     );
     if (saved == true && context.mounted)
-      _snack(context, Strings.changeApplied);
+      _snack(context, strings.changeApplied);
   }
 
   Future<void> _editLocalName(BuildContext context, ContactView contact) async {
@@ -464,17 +467,17 @@ class ContactDetailPage extends StatelessWidget {
     if (radio == null) return;
     final text = await promptText(
       context,
-      title: Strings.localNameLabel,
+      title: strings.localNameLabel,
       initial: contact.localName,
-      helper: Strings.localNameHint,
+      helper: strings.localNameHint,
     );
     if (text == null || !context.mounted) return;
     if (utf8.encode(text.trim()).length > 31) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await radio.setContactLocalName(contact.id, text);
-    if (context.mounted) _snack(context, Strings.localNameSaved);
+    if (context.mounted) _snack(context, strings.localNameSaved);
   }
 
   Future<void> _editNodeName(BuildContext context, ContactView contact) async {
@@ -482,19 +485,19 @@ class ContactDetailPage extends StatelessWidget {
     if (radio == null) return;
     final text = await promptText(
       context,
-      title: Strings.nodeNameLabel,
+      title: strings.nodeNameLabel,
       initial: contact.name,
-      helper: Strings.nodeNameSaveHint,
+      helper: strings.nodeNameSaveHint,
     );
     if (text == null || !context.mounted) return;
     final name = text.trim();
     if (name.isEmpty || utf8.encode(name).length > 31) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     try {
       await radio.updateContact(radio.contactFrameFor(contact, name: name));
-      if (context.mounted) _snack(context, Strings.nodeNameSaved);
+      if (context.mounted) _snack(context, strings.nodeNameSaved);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }
@@ -516,7 +519,7 @@ class ContactDetailPage extends StatelessWidget {
     final radio = controller!;
     await _guard(context, () async {
       await radio.refreshContact(contact.id);
-      if (context.mounted) _snack(context, Strings.changeApplied);
+      if (context.mounted) _snack(context, strings.changeApplied);
     });
   }
 
@@ -528,7 +531,7 @@ class ContactDetailPage extends StatelessWidget {
     }
     await _guard(context, () async {
       await radio.resetContactPath(bytesFromHex(contact.publicKeyHex));
-      if (context.mounted) _snack(context, Strings.commandSent);
+      if (context.mounted) _snack(context, strings.commandSent);
     });
   }
 
@@ -537,19 +540,19 @@ class ContactDetailPage extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         scrollable: true,
-        title: const Text(Strings.removeContactConfirmTitle),
-        content: const Text(Strings.removeContactConfirmBody),
+        title: Text(strings.removeContactConfirmTitle),
+        content: Text(strings.removeContactConfirmBody),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(Strings.cancelAction),
+            child: Text(strings.cancelAction),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: context.palette.danger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(Strings.removeAction),
+            child: Text(strings.removeAction),
           ),
         ],
       ),
@@ -584,7 +587,7 @@ class ContactDetailPage extends StatelessWidget {
       var fields = const <ResultField>[];
       try {
         final lines = telemetryLines(parseCayenneLpp(event.response.data));
-        body = lines.isEmpty ? Strings.telemetryEmpty : lines.join('\n');
+        body = lines.isEmpty ? strings.telemetryEmpty : lines.join('\n');
         fields = <ResultField>[
           for (final line in lines)
             if (line.contains(':'))
@@ -598,7 +601,7 @@ class ContactDetailPage extends StatelessWidget {
       }
       await _showResult(
         context,
-        Strings.telemetryTitle,
+        strings.telemetryTitle,
         body,
         contact: contact,
         fields: fields,
@@ -623,22 +626,26 @@ class ContactDetailPage extends StatelessWidget {
           if (context.mounted)
             _snack(
               context,
-              'Trace received. Local history could not be saved.',
+              strings.contactDetailTraceReceivedLocalHistoryCouldNot,
             );
         }
       }
       if (!context.mounted) return;
       final data = event.data;
       final snrs = data.hopSnrs
-          .map((double snr) => '${snr.toStringAsFixed(2)} dB')
+          .map((double snr) => strings.contactDetailDB(snr.toStringAsFixed(2)))
           .join(', ');
       await _showResult(
         context,
-        Strings.tracePathAction,
-        '${Strings.traceHopsLabel}: ${data.hopCount}\n'
-        '${hexOrDash(hexOf(data.pathHashes))}\n'
-        'SNR: ${snrs.isEmpty ? '—' : snrs}\n'
-        '${Strings.traceFinalLabel}: ${data.snrToNode.toStringAsFixed(2)} dB',
+        strings.tracePathAction,
+        strings.contactDetailSNRDB(
+          strings.traceHopsLabel,
+          data.hopCount,
+          hexOrDash(hexOf(data.pathHashes)),
+          snrs.isEmpty ? '—' : snrs,
+          strings.traceFinalLabel,
+          data.snrToNode.toStringAsFixed(2),
+        ),
         contact: contact,
       );
     });
@@ -662,29 +669,29 @@ class ContactDetailPage extends StatelessWidget {
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
           scrollable: true,
-          title: const Text(Strings.pathDiscoveryAction),
+          title: Text(strings.pathDiscoveryAction),
           content: SelectableText(
-            '${Strings.pathOutLabel}: '
+            '${strings.pathOutLabel}: '
             '${hexOrDash(hexOf(response.outPath))}\n'
-            '${Strings.pathInLabel}: ${hexOrDash(hexOf(response.inPath))}',
+            '${strings.pathInLabel}: ${hexOrDash(hexOf(response.inPath))}',
             style: const TextStyle(fontFamily: 'monospace'),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(Strings.cancelAction),
+              child: Text(strings.cancelAction),
             ),
             if (response.outPath.isNotEmpty)
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text(Strings.applyPathAction),
+                child: Text(strings.applyPathAction),
               ),
           ],
         ),
       );
       if (apply == true) {
         await radio.applyDiscoveredPath(contact, response);
-        if (context.mounted) _snack(context, Strings.pathApplied);
+        if (context.mounted) _snack(context, strings.pathApplied);
       }
     });
   }
@@ -701,8 +708,8 @@ class ContactDetailPage extends StatelessWidget {
       if (!context.mounted) return;
       await _showResult(
         context,
-        Strings.advertPathAction,
-        '${Strings.advertPathReceivedLabel}: ${path.receivedAt}\n'
+        strings.advertPathAction,
+        '${strings.advertPathReceivedLabel}: ${path.receivedAt}\n'
         '${hexOrDash(hexOf(path.path))}',
         contact: contact,
       );
@@ -721,7 +728,7 @@ class ContactDetailPage extends StatelessWidget {
       if (!context.mounted) return;
       await _showResult(
         context,
-        Strings.responseTitle,
+        strings.responseTitle,
         _asText(event.response.data),
         contact: contact,
       );
@@ -737,7 +744,7 @@ class ContactDetailPage extends StatelessWidget {
     final radio = controller!;
     await _guard(context, () async {
       await radio.logout(bytesFromHex(contact.publicKeyHex));
-      if (context.mounted) _snack(context, Strings.loggedOut);
+      if (context.mounted) _snack(context, strings.loggedOut);
     });
   }
 
@@ -757,13 +764,13 @@ class ContactDetailPage extends StatelessWidget {
     final radio = controller!;
     final text = await promptText(
       context,
-      title: Strings.binaryAction,
-      hint: Strings.dataHexHint,
+      title: strings.binaryAction,
+      hint: strings.dataHexHint,
     );
     if (text == null || !context.mounted) return;
     final data = parseAnyHexBytes(text);
     if (data == null) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await _guard(context, () async {
@@ -779,7 +786,7 @@ class ContactDetailPage extends StatelessWidget {
       if (!context.mounted) return;
       await _showResult(
         context,
-        Strings.responseTitle,
+        strings.responseTitle,
         _asText(event.response.data),
         contact: contact,
       );
@@ -793,13 +800,13 @@ class ContactDetailPage extends StatelessWidget {
     final radio = controller!;
     final text = await promptText(
       context,
-      title: Strings.anonAction,
-      hint: Strings.dataHexHint,
+      title: strings.anonAction,
+      hint: strings.dataHexHint,
     );
     if (text == null || !context.mounted) return;
     final data = parseAnyHexBytes(text);
     if (data == null || data.length > 132) {
-      _snack(context, Strings.invalidValue);
+      _snack(context, strings.invalidValue);
       return;
     }
     await _guard(context, () async {
@@ -815,7 +822,7 @@ class ContactDetailPage extends StatelessWidget {
       if (!context.mounted) return;
       await _showResult(
         context,
-        Strings.responseTitle,
+        strings.responseTitle,
         _asText(event.response.data),
         contact: contact,
       );
@@ -826,7 +833,7 @@ class ContactDetailPage extends StatelessWidget {
     final radio = controller!;
     await _guard(context, () async {
       await radio.shareContact(bytesFromHex(contact.publicKeyHex));
-      if (context.mounted) _snack(context, Strings.sharedAction);
+      if (context.mounted) _snack(context, strings.sharedAction);
     });
   }
 
@@ -839,7 +846,7 @@ class ContactDetailPage extends StatelessWidget {
       if (!context.mounted) return;
       await _showResult(
         context,
-        Strings.exportedContactTitle,
+        strings.exportedContactTitle,
         hexOrDash(hexOf(packet)),
         contact: contact,
       );
@@ -892,7 +899,7 @@ class ContactDetailPage extends StatelessWidget {
     try {
       await action();
     } on TimeoutException {
-      if (context.mounted) _snack(context, Strings.noResponse);
+      if (context.mounted) _snack(context, strings.noResponse);
     } on Object catch (error) {
       if (context.mounted) _snack(context, describeError(error));
     }

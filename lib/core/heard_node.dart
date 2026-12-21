@@ -116,14 +116,14 @@ class HeardNode {
   String get publicKeyPrefix => id;
 
   String get displayName =>
-      name.trim().isEmpty ? Strings.unknownNode : name.trim();
+      name.trim().isEmpty ? strings.unknownNode : name.trim();
 
   String get typeLabel => switch (type) {
-    ContactType.chat => 'Chat',
-    ContactType.repeater => 'Repeater',
-    ContactType.roomServer => 'Room server',
-    ContactType.sensor => 'Sensor',
-    ContactType.unknown => 'Unknown',
+    ContactType.chat => strings.mapChatLabel,
+    ContactType.repeater => strings.mapRepeaterLabel,
+    ContactType.roomServer => strings.mapRoomServerLabel,
+    ContactType.sensor => strings.mapSensorLabel,
+    ContactType.unknown => strings.mapUnknownLabel,
   };
 
   /// A full advert snapshot was captured (NEW_ADVERT, a fetched radio contact,
@@ -148,17 +148,17 @@ class HeardNode {
 
   /// The outbound route stored in the radio contact snapshot, if any.
   String get routeLabel {
-    if (!hasSnapshot) return Strings.heardNotRecorded;
-    if (pathUnknown) return Strings.heardRouteUnknown;
-    if (hopCount == 0) return Strings.heardRouteDirect;
-    return 'Direct · $hopCount ${hopCount == 1 ? 'hop' : 'hops'}';
+    if (!hasSnapshot) return strings.heardNotRecorded;
+    if (pathUnknown) return strings.heardRouteUnknown;
+    if (hopCount == 0) return strings.heardRouteDirect;
+    return strings.heardNodeDirect(hopCount);
   }
 
   String get locationLabel {
     if (!hasPosition) {
       return hasSnapshot
-          ? Strings.heardNotAdvertised
-          : Strings.heardNotRecorded;
+          ? strings.heardNotAdvertised
+          : strings.heardNotRecorded;
     }
     return '${(latE6! / 1e6).toStringAsFixed(5)}, '
         '${(lonE6! / 1e6).toStringAsFixed(5)}';
@@ -188,9 +188,9 @@ class HeardNode {
   String get lastHeardAgeLabel => formatAge(lastHeardTime);
 
   String get lastHeardSourceLabel => switch (lastHeard.source) {
-    HeardAgeSource.appObservation => Strings.heardObservedByPhone,
-    HeardAgeSource.senderClock => Strings.heardSenderClock,
-    HeardAgeSource.recordTime => Strings.heardRecordedOnPhone,
+    HeardAgeSource.appObservation => strings.heardObservedByPhone,
+    HeardAgeSource.senderClock => strings.heardSenderClock,
+    HeardAgeSource.recordTime => strings.heardRecordedOnPhone,
   };
 
   DateTime? get advertTime => advertTimestamp > 0

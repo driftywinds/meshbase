@@ -8,6 +8,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/strings.dart';
 
 typedef RadioReading = ({DateTime time, int? noise, int? battery});
 
@@ -55,8 +56,10 @@ class _RadioTrendsPageState extends State<RadioTrendsPage>
   void _linkChanged() {
     if (!connected &&
         mounted &&
-        notice != 'Connection changed. Reopen Statistics.') {
-      setState(() => _stop('Connection changed. Reopen Statistics.'));
+        notice != strings.radioTrendsConnectionChangedReopenStatistics) {
+      setState(
+        () => _stop(strings.radioTrendsConnectionChangedReopenStatistics),
+      );
     }
   }
 
@@ -71,13 +74,13 @@ class _RadioTrendsPageState extends State<RadioTrendsPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (ModalRoute.isCurrentOf(context) == false && active)
-      _stop('Stopped when you left this screen.');
+      _stop(strings.radioTrendsStoppedWhenYouLeftThisScreen);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed && active)
-      setState(() => _stop('Stopped when the app became inactive.'));
+      setState(() => _stop(strings.radioTrendsStoppedWhenTheAppBecameInactive));
   }
 
   @override
@@ -123,7 +126,7 @@ class _RadioTrendsPageState extends State<RadioTrendsPage>
       }
       if (!valid()) return;
       if (noise == null && battery == null) {
-        _stop('No readings available. Check the radio and try again.');
+        _stop(strings.radioTrendsNoReadingsAvailableCheckTheRadio);
         return;
       }
       readings.add((time: DateTime.now(), noise: noise, battery: battery));
@@ -136,58 +139,69 @@ class _RadioTrendsPageState extends State<RadioTrendsPage>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Live radio trends')),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Sample the connected radio about every 10 seconds while this screen is open. Only the last 120 readings stay in memory. Starting again clears them.',
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: active
-                      ? () => setState(() => _stop())
-                      : pending || !connected
-                      ? null
-                      : _start,
-                  icon: Icon(active ? Icons.stop : Icons.play_arrow),
-                  label: Text(
-                    active
-                        ? 'Stop sampling'
-                        : readings.isEmpty
-                        ? 'Start sampling'
-                        : 'Start new session',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.radioTrendsLiveRadioTrends)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(strings.radioTrendsSampleTheConnectedRadioAboutEvery),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: active
+                        ? () => setState(() => _stop())
+                        : pending || !connected
+                        ? null
+                        : _start,
+                    icon: Icon(active ? Icons.stop : Icons.play_arrow),
+                    label: Text(
+                      active
+                          ? strings.radioTrendsStopSampling
+                          : readings.isEmpty
+                          ? strings.radioTrendsStartSampling
+                          : strings.radioTrendsStartNewSession,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                if (notice != null)
-                  Text(notice!)
-                else if (active && readings.isEmpty)
-                  const Text('Waiting for the radio…'),
-                if (readings.isNotEmpty)
-                  Text(
-                    '${active ? "Sampling" : "Stopped"} · ${readings.length} readings · ${readings.last.time.difference(readings.first.time).inSeconds} s',
-                  ),
-              ],
+                  const SizedBox(height: 12),
+                  if (notice != null)
+                    Text(notice!)
+                  else if (active && readings.isEmpty)
+                    Text(strings.radioTrendsWaitingForTheRadio),
+                  if (readings.isNotEmpty)
+                    Text(
+                      strings.radioTrendsReadingsS(
+                        active
+                            ? strings.samplingActive
+                            : strings.samplingStopped,
+                        readings.length,
+                        readings.last.time
+                            .difference(readings.first.time)
+                            .inSeconds,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          for (final noise in [true, false]) ...[
-            SectionHeader(
-              noise ? 'Radio noise floor' : 'Radio battery voltage',
-            ),
-            _Metric(readings: readings, noise: noise),
+            for (final noise in [true, false]) ...[
+              SectionHeader(
+                noise
+                    ? strings.radioTrendsRadioNoiseFloor
+                    : strings.radioTrendsRadioBatteryVoltage,
+              ),
+              _Metric(readings: readings, noise: noise),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {
@@ -196,6 +210,7 @@ class _Metric extends StatelessWidget {
   final bool noise;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final values = [for (final r in readings) noise ? r.noise : r.battery];
     final summary = trendSummary(values);
     final unit = noise ? 'dBm' : 'mV';
@@ -208,9 +223,9 @@ class _Metric extends StatelessWidget {
             children: [
               Text(
                 readings.isEmpty
-                    ? 'No samples yet'
+                    ? strings.radioTrendsNoSamplesYet
                     : values.last == null
-                    ? 'Latest reading unavailable'
+                    ? strings.radioTrendsLatestReadingUnavailable
                     : '${values.last} $unit',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
@@ -231,7 +246,12 @@ class _Metric extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Low ${summary.low} · High ${summary.high} · Mean ${summary.mean.toStringAsFixed(1)} $unit',
+                  strings.radioTrendsLowHighMean(
+                    summary.low,
+                    summary.high,
+                    summary.mean.toStringAsFixed(1),
+                    unit,
+                  ),
                 ),
               ],
             ],

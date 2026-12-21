@@ -59,7 +59,7 @@ Future<(RadioController, FakeTransport)> _connected() async {
 
 Future<void> _save(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
-  await tester.tap(find.text(Strings.saveAction));
+  await tester.tap(find.text(strings.saveAction));
   await tester.pumpAndSettle();
 }
 
@@ -85,7 +85,7 @@ void main() {
         validateRawHexField('ab' * 5, maxBytes: 4),
         'Need at most 4 bytes; currently 5',
       );
-      expect(validateRawHexField('abc'), Strings.hexNeedWholeBytes);
+      expect(validateRawHexField('abc'), strings.hexNeedWholeBytes);
       expect(validateRawHexField(''), isNull);
     });
 
@@ -113,7 +113,7 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    final sign = find.text(Strings.signDataAction);
+    final sign = find.text(strings.signDataAction);
     await tester.ensureVisible(sign);
     await tester.tap(sign);
     await tester.pumpAndSettle();
@@ -135,7 +135,7 @@ void main() {
           home: AdvancedToolsPage(controller: controller),
         ),
       );
-      await tester.tap(find.text(Strings.signDataAction));
+      await tester.tap(find.text(strings.signDataAction));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey<String>('raw-hex-field'));
       expect(find.textContaining('0 bytes'), findsOneWidget);
@@ -162,7 +162,7 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    await tester.tap(find.text(Strings.rawPacketAction));
+    await tester.tap(find.text(strings.rawPacketAction));
     await tester.pumpAndSettle();
     await _save(tester, '0');
     // One byte over the full host frame once the priority byte is prepended.
@@ -178,7 +178,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('raw-hex-save')));
     await tester.pumpAndSettle();
     expect(
-      find.text(Strings.hexNeedAtMost(maxFrameSize - 2, maxFrameSize - 1)),
+      find.text(strings.hexNeedAtMost(maxFrameSize - 2, maxFrameSize - 1)),
       findsOneWidget,
     );
     expect(
@@ -206,7 +206,7 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    await tester.tap(find.text(Strings.signDataAction));
+    await tester.tap(find.text(strings.signDataAction));
     await tester.pumpAndSettle();
     await _save(tester, '0102');
 
@@ -228,15 +228,15 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    await tester.tap(find.text(Strings.rawDataAction));
+    await tester.tap(find.text(strings.rawDataAction));
     await tester.pumpAndSettle();
     await _save(tester, 'aabb'); // path
     await tester.pumpAndSettle();
     await _save(tester, '1'); // hash size
     await _save(tester, '010203'); // too short payload
     // The field reports the exact problem and keeps the draft open.
-    expect(find.text(Strings.hexNeedAtLeast(4, 3)), findsOneWidget);
-    expect(find.text(Strings.invalidValue), findsNothing);
+    expect(find.text(strings.hexNeedAtLeast(4, 3)), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsNothing);
     expect(find.byKey(const ValueKey<String>('raw-hex-field')), findsOneWidget);
     expect(
       tester
@@ -252,10 +252,10 @@ void main() {
       isEmpty,
     );
     // Cancel out of the kept-open dialog before starting the flow again.
-    await tester.tap(find.text(Strings.cancelAction));
+    await tester.tap(find.text(strings.cancelAction));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Strings.rawDataAction));
+    await tester.tap(find.text(strings.rawDataAction));
     await tester.pumpAndSettle();
     await _save(tester, 'aabb');
     await _save(tester, '1');
@@ -281,11 +281,11 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    await tester.tap(find.text(Strings.controlDataAction));
+    await tester.tap(find.text(strings.controlDataAction));
     await tester.pumpAndSettle();
     await _save(tester, '01');
-    expect(find.text(Strings.hexControlFirstByteBit7), findsOneWidget);
-    expect(find.text(Strings.invalidValue), findsNothing);
+    expect(find.text(strings.hexControlFirstByteBit7), findsOneWidget);
+    expect(find.text(strings.invalidValue), findsNothing);
     expect(find.byKey(const ValueKey<String>('raw-hex-field')), findsOneWidget);
     expect(
       transport.sent.where((Uint8List f) => f[0] == Command.sendControlData),
@@ -315,7 +315,7 @@ void main() {
         home: AdvancedToolsPage(controller: controller),
       ),
     );
-    await tester.tap(find.text(Strings.selfTelemetryAction));
+    await tester.tap(find.text(strings.selfTelemetryAction));
     await tester.pumpAndSettle();
     expect(find.textContaining('ch 1 voltage: 4.2 V'), findsOneWidget);
   });

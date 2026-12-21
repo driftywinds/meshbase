@@ -44,8 +44,9 @@ class SignalInfoAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return IconButton(
-      tooltip: Strings.signalInfoTitle,
+      tooltip: strings.signalInfoTitle,
       icon: Icon(icon),
       onPressed: () => showSignalInfo(
         context,
@@ -211,6 +212,7 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final time = _capturedAt == null ? null : _clockLabel(_capturedAt!);
     return SafeArea(
@@ -233,19 +235,19 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      Strings.signalInfoTitle,
+                      strings.signalInfoTitle,
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
                   IconButton(
                     key: const ValueKey<String>('signal-info-refresh'),
-                    tooltip: Strings.refreshAction,
+                    tooltip: strings.refreshAction,
                     onPressed: _live && !_loading ? _load : null,
                     icon: const Icon(Icons.refresh),
                   ),
                   IconButton(
                     key: const ValueKey<String>('signal-info-close'),
-                    tooltip: Strings.closeAction,
+                    tooltip: strings.closeAction,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -253,11 +255,11 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
               ),
             ),
             if (!_live)
-              const Flexible(
+              Flexible(
                 child: EmptyState(
                   icon: Icons.bluetooth_disabled,
-                  title: Strings.signalNoRadioTitle,
-                  body: Strings.signalNoRadioBody,
+                  title: strings.signalNoRadioTitle,
+                  body: strings.signalNoRadioBody,
                 ),
               )
             else if (_loading)
@@ -276,7 +278,7 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
                     ),
                     const SizedBox(height: MeshbaseSpace.md),
                     Text(
-                      Strings.signalReading,
+                      strings.signalReading,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: context.palette.textSecondary,
@@ -293,11 +295,11 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const SectionHeader(Strings.signalBleSection),
+                      SectionHeader(strings.signalBleSection),
                       _bleCard(time),
-                      const SectionHeader(Strings.signalRfSection),
+                      SectionHeader(strings.signalRfSection),
                       _rfStatsCard(time),
-                      const SectionHeader(Strings.signalBatterySection),
+                      SectionHeader(strings.signalBatterySection),
                       _batteryCard(),
                     ],
                   ),
@@ -316,24 +318,25 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
       final dbm = reading.dbm!;
       return MeshCard(
         children: <Widget>[
-          ValueRow(label: Strings.signalBleRssiRow, value: '$dbm dBm'),
+          ValueRow(
+            label: strings.signalBleRssiRow,
+            value: strings.signalInfoDBm(dbm),
+          ),
           _BleStrength(rssi: dbm),
           if (bleRssiBars(dbm) == 1)
-            const Padding(
-              padding: EdgeInsets.all(MeshbaseSpace.lg),
-              child: Text(
-                'Weak Bluetooth signal. Move the phone closer to the radio and refresh. This reading only covers the phone link.',
-              ),
+            Padding(
+              padding: const EdgeInsets.all(MeshbaseSpace.lg),
+              child: Text(strings.signalInfoWeakBluetoothSignalMoveThePhone),
             ),
           _CardNotes(
             group: 'BLE',
             provenance: time == null
-                ? Strings.signalBleScope
-                : Strings.signalBleProvenance(time),
+                ? strings.signalBleScope
+                : strings.signalBleProvenance(time),
             caveats: <String>[
-              Strings.signalBleScope,
-              Strings.signalBleBarsNote,
-              if (time != null) Strings.signalBleCapturedAt(time),
+              strings.signalBleScope,
+              strings.signalBleBarsNote,
+              if (time != null) strings.signalBleCapturedAt(time),
             ],
           ),
         ],
@@ -341,14 +344,14 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
     }
     final status = reading?.status;
     final detail = switch (status) {
-      LinkRssiStatus.unsupported => Strings.signalRssiUnsupported,
-      LinkRssiStatus.disconnected => Strings.signalRssiDisconnected,
-      _ => Strings.signalRssiReadError,
+      LinkRssiStatus.unsupported => strings.signalRssiUnsupported,
+      LinkRssiStatus.disconnected => strings.signalRssiDisconnected,
+      _ => strings.signalRssiReadError,
     };
     return MeshCard(
       children: <Widget>[
         _UnavailableNotice(
-          title: Strings.signalBleRssiUnavailable,
+          title: strings.signalBleRssiUnavailable,
           detail: detail,
           isError: status == LinkRssiStatus.error || capture?.error != null,
         ),
@@ -362,21 +365,24 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
     if (stats != null) {
       return MeshCard(
         children: <Widget>[
-          ValueRow(label: Strings.lastRssiRow, value: '${stats.lastRssi} dBm'),
           ValueRow(
-            label: Strings.lastSnrRow,
-            value: '${stats.lastSnr.toStringAsFixed(2)} dB',
+            label: strings.lastRssiRow,
+            value: strings.signalInfoDBm2(stats.lastRssi),
           ),
           ValueRow(
-            label: Strings.noiseFloorRow,
-            value: '${stats.noiseFloor} dBm',
+            label: strings.lastSnrRow,
+            value: strings.signalInfoDB(stats.lastSnr.toStringAsFixed(2)),
+          ),
+          ValueRow(
+            label: strings.noiseFloorRow,
+            value: strings.signalInfoDBm3(stats.noiseFloor),
           ),
           _CardNotes(
             group: 'RF',
-            provenance: Strings.signalRfProvenance(time ?? ''),
+            provenance: strings.signalRfProvenance(time ?? ''),
             caveats: <String>[
-              Strings.signalRfScope,
-              if (time != null) Strings.signalRfCapturedAt(time),
+              strings.signalRfScope,
+              if (time != null) strings.signalRfCapturedAt(time),
             ],
           ),
         ],
@@ -386,9 +392,9 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
     return MeshCard(
       children: <Widget>[
         _UnavailableNotice(
-          title: Strings.signalRfUnavailable,
+          title: strings.signalRfUnavailable,
           detail: error == null
-              ? Strings.signalRfReadError
+              ? strings.signalRfReadError
               : describeError(error),
           isError: !_unsupportedFirmware(error),
         ),
@@ -399,24 +405,24 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
   Widget _batteryCard() {
     final device = widget.model.device;
     if (device == null) {
-      return const MeshCard(
+      return MeshCard(
         children: <Widget>[
           _UnavailableNotice(
-            title: Strings.signalBatteryUnavailableTitle,
-            detail: Strings.signalBatteryUnavailable,
+            title: strings.signalBatteryUnavailableTitle,
+            detail: strings.signalBatteryUnavailable,
           ),
         ],
       );
     }
     return MeshCard(
       children: <Widget>[
-        ValueRow(label: Strings.signalBatteryRow, value: device.batteryLabel),
-        const _CardNotes(
+        ValueRow(label: strings.signalBatteryRow, value: device.batteryLabel),
+        _CardNotes(
           group: 'battery',
-          provenance: Strings.signalBatteryProvenance,
+          provenance: strings.signalBatteryProvenance,
           caveats: <String>[
-            Strings.signalBatteryScope,
-            Strings.signalBatteryFreshness,
+            strings.signalBatteryScope,
+            strings.signalBatteryFreshness,
           ],
         ),
       ],
@@ -432,8 +438,9 @@ class _BleStrength extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final bars = bleRssiBars(rssi);
-    final quality = Strings.signalBleQuality(bars);
+    final quality = strings.signalBleQuality(bars);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         MeshbaseSpace.lg,
@@ -444,7 +451,7 @@ class _BleStrength extends StatelessWidget {
       child: Semantics(
         key: const ValueKey<String>('signal-ble-bars'),
         container: true,
-        label: Strings.signalBleBarsSemantics(bars, quality),
+        label: strings.signalBleBarsSemantics(bars, quality),
         child: ExcludeSemantics(
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -502,6 +509,7 @@ class _CardNotesState extends State<_CardNotes> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall?.copyWith(
       color: context.palette.textSecondary,
@@ -522,7 +530,7 @@ class _CardNotesState extends State<_CardNotes> {
               Expanded(child: Text(widget.provenance, style: style)),
               IconButton(
                 key: ValueKey<String>('signal-caveats-${widget.group}'),
-                tooltip: Strings.signalCaveatsLabel(widget.group),
+                tooltip: strings.signalCaveatsLabel(widget.group),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: () => setState(() => _open = !_open),
                 icon: Icon(_open ? Icons.expand_less : Icons.info_outline),

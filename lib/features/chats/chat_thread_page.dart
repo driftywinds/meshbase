@@ -34,6 +34,45 @@ export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 /// Messages from the same sender within this gap read as one group.
 const Duration _groupGap = Duration(minutes: 5);
 
+/// Menu identity stays stable even when translated labels coincide.
+enum ThreadMenuAction {
+  channelSettings(Icons.tune),
+  channelInfo(Icons.info_outline),
+  pathHashSize(Icons.alt_route),
+  regionScope(Icons.public),
+  shareMyContact(Icons.share_outlined),
+  signedMessages(Icons.draw_outlined),
+  requestTelemetry(Icons.sensors),
+  setPath(Icons.route_outlined),
+  resetOutgoingPath(Icons.link_off),
+  fixFloodMode(Icons.hub_outlined),
+  muteConversation(Icons.notifications_off_outlined),
+  unmuteConversation(Icons.notifications_active_outlined),
+  searchThread(Icons.search),
+  clearAllMessages(Icons.delete_sweep_outlined);
+
+  const ThreadMenuAction(this.icon);
+
+  final IconData icon;
+
+  String get label => switch (this) {
+    ThreadMenuAction.channelSettings => strings.channelSettings,
+    ThreadMenuAction.channelInfo => strings.channelInfo,
+    ThreadMenuAction.pathHashSize => strings.pathHashSize,
+    ThreadMenuAction.regionScope => strings.regionScope,
+    ThreadMenuAction.shareMyContact => strings.shareMyContact,
+    ThreadMenuAction.signedMessages => strings.signedMessages,
+    ThreadMenuAction.requestTelemetry => strings.requestTelemetry,
+    ThreadMenuAction.setPath => strings.setPath,
+    ThreadMenuAction.resetOutgoingPath => strings.resetOutgoingPath,
+    ThreadMenuAction.fixFloodMode => strings.fixFloodMode,
+    ThreadMenuAction.muteConversation => strings.muteConversation,
+    ThreadMenuAction.unmuteConversation => strings.unmuteConversation,
+    ThreadMenuAction.searchThread => strings.searchThread,
+    ThreadMenuAction.clearAllMessages => strings.clearAllMessages,
+  };
+}
+
 /// A pushed conversation route: no bottom navigation, back arrow, title and
 /// optional subtitle, overflow in the app bar. Layout and behaviour are
 /// described in `docs/chat-thread.md`.
@@ -128,7 +167,7 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<String>? onOutbox;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
-  final ValueChanged<String>? onMenuSelected;
+  final ValueChanged<ThreadMenuAction>? onMenuSelected;
 
   /// Tapping the app bar avatar or title opens channel or contact details.
   final VoidCallback? onTitleTap;
@@ -207,14 +246,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         await widget.library!.saveNote(text);
       } on Object {
         if (mounted)
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(Strings.chatOrganizeError)),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(strings.chatOrganizeError)));
         return;
       }
       if (mounted)
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(Strings.messagesSaved)));
+            .showSnackBar(SnackBar(content: Text(strings.messagesSaved)));
     } else {
       await _copy(text);
     }
@@ -446,7 +484,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 ),
                 const SizedBox(height: MeshbaseSpace.xs),
                 Text(
-                  Strings.participantCount(names.length),
+                  strings.participantCount(names.length),
                   style: Theme.of(sheetContext).textTheme.bodySmall
                       ?.copyWith(color: context.palette.textSecondary),
                 ),
@@ -458,7 +496,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     ),
                     child: Center(
                       child: Text(
-                        Strings.noParticipantsFound,
+                        strings.noParticipantsFound,
                         style: Theme.of(sheetContext).textTheme.bodyMedium
                             ?.copyWith(color: context.palette.textSecondary),
                       ),
@@ -480,7 +518,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ),
                 const SizedBox(height: MeshbaseSpace.sm),
                 Text(
-                  Strings.participantsClaimedNote,
+                  strings.participantsClaimedNote,
                   style: Theme.of(sheetContext).textTheme.bodySmall
                       ?.copyWith(color: context.palette.textSecondary),
                 ),
@@ -492,28 +530,29 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     );
   }
 
-  List<String> get _menuItems {
+  List<ThreadMenuAction> get _menuItems {
     final mute = widget.muted
-        ? Strings.unmuteConversation
-        : Strings.muteConversation;
+        ? ThreadMenuAction.unmuteConversation
+        : ThreadMenuAction.muteConversation;
     return widget.isChannel
-        ? <String>[
-            if (widget.library != null) Strings.channelSettings,
-            Strings.channelInfo,
-            Strings.pathHashSize,
-            Strings.regionScope,
-            Strings.shareMyContact,
-            Strings.signedMessages,
+        ? <ThreadMenuAction>[
+            if (widget.library != null) ThreadMenuAction.channelSettings,
+            ThreadMenuAction.channelInfo,
+            ThreadMenuAction.pathHashSize,
+            ThreadMenuAction.regionScope,
+            ThreadMenuAction.shareMyContact,
+            ThreadMenuAction.signedMessages,
             mute,
-            Strings.clearAllMessages,
+            if (widget.library != null) ThreadMenuAction.searchThread,
+            ThreadMenuAction.clearAllMessages,
           ]
-        : <String>[
+        : <ThreadMenuAction>[
             mute,
-            Strings.requestTelemetry,
-            Strings.setPath,
-            Strings.resetOutgoingPath,
-            Strings.pathHashSize,
-            Strings.fixFloodMode,
+            ThreadMenuAction.requestTelemetry,
+            ThreadMenuAction.setPath,
+            ThreadMenuAction.resetOutgoingPath,
+            ThreadMenuAction.pathHashSize,
+            ThreadMenuAction.fixFloodMode,
           ];
   }
 
@@ -564,7 +603,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.copiedToClipboard)));
+        .showSnackBar(SnackBar(content: Text(strings.copiedToClipboard)));
   }
 
   bool _reacting = false;
@@ -586,19 +625,17 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Remove your reaction?'),
+          title: Text(strings.chatThreadRemoveYourReaction),
           scrollable: true,
-          content: const Text(
-            'This sends another short radio message and uses airtime. Only Meshbase understands removal. Other apps may keep your reaction and show the removal as text. Channel names are unverified.',
-          ),
+          content: Text(strings.chatThreadThisSendsAnotherShortRadioMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(strings.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove reaction'),
+              child: Text(strings.chatThreadRemoveReaction),
             ),
           ],
         ),
@@ -622,7 +659,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     } on Object {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not remove reaction')),
+          SnackBar(content: Text(strings.chatThreadCouldNotRemoveReaction)),
         );
     } finally {
       _reacting = false;
@@ -650,12 +687,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         backgroundColor: own == null ? null : context.palette.accentContainer,
       ),
       tooltip: pending
-          ? 'Removal queued'
+          ? strings.chatThreadRemovalQueued
           : queued
-          ? 'Cancel queued $emoji'
+          ? strings.chatThreadCancelQueued(emoji)
           : own == null
-          ? 'React with $emoji'
-          : 'Remove $emoji',
+          ? strings.chatThreadReactWith(emoji)
+          : strings.chatThreadRemove(emoji),
       onPressed: busy
           ? null
           : () {
@@ -685,20 +722,18 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         final confirm = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Send a reaction?'),
-            content: const SingleChildScrollView(
-              child: Text(
-                'Each reaction sends a short radio message. Compatible apps attach it to the original. Others may display the emoji and a code. Channel names are unverified.',
-              ),
+            title: Text(strings.chatThreadSendAReaction),
+            content: SingleChildScrollView(
+              child: Text(strings.chatThreadEachReactionSendsAShortRadio),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: Text(strings.cancelAction),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Send reaction'),
+                child: Text(strings.chatThreadSendReaction),
               ),
             ],
           ),
@@ -719,7 +754,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     } on Object {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not queue reaction')),
+          SnackBar(content: Text(strings.chatThreadCouldNotQueueReaction)),
         );
     } finally {
       _reacting = false;
@@ -749,26 +784,26 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final hasUnresolvedContact = direct && widget.contactExists == false;
     final status = message.status;
     final statusValue = status == null
-        ? Strings.notReported
+        ? strings.notReported
         : deliveryStatusText(status);
     final String? statusProvenance;
     if (widget.isChannel) {
       statusProvenance = status == null
-          ? Strings.messageInfoChannelNoAck
-          : Strings.messageInfoChannelStatusProvenance;
+          ? strings.messageInfoChannelNoAck
+          : strings.messageInfoChannelStatusProvenance;
     } else if (widget.isCli) {
       statusProvenance = status == null
-          ? Strings.messageInfoCliNoAck
-          : Strings.messageInfoCliStatusProvenance;
+          ? strings.messageInfoCliNoAck
+          : strings.messageInfoCliStatusProvenance;
     } else {
       statusProvenance = status == null
           ? null
           : switch (status) {
-              MessageStatus.queued => Strings.messageInfoStatusQueuedProvenance,
-              MessageStatus.sent => Strings.messageInfoStatusSentProvenance,
+              MessageStatus.queued => strings.messageInfoStatusQueuedProvenance,
+              MessageStatus.sent => strings.messageInfoStatusSentProvenance,
               MessageStatus.acknowledged =>
-                Strings.messageInfoStatusAcknowledgedProvenance,
-              MessageStatus.failed => Strings.messageInfoStatusFailedProvenance,
+                strings.messageInfoStatusAcknowledgedProvenance,
+              MessageStatus.failed => strings.messageInfoStatusFailedProvenance,
               _ => deliveryStatusSemantics(status),
             };
     }
@@ -778,9 +813,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final hashSize = message.pathHashSize;
     final isDirectRoute = message.pathLength == 0xFF;
     final pathValue = isDirectRoute
-        ? Strings.messageInfoPathDirect
+        ? strings.messageInfoPathDirect
         : hops != null && hashSize != null && message.pathLength != null
-        ? Strings.messageInfoPathValue(hops, hashSize, message.pathLength!)
+        ? strings.messageInfoPathValue(hops, hashSize, message.pathLength!)
         : null;
     final showAckTrip =
         direct &&
@@ -795,106 +830,106 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         final theme = Theme.of(sheetContext);
         final details = <Widget>[
           _MessageInfoRow(
-            label: Strings.messageInfoTimeLabel,
+            label: strings.messageInfoTimeLabel,
             value: timeValue,
           ),
           if (message.receivedAt case final received? when !message.isOutbound)
             _MessageInfoRow(
-              label: 'Received on this phone',
+              label: strings.telemetryReceipts,
               value:
                   '${formatDayLabel(received.toLocal())} · ${formatMessageTime(received.toLocal())}:${received.second.toString().padLeft(2, '0')}',
-              provenance: 'The sender’s clock can differ from this phone.',
+              provenance: strings.chatThreadTheSenderSClockCanDifferFrom,
             ),
           if (message.txtType == 0 && !widget.isCli)
             _MessageInfoRow(
-              label: 'Message text',
-              value: '${utf8.encode(message.text).length} bytes',
-              provenance: 'UTF-8 text only, excluding radio headers.',
+              label: strings.chatThreadMessageText,
+              value: strings.chatThreadBytes(utf8.encode(message.text).length),
+              provenance: strings.chatThreadUTF8TextOnlyExcludingRadioHeaders,
             ),
           _MessageInfoRow(
-            label: Strings.messageInfoStatusLabel,
+            label: strings.messageInfoStatusLabel,
             value: statusValue,
             provenance: statusProvenance,
           ),
           if (!widget.isChannel && message.isOutbound && message.txtType == 0)
             _MessageInfoRow(
-              label: Strings.messageInfoAttemptLabel,
+              label: strings.messageInfoAttemptLabel,
               value: '${message.attempt}',
             ),
           if (widget.isChannel)
             if (message.isOutbound)
-              const _MessageInfoRow(
-                label: Strings.messageInfoSenderLabel,
-                value: Strings.messageInfoYou,
-                provenance: Strings.messageInfoChannelOutboundProvenance,
+              _MessageInfoRow(
+                label: strings.messageInfoSenderLabel,
+                value: strings.messageInfoYou,
+                provenance: strings.messageInfoChannelOutboundProvenance,
               )
             else
               _MessageInfoRow(
-                label: Strings.messageInfoClaimedSenderLabel,
-                value: claimedSender ?? Strings.notReported,
+                label: strings.messageInfoClaimedSenderLabel,
+                value: claimedSender ?? strings.notReported,
                 provenance: claimedSender == null
-                    ? Strings.messageInfoClaimedSenderUnavailable
-                    : Strings.messageInfoClaimedSenderProvenance,
+                    ? strings.messageInfoClaimedSenderUnavailable
+                    : strings.messageInfoClaimedSenderProvenance,
               )
           else ...<Widget>[
             if (hasContact)
               _MessageInfoRow(
                 label: message.isOutbound
-                    ? Strings.messageInfoToLabel
-                    : Strings.messageInfoFromLabel,
+                    ? strings.messageInfoToLabel
+                    : strings.messageInfoFromLabel,
                 value: widget.title,
-                provenance: Strings.messageInfoDirectProvenance,
+                provenance: strings.messageInfoDirectProvenance,
               ),
             if (hasUnresolvedContact)
               message.isOutbound
-                  ? const _MessageInfoRow(
-                      label: Strings.messageInfoToLabel,
-                      value: Strings.messageInfoUnknownRecipient,
+                  ? _MessageInfoRow(
+                      label: strings.messageInfoToLabel,
+                      value: strings.messageInfoUnknownRecipient,
                       provenance:
-                          Strings.messageInfoUnresolvedRecipientProvenance,
+                          strings.messageInfoUnresolvedRecipientProvenance,
                     )
                   : _MessageInfoRow(
-                      label: Strings.messageInfoFromLabel,
+                      label: strings.messageInfoFromLabel,
                       value: message.frameSenderPrefix == null
-                          ? Strings.messageInfoUnknownSender
+                          ? strings.messageInfoUnknownSender
                           : message.frameSenderPrefix!,
                       provenance: message.frameSenderPrefix == null
-                          ? Strings.messageInfoFrameSenderMissing
-                          : Strings.messageInfoFrameSenderProvenance,
+                          ? strings.messageInfoFrameSenderMissing
+                          : strings.messageInfoFrameSenderProvenance,
                     ),
             if (message.senderPrefix != null && !hasUnresolvedContact)
               _MessageInfoRow(
-                label: Strings.messageInfoSenderPrefixLabel,
+                label: strings.messageInfoSenderPrefixLabel,
                 value: message.senderPrefix!,
-                provenance: Strings.messageInfoSenderPrefixProvenance,
+                provenance: strings.messageInfoSenderPrefixProvenance,
               ),
           ],
           _MessageInfoRow(
-            label: Strings.messageInfoSnrLabel,
+            label: strings.messageInfoSnrLabel,
             value: message.snr == null
-                ? Strings.notReported
-                : Strings.messageInfoSnrValue(message.snr!),
+                ? strings.notReported
+                : strings.messageInfoSnrValue(message.snr!),
             provenance: message.snr == null
-                ? Strings.messageInfoSnrUnavailable
-                : Strings.messageInfoSnrProvenance,
+                ? strings.messageInfoSnrUnavailable
+                : strings.messageInfoSnrProvenance,
           ),
           _MessageInfoRow(
-            label: Strings.messageInfoPathLabel,
-            value: pathValue ?? Strings.notReported,
+            label: strings.messageInfoPathLabel,
+            value: pathValue ?? strings.notReported,
             provenance: isDirectRoute
-                ? Strings.messageInfoPathDirectProvenance
+                ? strings.messageInfoPathDirectProvenance
                 : pathValue != null
-                ? Strings.messageInfoPathProvenance
-                : Strings.messageInfoPathUnavailable,
+                ? strings.messageInfoPathProvenance
+                : strings.messageInfoPathUnavailable,
           ),
           _MessageInfoRow(
-            label: Strings.messageInfoAckTripLabel,
+            label: strings.messageInfoAckTripLabel,
             value: showAckTrip
-                ? Strings.messageInfoAckTripValue(message.ackTripTimeMs!)
-                : Strings.notReported,
+                ? strings.messageInfoAckTripValue(message.ackTripTimeMs!)
+                : strings.notReported,
             provenance: showAckTrip
-                ? Strings.messageInfoAckTripProvenance
-                : Strings.messageInfoAckTripUnavailable,
+                ? strings.messageInfoAckTripProvenance
+                : strings.messageInfoAckTripUnavailable,
           ),
         ];
         return SafeArea(
@@ -970,9 +1005,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              trailing: const Icon(
+                              trailing: Icon(
                                 Icons.copy_outlined,
-                                semanticLabel: Strings.copyAction,
+                                semanticLabel: strings.copyAction,
                               ),
                               onTap: () {
                                 Navigator.pop(sheetContext);
@@ -997,7 +1032,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     Expanded(
                       child: ListTile(
                         leading: const Icon(Icons.copy_outlined),
-                        title: const Text(Strings.copyAction),
+                        title: Text(strings.copyAction),
                         onTap: () {
                           Navigator.of(sheetContext).pop();
                           unawaited(_copy(message.text));
@@ -1008,7 +1043,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         message.txtType == 0 &&
                         _composerKey.currentState != null)
                       IconButton(
-                        tooltip: Strings.quoteReply,
+                        tooltip: strings.quoteReply,
                         icon: const Icon(Icons.reply),
                         onPressed: () {
                           Navigator.pop(sheetContext);
@@ -1017,7 +1052,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       ),
                     if (widget.library != null && !widget.isCli)
                       IconButton(
-                        tooltip: Strings.selectMessages,
+                        tooltip: strings.selectMessages,
                         icon: const Icon(Icons.checklist),
                         onPressed: () {
                           Navigator.pop(sheetContext);
@@ -1033,8 +1068,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           message.id,
                         ),
                         tooltip: library.starred(widget.threadKey, message.id)
-                            ? Strings.unstar
-                            : Strings.starMessage,
+                            ? strings.unstar
+                            : strings.starMessage,
                         onPressed: () async {
                           Navigator.pop(sheetContext);
                           try {
@@ -1045,8 +1080,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           } on Object {
                             if (mounted)
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(Strings.chatOrganizeError),
+                                SnackBar(
+                                  content: Text(strings.chatOrganizeError),
                                 ),
                               );
                           }
@@ -1064,7 +1099,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         failed))
                   ListTile(
                     leading: const Icon(Icons.outbox_outlined),
-                    title: const Text('View in outbox'),
+                    title: Text(strings.chatThreadViewInOutbox),
                     onTap: () {
                       Navigator.pop(sheetContext);
                       widget.onOutbox!(message.id);
@@ -1073,7 +1108,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 if (failed && widget.onRetry != null)
                   ListTile(
                     leading: const Icon(Icons.refresh),
-                    title: const Text(Strings.retrySendAction),
+                    title: Text(strings.retrySendAction),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       widget.onRetry!(message);
@@ -1090,6 +1125,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final titleRow = Row(
       children: <Widget>[
@@ -1138,19 +1174,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       appBar: _selected.isNotEmpty
           ? AppBar(
               leading: IconButton(
-                tooltip: Strings.closeAction,
+                tooltip: strings.closeAction,
                 icon: const Icon(Icons.close),
                 onPressed: () => setState(_selected.clear),
               ),
-              title: Text(Strings.selectedCount(_selected.length)),
+              title: Text(strings.selectedCount(_selected.length)),
               actions: [
                 IconButton(
-                  tooltip: Strings.copyAction,
+                  tooltip: strings.copyAction,
                   icon: const Icon(Icons.copy_outlined),
                   onPressed: () => _useSelection(save: false),
                 ),
                 IconButton(
-                  tooltip: Strings.saveNote,
+                  tooltip: strings.saveNote,
                   icon: const Icon(Icons.bookmark_add_outlined),
                   onPressed: () => _useSelection(save: true),
                 ),
@@ -1163,33 +1199,20 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 if (widget.isChannel)
                   IconButton(
                     icon: const Icon(Icons.group_outlined),
-                    tooltip: Strings.participantsTooltip,
+                    tooltip: strings.participantsTooltip,
                     onPressed: () => _showParticipants(context),
                   ),
-                MeshbasePopupMenuButton<String>(
-                  tooltip: Strings.moreTooltip,
+                MeshbasePopupMenuButton<ThreadMenuAction>(
+                  tooltip: strings.moreTooltip,
                   onSelected: widget.onMenuSelected,
                   itemBuilder: (BuildContext context) =>
-                      <PopupMenuEntry<String>>[
-                        for (final item
-                            in _menuItems) ...<PopupMenuEntry<String>>[
-                          if (item == Strings.clearAllMessages &&
-                              widget.library != null)
-                            const PopupMenuItem<String>(
-                              value: Strings.searchThread,
-                              child: Row(
-                                children: [
-                                  Icon(Icons.search),
-                                  SizedBox(width: MeshbaseSpace.md),
-                                  Expanded(child: Text(Strings.searchThread)),
-                                ],
-                              ),
-                            ),
-                          if (item == Strings.clearAllMessages)
+                      <PopupMenuEntry<ThreadMenuAction>>[
+                        for (final item in _menuItems) ...[
+                          if (item == ThreadMenuAction.clearAllMessages)
                             const PopupMenuDivider(),
-                          PopupMenuItem<String>(
+                          PopupMenuItem<ThreadMenuAction>(
                             value: item,
-                            child: _MenuRow(label: item),
+                            child: _MenuRow(action: item),
                           ),
                         ],
                       ],
@@ -1201,10 +1224,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           if (!widget.connected)
             StatusBanner(
               text: widget.reconnectSeconds != null
-                  ? Strings.reconnectingIn(widget.reconnectSeconds!)
+                  ? strings.reconnectingIn(widget.reconnectSeconds!)
                   : widget.queuedCount > 0
-                  ? Strings.queuedMessagesWaiting(widget.queuedCount)
-                  : Strings.radioDisconnectedBar,
+                  ? strings.queuedMessagesWaiting(widget.queuedCount)
+                  : strings.radioDisconnectedBar,
               icon: Icons.sensors_off_outlined,
               tone: BannerTone.warning,
               action: widget.onConnectNow == null
@@ -1213,8 +1236,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       onPressed: widget.onConnectNow,
                       child: Text(
                         widget.reconnectSeconds != null
-                            ? Strings.reconnectNowAction
-                            : Strings.connectNowAction,
+                            ? strings.reconnectNowAction
+                            : strings.connectNowAction,
                       ),
                     ),
             ),
@@ -1235,9 +1258,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 child: _messages.isEmpty
                     ? EmptyState(
                         icon: Icons.chat_bubble_outline,
-                        title: Strings.threadEmpty(widget.title),
+                        title: strings.threadEmpty(widget.title),
                         body: widget.composerNotice == null
-                            ? Strings.threadEmptyHint
+                            ? strings.threadEmptyHint
                             : null,
                       )
                     : _buildList(),
@@ -1256,7 +1279,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   bottom: 76,
                   child: _JumpToLatest(
                     visible: _showUnreadJump,
-                    label: Strings.jumpToUnreadTooltip,
+                    label: strings.jumpToUnreadTooltip,
                     onPressed: _scrollToUnread,
                   ),
                 ),
@@ -1355,10 +1378,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const Text(Strings.olderMessagesFailed),
+                  Text(strings.olderMessagesFailed),
                   TextButton(
                     onPressed: _loadOlder,
-                    child: const Text(Strings.retryOlderAction),
+                    child: Text(strings.retryOlderAction),
                   ),
                 ],
               ),
@@ -1375,7 +1398,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(Strings.loadOlderMessages),
+                    : Text(strings.loadOlderMessages),
               ),
             ),
           );
@@ -1403,7 +1426,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             if (unread.abovePage && i == 0)
               KeyedSubtree(
                 key: _unreadDividerKey,
-                child: const _UnreadDivider(label: Strings.unreadAbovePage),
+                child: _UnreadDivider(label: strings.unreadAbovePage),
               ),
             if (older == null || !isSameDay(older.time, message.time))
               _DaySeparator(label: formatDayLabel(message.time, now: now))
@@ -1413,7 +1436,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               KeyedSubtree(
                 key: _unreadDividerKey,
                 child: _UnreadDivider(
-                  label: Strings.unreadMessages(widget.unreadAtOpen),
+                  label: strings.unreadMessages(widget.unreadAtOpen),
                 ),
               ),
             if (_selected.isEmpty &&
@@ -1427,13 +1450,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     children: [
                       if (widget.isChannel)
                         Text(
-                          '${message.senderName} · ${Strings.channelWarningShort}',
+                          '${message.senderName} · ${strings.channelWarningShort}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       SelectableText(combined),
                       TextButton.icon(
                         icon: const Icon(Icons.unfold_more),
-                        label: const Text(Strings.expandParts),
+                        label: Text(strings.expandParts),
                         onPressed: () =>
                             setState(() => _collapsed.remove(message.id)),
                       ),
@@ -1448,7 +1471,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 value: _selected.contains(message.id),
                 title: Text(message.text),
                 subtitle: Text(
-                  '${message.isOutbound ? Strings.you : message.senderName ?? widget.title} · ${formatMessageTime(message.time)}',
+                  '${message.isOutbound ? strings.you : message.senderName ?? widget.title} · ${formatMessageTime(message.time)}',
                 ),
                 onChanged: (_) => _toggleSelection(message.id),
               )
@@ -1515,11 +1538,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 children: [
                   TextButton.icon(
                     icon: const Icon(Icons.subject),
-                    label: const Text(Strings.readParts),
+                    label: Text(strings.readParts),
                     onPressed: () => _readParts(combined),
                   ),
                   IconButton(
-                    tooltip: Strings.collapseParts,
+                    tooltip: strings.collapseParts,
                     icon: const Icon(Icons.unfold_less),
                     onPressed: () => setState(() => _collapsed.add(message.id)),
                   ),
@@ -1534,7 +1557,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Future<void> _readParts(String text) => showDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text(Strings.readParts),
+      title: Text(strings.readParts),
       scrollable: true,
       content: SizedBox(
         width: 360,
@@ -1543,12 +1566,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              Strings.partsHint,
+              strings.partsHint,
               style: Theme.of(dialog).textTheme.bodySmall,
             ),
             if (widget.isChannel)
               Text(
-                Strings.channelWarning,
+                strings.channelWarning,
                 style: Theme.of(dialog).textTheme.bodySmall,
               ),
             const SizedBox(height: MeshbaseSpace.lg),
@@ -1559,7 +1582,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog),
-          child: const Text(Strings.closeAction),
+          child: Text(strings.closeAction),
         ),
         TextButton.icon(
           icon: const Icon(Icons.copy_outlined),
@@ -1567,7 +1590,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             Navigator.pop(dialog);
             unawaited(_copy(text));
           },
-          label: const Text(Strings.copyAction),
+          label: Text(strings.copyAction),
         ),
       ],
     ),
@@ -1599,27 +1622,27 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
 /// One overflow row: an icon and the label, the destructive one in danger.
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.label});
+  const _MenuRow({required this.action});
 
-  final String label;
+  final ThreadMenuAction action;
 
   @override
   Widget build(BuildContext context) {
-    final destructive = label == Strings.clearAllMessages;
+    final destructive = action == ThreadMenuAction.clearAllMessages;
     final color = destructive
         ? context.palette.danger
         : context.palette.textPrimary;
     return Row(
       children: <Widget>[
         Icon(
-          destructive ? Icons.delete_sweep_outlined : _menuIcon(label),
+          action.icon,
           size: 20,
           color: destructive ? color : context.palette.textSecondary,
         ),
         const SizedBox(width: MeshbaseSpace.md),
         Expanded(
           child: Text(
-            label,
+            action.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: color),
@@ -1627,37 +1650,6 @@ class _MenuRow extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-IconData _menuIcon(String item) {
-  switch (item) {
-    case Strings.channelSettings:
-      return Icons.tune;
-    case Strings.channelInfo:
-      return Icons.info_outline;
-    case Strings.pathHashSize:
-      return Icons.alt_route;
-    case Strings.regionScope:
-      return Icons.public;
-    case Strings.shareMyContact:
-      return Icons.share_outlined;
-    case Strings.signedMessages:
-      return Icons.draw_outlined;
-    case Strings.requestTelemetry:
-      return Icons.sensors;
-    case Strings.setPath:
-      return Icons.route_outlined;
-    case Strings.resetOutgoingPath:
-      return Icons.link_off;
-    case Strings.fixFloodMode:
-      return Icons.hub_outlined;
-    case Strings.muteConversation:
-      return Icons.notifications_off_outlined;
-    case Strings.unmuteConversation:
-      return Icons.notifications_active_outlined;
-    default:
-      return Icons.chevron_right;
   }
 }
 
@@ -1735,18 +1727,18 @@ class _ComposerState extends State<_Composer> {
             children: [
               ListTile(
                 leading: const Icon(Icons.bookmarks_outlined),
-                title: const Text(Strings.savedMessages),
+                title: Text(strings.savedMessages),
                 onTap: () => Navigator.pop(sheet, 'saved'),
               ),
               ListTile(
                 leading: const Icon(Icons.location_on_outlined),
-                title: const Text(Strings.insertLocation),
+                title: Text(strings.insertLocation),
                 onTap: () => Navigator.pop(sheet, 'location'),
               ),
               if (widget.shareContacts.isNotEmpty)
                 ListTile(
                   leading: const Icon(Icons.contact_page_outlined),
-                  title: const Text('Share contact'),
+                  title: Text(strings.shareContactAction),
                   onTap: () => Navigator.pop(sheet, 'contact'),
                 ),
               Padding(
@@ -1757,7 +1749,7 @@ class _ComposerState extends State<_Composer> {
                   MeshbaseSpace.sm,
                 ),
                 child: Text(
-                  Strings.templateNotice,
+                  strings.templateNotice,
                   style: Theme.of(sheet).textTheme.bodySmall,
                 ),
               ),
@@ -1895,12 +1887,12 @@ class _ComposerState extends State<_Composer> {
   String _budgetExplanation() {
     if (widget.isChannel) {
       final prefixBytes = math.max(0, maxTextLength - widget.maxBytes);
-      return Strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
+      return strings.channelBudgetExplanation(widget.maxBytes, prefixBytes);
     }
     if (widget.isCli) {
-      return Strings.cliBudgetExplanation(widget.maxBytes);
+      return strings.cliBudgetExplanation(widget.maxBytes);
     }
-    return Strings.directBudgetExplanation(widget.maxBytes);
+    return strings.directBudgetExplanation(widget.maxBytes);
   }
 
   void _onTextChanged() {
@@ -1987,13 +1979,14 @@ class _ComposerState extends State<_Composer> {
     _controller.clear();
     if (parts.length > 1 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Strings.multipartAccepted(parts.length))),
+        SnackBar(content: Text(strings.multipartAccepted(parts.length))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final suggestions = _mentionSuggestions();
     final parts = _parts;
@@ -2011,8 +2004,8 @@ class _ComposerState extends State<_Composer> {
         : _byteCount -
               utf8.encode(text.replaceAll(RegExp(r'[ \t]{2,}'), ' ')).length;
     final details = [
-      if (multipart) Strings.partOverhead(_byteCount, overhead),
-      if (savings > 0) Strings.extraWhitespace(savings),
+      if (multipart) strings.partOverhead(_byteCount, overhead),
+      if (savings > 0) strings.extraWhitespace(savings),
       _budgetExplanation(),
     ].join(' ');
     final tooLong = parts.isEmpty && _byteCount > widget.maxBytes;
@@ -2024,16 +2017,16 @@ class _ComposerState extends State<_Composer> {
         ? context.palette.warning
         : context.palette.textSecondary;
     final counterText = _mentionTooLong
-        ? Strings.messageTooLongFor(widget.maxBytes)
+        ? strings.messageTooLongFor(widget.maxBytes)
         : multipart
-        ? Strings.multipartHint(parts.length)
+        ? strings.multipartHint(parts.length)
         : tooLong
-        ? Strings.bytesOverShorten(-remaining)
+        ? strings.bytesOverShorten(-remaining)
         : nearLimit
         ? widget.isCli
-              ? Strings.bytesLeftShorten(remaining)
-              : Strings.partBytesLeft(remaining)
-        : Strings.chatByteCounter(_byteCount, widget.maxBytes);
+              ? strings.bytesLeftShorten(remaining)
+              : strings.partBytesLeft(remaining)
+        : strings.chatByteCounter(_byteCount, widget.maxBytes);
     final showHelp = _showBudgetHelp ?? (nearLimit || tooLong);
     final palette = context.palette;
 
@@ -2079,7 +2072,7 @@ class _ComposerState extends State<_Composer> {
                       children: [
                         if (!widget.isCli)
                           IconButton(
-                            tooltip: Strings.insertReply,
+                            tooltip: strings.insertReply,
                             style: IconButton.styleFrom(
                               fixedSize: const Size.square(
                                 MeshbaseTarget.minSize,
@@ -2091,7 +2084,7 @@ class _ComposerState extends State<_Composer> {
                           ),
                         Expanded(
                           child: Semantics(
-                            label: Strings.messageFieldSemantics(widget.title),
+                            label: strings.messageFieldSemantics(widget.title),
                             textField: true,
                             child: TextField(
                               controller: _controller,
@@ -2106,7 +2099,7 @@ class _ComposerState extends State<_Composer> {
                                   ? TextCapitalization.sentences
                                   : TextCapitalization.none,
                               decoration: InputDecoration(
-                                hintText: Strings.messageShortPlaceholder,
+                                hintText: strings.messageShortPlaceholder,
                                 isDense: true,
                                 filled: false,
                                 contentPadding: EdgeInsetsDirectional.fromSTEB(
@@ -2139,7 +2132,7 @@ class _ComposerState extends State<_Composer> {
                   liveRegion:
                       multipart || nearLimit || tooLong || _mentionTooLong,
                   label:
-                      '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. $details',
+                      '${_mentionTooLong || multipart ? counterText : strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. $details',
                   child: InkWell(
                     key: const ValueKey<String>('composer-byte-counter'),
                     onTap: () => setState(() => _showBudgetHelp = !showHelp),
@@ -2264,8 +2257,9 @@ class _SendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return IconButton(
-      tooltip: Strings.sendTooltip,
+      tooltip: strings.sendTooltip,
       onPressed: enabled ? onPressed : null,
       style: IconButton.styleFrom(
         fixedSize: const Size.square(MeshbaseTarget.minSize),
@@ -2282,15 +2276,16 @@ class _JumpToLatest extends StatelessWidget {
   const _JumpToLatest({
     required this.visible,
     required this.onPressed,
-    this.label = Strings.jumpToLatestTooltip,
+    this.label,
   });
 
   final bool visible;
   final VoidCallback onPressed;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return ExcludeSemantics(
       excluding: !visible,
       child: IgnorePointer(
@@ -2305,7 +2300,7 @@ class _JumpToLatest extends StatelessWidget {
             elevation: 3,
             shape: const CircleBorder(),
             child: IconButton(
-              tooltip: label,
+              tooltip: label ?? strings.jumpToLatestTooltip,
               onPressed: onPressed,
               icon: const Icon(Icons.keyboard_arrow_down),
             ),
@@ -2323,11 +2318,12 @@ class _EndOfHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(MeshbaseSpace.md),
         child: Text(
-          Strings.endOfHistory,
+          strings.endOfHistory,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -2440,11 +2436,12 @@ class _ClaimedSenderShield extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Semantics(
       container: true,
-      label: Strings.channelClaimedSenderSemantics,
+      label: strings.channelClaimedSenderSemantics,
       child: Tooltip(
-        message: Strings.channelClaimedSenderTooltip,
+        message: strings.channelClaimedSenderTooltip,
         child: ExcludeSemantics(
           child: Icon(
             Icons.gpp_bad_outlined,
@@ -2468,6 +2465,7 @@ class _ReactionBadge extends StatelessWidget {
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final shape = StadiumBorder(
       side: BorderSide(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -2481,8 +2479,7 @@ class _ReactionBadge extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label:
-          '$emoji, $count ${count == 1 ? 'reaction' : 'reactions'}. Show who reacted.',
+      label: strings.chatThreadShowWhoReacted(emoji, count),
       child: Material(
         color: context.palette.surfaceRaised,
         shape: shape,
@@ -2571,6 +2568,7 @@ class _MessageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final out = message.isOutbound;
     final failed = message.status?.retryable == true && message.attempt < 255;
@@ -2611,7 +2609,7 @@ class _MessageRow extends StatelessWidget {
                     : Padding(
                         padding: const EdgeInsets.only(left: 12, bottom: 3),
                         child: Text(
-                          '${Strings.signedSenderLabel}: '
+                          '${strings.signedSenderLabel}: '
                           '${message.senderPrefix}',
                           style: theme.textTheme.bodySmall,
                         ),
@@ -2695,7 +2693,9 @@ class _MessageRow extends StatelessWidget {
                             onPressed: () => showDialog<void>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                title: Text('${entry.key} Reactions'),
+                                title: Text(
+                                  strings.chatThreadReactions(entry.key),
+                                ),
                                 content: SingleChildScrollView(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -2703,10 +2703,12 @@ class _MessageRow extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       if (isChannel)
-                                        const Padding(
-                                          padding: EdgeInsets.only(bottom: 12),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
                                           child: Text(
-                                            Strings.channelWarningShort,
+                                            strings.channelWarningShort,
                                           ),
                                         ),
                                       for (final actor in entry.value)
@@ -2716,9 +2718,11 @@ class _MessageRow extends StatelessWidget {
                                           ),
                                           child: Text(
                                             actor == null
-                                                ? Strings.you
+                                                ? strings.you
                                                 : isChannel
-                                                ? 'Claimed name · $actor'
+                                                ? strings.chatThreadClaimedName(
+                                                    actor,
+                                                  )
                                                 : actor,
                                           ),
                                         ),
@@ -2737,13 +2741,14 @@ class _MessageRow extends StatelessWidget {
                                             },
                                       child: Text(
                                         removing.contains(entry.key)
-                                            ? 'Removal queued'
-                                            : 'Remove my reaction',
+                                            ? strings.chatThreadRemovalQueued
+                                            : strings
+                                                  .chatThreadRemoveMyReaction,
                                       ),
                                     ),
                                   TextButton(
                                     onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Close'),
+                                    child: Text(strings.closeAction),
                                   ),
                                 ],
                               ),
@@ -2783,17 +2788,17 @@ class _MessageRow extends StatelessWidget {
                             foregroundColor: context.palette.danger,
                           ),
                           icon: const Icon(Icons.refresh, size: 18),
-                          label: const Text(Strings.retryInlineAction),
+                          label: Text(strings.retryInlineAction),
                         ),
                       ),
                       Tooltip(
                         message: message.status == MessageStatus.failed
-                            ? Strings.retryTooltip
+                            ? strings.retryTooltip
                             : deliveryStatusSemantics(message.status!),
                         triggerMode: TooltipTriggerMode.manual,
                         child: Semantics(
                           tooltip: message.status == MessageStatus.failed
-                              ? Strings.retryTooltip
+                              ? strings.retryTooltip
                               : deliveryStatusSemantics(message.status!),
                           child: const SizedBox.shrink(),
                         ),
@@ -2924,6 +2929,7 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final theme = Theme.of(context);
     final out = message.isOutbound;
     // Group (channel) and CLI frames have no per-recipient delivery state
@@ -3040,7 +3046,7 @@ class _Bubble extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            Strings.contactCardSubtitle(
+            strings.contactCardSubtitle(
               contactCard.type,
               contactCard.publicKeyHex,
             ),
@@ -3048,7 +3054,7 @@ class _Bubble extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            out ? Strings.contactCardOwnBody : Strings.contactCardReceivedBody,
+            out ? strings.contactCardOwnBody : strings.contactCardReceivedBody,
             // Card instructions are UI chrome, not message body text.
             style: theme.textTheme.bodyMedium!.copyWith(color: textColor),
           ),
@@ -3270,16 +3276,16 @@ class _BubbleContent extends StatelessWidget {
 /// The visible (and tooltip) wording of the radio-reported send state.
 String deliveryStatusText(MessageStatus status) {
   return switch (status) {
-    MessageStatus.queued => Strings.statusQueued,
-    MessageStatus.sent => Strings.statusSent,
-    MessageStatus.acknowledged => Strings.statusAcknowledged,
-    MessageStatus.failed => Strings.statusFailed,
-    MessageStatus.sending => 'Sending',
-    MessageStatus.unconfirmed => 'Unconfirmed',
-    MessageStatus.localFailure => 'Failed locally',
-    MessageStatus.rejected => 'Rejected',
-    MessageStatus.cancelled => 'Cancelled',
-    MessageStatus.expired => 'Expired',
+    MessageStatus.queued => strings.statusQueued,
+    MessageStatus.sent => strings.statusSent,
+    MessageStatus.acknowledged => strings.statusAcknowledged,
+    MessageStatus.failed => strings.statusFailed,
+    MessageStatus.sending => strings.chatThreadSending,
+    MessageStatus.unconfirmed => strings.chatThreadUnconfirmed,
+    MessageStatus.localFailure => strings.chatThreadFailedLocally,
+    MessageStatus.rejected => strings.chatThreadRejected,
+    MessageStatus.cancelled => strings.chatThreadCancelled,
+    MessageStatus.expired => strings.chatThreadExpired,
   };
 }
 
@@ -3364,17 +3370,21 @@ Color _statusIconColor(
 /// Screen-reader wording, separate from the compact visible label.
 String deliveryStatusSemantics(MessageStatus status) {
   return switch (status) {
-    MessageStatus.queued => Strings.statusQueuedSemantics,
-    MessageStatus.sent => Strings.statusSentSemantics,
-    MessageStatus.acknowledged => Strings.statusAcknowledgedSemantics,
-    MessageStatus.failed => Strings.statusFailedSemantics,
-    MessageStatus.sending => 'Sending. Submitting to the radio.',
-    MessageStatus.unconfirmed => 'Unconfirmed. The radio may have transmitted this message. Retrying could send a duplicate.',
+    MessageStatus.queued => strings.statusQueuedSemantics,
+    MessageStatus.sent => strings.statusSentSemantics,
+    MessageStatus.acknowledged => strings.statusAcknowledgedSemantics,
+    MessageStatus.failed => strings.statusFailedSemantics,
+    MessageStatus.sending => strings.chatThreadSendingSubmittingToTheRadio,
+    MessageStatus.unconfirmed =>
+      strings.chatThreadUnconfirmedTheRadioMayHaveTransmitted,
     MessageStatus.localFailure =>
-      'Failed locally. Submission failed on this phone.',
-    MessageStatus.rejected => 'Rejected. The radio rejected this request.',
-    MessageStatus.cancelled => 'Cancelled. Cancelled before transmission.',
-    MessageStatus.expired => 'Expired. The deadline passed before submission.',
+      strings.chatThreadFailedLocallySubmissionFailedOnThis,
+    MessageStatus.rejected =>
+      strings.chatThreadRejectedTheRadioRejectedThisRequest,
+    MessageStatus.cancelled =>
+      strings.chatThreadCancelledCancelledBeforeTransmission,
+    MessageStatus.expired =>
+      strings.chatThreadExpiredTheDeadlinePassedBeforeSubmission,
   };
 }
 
@@ -3434,16 +3444,16 @@ Future<String?> previewCoordinates(BuildContext context, LatLng point) {
   return showDialog<String>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text(Strings.previewLocation),
+      title: Text(strings.previewLocation),
       content: Text(text),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog),
-          child: const Text(Strings.closeAction),
+          child: Text(strings.closeAction),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(dialog, text),
-          child: const Text(Strings.insertText),
+          child: Text(strings.insertText),
         ),
       ],
     ),

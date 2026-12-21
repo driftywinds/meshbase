@@ -481,7 +481,7 @@ void main() {
 
         await controller.disconnect();
         expect(session.phase, LoraScanPhase.failed);
-        expect(session.error, Strings.loraScanInterrupted);
+        expect(session.error, strings.loraScanInterrupted);
         expect(session.answers, hasLength(1));
         expect(controller.canStartLoraScan, isFalse);
       },

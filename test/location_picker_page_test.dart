@@ -196,7 +196,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.mapTileError), findsOneWidget);
+    expect(find.text(strings.mapTileError), findsOneWidget);
     // Choosing a point still works without the base map.
     expect(_marker('location-set'), findsOneWidget);
   });
@@ -212,13 +212,13 @@ void main() {
         initial: const LatLng(12.34, 77.56),
       );
 
-      expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+      expect(find.text(strings.locationPickerTitle), findsOneWidget);
       expect(find.text('12.34000, 77.56000'), findsOneWidget);
       expect(_marker('location-picker-crosshair'), findsOneWidget);
       expect(_marker('location-use-current'), findsOneWidget);
       expect(_marker('location-enter-manually'), findsOneWidget);
       expect(_marker('location-set'), findsOneWidget);
-      expect(find.text(Strings.mapAttribution), findsOneWidget);
+      expect(find.text(strings.mapAttribution), findsOneWidget);
       // Opening the screen is not a user request for the phone's position.
       expect(service.calls, 0);
     },
@@ -231,7 +231,7 @@ void main() {
     final service = FakeDeviceLocationService();
     await _pumpPicker(tester, service: service);
 
-    expect(find.textContaining(Strings.locationNotAdvertised), findsOneWidget);
+    expect(find.textContaining(strings.locationNotAdvertised), findsOneWidget);
     expect(find.text('0.00000, 0.00000'), findsOneWidget);
     expect(service.calls, 0);
   });
@@ -332,10 +332,10 @@ void main() {
 
       await _tapKey(tester, 'location-use-current');
 
-      expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
-      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
+      expect(find.text(strings.locationPermissionDenied), findsOneWidget);
+      expect(find.text(strings.locationSettingsAction), findsOneWidget);
       expect(find.text('12.34000, 77.56000'), findsOneWidget);
-      await tester.tap(find.text(Strings.locationSettingsAction));
+      await tester.tap(find.text(strings.locationSettingsAction));
       await tester.pump();
       expect(service.openAppSettingsCalls, 1);
     },
@@ -356,8 +356,8 @@ void main() {
 
       await _tapKey(tester, 'location-use-current');
 
-      expect(find.text(Strings.locationPermissionDenied), findsOneWidget);
-      expect(find.text(Strings.locationSettingsAction), findsNothing);
+      expect(find.text(strings.locationPermissionDenied), findsOneWidget);
+      expect(find.text(strings.locationSettingsAction), findsNothing);
       expect(service.openAppSettingsCalls, 0);
     },
   );
@@ -377,9 +377,9 @@ void main() {
 
       await _tapKey(tester, 'location-use-current');
 
-      expect(find.text(Strings.locationServicesDisabled), findsOneWidget);
-      expect(find.text(Strings.locationSettingsAction), findsOneWidget);
-      await tester.tap(find.text(Strings.locationSettingsAction));
+      expect(find.text(strings.locationServicesDisabled), findsOneWidget);
+      expect(find.text(strings.locationSettingsAction), findsOneWidget);
+      await tester.tap(find.text(strings.locationSettingsAction));
       await tester.pump();
       expect(service.openLocationSettingsCalls, 1);
       expect(service.openAppSettingsCalls, 0);
@@ -390,11 +390,11 @@ void main() {
       in <(DeviceLocationResult, String)>[
         (
           const DeviceLocationServiceDisabled(),
-          Strings.locationServicesDisabled,
+          strings.locationServicesDisabled,
         ),
         (
           const DeviceLocationUnavailable('timed out'),
-          Strings.locationUnavailable,
+          strings.locationUnavailable,
         ),
       ]) {
     testWidgets('a failed fix shows "$message"', (tester) async {
@@ -428,7 +428,7 @@ void main() {
       );
 
       await _tapKey(tester, 'location-enter-manually');
-      expect(find.text(Strings.locationManualTitle), findsOneWidget);
+      expect(find.text(strings.locationManualTitle), findsOneWidget);
       expect(_marker('location-manual-latitude'), findsOneWidget);
       expect(_marker('location-manual-longitude'), findsOneWidget);
       expect(
@@ -436,16 +436,16 @@ void main() {
             tester.getBottomLeft(_marker('location-manual-latitude')).dy,
         greaterThanOrEqualTo(16),
       );
-      expect(find.text(Strings.locationCoordinatesHelper), findsOneWidget);
-      expect(find.text(Strings.locationLatitudeHelper), findsOneWidget);
-      expect(find.text(Strings.locationLongitudeHelper), findsOneWidget);
+      expect(find.text(strings.locationCoordinatesHelper), findsOneWidget);
+      expect(find.text(strings.locationLatitudeHelper), findsOneWidget);
+      expect(find.text(strings.locationLongitudeHelper), findsOneWidget);
 
       await tester.enterText(_marker('location-manual-latitude'), '90.00001');
       await tester.enterText(_marker('location-manual-longitude'), '0');
       await _tapKey(tester, 'location-manual-apply');
 
       expect(_marker('location-manual-error'), findsOneWidget);
-      expect(find.textContaining(Strings.invalidValue), findsOneWidget);
+      expect(find.textContaining(strings.invalidValue), findsOneWidget);
       expect(_marker('location-manual-apply'), findsOneWidget);
       expect(find.text('12.50000, 77.25000'), findsOneWidget);
 
@@ -454,13 +454,13 @@ void main() {
       await _tapKey(tester, 'location-manual-apply');
 
       expect(_marker('location-manual-error'), findsOneWidget);
-      expect(find.textContaining(Strings.invalidValue), findsOneWidget);
+      expect(find.textContaining(strings.invalidValue), findsOneWidget);
       expect(find.text('12.50000, 77.25000'), findsOneWidget);
 
       await tester.enterText(_marker('location-manual-longitude'), '20.25');
       await _tapKey(tester, 'location-manual-apply');
 
-      expect(find.text(Strings.locationManualTitle), findsNothing);
+      expect(find.text(strings.locationManualTitle), findsNothing);
       expect(find.text('10.50000, 20.25000'), findsOneWidget);
       expect(controller.camera.center.latitude, closeTo(10.5, 1e-4));
       expect(controller.camera.center.longitude, closeTo(20.25, 1e-4));
@@ -498,7 +498,7 @@ void main() {
       ),
     );
     await _tapKey(tester, 'open-picker');
-    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+    expect(find.text(strings.locationPickerTitle), findsOneWidget);
 
     await _tapKey(tester, 'location-set');
 
@@ -539,7 +539,7 @@ void main() {
       ),
     );
     await _tapKey(tester, 'open-picker');
-    expect(find.text(Strings.locationPickerTitle), findsOneWidget);
+    expect(find.text(strings.locationPickerTitle), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -598,7 +598,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(results, <LatLng?>[null]);
-      expect(find.text(Strings.locationPickerTitle), findsNothing);
+      expect(find.text(strings.locationPickerTitle), findsNothing);
 
       pending.complete(const DeviceLocationFix(48.85837, 2.29448));
       await tester.pumpAndSettle();

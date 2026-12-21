@@ -177,7 +177,7 @@ void main() {
     final clusterKey = _clusterKey(const LatLng(1.0, 2.0), 12.0);
     expect(find.byKey(clusterKey), findsOneWidget);
     expect(
-      find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+      find.bySemanticsLabel(strings.mapClusterSemantics(2)),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
@@ -330,10 +330,10 @@ void main() {
       final semantics = tester.ensureSemantics();
       expect(
         tester.getSemantics(
-          find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+          find.bySemanticsLabel(strings.mapClusterSemantics(2)),
         ),
         isSemantics(
-          label: Strings.mapClusterSemantics(2),
+          label: strings.mapClusterSemantics(2),
           isButton: true,
           hasTapAction: true,
         ),
@@ -428,7 +428,7 @@ void main() {
     expect(controller.camera.center.longitude, closeTo(2, 1e-6));
     expect(find.byKey(clusterKey), findsNothing);
     expect(find.byKey(_stackKey('a')), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsNothing);
   });
@@ -626,7 +626,7 @@ void main() {
       final stackKey = _stackKey('a');
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       expect(mapMarkerLayerOf(tester).markers, hasLength(1));
@@ -649,8 +649,8 @@ void main() {
       for (final member in members) {
         await tester.tap(find.byKey(stackKey));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
-        expect(find.text(Strings.mapStackChooserHint), findsOneWidget);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
+        expect(find.text(strings.mapStackChooserHint), findsOneWidget);
         expect(find.byKey(mapMarkerCardKey), findsNothing);
 
         for (final listed in members) {
@@ -689,11 +689,11 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsNothing);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsNothing);
         // High zoom keeps every member, including the selected one, inside
         // the stack so no remaining member is hidden underneath it.
         expect(
-          find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+          find.bySemanticsLabel(strings.mapStackSemantics(3)),
           findsOneWidget,
         );
         expect(find.byKey(stackKey), findsOneWidget);
@@ -712,7 +712,7 @@ void main() {
         final stackTrigger = mapMarkerLayerOf(tester).markers.single.child;
         ((stackTrigger as Semantics).child! as GestureDetector).onTap!();
         await tester.pumpAndSettle();
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
         for (final listed in members) {
           expect(
             find.byKey(ValueKey<String>('map-stack-member-${listed.id}')),
@@ -725,11 +725,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(mapMarkerCardKey), findsOneWidget);
 
-        await tester.tap(find.byTooltip(Strings.closeAction));
+        await tester.tap(find.byTooltip(strings.closeAction));
         await tester.pumpAndSettle();
         expect(find.byKey(mapMarkerCardKey), findsNothing);
         expect(
-          find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+          find.bySemanticsLabel(strings.mapStackSemantics(3)),
           findsOneWidget,
         );
         expect(
@@ -785,7 +785,7 @@ void main() {
 
     final stackKey = _stackKey('a');
     expect(find.byKey(stackKey), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsNothing);
     expect(find.byKey(mapLabelLayerKey), findsNothing);
@@ -848,7 +848,7 @@ void main() {
       final highStackKey = _stackKey('a');
       expect(find.byKey(highStackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(2)),
+        find.bySemanticsLabel(strings.mapStackSemantics(2)),
         findsOneWidget,
       );
       expect(
@@ -878,7 +878,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('map-label-b')), findsNothing);
 
       // Closing the card clears selection; the two contacts cluster again.
-      await tester.tap(find.byTooltip(Strings.closeAction));
+      await tester.tap(find.byTooltip(strings.closeAction));
       await tester.pumpAndSettle();
       expect(find.byKey(mapMarkerCardKey), findsNothing);
       expect(find.byKey(_clusterKey(const LatLng(1, 2), 6.0)), findsOneWidget);
@@ -937,7 +937,7 @@ void main() {
       findsOneWidget,
     );
     expect(_labelText(tester, 'a'), 'Alice');
-    expect(_labelText(tester, 'self'), Strings.mapSelfLabel);
+    expect(_labelText(tester, 'self'), strings.mapSelfLabel);
     expect(_labelText(tester, 'self'), 'You');
 
     for (final id in <String>['a', 'self']) {
@@ -1025,7 +1025,7 @@ void main() {
       // Marker semantics are retained and the overlay does not add semantics.
       expect(find.bySemanticsLabel('Alice, Chat'), findsOneWidget);
 
-      await tester.tap(find.byTooltip(Strings.closeAction));
+      await tester.tap(find.byTooltip(strings.closeAction));
       await tester.pumpAndSettle();
       expect(find.byKey(mapLabelLayerKey), findsNothing);
 
@@ -1087,7 +1087,7 @@ void main() {
       final stackKey = _stackKey('alice');
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       // Underlying counts, not one stack marker plus self.
@@ -1118,16 +1118,16 @@ void main() {
         findsNothing,
       );
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       expect(find.byKey(stackKey), findsOneWidget);
       expect(_stackBorderColor(tester, stackKey), MeshbasePalette.dark.accent);
 
-      await tester.tap(find.byTooltip(Strings.closeAction));
+      await tester.tap(find.byTooltip(strings.closeAction));
       await tester.pumpAndSettle();
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       expect(_stackBorderColor(tester, stackKey), MeshbasePalette.dark.warning);
@@ -1145,7 +1145,7 @@ void main() {
       expect(find.text('2 contacts · 1 self'), findsOneWidget);
       expect(find.text('Chat 1'), findsNothing);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(2)),
+        find.bySemanticsLabel(strings.mapStackSemantics(2)),
         findsOneWidget,
       );
       expect(mapMarkerLayerOf(tester).markers, hasLength(2));
@@ -1161,7 +1161,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 shown'), findsOneWidget);
       expect(find.text('1 contact · 1 self'), findsOneWidget);
-      expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsNothing);
+      expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsNothing);
       expect(
         find.byKey(const ValueKey<String>('map-marker-carol')),
         findsOneWidget,
@@ -1176,7 +1176,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('4 shown'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
 
@@ -1254,7 +1254,7 @@ void main() {
     await tester.pumpAndSettle();
     await _moveCamera(tester, controller, const LatLng(1, 2), 15.0);
     expect(find.byKey(_stackKey('a')), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.text('2 shown'), findsOneWidget);
 
     // Add a third contact at the same place: stack count and legend update.
@@ -1269,7 +1269,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(3)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(3)), findsOneWidget);
     expect(find.text('3 shown'), findsOneWidget);
 
     // Move Charlie away: the stack count drops and a labelled marker appears.
@@ -1284,7 +1284,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-marker-c')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-label-c')), findsOneWidget);
     expect(_labelText(tester, 'c'), 'Charlie');
@@ -1293,7 +1293,7 @@ void main() {
     // Removing Alpha leaves Bravo alone: the stack dissolves into a label.
     model.removeContact('a');
     await tester.pump();
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsNothing);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-label-b')), findsOneWidget);
     expect(_labelText(tester, 'b'), 'Bravo');
@@ -1304,7 +1304,7 @@ void main() {
     final clusterKey = _clusterKey(const LatLng(1, 2), 6.0);
     expect(find.byKey(clusterKey), findsOneWidget);
     expect(
-      find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+      find.bySemanticsLabel(strings.mapClusterSemantics(2)),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsNothing);
@@ -1322,7 +1322,7 @@ void main() {
     );
     await tester.pump();
     expect(
-      find.bySemanticsLabel(Strings.mapClusterSemantics(3)),
+      find.bySemanticsLabel(strings.mapClusterSemantics(3)),
       findsOneWidget,
     );
     expect(find.text('3 shown'), findsOneWidget);
@@ -1330,7 +1330,7 @@ void main() {
     model.removeContact('b');
     await tester.pump();
     expect(
-      find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+      find.bySemanticsLabel(strings.mapClusterSemantics(2)),
       findsOneWidget,
     );
     expect(find.text('2 shown'), findsOneWidget);
@@ -1433,7 +1433,7 @@ void main() {
       final stackKey = _stackKey('a');
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(2)),
+        find.bySemanticsLabel(strings.mapStackSemantics(2)),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
@@ -1459,7 +1459,7 @@ void main() {
 
       await tester.tap(find.byKey(stackKey));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.mapStackChooserTitle(2)), findsOneWidget);
+      expect(find.text(strings.mapStackChooserTitle(2)), findsOneWidget);
       final selfRow = find.byKey(
         const ValueKey<String>('map-stack-member-self'),
       );
@@ -1499,11 +1499,11 @@ void main() {
       // The selected contact stays in the stack with self.
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(2)),
+        find.bySemanticsLabel(strings.mapStackSemantics(2)),
         findsOneWidget,
       );
       expect(_stackBorderColor(tester, stackKey), MeshbasePalette.dark.accent);
-      await tester.tap(find.byTooltip(Strings.closeAction));
+      await tester.tap(find.byTooltip(strings.closeAction));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(stackKey));
@@ -1520,9 +1520,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(Strings.mapOpenChatAction), findsNothing);
+      expect(find.text(strings.mapOpenChatAction), findsNothing);
       expect(find.byKey(stackKey), findsOneWidget);
-      await tester.tap(find.byTooltip(Strings.closeAction));
+      await tester.tap(find.byTooltip(strings.closeAction));
       await tester.pumpAndSettle();
 
       // Moving self clear of the contact restores the normal individual self
@@ -1586,7 +1586,7 @@ void main() {
       final stackKey = _stackKey('a');
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       expect(
@@ -1604,7 +1604,7 @@ void main() {
 
       await tester.tap(find.byKey(stackKey));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+      expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
       for (final id in <String>['a', 'b', 'self']) {
         expect(
           find.byKey(ValueKey<String>('map-stack-member-$id')),
@@ -1662,7 +1662,7 @@ void main() {
       final stackKey = _stackKey('self');
       expect(find.byKey(stackKey), findsOneWidget);
       expect(
-        find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+        find.bySemanticsLabel(strings.mapStackSemantics(3)),
         findsOneWidget,
       );
       expect(find.byKey(_clusterKey(const LatLng(1, 2), 6.0)), findsNothing);
@@ -1685,7 +1685,7 @@ void main() {
       ]) {
         await tester.tap(find.byKey(stackKey));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
         for (final id in <String>['a', 'b', 'self']) {
           expect(
             find.byKey(ValueKey<String>('map-stack-member-$id')),
@@ -1705,10 +1705,10 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.text(Strings.mapOpenChatAction), findsNothing);
+          expect(find.text(strings.mapOpenChatAction), findsNothing);
           expect(find.byKey(stackKey), findsOneWidget);
           expect(
-            find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+            find.bySemanticsLabel(strings.mapStackSemantics(3)),
             findsOneWidget,
           );
           expect(
@@ -1726,7 +1726,7 @@ void main() {
           );
           expect(find.byKey(stackKey), findsOneWidget);
           expect(
-            find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+            find.bySemanticsLabel(strings.mapStackSemantics(3)),
             findsOneWidget,
           );
           expect(
@@ -1739,12 +1739,12 @@ void main() {
             findsNothing,
           );
         }
-        await tester.tap(find.byTooltip(Strings.closeAction));
+        await tester.tap(find.byTooltip(strings.closeAction));
         await tester.pumpAndSettle();
         expect(find.byKey(mapMarkerCardKey), findsNothing);
         expect(find.byKey(stackKey), findsOneWidget);
         expect(
-          find.bySemanticsLabel(Strings.mapStackSemantics(3)),
+          find.bySemanticsLabel(strings.mapStackSemantics(3)),
           findsOneWidget,
         );
         expect(mapMarkerLayerOf(tester).markers, hasLength(1));
@@ -1807,7 +1807,7 @@ void main() {
     await _moveCamera(tester, controller, const LatLng(1.00005, 2.00005), 15.0);
     final stackKey = _stackKey('r1');
     expect(find.byKey(stackKey), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('map-collision-stack-r1')),
       findsOneWidget,
@@ -1826,7 +1826,7 @@ void main() {
     expect(find.byKey(clusterKey), findsOneWidget);
     expect(find.byKey(stackKey), findsNothing);
     expect(
-      find.bySemanticsLabel(Strings.mapClusterSemantics(2)),
+      find.bySemanticsLabel(strings.mapClusterSemantics(2)),
       findsOneWidget,
     );
     final clusterCellKey = mapGridCellKey(
@@ -1884,7 +1884,7 @@ void main() {
     await tester.pumpAndSettle();
     await _moveCamera(tester, controller, const LatLng(1.0, 1.999855), 15.0);
     expect(find.byKey(_stackKey('a')), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsNothing);
   });
@@ -1931,7 +1931,7 @@ void main() {
       15.0,
     );
     expect(find.byKey(_stackKey('a')), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('map-marker-a')), findsNothing);
     expect(find.byKey(const ValueKey<String>('map-marker-b')), findsNothing);
   });
@@ -2039,7 +2039,7 @@ void main() {
     expect(find.byKey(stackKey), findsOneWidget);
     await tester.tap(find.byKey(stackKey));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+    expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
     for (final id in <String>['a', 'b', 'c']) {
       expect(
         find.byKey(ValueKey<String>('map-stack-member-$id')),
@@ -2050,8 +2050,8 @@ void main() {
     // Removing a member while the sheet is open removes its row and count.
     model.removeContact('c');
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapStackChooserTitle(3)), findsNothing);
-    expect(find.text(Strings.mapStackChooserTitle(2)), findsOneWidget);
+    expect(find.text(strings.mapStackChooserTitle(3)), findsNothing);
+    expect(find.text(strings.mapStackChooserTitle(2)), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('map-stack-member-c')),
       findsNothing,
@@ -2079,8 +2079,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.mapStackChooserTitle(2)), findsOneWidget);
-    expect(find.text(Strings.mapStackChooserTitle(1)), findsNothing);
+    expect(find.text(strings.mapStackChooserTitle(2)), findsOneWidget);
+    expect(find.text(strings.mapStackChooserTitle(1)), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('map-stack-member-b')),
       findsOneWidget,
@@ -2143,7 +2143,7 @@ void main() {
         await _moveCamera(tester, controller, const LatLng(1, 2), 15.0);
         await tester.tap(find.byKey(_stackKey('a')));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
 
         // Both members move out of the original stack. They survive as
         // separate individual markers, so the open chooser must show all
@@ -2170,7 +2170,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(_stackKey('a')), findsNothing);
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsOneWidget);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsOneWidget);
         for (final member in members) {
           expect(
             find.byKey(ValueKey<String>('map-stack-member-${member.$1}')),
@@ -2182,7 +2182,7 @@ void main() {
           find.byKey(ValueKey<String>('map-stack-member-${target.$1}')),
         );
         await tester.pumpAndSettle();
-        expect(find.text(Strings.mapStackChooserTitle(3)), findsNothing);
+        expect(find.text(strings.mapStackChooserTitle(3)), findsNothing);
         expect(find.byKey(mapMarkerCardKey), findsOneWidget);
         expect(
           find.descendant(
@@ -2234,7 +2234,7 @@ void main() {
     await tester.pumpAndSettle();
     await _moveCamera(tester, controller, const LatLng(1.0, 180.0), 15.0);
     expect(find.byKey(_stackKey('a')), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.mapStackSemantics(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.mapStackSemantics(2)), findsOneWidget);
     final stackMarker = mapMarkerLayerOf(tester).markers.single;
     expect(stackMarker.point.latitude, closeTo(1.0, 1e-9));
     expect(stackMarker.point.longitude.abs(), greaterThan(179.99));

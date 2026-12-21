@@ -37,10 +37,11 @@ class _ActivityPageState extends State<ActivityPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     final entries = widget.controller.activity;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.activityTitle),
+        title: Text(strings.activityTitle),
         actions: <Widget>[
           TextButton(
             onPressed: entries.isEmpty
@@ -49,15 +50,15 @@ class _ActivityPageState extends State<ActivityPage> {
                     widget.controller.activity.clear();
                     setState(() {});
                   },
-            child: const Text(Strings.activityClearAction),
+            child: Text(strings.activityClearAction),
           ),
         ],
       ),
       body: entries.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.receipt_long_outlined,
-              title: Strings.activityEmpty,
-              body: Strings.activityEmptyBody,
+              title: strings.activityEmpty,
+              body: strings.activityEmptyBody,
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -67,7 +68,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 MeshbaseSpace.xl,
               ),
               children: <Widget>[
-                const SectionHeader(Strings.activityRecent),
+                SectionHeader(strings.activityRecent),
                 MeshCard(
                   children: <Widget>[
                     for (final entry in entries.reversed)

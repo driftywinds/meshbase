@@ -125,8 +125,8 @@ void main() {
         final share = find.byKey(const ValueKey<String>('contacts-share-me'));
         expect(heard, findsOneWidget);
         expect(share, findsOneWidget);
-        expect(find.text(Strings.heardAction), findsOneWidget);
-        expect(find.text(Strings.shareMeAction), findsOneWidget);
+        expect(find.text(strings.heardAction), findsOneWidget);
+        expect(find.text(strings.shareMeAction), findsOneWidget);
         expect(tester.getTopLeft(heard).dy, tester.getTopLeft(share).dy);
         expect(
           tester.getTopLeft(heard).dx,
@@ -138,8 +138,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(HeardPage), findsOneWidget);
-        expect(find.text(Strings.heardTitle), findsOneWidget);
-        expect(find.text(Strings.heardEmptyTitle), findsOneWidget);
+        expect(find.text(strings.heardTitle), findsOneWidget);
+        expect(find.text(strings.heardEmptyTitle), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -153,8 +153,8 @@ void main() {
       final model = testModel();
       await tester.pumpWidget(_app(HeardPage(model: model)));
 
-      expect(find.text(Strings.heardEmptyTitle), findsOneWidget);
-      expect(find.text(Strings.heardEmptyBody), findsOneWidget);
+      expect(find.text(strings.heardEmptyTitle), findsOneWidget);
+      expect(find.text(strings.heardEmptyBody), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('heard-clear')), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -192,8 +192,8 @@ void main() {
 
         expect(find.text('North repeater'), findsOneWidget);
         expect(find.text('Repeater · 1h ago · Sender clock'), findsOneWidget);
-        expect(find.text(Strings.heardRadioRetained), findsOneWidget);
-        expect(find.text(Strings.heardInContacts), findsOneWidget);
+        expect(find.text(strings.heardRadioRetained), findsOneWidget);
+        expect(find.text(strings.heardInContacts), findsOneWidget);
         expect(
           find.text('Route: Direct · 2 hops · Location: 0.22357, 11.41692'),
           findsOneWidget,
@@ -204,14 +204,14 @@ void main() {
           find.text('Chat · 2m ago · Observed by this phone'),
           findsOneWidget,
         );
-        expect(find.text(Strings.heardAppObserved), findsOneWidget);
-        expect(find.text(Strings.heardNotInContacts), findsOneWidget);
+        expect(find.text(strings.heardAppObserved), findsOneWidget);
+        expect(find.text(strings.heardNotInContacts), findsOneWidget);
         expect(
           find.text('Route: Flood (unknown) · Location: Not advertised'),
           findsOneWidget,
         );
         expect(
-          find.text('${Strings.heardScopeCaveat}. ${Strings.heardScopeNote}'),
+          find.text('${strings.heardScopeCaveat}. ${strings.heardScopeNote}'),
           findsOneWidget,
         );
         // No signal strength or completeness claim is shown.
@@ -263,7 +263,7 @@ void main() {
 
       expect(find.byType(ContactDetailPage), findsOneWidget);
       expect(find.byType(HeardDetailPage), findsNothing);
-      expect(find.text(Strings.contactDetailsSection), findsOneWidget);
+      expect(find.text(strings.contactDetailsSection), findsOneWidget);
     });
 
     testWidgets(
@@ -290,18 +290,18 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(HeardDetailPage), findsOneWidget);
-        expect(find.text(Strings.heardUnsavedNote), findsOneWidget);
-        expect(find.text(Strings.heardDetailsSection), findsOneWidget);
-        expect(find.text(Strings.heardAdvertTimeLabel), findsOneWidget);
-        expect(find.text(Strings.heardInboundPathUnknown), findsOneWidget);
+        expect(find.text(strings.heardUnsavedNote), findsOneWidget);
+        expect(find.text(strings.heardDetailsSection), findsOneWidget);
+        expect(find.text(strings.heardAdvertTimeLabel), findsOneWidget);
+        expect(find.text(strings.heardInboundPathUnknown), findsOneWidget);
         expect(find.text(groupedHexForDisplay(_snapshotKey)), findsOneWidget);
-        expect(find.text(Strings.notReported), findsOneWidget);
+        expect(find.text(strings.notReported), findsOneWidget);
         // No radio-contact tools for an unsaved node.
-        expect(find.text(Strings.messageAction), findsNothing);
-        expect(find.text(Strings.telemetryAction), findsNothing);
-        expect(find.text(Strings.pathDiscoveryAction), findsNothing);
-        expect(find.text(Strings.resetPathAction), findsNothing);
-        expect(find.text(Strings.tracePathAction), findsNothing);
+        expect(find.text(strings.messageAction), findsNothing);
+        expect(find.text(strings.telemetryAction), findsNothing);
+        expect(find.text(strings.pathDiscoveryAction), findsNothing);
+        expect(find.text(strings.resetPathAction), findsNothing);
+        expect(find.text(strings.tracePathAction), findsNothing);
 
         // Without a controller the Add button is present but disabled and the
         // screen says a radio is needed.
@@ -330,15 +330,15 @@ void main() {
         await tester.tap(copy);
         await tester.pump();
         expect(copied, _snapshotKey);
-        expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+        expect(find.text(strings.copiedToClipboard), findsOneWidget);
         copied = null;
         for (final field in <(String, String?)>[
-          (Strings.publicKeyLabel, _snapshotKey),
-          (Strings.heardPositionLabel, '0.00100, 0.00200'),
-          (Strings.heardContactRouteLabel, Strings.heardRouteUnknown),
-          (Strings.heardInboundPathLabel, null),
+          (strings.publicKeyLabel, _snapshotKey),
+          (strings.heardPositionLabel, '0.00100, 0.00200'),
+          (strings.heardContactRouteLabel, strings.heardRouteUnknown),
+          (strings.heardInboundPathLabel, null),
         ]) {
-          final finder = find.byTooltip(Strings.copyFieldValue(field.$1));
+          final finder = find.byTooltip(strings.copyFieldValue(field.$1));
           if (field.$2 == null) {
             expect(finder, findsNothing, reason: field.$1);
           } else {
@@ -351,7 +351,7 @@ void main() {
         await _scrollTo(tester, add);
         expect(add, findsOneWidget);
         expect(tester.widget<FilledButton>(add).onPressed, isNull);
-        expect(find.text(Strings.heardAddNeedsRadio), findsOneWidget);
+        expect(find.text(strings.heardAddNeedsRadio), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -370,18 +370,18 @@ void main() {
         ),
       ]);
       await tester.pumpWidget(_app(HeardPage(model: model)));
-      expect(find.text(Strings.unknownNode), findsOneWidget);
-      await tester.tap(find.text(Strings.unknownNode));
+      expect(find.text(strings.unknownNode), findsOneWidget);
+      await tester.tap(find.text(strings.unknownNode));
       await tester.pumpAndSettle();
 
       expect(find.byType(HeardDetailPage), findsOneWidget);
-      await _scrollTo(tester, find.text(Strings.heardAddUnavailable));
+      await _scrollTo(tester, find.text(strings.heardAddUnavailable));
       expect(
         find.byKey(const ValueKey<String>('heard-add-contact')),
         findsNothing,
       );
-      expect(find.text(Strings.heardAddUnavailable), findsOneWidget);
-      expect(find.text(Strings.heardNeverObserved), findsNothing);
+      expect(find.text(strings.heardAddUnavailable), findsOneWidget);
+      expect(find.text(strings.heardNeverObserved), findsNothing);
     });
 
     testWidgets('a connected radio enables Add to contacts for a snapshot', (
@@ -407,7 +407,7 @@ void main() {
       await _scrollTo(tester, add);
       expect(add, findsOneWidget);
       expect(tester.widget<FilledButton>(add).onPressed, isNotNull);
-      expect(find.text(Strings.heardAddNeedsRadio), findsNothing);
+      expect(find.text(strings.heardAddNeedsRadio), findsNothing);
     });
 
     testWidgets('a disconnected radio disables Add to contacts', (
@@ -427,7 +427,7 @@ void main() {
       await _scrollTo(tester, add);
       expect(add, findsOneWidget);
       expect(tester.widget<FilledButton>(add).onPressed, isNull);
-      expect(find.text(Strings.heardAddNeedsRadio), findsOneWidget);
+      expect(find.text(strings.heardAddNeedsRadio), findsOneWidget);
     });
 
     testWidgets('clear asks first, cancels safely, then empties the history', (
@@ -444,22 +444,22 @@ void main() {
 
       await tester.tap(clear);
       await tester.pumpAndSettle();
-      expect(find.text(Strings.heardClearConfirmTitle), findsOneWidget);
-      expect(find.text(Strings.heardClearConfirmBody), findsOneWidget);
-      await tester.tap(find.text(Strings.cancelAction));
+      expect(find.text(strings.heardClearConfirmTitle), findsOneWidget);
+      expect(find.text(strings.heardClearConfirmBody), findsOneWidget);
+      await tester.tap(find.text(strings.cancelAction));
       await tester.pumpAndSettle();
       expect(model.heardNodes, hasLength(1));
       expect(find.text('Falroth'), findsOneWidget);
 
       await tester.tap(clear);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.heardClearConfirmAction));
+      await tester.tap(find.text(strings.heardClearConfirmAction));
       await tester.pumpAndSettle();
 
       expect(model.heardNodes, isEmpty);
-      expect(find.text(Strings.heardEmptyTitle), findsOneWidget);
-      expect(find.text(Strings.heardClearDone), findsOneWidget);
-      expect(find.text(Strings.heardEmptyBody), findsOneWidget);
+      expect(find.text(strings.heardEmptyTitle), findsOneWidget);
+      expect(find.text(strings.heardClearDone), findsOneWidget);
+      expect(find.text(strings.heardEmptyBody), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -471,8 +471,8 @@ void main() {
       await tester.pumpWidget(
         _app(HeardDetailPage(model: model, publicKeyHex: _snapshotKey)),
       );
-      expect(find.text(Strings.heardUnavailableTitle), findsOneWidget);
-      expect(find.text(Strings.heardUnavailableBody), findsOneWidget);
+      expect(find.text(strings.heardUnavailableTitle), findsOneWidget);
+      expect(find.text(strings.heardUnavailableBody), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('heard-add-contact')),
         findsNothing,
@@ -566,7 +566,7 @@ void main() {
 
         // Back on Heard, with the confirmed row now saved.
         expect(find.byType(HeardPage), findsOneWidget);
-        expect(find.text(Strings.heardAdded), findsOneWidget);
+        expect(find.text(strings.heardAdded), findsOneWidget);
         expect(model.contactByPublicKey(_snapshotKey)?.name, 'Falroth');
         expect(model.heardNodeFor(_snapshotKey)?.saved, isTrue);
         expect(model.heardNodeFor(_snapshotKey)?.radioRetained, isTrue);
@@ -590,7 +590,7 @@ void main() {
         await tester.tap(find.text('Falroth'));
         await tester.pumpAndSettle();
         expect(find.byType(ContactDetailPage), findsOneWidget);
-        expect(find.text(Strings.messageAction), findsOneWidget);
+        expect(find.text(strings.messageAction), findsOneWidget);
         await tester.runAsync(() => controller.disconnect());
       },
     );
@@ -652,7 +652,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(HeardDetailPage), findsOneWidget);
-        expect(find.text(Strings.heardAddFailed), findsOneWidget);
+        expect(find.text(strings.heardAddFailed), findsOneWidget);
         expect(model.contactByPublicKey(_snapshotKey), isNull);
         expect(model.heardNodeFor(_snapshotKey)?.saved, isFalse);
         expect(tester.widget<FilledButton>(add).onPressed, isNotNull);
@@ -692,7 +692,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey<String>('heard-clear')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.heardClearConfirmAction));
+      await tester.tap(find.text(strings.heardClearConfirmAction));
       for (var i = 0; i < 40 && model.heardNodes.isNotEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -706,7 +706,7 @@ void main() {
         () => store.loadHeardNodes(model.device!.publicKeyHex),
       );
       expect(storedRows, isEmpty);
-      expect(find.text(Strings.heardEmptyTitle), findsOneWidget);
+      expect(find.text(strings.heardEmptyTitle), findsOneWidget);
       await tester.runAsync(() => controller.disconnect());
     });
   });

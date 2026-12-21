@@ -46,15 +46,15 @@ void main() {
     }
 
     await open('contact:north-repeater');
-    expect(find.text(Strings.cliOnlyThreadNotice), findsOneWidget);
+    expect(find.text(strings.cliOnlyThreadNotice), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
     await open('contact:cabin');
-    expect(find.text(Strings.roomPostNeedsLogin), findsOneWidget);
+    expect(find.text(strings.roomPostNeedsLogin), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
     await open('contact:mc-c');
-    expect(find.text(Strings.cliOnlyThreadNotice), findsNothing);
+    expect(find.text(strings.cliOnlyThreadNotice), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
 
     // A room server shows no Message button until this link has logged in.
@@ -69,8 +69,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(Strings.messageAction), findsNothing);
-    expect(find.text(Strings.roomPostNeedsLogin), findsOneWidget);
+    expect(find.text(strings.messageAction), findsNothing);
+    expect(find.text(strings.roomPostNeedsLogin), findsOneWidget);
   });
 
   testWidgets('repeaters and sensors hide admin tools until login', (
@@ -109,14 +109,14 @@ void main() {
 
     for (final id in <String>['north-repeater', 'aa11']) {
       await open(id);
-      expect(find.text(Strings.messageAction), findsNothing);
-      expect(find.text(Strings.repeaterManagedNote), findsOneWidget);
-      expect(find.text(Strings.loginAction), findsOneWidget);
-      expect(find.text(Strings.logoutAction), findsNothing);
-      expect(find.text(Strings.statusAction), findsNothing);
-      expect(find.text(Strings.cliTranscriptAction), findsNothing);
-      expect(find.text(Strings.binaryAction), findsNothing);
-      expect(find.text(Strings.anonAction), findsNothing);
+      expect(find.text(strings.messageAction), findsNothing);
+      expect(find.text(strings.repeaterManagedNote), findsOneWidget);
+      expect(find.text(strings.loginAction), findsOneWidget);
+      expect(find.text(strings.logoutAction), findsNothing);
+      expect(find.text(strings.statusAction), findsNothing);
+      expect(find.text(strings.cliTranscriptAction), findsNothing);
+      expect(find.text(strings.binaryAction), findsNothing);
+      expect(find.text(strings.anonAction), findsNothing);
     }
   });
 
@@ -175,12 +175,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.tracePathAction));
+    await tester.tap(find.text(strings.tracePathAction));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('${Strings.traceHopsLabel}: 2'), findsOneWidget);
+    expect(find.textContaining('${strings.traceHopsLabel}: 2'), findsOneWidget);
     expect(find.textContaining('SNR to node: 7.50 dB'), findsOneWidget);
   });
 
@@ -234,17 +234,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.pathDiscoveryAction));
+    await tester.tap(find.text(strings.pathDiscoveryAction));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.applyPathAction));
+    await tester.tap(find.text(strings.applyPathAction));
     await tester.pumpAndSettle();
 
     final updated = controller.model.contactById('010203040506')!;
     expect(updated.outPathLen, 0x02);
     expect(updated.outPathHex, '1122');
-    expect(find.text(Strings.pathApplied), findsOneWidget);
+    expect(find.text(strings.pathApplied), findsOneWidget);
   });
 
   testWidgets('request telemetry waits for the push and shows the data', (
@@ -288,14 +288,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.contactToolsSection), findsOneWidget);
-    await tester.tap(find.text(Strings.telemetryAction));
+    expect(find.text(strings.contactToolsSection), findsOneWidget);
+    await tester.tap(find.text(strings.telemetryAction));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
 
     expect(find.text('010203'), findsOneWidget);
-    await tester.tap(find.byTooltip(Strings.closeAction));
+    await tester.tap(find.byTooltip(strings.closeAction));
     await tester.pumpAndSettle();
   });
 }

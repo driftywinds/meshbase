@@ -256,7 +256,7 @@ void main() {
       final synced = observed.copyWith(lastmod: 1500, advertTimestamp: 1400);
       expect(synced.lastHeard.seconds, 1000);
       expect(synced.lastHeard.source, HeardAgeSource.appObservation);
-      expect(synced.lastHeardSourceLabel, Strings.heardObservedByPhone);
+      expect(synced.lastHeardSourceLabel, strings.heardObservedByPhone);
     });
 
     test('radio-retained rows use the labelled sender timestamp', () {

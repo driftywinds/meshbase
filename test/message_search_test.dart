@@ -97,7 +97,7 @@ void main() {
         await tester.pumpAndSettle();
         final title = find.descendant(
           of: find.byType(AppBar),
-          matching: find.text(Strings.searchMessagesTitle),
+          matching: find.text(strings.searchMessagesTitle),
         );
         expect(
           tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
@@ -105,10 +105,10 @@ void main() {
         );
         expect(find.byType(BackButton), findsOneWidget);
         for (final label in [
-          Strings.savedMessages,
-          Strings.searchDay,
-          Strings.searchChannelSender,
-          Strings.starredMessages,
+          strings.savedMessages,
+          strings.searchDay,
+          strings.searchChannelSender,
+          strings.starredMessages,
         ]) {
           final action = find.byTooltip(label);
           expect(action.hitTestable(), findsOneWidget);
@@ -136,17 +136,17 @@ void main() {
     await tester.pumpWidget(
       _app(store: await _memoryStore(), model: testModel()),
     );
-    await tester.tap(find.byTooltip(Strings.searchChannelSender));
+    await tester.tap(find.byTooltip(strings.searchChannelSender));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
     await tester.pumpAndSettle();
     expect(
-      tester.getBottomLeft(find.text(Strings.applySender)).dy,
+      tester.getBottomLeft(find.text(strings.applySender)).dy,
       lessThan(320),
     );
-    await tester.ensureVisible(find.text(Strings.channelWarning));
+    await tester.ensureVisible(find.text(strings.channelWarning));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.channelWarning).hitTestable(), findsOneWidget);
+    expect(find.text(strings.channelWarning).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -179,7 +179,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('…${'🌻' * 13} beacon'), findsOneWidget);
       expect(find.byIcon(Icons.tag), findsOneWidget);
-      await tester.tap(find.byTooltip(Strings.clearSearch));
+      await tester.tap(find.byTooltip(strings.clearSearch));
       await tester.pumpAndSettle();
       expect(find.byType(EmptyState), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -205,7 +205,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '');
       gate.complete([]);
       await tester.pump();
-      expect(find.text(Strings.noMessagesMatch), findsNothing);
+      expect(find.text(strings.noMessagesMatch), findsNothing);
       expect(find.byType(LoadingView), findsNothing);
       await tester.enterText(find.byType(TextField), 'later');
       await tester.pumpWidget(const SizedBox.shrink());
@@ -242,19 +242,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('literal %_ 204'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text(Strings.loadOlderMessages),
+      find.text(strings.loadOlderMessages),
       1300,
       scrollable: find.descendant(
         of: find.byType(ListView),
         matching: find.byType(Scrollable),
       ),
     );
-    await tester.tap(find.text(Strings.loadOlderMessages));
+    await tester.tap(find.text(strings.loadOlderMessages));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -750));
     await tester.pumpAndSettle();
     expect(find.text('literal %_ 0'), findsOneWidget);
-    expect(find.text(Strings.loadOlderMessages), findsNothing);
+    expect(find.text(strings.loadOlderMessages), findsNothing);
   });
 
   testWidgets(
@@ -333,7 +333,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing at all');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text(Strings.noMessagesMatch), findsOneWidget);
+    expect(find.text(strings.noMessagesMatch), findsOneWidget);
   });
 
   testWidgets('a search in flight shows the loading state', (tester) async {
@@ -382,14 +382,14 @@ void main() {
       // The failure is shown inside the page, not left as an unhandled async
       // error that hides the reason and keeps showing the hint.
       expect(find.byType(LoadFailure), findsOneWidget);
-      expect(find.text(Strings.loadFailed), findsOneWidget);
+      expect(find.text(strings.loadFailed), findsOneWidget);
       expect(find.byType(EmptyState), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(store.searches, 1);
 
       // Retry after the store recovers runs the same query and shows results.
       store.failure = null;
-      await tester.tap(find.text(Strings.refreshAction));
+      await tester.tap(find.text(strings.refreshAction));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
       expect(store.searches, 2);
@@ -413,6 +413,6 @@ void main() {
     await tester.pump();
     expect(find.byType(LoadFailure), findsNothing);
     expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.text(Strings.searchMessagesHint), findsWidgets);
+    expect(find.text(strings.searchMessagesHint), findsWidgets);
   });
 }

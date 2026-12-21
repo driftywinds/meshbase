@@ -55,15 +55,15 @@ Future<void> _openAppSettings(
     _app(SettingsPage(model: model, controller: controller)),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text(Strings.appTab));
+  await tester.tap(find.text(strings.appTab));
   await tester.pumpAndSettle();
   await tester.dragUntilVisible(
-    find.text(Strings.sectionToolbar),
-    find.text(Strings.sectionAppearance),
+    find.text(strings.sectionToolbar),
+    find.text(strings.sectionAppearance),
     const Offset(0, -240),
   );
   await Scrollable.ensureVisible(
-    tester.element(find.text(Strings.sectionToolbar)),
+    tester.element(find.text(strings.sectionToolbar)),
     alignment: 0.4,
   );
   await tester.pumpAndSettle();
@@ -192,7 +192,7 @@ void main() {
       await tester.pumpAndSettle();
       final centers = [
         for (final target in [
-          find.byTooltip(Strings.searchMessagesTitle),
+          find.byTooltip(strings.searchMessagesTitle),
           find.byTooltip('Outbox'),
           find.byKey(_scanKey),
           find.byKey(_signalKey),
@@ -206,7 +206,7 @@ void main() {
         expect(centers[i].dx - centers[i - 1].dx, 44);
       }
       expect(
-        centers.first.dx - tester.getTopRight(find.text(Strings.tabChats)).dx,
+        centers.first.dx - tester.getTopRight(find.text(strings.tabChats)).dx,
         greaterThan(25),
       );
       await tester.tap(find.byTooltip('Outbox'));
@@ -235,12 +235,12 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final String title in <String>[
-        Strings.tabChats,
-        Strings.tabContacts,
-        Strings.tabMap,
-        Strings.tabSettings,
+        strings.tabChats,
+        strings.tabContacts,
+        strings.tabMap,
+        strings.tabSettings,
       ]) {
-        if (title != Strings.tabChats) await _tapTab(tester, title);
+        if (title != strings.tabChats) await _tapTab(tester, title);
         final appBar = find.byType(AppBar);
         expect(
           find.descendant(of: appBar, matching: find.byType(MainTabToolbar)),
@@ -302,12 +302,12 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final String title in <String>[
-        Strings.tabChats,
-        Strings.tabContacts,
-        Strings.tabMap,
-        Strings.tabSettings,
+        strings.tabChats,
+        strings.tabContacts,
+        strings.tabMap,
+        strings.tabSettings,
       ]) {
-        if (title != Strings.tabChats) await _tapTab(tester, title);
+        if (title != strings.tabChats) await _tapTab(tester, title);
         final appBar = find.byType(AppBar);
         expect(
           find.descendant(of: appBar, matching: find.byKey(_bluetoothKey)),
@@ -373,12 +373,12 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final String title in <String>[
-        Strings.tabChats,
-        Strings.tabContacts,
-        Strings.tabMap,
-        Strings.tabSettings,
+        strings.tabChats,
+        strings.tabContacts,
+        strings.tabMap,
+        strings.tabSettings,
       ]) {
-        if (title != Strings.tabChats) await _tapTab(tester, title);
+        if (title != strings.tabChats) await _tapTab(tester, title);
         final appBar = find.byType(AppBar);
         expect(
           find.descendant(of: appBar, matching: find.byType(MainTabToolbar)),
@@ -412,7 +412,7 @@ void main() {
       expect(find.byType(MainTabToolbar), findsOneWidget);
       await tester.tap(find.byKey(_scanKey));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.loraScanTitle), findsOneWidget);
+      expect(find.text(strings.loraScanTitle), findsOneWidget);
       expect(find.byType(MainTabToolbar), findsNothing);
       expect(find.byType(RadioAdvertMenu), findsNothing);
 
@@ -423,9 +423,9 @@ void main() {
       await tester.pumpWidget(
         _app(ChatsPage(model: model, controller: controller)),
       );
-      await tester.tap(find.byTooltip(Strings.searchMessagesTitle));
+      await tester.tap(find.byTooltip(strings.searchMessagesTitle));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.searchMessagesTitle), findsOneWidget);
+      expect(find.text(strings.searchMessagesTitle), findsOneWidget);
       expect(find.byType(MainTabToolbar), findsNothing);
       expect(find.byType(RadioAdvertMenu), findsNothing);
     });
@@ -436,7 +436,7 @@ void main() {
         _app(ConnectPage(controller: controller, onboarding: true)),
       );
       await tester.pumpAndSettle();
-      expect(find.text(Strings.connectRadio), findsOneWidget);
+      expect(find.text(strings.connectRadio), findsOneWidget);
       expect(find.byType(MainTabToolbar), findsNothing);
       expect(find.byType(RadioAdvertMenu), findsNothing);
     });
@@ -469,12 +469,12 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final String title in <String>[
-        Strings.tabChats,
-        Strings.tabContacts,
-        Strings.tabMap,
-        Strings.tabSettings,
+        strings.tabChats,
+        strings.tabContacts,
+        strings.tabMap,
+        strings.tabSettings,
       ]) {
-        if (title != Strings.tabChats) await _tapTab(tester, title);
+        if (title != strings.tabChats) await _tapTab(tester, title);
         expect(tester.takeException(), isNull, reason: 'narrow $title');
         final appBar = find.byType(AppBar);
         expect(
@@ -509,30 +509,30 @@ void main() {
           _app(MainTabToolbar(model: model, controller: controller)),
         );
         await tester.pump();
-        expect(find.byTooltip(Strings.radioConnectionTooltip), findsOneWidget);
+        expect(find.byTooltip(strings.radioConnectionTooltip), findsOneWidget);
         expect(
-          find.bySemanticsLabel(RegExp(Strings.radioConnectedState)),
+          find.bySemanticsLabel(RegExp(strings.radioConnectedState)),
           findsOneWidget,
         );
         model.setConnection(RadioConnection.disconnected);
         await tester.pump();
         expect(
-          find.bySemanticsLabel(RegExp(Strings.radioNotConnectedState)),
+          find.bySemanticsLabel(RegExp(strings.radioNotConnectedState)),
           findsOneWidget,
         );
         model.setConnection(RadioConnection.connecting);
         await tester.pump();
         expect(
           find.bySemanticsLabel(
-            RegExp(Strings.radioConnectingTooltip.split(': ').last),
+            RegExp(strings.radioConnectingTooltip.split(': ').last),
           ),
           findsOneWidget,
         );
         model.setConnection(RadioConnection.connected);
         await tester.pump();
-        await tester.tap(find.byTooltip(Strings.radioConnectionTooltip));
+        await tester.tap(find.byTooltip(strings.radioConnectionTooltip));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(find.text(strings.disconnectConfirmTitle), findsOneWidget);
         expect(
           find.textContaining('no ACK will not be retried'),
           findsOneWidget,
@@ -558,13 +558,13 @@ void main() {
 
         expect(find.byKey(_bluetoothKey), findsOneWidget);
         expect(find.byIcon(Icons.bluetooth_connected), findsOneWidget);
-        expect(find.byTooltip(Strings.connectedTooltip), findsOneWidget);
+        expect(find.byTooltip(strings.connectedTooltip), findsOneWidget);
 
         await tester.tap(find.byKey(_bluetoothKey));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.disconnectConfirmTitle), findsOneWidget);
+        expect(find.text(strings.disconnectConfirmTitle), findsOneWidget);
 
-        await tester.tap(find.text(Strings.cancelAction));
+        await tester.tap(find.text(strings.cancelAction));
         await tester.pumpAndSettle();
         expect(model.connection, RadioConnection.connected);
 
@@ -578,7 +578,7 @@ void main() {
         expect(model.connection, RadioConnection.disconnected);
         expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
         expect(find.byIcon(Icons.bluetooth_connected), findsNothing);
-        expect(find.byTooltip(Strings.notConnectedTooltip), findsOneWidget);
+        expect(find.byTooltip(strings.notConnectedTooltip), findsOneWidget);
       },
     );
 
@@ -596,15 +596,15 @@ void main() {
       expect(find.byIcon(Icons.bluetooth_connected), findsOneWidget);
       await tester.tap(find.byKey(_bluetoothKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.disconnectAction));
+      await tester.tap(find.text(strings.disconnectAction));
       await tester.pumpAndSettle();
       expect(model.connection, RadioConnection.disconnected);
       expect(find.byIcon(Icons.bluetooth_disabled), findsOneWidget);
 
       await tester.tap(find.byKey(_bluetoothKey));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.connectRadio), findsOneWidget);
-      expect(find.text(Strings.scanForRadios), findsOneWidget);
+      expect(find.text(strings.connectRadio), findsOneWidget);
+      expect(find.text(strings.scanForRadios), findsOneWidget);
     });
 
     testWidgets(
@@ -640,7 +640,7 @@ void main() {
         await tester.tap(find.byKey(_signalKey));
         await tester.pumpAndSettle();
         expect(find.byType(SignalInfoSheet), findsOneWidget);
-        expect(find.text(Strings.signalNoRadioTitle), findsOneWidget);
+        expect(find.text(strings.signalNoRadioTitle), findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(SignalInfoSheet),
@@ -678,14 +678,14 @@ void main() {
         );
         expect(bluetooth.onPressed, isNull);
         expect(
-          find.bySemanticsLabel(RegExp(Strings.radioNotConnectedState)),
+          find.bySemanticsLabel(RegExp(strings.radioNotConnectedState)),
           findsOneWidget,
         );
 
         await tester.tap(find.byKey(_scanKey));
         await tester.pumpAndSettle();
-        expect(find.text(Strings.loraScanTitle), findsOneWidget);
-        expect(find.text(Strings.loraScanDisconnected), findsOneWidget);
+        expect(find.text(strings.loraScanTitle), findsOneWidget);
+        expect(find.text(strings.loraScanDisconnected), findsOneWidget);
         expect(find.byType(MainTabToolbar), findsNothing);
         semantics.dispose();
       },
@@ -699,17 +699,17 @@ void main() {
       final model = testModel();
       await _openAppSettings(tester, model);
 
-      expect(find.text(Strings.sectionToolbar), findsOneWidget);
-      expect(find.text(Strings.toolbarTitle), findsOneWidget);
-      expect(find.text(Strings.toolbarHint), findsOneWidget);
-      expect(find.text(Strings.toolbarDefaultsHint), findsOneWidget);
+      expect(find.text(strings.sectionToolbar), findsOneWidget);
+      expect(find.text(strings.toolbarTitle), findsOneWidget);
+      expect(find.text(strings.toolbarHint), findsOneWidget);
+      expect(find.text(strings.toolbarDefaultsHint), findsOneWidget);
       for (final String label in <String>[
-        Strings.toolbarBluetoothLabel,
-        Strings.toolbarSignalLabel,
-        Strings.toolbarScanLabel,
-        Strings.toolbarBluetoothHint,
-        Strings.toolbarSignalHint,
-        Strings.toolbarScanHint,
+        strings.toolbarBluetoothLabel,
+        strings.toolbarSignalLabel,
+        strings.toolbarScanLabel,
+        strings.toolbarBluetoothHint,
+        strings.toolbarSignalHint,
+        strings.toolbarScanHint,
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -832,7 +832,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await _tapTab(tester, Strings.tabContacts);
+      await _tapTab(tester, strings.tabContacts);
       final contactsBar = find.byType(AppBar);
       expect(
         find.descendant(of: contactsBar, matching: find.byKey(_bluetoothKey)),
@@ -843,8 +843,8 @@ void main() {
         findsNothing,
       );
 
-      await _tapTab(tester, Strings.tabSettings);
-      await tester.tap(find.text(Strings.appTab));
+      await _tapTab(tester, strings.tabSettings);
+      await tester.tap(find.text(strings.appTab));
       await tester.pumpAndSettle();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -873,7 +873,7 @@ void main() {
       // The Contacts tab was already mounted before Settings changed the
       // preference: switching back shows the rebuilt toolbar without a
       // restart.
-      await _tapTab(tester, Strings.tabContacts);
+      await _tapTab(tester, strings.tabContacts);
       final appBar = find.byType(AppBar);
       expect(
         find.descendant(of: appBar, matching: find.byKey(_bluetoothKey)),
@@ -1047,8 +1047,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.bluetooth,
-          Strings.moveDownAction,
-          <String>[Strings.moveDownAction],
+          strings.moveDownAction,
+          <String>[strings.moveDownAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.signalInfo,
@@ -1059,8 +1059,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.bluetooth,
-          Strings.moveDownAction,
-          <String>[Strings.moveDownAction, Strings.moveUpAction],
+          strings.moveDownAction,
+          <String>[strings.moveDownAction, strings.moveUpAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.signalInfo,
@@ -1071,8 +1071,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.signalInfo,
-          Strings.moveDownAction,
-          <String>[Strings.moveDownAction],
+          strings.moveDownAction,
+          <String>[strings.moveDownAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.loraScan,
@@ -1083,8 +1083,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.bluetooth,
-          Strings.moveUpAction,
-          <String>[Strings.moveUpAction],
+          strings.moveUpAction,
+          <String>[strings.moveUpAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.loraScan,
@@ -1095,8 +1095,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.loraScan,
-          Strings.moveDownAction,
-          <String>[Strings.moveDownAction],
+          strings.moveDownAction,
+          <String>[strings.moveDownAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.bluetooth,
@@ -1123,7 +1123,7 @@ void main() {
           tester,
           owner,
           ToolbarAction.bluetooth,
-          Strings.moveDownAction,
+          strings.moveDownAction,
         );
         await tester.pumpAndSettle();
         _expectToolbarOrder(tester, [
@@ -1136,7 +1136,7 @@ void main() {
           tester,
           owner,
           ToolbarAction.bluetooth,
-          Strings.moveUpAction,
+          strings.moveUpAction,
         );
         await tester.pumpAndSettle();
         _expectToolbarOrder(tester, _allActions);
@@ -1145,7 +1145,7 @@ void main() {
           tester,
           owner,
           ToolbarAction.loraScan,
-          Strings.moveUpAction,
+          strings.moveUpAction,
         );
         await tester.pumpAndSettle();
         _expectToolbarOrder(tester, [
@@ -1175,8 +1175,8 @@ void main() {
         await _moveViaMenu(
           tester,
           ToolbarAction.bluetooth,
-          Strings.moveDownAction,
-          <String>[Strings.moveDownAction],
+          strings.moveDownAction,
+          <String>[strings.moveDownAction],
         );
         _expectToolbarOrder(tester, [
           ToolbarAction.signalInfo,
@@ -1197,9 +1197,9 @@ void main() {
       final model = testModel();
       await _openAppSettings(tester, model, size: const Size(360, 1600));
       expect(tester.takeException(), isNull);
-      expect(find.text(Strings.sectionToolbar), findsOneWidget);
-      expect(find.text(Strings.toolbarHint), findsOneWidget);
-      expect(find.text(Strings.toolbarDefaultsHint), findsOneWidget);
+      expect(find.text(strings.sectionToolbar), findsOneWidget);
+      expect(find.text(strings.toolbarHint), findsOneWidget);
+      expect(find.text(strings.toolbarDefaultsHint), findsOneWidget);
       expect(find.byType(Checkbox), findsNWidgets(3));
       for (final action in ToolbarAction.values) {
         expect(find.byKey(_toggleKey(action)), findsOneWidget);

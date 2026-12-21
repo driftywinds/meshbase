@@ -39,7 +39,7 @@ void main() {
       }
     }
     await tester.pumpWidget(_app(const LoadingView()));
-    expect(find.bySemanticsLabel(Strings.loading), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.loading), findsOneWidget);
   });
 
   for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
@@ -141,7 +141,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsOneWidget);
-    expect(find.bySemanticsLabel(Strings.appName), findsOneWidget);
+    expect(find.bySemanticsLabel(strings.appName), findsOneWidget);
   });
 
   testWidgets('EmptyState shows title, body and action', (tester) async {
@@ -175,12 +175,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     var taps = 0;
-    final notice = find.text(Strings.radioDisconnectedBar);
+    final notice = find.text(strings.radioDisconnectedBar);
     final onConnect = find.widgetWithText(TextButton, 'Connect now');
     await tester.pumpWidget(
       _app(
         StatusBanner(
-          text: Strings.radioDisconnectedBar,
+          text: strings.radioDisconnectedBar,
           icon: Icons.link_off,
           action: TextButton(
             onPressed: () => taps++,
@@ -266,9 +266,9 @@ void main() {
     await tester.pumpWidget(
       _app(LoadFailure(error: 'timed out', onRetry: () => retries++)),
     );
-    expect(find.text(Strings.loadFailed), findsOneWidget);
+    expect(find.text(strings.loadFailed), findsOneWidget);
     expect(find.text('timed out'), findsOneWidget);
-    await tester.tap(find.text(Strings.refreshAction));
+    await tester.tap(find.text(strings.refreshAction));
     expect(retries, 1);
   });
 
@@ -306,17 +306,17 @@ void main() {
     );
     expect(find.text('aa11 bb22 ccdd'), findsOneWidget);
     expect(find.text('Radio-reported contact route'), findsOneWidget);
-    final copy = find.byTooltip(Strings.copyFieldValue('Path bytes'));
+    final copy = find.byTooltip(strings.copyFieldValue('Path bytes'));
     expect(tester.getSize(copy), const Size(48, 48));
     await tester.tap(copy);
     await tester.pump();
     expect(copied, 'aa11bb22ccdd');
-    expect(find.text(Strings.copiedToClipboard), findsOneWidget);
+    expect(find.text(strings.copiedToClipboard), findsOneWidget);
 
     await tester.pumpWidget(
       _app(const RawValueRow(label: 'Position', value: null)),
     );
-    expect(find.text(Strings.notReported), findsOneWidget);
+    expect(find.text(strings.notReported), findsOneWidget);
     expect(find.byType(IconButton), findsNothing);
   });
 
@@ -343,7 +343,7 @@ void main() {
         ),
       );
       expect(find.byIcon(Icons.copy), findsNWidgets(2));
-      final copy = find.byTooltip(Strings.copyFieldValue(label));
+      final copy = find.byTooltip(strings.copyFieldValue(label));
       expect(tester.getSize(copy), const Size(48, 48));
       expect(
         tester.getTopRight(find.text(label)).dx,
@@ -384,9 +384,9 @@ void main() {
     );
     expect(find.byType(SelectableText), findsNWidgets(3));
     expect(find.textContaining('Trace path'), findsOneWidget);
-    await tester.tap(find.byTooltip(Strings.copyFieldValue('Hops')));
+    await tester.tap(find.byTooltip(strings.copyFieldValue('Hops')));
     await tester.pump();
-    await tester.tap(find.byTooltip(Strings.copyFieldValue('SNR')));
+    await tester.tap(find.byTooltip(strings.copyFieldValue('SNR')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('result-copy-all')));
     await tester.pump();

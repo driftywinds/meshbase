@@ -95,14 +95,14 @@ class _ContactEditPageState extends State<ContactEditPage> {
     if (name.isEmpty ||
         utf8.encode(name).length > 31 ||
         (_isEdit && utf8.encode(localName).length > 31)) {
-      setState(() => _error = Strings.invalidValue);
+      setState(() => _error = strings.invalidValue);
       return;
     }
     List<int>? pubkey;
     if (!_isEdit) {
       pubkey = parseHexBytes(_pubkey.text, length: 32);
       if (pubkey == null) {
-        setState(() => _error = Strings.invalidValue);
+        setState(() => _error = strings.invalidValue);
         return;
       }
     }
@@ -118,12 +118,12 @@ class _ContactEditPageState extends State<ContactEditPage> {
         if (bytes == null ||
             bytes.length % _hashSize != 0 ||
             bytes.length > 64) {
-          setState(() => _error = Strings.invalidValue);
+          setState(() => _error = strings.invalidValue);
           return;
         }
         final count = bytes.length ~/ _hashSize;
         if (count > 63) {
-          setState(() => _error = Strings.invalidValue);
+          setState(() => _error = strings.invalidValue);
           return;
         }
         outPathLen = ((_hashSize - 1) << 6) | count;
@@ -195,7 +195,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
         setState(() {
           _saving = false;
           _error = savingAlias && _savedRadio != null
-              ? Strings.contactPartialSave
+              ? strings.contactPartialSave
               : describeError(error);
         });
       }
@@ -204,10 +204,11 @@ class _ContactEditPageState extends State<ContactEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _isEdit ? Strings.editContactAction : Strings.addContactTitle,
+          _isEdit ? strings.editContactAction : strings.addContactTitle,
         ),
       ),
       body: ListView(
@@ -217,18 +218,18 @@ class _ContactEditPageState extends State<ContactEditPage> {
             TextField(
               enabled: !_saving,
               controller: _name,
-              decoration: const InputDecoration(
-                labelText: Strings.nodeNameLabel,
-                helperText: Strings.nodeNameSaveHint,
+              decoration: InputDecoration(
+                labelText: strings.nodeNameLabel,
+                helperText: strings.nodeNameSaveHint,
               ),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
             TextField(
               enabled: !_saving,
               controller: _localName,
-              decoration: const InputDecoration(
-                labelText: Strings.localNameLabel,
-                helperText: Strings.localNameHint,
+              decoration: InputDecoration(
+                labelText: strings.localNameLabel,
+                helperText: strings.localNameHint,
               ),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
@@ -237,9 +238,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
             TextField(
               enabled: !_saving,
               controller: _name,
-              decoration: const InputDecoration(
-                labelText: Strings.contactNameHint,
-              ),
+              decoration: InputDecoration(labelText: strings.contactNameHint),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
           ],
@@ -247,29 +246,32 @@ class _ContactEditPageState extends State<ContactEditPage> {
             controller: _pubkey,
             enabled: !_saving && !_isEdit,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: Strings.publicKeyLabel,
-              hintText: Strings.publicKeyHexHint,
+            decoration: InputDecoration(
+              labelText: strings.publicKeyLabel,
+              hintText: strings.publicKeyHexHint,
             ),
           ),
           const SizedBox(height: MeshbaseSpace.lg),
           DropdownButtonFormField<ContactType>(
             isExpanded: true,
             initialValue: _type,
-            decoration: const InputDecoration(labelText: Strings.contactType),
-            items: const <DropdownMenuItem<ContactType>>[
-              DropdownMenuItem(value: ContactType.chat, child: Text('Chat')),
+            decoration: InputDecoration(labelText: strings.contactType),
+            items: <DropdownMenuItem<ContactType>>[
+              DropdownMenuItem(
+                value: ContactType.chat,
+                child: Text(strings.mapChatLabel),
+              ),
               DropdownMenuItem(
                 value: ContactType.repeater,
-                child: Text('Repeater'),
+                child: Text(strings.mapRepeaterLabel),
               ),
               DropdownMenuItem(
                 value: ContactType.roomServer,
-                child: Text('Room server'),
+                child: Text(strings.mapRoomServerLabel),
               ),
               DropdownMenuItem(
                 value: ContactType.sensor,
-                child: Text('Sensor'),
+                child: Text(strings.mapSensorLabel),
               ),
             ],
             onChanged: _saving
@@ -278,40 +280,40 @@ class _ContactEditPageState extends State<ContactEditPage> {
                     if (value != null) setState(() => _type = value);
                   },
           ),
-          const _FormLabel(Strings.contactFlagsSection),
+          _FormLabel(strings.contactFlagsSection),
           MeshCard(
             margin: EdgeInsets.zero,
             children: <Widget>[
               SwitchListTile(
-                title: const Text(Strings.favouriteLabel),
+                title: Text(strings.favouriteLabel),
                 value: _favourite,
                 onChanged: _saving
                     ? null
                     : (bool v) => setState(() => _favourite = v),
               ),
               SwitchListTile(
-                title: const Text(Strings.telemetryBaseLabel),
+                title: Text(strings.telemetryBaseLabel),
                 value: _telemetryBase,
                 onChanged: _saving
                     ? null
                     : (bool v) => setState(() => _telemetryBase = v),
               ),
               SwitchListTile(
-                title: const Text(Strings.telemetryLocationLabel),
+                title: Text(strings.telemetryLocationLabel),
                 value: _telemetryLocation,
                 onChanged: _saving
                     ? null
                     : (bool v) => setState(() => _telemetryLocation = v),
               ),
               SwitchListTile(
-                title: const Text(Strings.telemetryEnvironmentLabel),
+                title: Text(strings.telemetryEnvironmentLabel),
                 value: _telemetryEnvironment,
                 onChanged: _saving
                     ? null
                     : (bool v) => setState(() => _telemetryEnvironment = v),
               ),
               SwitchListTile(
-                title: const Text(Strings.remoteCliLabel),
+                title: Text(strings.remoteCliLabel),
                 value: _remoteCli,
                 onChanged: _saving
                     ? null
@@ -319,12 +321,12 @@ class _ContactEditPageState extends State<ContactEditPage> {
               ),
             ],
           ),
-          const _FormLabel(Strings.pathSection),
+          _FormLabel(strings.pathSection),
           MeshCard(
             margin: EdgeInsets.zero,
             children: <Widget>[
               SwitchListTile(
-                title: const Text(Strings.pathUnknownLabel),
+                title: Text(strings.pathUnknownLabel),
                 value: _pathUnknown,
                 onChanged: _saving
                     ? null
@@ -337,22 +339,29 @@ class _ContactEditPageState extends State<ContactEditPage> {
             TextField(
               enabled: !_saving,
               controller: _path,
-              decoration: const InputDecoration(
-                labelText: Strings.pathHexLabel,
-                helperText: Strings.pathHexHint,
+              decoration: InputDecoration(
+                labelText: strings.pathHexLabel,
+                helperText: strings.pathHexHint,
               ),
             ),
             const SizedBox(height: MeshbaseSpace.lg),
             DropdownButtonFormField<int>(
               isExpanded: true,
               initialValue: _hashSize,
-              decoration: const InputDecoration(
-                labelText: Strings.pathHashSizeLabel,
-              ),
-              items: const <DropdownMenuItem<int>>[
-                DropdownMenuItem(value: 1, child: Text('1 byte')),
-                DropdownMenuItem(value: 2, child: Text('2 bytes')),
-                DropdownMenuItem(value: 3, child: Text('3 bytes')),
+              decoration: InputDecoration(labelText: strings.pathHashSizeLabel),
+              items: <DropdownMenuItem<int>>[
+                DropdownMenuItem(
+                  value: 1,
+                  child: Text(strings.contactEdit1Byte),
+                ),
+                DropdownMenuItem(
+                  value: 2,
+                  child: Text(strings.contactEdit2Bytes),
+                ),
+                DropdownMenuItem(
+                  value: 3,
+                  child: Text(strings.contactEdit3Bytes),
+                ),
               ],
               onChanged: _saving
                   ? null
@@ -381,7 +390,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text(Strings.saveAction),
+                : Text(strings.saveAction),
           ),
         ],
       ),

@@ -21,13 +21,13 @@ void showDeviceLocationFailure(
     case DeviceLocationFix():
       return;
     case DeviceLocationPermissionDenied(:final permanently):
-      message = Strings.locationPermissionDenied;
+      message = strings.locationPermissionDenied;
       if (permanently) settings = service.openAppSettings;
     case DeviceLocationServiceDisabled():
-      message = Strings.locationServicesDisabled;
+      message = strings.locationServicesDisabled;
       settings = service.openLocationSettings;
     case DeviceLocationUnavailable():
-      message = Strings.locationUnavailable;
+      message = strings.locationUnavailable;
   }
   final openSettings = settings;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -36,7 +36,7 @@ void showDeviceLocationFailure(
       action: openSettings == null
           ? null
           : SnackBarAction(
-              label: Strings.locationSettingsAction,
+              label: strings.locationSettingsAction,
               onPressed: () {
                 unawaited(openSettings());
               },

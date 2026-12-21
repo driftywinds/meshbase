@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:latlong2/latlong.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/strings.dart';
+
 /// Small GeoJSON field extracts. Geometry stays on the phone. Bounded so a
 /// map does not try to materialize a country-sized dataset on a phone.
 const regionLimit = 8 * 1024 * 1024;
@@ -24,10 +26,10 @@ class FieldRegion {
 
   static FieldRegion parse(Uint8List data) {
     if (data.length > regionLimit)
-      throw const FormatException('Use a file up to 8 MiB.');
+      throw FormatException(strings.offlineRegionUseAFileUpTo8);
     final root = jsonDecode(utf8.decode(data));
-    const invalid = FormatException(
-      'Choose a GeoJSON feature collection with valid WGS84 coordinates.',
+    final invalid = FormatException(
+      strings.offlineRegionChooseAGeoJSONFeatureCollectionWith,
     );
     if (root is! Map ||
         root['type'] != 'FeatureCollection' ||
@@ -46,9 +48,7 @@ class FieldRegion {
 
     LatLng point(Object? pair) {
       if (++count > 50000)
-        throw const FormatException(
-          'Use a smaller area with up to 50,000 coordinates.',
-        );
+        throw FormatException(strings.offlineRegionUseASmallerAreaWithUp);
       if (pair is! List ||
           pair.length < 2 ||
           pair[0] is! num ||
@@ -94,7 +94,9 @@ class FieldRegion {
       final name = properties is Map ? properties['name'] : null;
       void pin(Object? xy) => pins.add((
         point(xy),
-        name is String && name.length <= 80 ? name : 'Map point',
+        name is String && name.length <= 80
+            ? name
+            : strings.offlineRegionMapPoint,
       ));
       switch (geometry['type']) {
         case 'Point':
@@ -110,12 +112,12 @@ class FieldRegion {
         case 'MultiPolygon':
           values(c).forEach(polygon);
         default:
-          throw const FormatException(
-            'Only points, lines and polygon outlines are supported.',
+          throw FormatException(
+            strings.offlineRegionOnlyPointsLinesAndPolygonOutlines,
           );
       }
       if (pins.length > 500 || lines.length > 5000)
-        throw const FormatException('Use up to 500 pins and 5,000 lines.');
+        throw FormatException(strings.offlineRegionUseUpTo500PinsAnd);
     }
     return FieldRegion(lines, pins, styles);
   }

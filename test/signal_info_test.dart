@@ -94,7 +94,7 @@ Future<_Fixture> _radio({
 Future<void> _open(WidgetTester tester, Widget host) async {
   await tester.pumpWidget(host);
   await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip(Strings.signalInfoTitle));
+  await tester.tap(find.byTooltip(strings.signalInfoTitle));
   await tester.pumpAndSettle();
 }
 
@@ -129,17 +129,17 @@ void main() {
 
     expect(find.byType(SignalInfoSheet), findsOneWidget);
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(Strings.signalInfoTitle), findsOneWidget);
-    expect(find.text(Strings.signalBleSection), findsOneWidget);
-    expect(find.text(Strings.signalRfSection), findsOneWidget);
-    expect(find.text(Strings.signalBatterySection), findsOneWidget);
+    expect(find.text(strings.signalInfoTitle), findsOneWidget);
+    expect(find.text(strings.signalBleSection), findsOneWidget);
+    expect(find.text(strings.signalRfSection), findsOneWidget);
+    expect(find.text(strings.signalBatterySection), findsOneWidget);
 
     expect(find.text('Phone-to-radio connection'), findsOneWidget);
     expect(
       [
-        Strings.signalNoRadioBody,
-        Strings.signalBleScope,
-        Strings.signalBleSection,
+        strings.signalNoRadioBody,
+        strings.signalBleScope,
+        strings.signalBleSection,
       ].join(),
       isNot(contains('\u2194')),
     );
@@ -153,35 +153,35 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(find.text(Strings.signalBleProvenance('14:05:09')), findsOneWidget);
-    expect(find.text(Strings.signalBleScope), findsNothing);
-    expect(find.text(Strings.signalBleBarsNote), findsNothing);
+    expect(find.text(strings.signalBleProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalBleScope), findsNothing);
+    expect(find.text(strings.signalBleBarsNote), findsNothing);
     await tester.tap(find.byKey(const ValueKey<String>('signal-caveats-BLE')));
     await tester.pump();
-    expect(find.text(Strings.signalBleScope), findsOneWidget);
-    expect(find.text(Strings.signalBleBarsNote), findsOneWidget);
-    expect(find.text(Strings.signalBleCapturedAt('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalBleScope), findsOneWidget);
+    expect(find.text(strings.signalBleBarsNote), findsOneWidget);
+    expect(find.text(strings.signalBleCapturedAt('14:05:09')), findsOneWidget);
 
     // Radio-wide LoRa RF stats: last RSSI, last SNR and noise floor.
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('-3.00 dB'), findsOneWidget);
     expect(find.text('-16 dBm'), findsOneWidget);
-    expect(find.text(Strings.signalRfProvenance('14:05:09')), findsOneWidget);
-    expect(find.text(Strings.signalRfScope), findsNothing);
-    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsNothing);
+    expect(find.text(strings.signalRfProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalRfScope), findsNothing);
+    expect(find.text(strings.signalRfCapturedAt('14:05:09')), findsNothing);
     final rfInfo = find.byKey(const ValueKey<String>('signal-caveats-RF'));
     await tester.ensureVisible(rfInfo);
     await tester.pumpAndSettle();
     await tester.tap(rfInfo);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.signalRfScope), findsOneWidget);
-    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalRfScope), findsOneWidget);
+    expect(find.text(strings.signalRfCapturedAt('14:05:09')), findsOneWidget);
 
     // Radio battery: volts from the latest batteryMv, never a percentage.
     expect(find.text('4.15 V'), findsOneWidget);
-    expect(find.text(Strings.signalBatteryProvenance), findsOneWidget);
-    expect(find.text(Strings.signalBatteryScope), findsNothing);
-    expect(find.text(Strings.signalBatteryFreshness), findsNothing);
+    expect(find.text(strings.signalBatteryProvenance), findsOneWidget);
+    expect(find.text(strings.signalBatteryScope), findsNothing);
+    expect(find.text(strings.signalBatteryFreshness), findsNothing);
     final batteryInfo = find.byKey(
       const ValueKey<String>('signal-caveats-battery'),
     );
@@ -189,20 +189,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(batteryInfo);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.signalBatteryScope), findsOneWidget);
-    expect(find.text(Strings.signalBatteryFreshness), findsOneWidget);
+    expect(find.text(strings.signalBatteryScope), findsOneWidget);
+    expect(find.text(strings.signalBatteryFreshness), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
 
     // Each fresh capture carries its own timestamp and is not continuous.
-    expect(find.text(Strings.signalBleProvenance('14:05:09')), findsOneWidget);
-    expect(find.text(Strings.signalRfProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalBleProvenance('14:05:09')), findsOneWidget);
+    expect(find.text(strings.signalRfProvenance('14:05:09')), findsOneWidget);
 
     final semantics = tester.ensureSemantics();
     expect(
       tester
           .getSemantics(find.byKey(const ValueKey<String>('signal-ble-bars')))
           .label,
-      Strings.signalBleBarsSemantics(4, 'Strong'),
+      strings.signalBleBarsSemantics(4, 'Strong'),
     );
     semantics.dispose();
 
@@ -231,20 +231,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(Strings.signalInfoTitle));
+    await tester.tap(find.byTooltip(strings.signalInfoTitle));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(SignalInfoSheet), findsOneWidget);
-    expect(find.text(Strings.signalReading), findsOneWidget);
+    expect(find.text(strings.signalReading), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text(Strings.signalBleSection), findsNothing);
+    expect(find.text(strings.signalBleSection), findsNothing);
     expect(find.text('-66 dBm'), findsNothing);
 
     rssi.complete(const LinkRssiReading.available(-58));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.signalReading), findsNothing);
+    expect(find.text(strings.signalReading), findsNothing);
     expect(find.text('-58 dBm'), findsOneWidget);
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('4.15 V'), findsOneWidget);
@@ -302,8 +302,8 @@ void main() {
     expect(find.text('-72 dBm'), findsOneWidget);
     expect(find.text('1.25 dB'), findsOneWidget);
     expect(find.text('-92 dBm'), findsOneWidget);
-    expect(find.text(Strings.signalBleProvenance('14:06:10')), findsOneWidget);
-    expect(find.text(Strings.signalRfProvenance('14:06:10')), findsOneWidget);
+    expect(find.text(strings.signalBleProvenance('14:06:10')), findsOneWidget);
+    expect(find.text(strings.signalRfProvenance('14:06:10')), findsOneWidget);
     expect(find.textContaining('14:05:09'), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
@@ -323,8 +323,8 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.signalBleRssiUnavailable), findsOneWidget);
-    expect(find.text(Strings.signalRssiUnsupported), findsOneWidget);
+    expect(find.text(strings.signalBleRssiUnavailable), findsOneWidget);
+    expect(find.text(strings.signalRssiUnsupported), findsOneWidget);
     expect(find.text('Strong'), findsNothing);
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('-3.00 dB'), findsOneWidget);
@@ -350,14 +350,14 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.signalBleRssiUnavailable), findsOneWidget);
-    expect(find.text(Strings.signalRssiReadError), findsOneWidget);
+    expect(find.text(strings.signalBleRssiUnavailable), findsOneWidget);
+    expect(find.text(strings.signalRssiReadError), findsOneWidget);
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('-3.00 dB'), findsOneWidget);
     expect(find.text('4.15 V'), findsOneWidget);
     // The failed group has no dBm or bars to mistake for a measurement.
     expect(find.byKey(const ValueKey<String>('signal-ble-bars')), findsNothing);
-    expect(find.text(Strings.signalBleCapturedAt('14:05:09')), findsNothing);
+    expect(find.text(strings.signalBleCapturedAt('14:05:09')), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
 
@@ -379,8 +379,8 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.signalBleRssiUnavailable), findsOneWidget);
-    expect(find.text(Strings.signalRssiDisconnected), findsOneWidget);
+    expect(find.text(strings.signalBleRssiUnavailable), findsOneWidget);
+    expect(find.text(strings.signalRssiDisconnected), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('signal-ble-bars')), findsNothing);
     expect(find.text('-66 dBm'), findsOneWidget);
     expect(find.text('-3.00 dB'), findsOneWidget);
@@ -405,15 +405,15 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.signalRfUnavailable), findsOneWidget);
-    expect(find.text(Strings.firmwareUnsupported), findsOneWidget);
-    expect(find.text(Strings.lastRssiRow), findsNothing);
-    expect(find.text(Strings.lastSnrRow), findsNothing);
-    expect(find.text(Strings.noiseFloorRow), findsNothing);
+    expect(find.text(strings.signalRfUnavailable), findsOneWidget);
+    expect(find.text(strings.firmwareUnsupported), findsOneWidget);
+    expect(find.text(strings.lastRssiRow), findsNothing);
+    expect(find.text(strings.lastSnrRow), findsNothing);
+    expect(find.text(strings.noiseFloorRow), findsNothing);
     expect(find.text('-56 dBm'), findsOneWidget);
     expect(find.text('Strong'), findsOneWidget);
     expect(find.text('4.15 V'), findsOneWidget);
-    expect(find.text(Strings.signalRfCapturedAt('14:05:09')), findsNothing);
+    expect(find.text(strings.signalRfCapturedAt('14:05:09')), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
 
@@ -432,14 +432,14 @@ void main() {
       ),
     );
 
-    expect(find.text(Strings.signalRfUnavailable), findsOneWidget);
+    expect(find.text(strings.signalRfUnavailable), findsOneWidget);
     expect(
       find.text('The radio did not complete that. Try again.'),
       findsOneWidget,
     );
     expect(find.text('-56 dBm'), findsOneWidget);
     expect(find.text('4.15 V'), findsOneWidget);
-    expect(find.text(Strings.lastRssiRow), findsNothing);
+    expect(find.text(strings.lastRssiRow), findsNothing);
     await tester.runAsync(fixture.controller.disconnect);
   });
 
@@ -450,11 +450,11 @@ void main() {
     await _open(tester, _host(model: AppModel()));
 
     expect(find.byType(SignalInfoSheet), findsOneWidget);
-    expect(find.text(Strings.signalNoRadioTitle), findsOneWidget);
-    expect(find.text(Strings.signalNoRadioBody), findsOneWidget);
-    expect(find.text(Strings.signalBleSection), findsNothing);
-    expect(find.text(Strings.signalRfSection), findsNothing);
-    expect(find.text(Strings.signalBatterySection), findsNothing);
+    expect(find.text(strings.signalNoRadioTitle), findsOneWidget);
+    expect(find.text(strings.signalNoRadioBody), findsOneWidget);
+    expect(find.text(strings.signalBleSection), findsNothing);
+    expect(find.text(strings.signalRfSection), findsNothing);
+    expect(find.text(strings.signalBatterySection), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
@@ -468,8 +468,8 @@ void main() {
       _host(model: model, controller: RadioController(model)),
     );
 
-    expect(find.text(Strings.signalNoRadioTitle), findsOneWidget);
-    expect(find.text(Strings.signalBatterySection), findsNothing);
+    expect(find.text(strings.signalNoRadioTitle), findsOneWidget);
+    expect(find.text(strings.signalBatterySection), findsNothing);
     expect(find.text('4.15 V'), findsNothing);
     expect(find.text('-66 dBm'), findsNothing);
   });
@@ -494,8 +494,8 @@ void main() {
     await tester.runAsync(fixture.controller.disconnect);
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.signalNoRadioTitle), findsOneWidget);
-    expect(find.text(Strings.signalBleSection), findsNothing);
+    expect(find.text(strings.signalNoRadioTitle), findsOneWidget);
+    expect(find.text(strings.signalBleSection), findsNothing);
     expect(find.text('-56 dBm'), findsNothing);
     expect(find.text('-66 dBm'), findsNothing);
     expect(find.text('4.15 V'), findsNothing);
@@ -528,8 +528,8 @@ void main() {
       fixture.controller.model.touch();
       await tester.pump();
 
-      expect(find.text(Strings.signalBatteryUnavailableTitle), findsOneWidget);
-      expect(find.text(Strings.signalBatteryUnavailable), findsOneWidget);
+      expect(find.text(strings.signalBatteryUnavailableTitle), findsOneWidget);
+      expect(find.text(strings.signalBatteryUnavailable), findsOneWidget);
       expect(find.text('4.15 V'), findsNothing);
       expect(find.text('-56 dBm'), findsOneWidget);
       expect(find.text('-66 dBm'), findsOneWidget);
@@ -560,12 +560,12 @@ void main() {
     );
     final decoration = bars.decoration! as BoxDecoration;
     expect(decoration.color, MeshbasePalette.dark.accent);
-    expect(find.text(Strings.signalRfSection).hitTestable(), findsOneWidget);
-    expect(find.byTooltip(Strings.signalCaveatsLabel('BLE')), findsOneWidget);
+    expect(find.text(strings.signalRfSection).hitTestable(), findsOneWidget);
+    expect(find.byTooltip(strings.signalCaveatsLabel('BLE')), findsOneWidget);
     final bleInfo = find.byKey(const ValueKey<String>('signal-caveats-BLE'));
     await tester.tap(bleInfo);
     await tester.pumpAndSettle();
-    final details = find.text(Strings.signalBleScope).hitTestable();
+    final details = find.text(strings.signalBleScope).hitTestable();
     await tester.ensureVisible(details);
     await tester.pumpAndSettle();
     expect(details, findsOneWidget);

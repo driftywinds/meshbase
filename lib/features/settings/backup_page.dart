@@ -8,6 +8,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/backup_file.dart';
 import '../../core/backup_store.dart';
 import '../../core/document_save.dart';
+import '../../core/strings.dart';
 import 'input_dialog.dart';
 
 class BackupPage extends StatefulWidget {
@@ -24,13 +25,16 @@ class _BackupPageState extends State<BackupPage> {
   String? feedback;
   Future<String?> password(bool confirm) => promptText(
     context,
-    title: confirm ? 'Repeat passphrase' : 'Backup passphrase',
-    helper: 'Use at least 12 characters. Keep this passphrase safe.',
+    title: confirm
+        ? strings.backupRepeatPassphrase
+        : strings.backupBackupPassphrase,
+    helper: strings.backupUseAtLeast12CharactersKeep,
     obscureText: true,
     autocorrect: false,
     enableSuggestions: false,
-    validator: (v) =>
-        v.length < 12 || v.length > 512 ? 'Use 12 to 512 characters' : null,
+    validator: (v) => v.length < 12 || v.length > 512
+        ? strings.backupUse12To512Characters
+        : null,
   );
 
   Future<void> run(bool restore) async {
@@ -55,7 +59,7 @@ class _BackupPageState extends State<BackupPage> {
         final again = await password(true);
         if (again == null || !mounted) return;
         if (pass != again) {
-          feedback = 'Passphrases didn’t match. No file was saved.';
+          feedback = strings.backupPassphrasesDidnTMatchNoFileWas;
           return;
         }
         final data = await widget.backups.export(widget.owner, selected);
@@ -66,29 +70,29 @@ class _BackupPageState extends State<BackupPage> {
           encrypted,
           'application/octet-stream',
         ))
-          feedback = 'Encrypted backup saved.';
+          feedback = strings.backupEncryptedBackupSaved;
       } else {
         final data = await BackupFile.open(bytes, pass);
         if (!mounted) return;
         if (data['radio'] != widget.owner) {
-          feedback = 'This backup belongs to a different radio.';
+          feedback = strings.backupThisBackupBelongsToADifferent;
           return;
         }
         final included = selected
             .where((s) => data.containsKey(s.name))
             .toSet();
         if (included.isEmpty) {
-          feedback = 'No selected sections in this backup.';
+          feedback = strings.backupNoSelectedSectionsInThisBackup;
           return;
         }
         final confirm = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Restore on this phone?'),
+            title: Text(strings.backupRestoreOnThisPhone),
             scrollable: true,
             content: Text(
               [
-                'Existing entries take priority. Sensors with local readings are skipped. Restored messages won’t be sent. Contacts go to your local directory.',
+                strings.backupExistingEntriesTakePrioritySensorsWith,
                 '',
                 for (final s in included) '• ${s.label}',
               ].join('\n'),
@@ -96,88 +100,93 @@ class _BackupPageState extends State<BackupPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(strings.cancelAction),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Restore'),
+                child: Text(strings.directoryRestore),
               ),
             ],
           ),
         );
         if (confirm != true || !mounted) return;
         await widget.backups.restore(widget.owner, data, included);
-        feedback = 'Restored. Close and reopen Meshbase to reload your history and preferences.';
+        feedback = strings.backupRestoredCloseAndReopenMeshbaseTo;
       }
     } on Object {
       feedback = restore
-          ? 'Couldn’t restore. Check the file, size and passphrase.'
-          : 'Couldn’t save the backup. Check storage or select fewer sections.';
+          ? strings.backupCouldnTRestoreCheckTheFileSize
+          : strings.backupCouldnTSaveTheBackupCheckStorage;
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Backup and restore')),
-    body: ListView(
-      padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
-      children: [
-        const Padding(
-          padding: EdgeInsets.all(MeshbaseSpace.gutter),
-          child: Text(
-            'Create an encrypted file for this radio or restore selected sections from a trusted Meshbase backup. Files up to 32 MiB. Lost passphrases cannot be recovered.',
+  Widget build(BuildContext context) {
+    final strings = context.messages;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.backupBackupAndRestore)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(MeshbaseSpace.gutter),
+            child: Text(strings.backupCreateAnEncryptedFileForThis),
           ),
-        ),
-        MeshCard(
-          children: [
-            for (final s in BackupSection.values)
-              CheckboxListTile(
-                title: Text(s.label),
-                value: selected.contains(s),
-                onChanged: busy
-                    ? null
-                    : (value) => setState(() {
-                        if (value == true) {
-                          selected.add(s);
-                        } else {
-                          selected.remove(s);
-                        }
-                      }),
-              ),
-          ],
-        ),
-        const Padding(
-          padding: EdgeInsets.all(MeshbaseSpace.gutter),
-          child: Text(
-            'Excludes CLI transcripts, radio credentials, private keys, channel configuration, offline maps and coverage logs. Chat text, drafts and notes may contain sensitive information.',
-          ),
-        ),
-        if (busy)
-          const LinearProgressIndicator(semanticsLabel: 'Processing backup'),
-        if (feedback != null)
-          Semantics(liveRegion: true, child: StatusBanner(text: feedback!)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MeshbaseSpace.gutter),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          MeshCard(
             children: [
-              FilledButton.icon(
-                onPressed: busy || selected.isEmpty ? null : () => run(false),
-                icon: const Icon(Icons.save_alt),
-                label: const Text('Create encrypted backup'),
-              ),
-              const SizedBox(height: MeshbaseSpace.md),
-              OutlinedButton.icon(
-                onPressed: busy || selected.isEmpty ? null : () => run(true),
-                icon: const Icon(Icons.restore),
-                label: const Text('Restore from file'),
-              ),
+              for (final s in BackupSection.values)
+                CheckboxListTile(
+                  title: Text(s.label),
+                  value: selected.contains(s),
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          if (value == true) {
+                            selected.add(s);
+                          } else {
+                            selected.remove(s);
+                          }
+                        }),
+                ),
             ],
           ),
-        ),
-      ],
-    ),
-  );
+          Padding(
+            padding: const EdgeInsets.all(MeshbaseSpace.gutter),
+            child: Text(
+              strings.backupExcludesCLITranscriptsRadioCredentialsPrivate,
+            ),
+          ),
+          if (busy)
+            LinearProgressIndicator(
+              semanticsLabel: strings.backupProcessingBackup,
+            ),
+          if (feedback != null)
+            Semantics(liveRegion: true, child: StatusBanner(text: feedback!)),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MeshbaseSpace.gutter,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  onPressed: busy || selected.isEmpty ? null : () => run(false),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(strings.backupCreateEncryptedBackup),
+                ),
+                const SizedBox(height: MeshbaseSpace.md),
+                OutlinedButton.icon(
+                  onPressed: busy || selected.isEmpty ? null : () => run(true),
+                  icon: const Icon(Icons.restore),
+                  label: Text(strings.backupRestoreFromFile),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

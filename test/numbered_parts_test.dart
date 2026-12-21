@@ -83,11 +83,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('[1/2] North'), findsOneWidget);
       expect(find.text('[2/2] bound'), findsOneWidget);
-      await tester.tap(find.text(Strings.readParts));
+      await tester.tap(find.text(strings.readParts));
       await tester.pumpAndSettle();
       expect(find.text('Northbound'), findsOneWidget);
-      expect(find.text(Strings.channelWarning), findsWidgets);
-      await tester.tap(find.text(Strings.closeAction));
+      expect(find.text(strings.channelWarning), findsWidgets);
+      await tester.tap(find.text(strings.closeAction));
       await tester.pumpAndSettle();
       expect(find.text('[2/2] bound'), findsOneWidget);
     },

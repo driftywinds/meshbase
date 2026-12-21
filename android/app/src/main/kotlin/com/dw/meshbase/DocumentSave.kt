@@ -22,14 +22,14 @@ class DocumentSave(private val activity: Activity) {
                 return@setMethodCallHandler
             }
             if (pending != null) {
-                result.error("busy", "Another document is being saved.", null)
+                result.error("busy", activity.getString(R.string.document_busy), null)
                 return@setMethodCallHandler
             }
             val bytes = call.argument<ByteArray>("bytes")
             val mime = call.argument<String>("mime")
             val name = call.argument<String>("name")
             if (bytes == null || mime.isNullOrBlank() || name.isNullOrBlank()) {
-                result.error("invalid", "Missing document details.", null)
+                result.error("invalid", activity.getString(R.string.document_invalid), null)
                 return@setMethodCallHandler
             }
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -83,7 +83,7 @@ class DocumentSave(private val activity: Activity) {
         pending = null
         writing = false
         if (success) request.result.success(true)
-        else request.result.error("write_failed", "Could not save the document.", null)
+        else request.result.error("write_failed", activity.getString(R.string.document_write_failed), null)
     }
 
     companion object {

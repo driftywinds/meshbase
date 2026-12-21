@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'strings.dart';
+
 typedef SensorAlert = Future<void> Function(
   String id,
   String title,
@@ -27,6 +29,7 @@ class SensorRule {
       (low?.isFinite ?? true) &&
       (high?.isFinite ?? true) &&
       (low == null || high == null || low! < high!);
+  // Preserve the stored threshold identifiers across language changes.
   String? outside(double value) {
     if (low != null && value < low!) return 'below $low';
     if (high != null && value > high!) return 'above $high';
@@ -125,7 +128,16 @@ class TelemetryMonitor {
       final changed = state['side'] != side;
       await _write(txn, key, {...rule.json, 'last': ms, 'side': side});
       if (side == null || !changed) return null;
-      return (rule.name, '${rule.label} is $side (observed $value).');
+      return (
+        rule.name,
+        strings.telemetryMonitorIsObserved(
+          rule.label,
+          side.startsWith('below ')
+              ? strings.telemetryMonitorBelow(rule.low!)
+              : strings.telemetryMonitorAbove(rule.high!),
+          value,
+        ),
+      );
     });
     if (alert != null) await notify?.call(key, alert.$1, alert.$2);
   }
@@ -154,7 +166,7 @@ class TelemetryMonitor {
           messages.add((
             key,
             rule.name,
-            'No new ${rule.label} reading in ${rule.hours} hours.',
+            strings.telemetryMonitorNoNewReadingInHours(rule.label, rule.hours),
           ));
         } on FormatException {
           continue;
