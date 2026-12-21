@@ -62,6 +62,11 @@ class _ContactsPageState extends State<ContactsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final actionStyle = TextButton.styleFrom(
+      padding: EdgeInsets.zero,
+      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 13),
+      minimumSize: const Size(48, 48),
+    );
     return ListenableBuilder(
       listenable: Listenable.merge([
         widget.model,
@@ -164,18 +169,19 @@ class _ContactsPageState extends State<ContactsPage> {
                   key: const ValueKey<String>('contacts-header'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Wrap(
+                    _ContactActions(
                       key: const ValueKey<String>('contacts-header-actions'),
-                      alignment: WrapAlignment.center,
-                      spacing: MeshbaseSpace.sm,
-                      runSpacing: MeshbaseSpace.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         if (widget.controller?.store != null &&
                             widget.model.device != null)
-                          IconButton(
-                            tooltip: 'Contact directory',
-                            icon: const Icon(Icons.inventory_2_outlined),
+                          TextButton.icon(
+                            style: actionStyle,
+                            key: const ValueKey<String>('contacts-archive'),
+                            label: const Text('Archive'),
+                            icon: const Icon(
+                              Icons.inventory_2_outlined,
+                              size: 18,
+                            ),
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
@@ -184,12 +190,14 @@ class _ContactsPageState extends State<ContactsPage> {
                             ),
                           ),
                         TextButton.icon(
+                          style: actionStyle,
                           key: const ValueKey<String>('contacts-heard'),
                           onPressed: _openHeard,
                           icon: const Icon(Icons.hearing, size: 18),
                           label: const Text(Strings.heardAction),
                         ),
                         TextButton.icon(
+                          style: actionStyle,
                           key: const ValueKey<String>('contacts-share-me'),
                           onPressed:
                               widget.controller == null ||
@@ -834,6 +842,27 @@ class _RowMenuItem extends StatelessWidget {
         const SizedBox(width: MeshbaseSpace.md),
         Expanded(child: Text(label)),
       ],
+    );
+  }
+}
+
+class _ContactActions extends StatelessWidget {
+  const _ContactActions({required this.children, super.key});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    if (children.length == 3 &&
+        MediaQuery.textScalerOf(context).scale(13) <= 16) {
+      return Row(
+        children: [for (final button in children) Expanded(child: button)],
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: MeshbaseSpace.sm,
+      runSpacing: MeshbaseSpace.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: children,
     );
   }
 }

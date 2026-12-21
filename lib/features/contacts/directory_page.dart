@@ -132,13 +132,30 @@ class _DirectoryPageState extends State<DirectoryPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         title: Text(c.displayName),
+        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
         scrollable: true,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(c.publicKeyHex, style: Theme.of(context).textTheme.bodySmall),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              dense: true,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              title: const Text('Public key'),
+              children: [
+                SelectableText(
+                  c.publicKeyHex,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontFamily: 'monospace'),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
             if (originally != null && originally.snapshot.name != c.name)
               Text('Previously saved as ${originally.snapshot.name}'),
             if (c.advertName.isNotEmpty && c.advertName != c.name)
@@ -151,18 +168,27 @@ class _DirectoryPageState extends State<DirectoryPage> {
               Text(
                 'Last observed ${formatAge(DateTime.fromMillisecondsSinceEpoch(node.lastObservedAt * 1000))}',
               ),
+            const SizedBox(height: 20),
             TextFormField(
+              textInputAction: TextInputAction.next,
               initialValue: labels,
               decoration: const InputDecoration(
                 labelText: 'Groups',
-                helperText: 'Separate labels with commas',
+                hintText: 'Family, Field team',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                enabledBorder: OutlineInputBorder(),
               ),
               onChanged: (v) => labels = v,
               maxLength: 160,
             ),
+            const SizedBox(height: 16),
             TextFormField(
               initialValue: note,
-              decoration: const InputDecoration(labelText: 'Private notes'),
+              decoration: const InputDecoration(
+                labelText: 'Private notes',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                enabledBorder: OutlineInputBorder(),
+              ),
               maxLength: 2000,
               minLines: 2,
               maxLines: 5,
