@@ -538,6 +538,23 @@ class AppStore {
 
   /// The last radio this phone connected to, so the app can try it at launch.
   /// The last Settings tab the user opened: 0 MeshCore, 1 App.
+  Future<String?> loadOutboxPlan() async {
+    final rows = await _db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['outbox'],
+    );
+    return rows.isEmpty ? null : rows.single['value'] as String;
+  }
+
+  Future<void> saveOutboxPlan(String value) async {
+    await _db.insert('meta', {
+      'key': 'outbox',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
   Future<void> saveSettingsTab(int index) async {
     await _db.insert('meta', <String, Object?>{
       'key': 'settingsTab',

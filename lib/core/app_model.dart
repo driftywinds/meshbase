@@ -684,9 +684,12 @@ class AppModel extends ChangeNotifier {
 
   ChatMessageView composeMessage(
     String threadKey,
-    String text,
-  ) => ChatMessageView(
-    id: 'local-${DateTime.now().microsecondsSinceEpoch}-${_outgoingSequence++}',
+    String text, {
+    String? clientId,
+  }) => ChatMessageView(
+    id:
+        clientId ??
+        'local-${DateTime.now().microsecondsSinceEpoch}-${_outgoingSequence++}',
     text: text,
     isOutbound: true,
     time: DateTime.now(),
