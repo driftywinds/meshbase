@@ -1561,6 +1561,30 @@ GROUP BY thread_key,direction
         );
         final days = await _period(txn, channel);
         if (days == 0) continue;
+        final cutoff =
+            instant.subtract(Duration(days: days)).millisecondsSinceEpoch ~/
+            1000;
+        // The separate hidden review list is bounded by hiddenLimit.
+        // Avoid a dependency on SQLite JSON functions on older Android phones.
+        final prefix = 'hidden:${channel.key}:';
+        final hidden = await txn.query(
+          'meta',
+          where: "key GLOB 'hidden:*' AND substr(key,1,?)=?",
+          whereArgs: [prefix.length, prefix],
+        );
+        for (final row in hidden) {
+          final data = jsonDecode(row['value'] as String);
+          if (data is Map &&
+              data['thread_key'] == channel.key &&
+              data['received_at'] is int &&
+              (data['received_at'] as int) < cutoff) {
+            count += await txn.delete(
+              'meta',
+              where: 'key=?',
+              whereArgs: [row['key']],
+            );
+          }
+        }
         final deleted = await txn.delete(
           'messages',
           where: '''
@@ -1571,8 +1595,7 @@ GROUP BY thread_key,direction
         ''',
           whereArgs: [
             channel.key,
-            instant.subtract(Duration(days: days)).millisecondsSinceEpoch ~/
-                1000,
+            cutoff,
             statusToInt(MessageStatus.queued),
             statusToInt(MessageStatus.sending),
           ],

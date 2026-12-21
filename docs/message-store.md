@@ -526,7 +526,8 @@ reset when switching to a different radio. They do not block radio traffic.
 
 Channels default to keeping all history. On startup and radio resync, before
 loading unread boundaries, Meshbase applies the selected period to rows
-strictly older than the cutoff using this phone's receipt time. Starred
+strictly older than the cutoff using this phone's receipt time. This also
+applies to the hidden review list for that channel. Starred
 messages, queued or sending messages, drafts and direct chats are protected.
 An old message restored from a backup is subject to the same policy.
 Policies stay local to this installation, keyed by channel slot, name and
