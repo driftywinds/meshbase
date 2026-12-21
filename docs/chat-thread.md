@@ -506,3 +506,5 @@ After repeated direct failures, route discovery is available on request.
 Tap Unread in Chats to show conversations with unread messages or a manual
 reminder. The number counts conversations. Archived matches expand in
 place and stay archived. Pinned conversations appear once.
+Opening a conversation uses its normal unread divider. Return to the filter
+to continue reading or use Show all chats after the last conversation.
