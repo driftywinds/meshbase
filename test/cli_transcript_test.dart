@@ -251,7 +251,7 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
       expect(
-        find.text(Strings.messageByteCounter(3, maxTextLength)),
+        find.text(Strings.chatByteCounter(3, maxTextLength)),
         findsOneWidget,
       );
       final semantics = tester.ensureSemantics();
