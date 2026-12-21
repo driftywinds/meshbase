@@ -16,6 +16,9 @@ class MainActivity : FlutterActivity() {
     private fun captureCommand(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
+            "com.dw.meshbase.connect" -> launchCommand = mapOf("page" to "connect")
+            "com.dw.meshbase.search" -> launchCommand = mapOf("page" to "search")
+            "com.dw.meshbase.outbox" -> launchCommand = mapOf("page" to "outbox")
             Intent.ACTION_SEND -> {
                 if (intent.type != "text/plain") return
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return

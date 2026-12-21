@@ -13,8 +13,11 @@ import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
 import '../core/theme_preference.dart';
+import '../features/chats/message_search_page.dart';
+import '../features/chats/outbox_page.dart';
 import '../features/chats/share_text_page.dart';
 import '../features/chats/thread_route.dart';
+import '../features/connect/connect_page.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import 'shell/home_shell.dart';
 import 'theme/meshbase_theme.dart';
@@ -208,6 +211,12 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
         text.length <= 16384 &&
         !text.contains('\x00')) {
       page = ShareTextPage(radio: _controller, text: text);
+    } else if (command['page'] == 'connect') {
+      page = ConnectPage(controller: _controller);
+    } else if (command['page'] == 'outbox') {
+      page = OutboxPage(radio: _controller);
+    } else if (command['page'] == 'search') {
+      page = MessageSearchPage(model: _model, controller: _controller);
     } else {
       return;
     }

@@ -1,0 +1,23 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="connect"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_connect">
+        <intent android:action="com.dw.meshbase.connect"
+            android:targetPackage="com.dw.meshbase"
+            android:targetClass="com.dw.meshbase.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="com.dw.meshbase.search"
+            android:targetPackage="com.dw.meshbase"
+            android:targetClass="com.dw.meshbase.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="outbox"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_outbox">
+        <intent android:action="com.dw.meshbase.outbox"
+            android:targetPackage="com.dw.meshbase"
+            android:targetClass="com.dw.meshbase.MainActivity" />
+    </shortcut>
+</shortcuts>
