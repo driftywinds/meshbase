@@ -24,6 +24,7 @@ export default defineConfig({
       favicon: '/meshbase.png',
       components: {
         Hero: './src/components/GuideHome.astro',
+        Search: './src/components/HeaderActions.astro',
         SiteTitle: './src/components/Brand.astro',
       },
       customCss: ['./src/styles/guide.css'],
