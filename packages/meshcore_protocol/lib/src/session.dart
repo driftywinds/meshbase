@@ -197,8 +197,14 @@ final class MeshcoreSession {
   /// [MeshcoreTimeoutException] when no response arrives within
   /// [responseTimeout]. Throws [StateError] when the session is closed, and
   /// rethrows whatever [MeshcoreTransport.send] throws.
-  Future<Frame> request(Frame frame) =>
-      runExclusive(() => requestWithinExclusive(frame));
+  ///
+  /// [beforeSend] can throw to cancel stale work after waiting for the
+  /// exclusive slot, before a response waiter or transport write exists.
+  Future<Frame> request(Frame frame, {void Function()? beforeSend}) =>
+      runExclusive(() {
+        beforeSend?.call();
+        return requestWithinExclusive(frame);
+      });
 
   /// Like [request], but for use inside [runExclusive] — the caller already
   /// holds the link. Calling it outside an exclusive section is an error.

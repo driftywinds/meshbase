@@ -18,6 +18,43 @@ const channel = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  for (final thread in [contact, channel]) {
+    test(
+      'expiry while waiting for an unrelated radio request blocks $thread transmission',
+      () async {
+        final controller = RadioController(AppModel());
+        final radio = scriptedTransport();
+        await controller.attach(radio);
+        addTearDown(controller.disconnect);
+        await controller.pauseOutbox(true);
+        final message = await controller.enqueueMessage(thread, 'stale');
+        var writes = 0;
+        radio.onSend = (frame) {
+          if (++writes > 1) radio.emit([PacketCode.ok]);
+        };
+        final advert = controller.sendSelfAdvert(flood: false);
+        await controller.setExpiry(
+          message.id,
+          DateTime.now().add(const Duration(milliseconds: 400)),
+        );
+        await controller.pauseOutbox(false);
+        await pumpEventQueue();
+        expect(
+          controller.model.messageById(message.id)?.status,
+          MessageStatus.sending,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        radio.emit([PacketCode.ok]);
+        await advert;
+        await pumpEventQueue();
+        expect(writes, 1);
+        expect(
+          controller.model.messageById(message.id)?.status,
+          MessageStatus.expired,
+        );
+      },
+    );
+  }
   test('zero disables busy retries and invalid limits are rejected', () async {
     final model = AppModel();
     final controller = RadioController(model);
