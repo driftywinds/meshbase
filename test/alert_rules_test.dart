@@ -6,6 +6,16 @@ import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/features/settings/alert_rules_page.dart';
 
 void main() {
+  test('repeaters use full identities and selected-only is opt in', () {
+    final rules = AlertRules();
+    expect(rules.matchesRepeater('same1'), isTrue);
+    rules.enabled.add('selectedRepeaters');
+    expect(rules.matchesRepeater('same1'), isFalse);
+    rules.repeaters.add('same1');
+    final copy = AlertRules.parse(rules.encode());
+    expect(copy.matchesRepeater('same1'), isTrue);
+    expect(copy.matchesRepeater('same2'), isFalse);
+  });
   test('overnight quiet hours and priority preserve keyword filtering', () {
     final rules = AlertRules()
       ..enabled.addAll(['quiet', 'keywords'])

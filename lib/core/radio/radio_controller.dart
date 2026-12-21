@@ -2720,7 +2720,8 @@ class RadioController implements RadioLink {
     if (contact == null) return;
     final event = contact.favourite && alertRules.enabled.contains('favourite')
         ? 'favourite'
-        : contact.type == ContactType.repeater
+        : contact.type == ContactType.repeater &&
+              alertRules.matchesRepeater(contact.publicKeyHex)
         ? 'repeater'
         : null;
     if (event != null)

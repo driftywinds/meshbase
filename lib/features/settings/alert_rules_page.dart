@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_model.dart';
 import '../../core/notifications.dart';
 import '../../core/notifications/alert_rules.dart';
 import '../../core/radio/radio_controller.dart';
@@ -183,6 +184,41 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
           ),
           toggle('favourite', 'Favourite advert received'),
           toggle('repeater', 'Repeater advert received'),
+          if (rules.enabled.contains('repeater')) ...[
+            toggle(
+              'selectedRepeaters',
+              'Only specific repeaters',
+              hint: 'Favourite alerts remain separate.',
+            ),
+            if (rules.enabled.contains('selectedRepeaters'))
+              ExpansionTile(
+                title: Text('Selected repeaters (${rules.repeaters.length})'),
+                children: [
+                  if (!widget.radio.model.contacts.any(
+                    (c) => c.type == ContactType.repeater,
+                  ))
+                    const ListTile(title: Text('No saved repeaters')),
+                  for (final c in widget.radio.model.contacts.where(
+                    (c) => c.type == ContactType.repeater,
+                  ))
+                    CheckboxListTile(
+                      value: rules.repeaters.contains(c.publicKeyHex),
+                      title: Text(c.displayName),
+                      subtitle: Text(c.publicKeyPrefix),
+                      onChanged: (v) => setState(
+                        () => v == true
+                            ? rules.repeaters.add(c.publicKeyHex)
+                            : rules.repeaters.remove(c.publicKeyHex),
+                      ),
+                    ),
+                  if (rules.repeaters.isNotEmpty)
+                    TextButton(
+                      onPressed: () => setState(rules.repeaters.clear),
+                      child: const Text('Clear selection'),
+                    ),
+                ],
+              ),
+          ],
           toggle(
             'battery',
             'Low radio voltage',
