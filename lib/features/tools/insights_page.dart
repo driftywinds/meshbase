@@ -1,0 +1,238 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_widgets.dart';
+import '../../core/app_model.dart';
+import '../../core/chat_message.dart';
+import '../../core/mesh_insights.dart';
+import '../../core/radio/radio_controller.dart';
+import 'signal_info.dart';
+
+class InsightsPage extends StatefulWidget {
+  const InsightsPage({required this.radio, this.contact, super.key});
+  final RadioController radio;
+  final ContactView? contact;
+  @override
+  State<InsightsPage> createState() => _InsightsPageState();
+}
+
+class _InsightsPageState extends State<InsightsPage> {
+  late DateTime now;
+  late Future<MeshInsights?> snapshot;
+  RadioController get radio => widget.radio;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void load() {
+    now = DateTime.now();
+    snapshot =
+        radio.store?.insights(now, contactKey: widget.contact?.key) ??
+        Future.value();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contact = widget.contact;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(contact?.name ?? 'Meshbase Insights'),
+        actions: [
+          SignalInfoAction(model: radio.model, controller: radio),
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: () => setState(load),
+          ),
+        ],
+      ),
+      body: FutureBuilder<MeshInsights?>(
+        future: snapshot,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done)
+            return const Center(child: CircularProgressIndicator());
+          final data = snap.data;
+          if (data == null)
+            return const EmptyState(
+              icon: Icons.history,
+              title: 'Couldn’t load local history',
+              body: 'Refresh to try again.',
+              isError: true,
+            );
+          final busiest = data.hourly.reduce((a, b) => a > b ? a : b);
+          final peaks = [
+            for (var i = 0; i < 24; i++)
+              if (data.hourly[i] == busiest) i,
+          ];
+          return ListView(
+            padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
+            children: [
+              const SectionHeader('Direct messages · Last 7 days'),
+              MeshCard(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.submitted == 0
+                              ? 'No direct sends'
+                              : '${data.acknowledged} of ${data.submitted} acknowledged',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        if (data.submitted > 0) ...[
+                          const SizedBox(height: MeshbaseSpace.md),
+                          LinearProgressIndicator(
+                            value: data.acknowledged / data.submitted,
+                            semanticsLabel: 'Acknowledged share',
+                          ),
+                        ],
+                        const SizedBox(height: MeshbaseSpace.sm),
+                        Text(
+                          'Each part counts once, including retries. A missing acknowledgement does not prove a message was lost.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (data.timed > 0)
+                    ValueRow(
+                      label: 'Median round trip · ${data.timed} timed',
+                      value:
+                          '${data.medianMs!.toStringAsFixed(data.medianMs! % 1 == 0 ? 0 : 1)} ms',
+                    ),
+                  if (data.retried > 0)
+                    ValueRow(
+                      label: 'Retried messages with ACK',
+                      value: '${data.retryAcks} of ${data.retried}',
+                    ),
+                  if (data.pending > 0)
+                    ValueRow(label: 'Still queued', value: '${data.pending}'),
+                ],
+              ),
+              if (contact != null &&
+                  data.submitted >= 3 &&
+                  data.acknowledged == 0)
+                const StatusBanner(
+                  text: 'No matching acknowledgements this week. Check the saved route before retrying.',
+                ),
+              const SectionHeader('Received on this phone'),
+              MeshCard(
+                children: [
+                  ValueRow(label: 'Last 7 days', value: '${data.received}'),
+                  ValueRow(
+                    label: 'Previous 7 days',
+                    value: '${data.previousReceived}',
+                  ),
+                  if (data.lastReceipt != null)
+                    ValueRow(
+                      label: 'Latest this week',
+                      value: formatAge(data.lastReceipt!, now: now),
+                    ),
+                  if (peaks.length == 1 && busiest >= 3)
+                    ValueRow(
+                      label: 'Busiest local hour this week',
+                      value:
+                          '${peaks.first.toString().padLeft(2, '0')}:00 · $busiest messages',
+                    ),
+                ],
+              ),
+              if (data.received == 0)
+                const StatusBanner(
+                  text: 'No messages recorded this week. A quiet history can also mean the phone was disconnected.',
+                ),
+              if (contact == null)
+                ListenableBuilder(
+                  listenable: radio.model,
+                  builder: (context, _) => _health(context),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(MeshbaseSpace.gutter),
+                child: Text(
+                  'History snapshot at ${formatMessageTime(now)}. Times use this phone’s clock. Clearing history removes the corresponding observations.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _health(BuildContext context) {
+    final model = radio.model;
+    final device = model.device;
+    final clock = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final recent = model.heardNodes
+        .where(
+          (node) =>
+              node.appObserved &&
+              node.lastObservedAt <= clock &&
+              node.lastObservedAt > clock - const Duration(hours: 24).inSeconds,
+        )
+        .toList();
+    final connected = model.connection == RadioConnection.connected;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Advert observations · Last 24 hours'),
+        MeshCard(
+          children: [
+            ValueRow(label: 'Distinct nodes', value: '${recent.length}'),
+            ValueRow(
+              label: 'Repeaters',
+              value:
+                  '${recent.where((n) => n.type == ContactType.repeater).length}',
+            ),
+          ],
+        ),
+        const SectionHeader('Phone and radio'),
+        MeshCard(
+          children: [
+            ValueRow(
+              label: 'Link',
+              value: connected
+                  ? (radio.usbLink
+                        ? 'USB serial'
+                        : radio.manualLink
+                        ? 'TCP / Wi-Fi'
+                        : 'Bluetooth')
+                  : model.connection == RadioConnection.connecting
+                  ? 'Connecting'
+                  : 'Disconnected',
+              onTap: () =>
+                  showSignalInfo(context, model: model, controller: radio),
+            ),
+            if (device != null) ...[
+              if (device.batteryMv > 0)
+                ValueRow(
+                  label: 'Last battery reading',
+                  value: device.batteryLabel,
+                ),
+              if (device.contactCap > 0)
+                ValueRow(
+                  label: 'Contact slots used',
+                  value: '${model.contacts.length} of ${device.contactCap}',
+                ),
+              if (device.firmwareVersion > 0)
+                ValueRow(
+                  label: 'Protocol version',
+                  value: '${device.firmwareVersion}',
+                ),
+            ],
+          ],
+        ),
+        if (device != null &&
+            device.contactCap > 0 &&
+            model.contacts.length >= device.contactCap)
+          const StatusBanner(
+            text: 'Contact storage is full. Review inactive contacts before adding another.',
+          ),
+      ],
+    );
+  }
+}

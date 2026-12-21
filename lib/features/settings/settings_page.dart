@@ -25,6 +25,7 @@ import '../tools/activity_page.dart';
 import '../tools/advanced_tools_page.dart';
 import '../tools/cli_console_page.dart';
 import '../tools/custom_vars_page.dart';
+import '../tools/insights_page.dart';
 import '../tools/stats_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
@@ -973,6 +974,13 @@ class _MeshCoreTab extends StatelessWidget {
               const SectionHeader(Strings.sectionTools),
               MeshCard(
                 children: <Widget>[
+                  _ActionTile(
+                    icon: Icons.monitor_heart_outlined,
+                    title: 'Meshbase Insights',
+                    enabled: true,
+                    onTap: () =>
+                        _push(context, InsightsPage(radio: controller!)),
+                  ),
                   _ActionTile(
                     icon: Icons.tune,
                     title: Strings.radioSettingsTitle,
