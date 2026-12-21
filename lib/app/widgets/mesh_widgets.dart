@@ -56,7 +56,14 @@ String initialOf(String name) {
 /// A round avatar: an [icon] or the initial of [seed], tinted by a tone that is
 /// derived from [seed], so the same node or channel always looks the same.
 class MeshAvatar extends StatelessWidget {
-  const MeshAvatar({required this.seed, this.icon, this.size = 44, super.key});
+  final int? toneIndex;
+  const MeshAvatar({
+    this.toneIndex,
+    required this.seed,
+    this.icon,
+    this.size = 44,
+    super.key,
+  });
 
   /// Chooses the tone and, without an [icon], the initial.
   final String seed;
@@ -65,7 +72,10 @@ class MeshAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = context.palette.toneFor(seed);
+    final i = toneIndex;
+    final tone = i != null && i >= 0 && i < context.palette.tones.length
+        ? context.palette.tones[i]
+        : context.palette.toneFor(seed);
     return ExcludeSemantics(
       child: Container(
         width: size,

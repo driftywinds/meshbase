@@ -47,6 +47,18 @@ abstract final class Strings {
   static const collapseParts = 'Collapse numbered parts';
   static const expandParts = 'Show original parts';
   static const compactSpacing = 'Compact message spacing';
+  static const chatColor = 'Avatar colour';
+  static const autoColor = 'Automatic colour';
+  static const colorLabels = [
+    'Blue',
+    'Violet',
+    'Pink',
+    'Coral',
+    'Gold',
+    'Green',
+    'Cyan',
+    'Grey',
+  ];
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

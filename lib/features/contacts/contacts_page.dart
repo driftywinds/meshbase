@@ -63,7 +63,10 @@ class _ContactsPageState extends State<ContactsPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.model,
+      listenable: Listenable.merge([
+        widget.model,
+        widget.controller?.store?.library,
+      ]),
       builder: (BuildContext context, Widget? _) {
         final all = widget.model.contacts;
         final query = _search.text.trim().toLowerCase();
@@ -307,6 +310,9 @@ class _ContactsPageState extends State<ContactsPage> {
                         itemBuilder: (BuildContext context, int index) =>
                             _ContactRow(
                               contact: contacts[index],
+                              toneIndex: widget.controller?.store?.library.tone(
+                                'contact:${contacts[index].id}',
+                              ),
                               onTap: () => _openDetail(contacts[index]),
                               onMessage:
                                   contacts[index].type == ContactType.chat
@@ -501,7 +507,9 @@ class _ContactsPageState extends State<ContactsPage> {
 enum _RowAction { info, message, resetPath, favourite }
 
 class _ContactRow extends StatelessWidget {
+  final int? toneIndex;
   const _ContactRow({
+    this.toneIndex,
     required this.contact,
     required this.onTap,
     this.onMessage,
@@ -581,7 +589,11 @@ class _ContactRow extends StatelessWidget {
         foregroundColor: palette.onAccentContainer,
       ),
       child: ListTile(
-        leading: MeshAvatar(seed: contact.displayName, icon: _typeIcon),
+        leading: MeshAvatar(
+          seed: contact.displayName,
+          icon: _typeIcon,
+          toneIndex: toneIndex,
+        ),
         title: Text(
           contact.displayName,
           maxLines: 2,
