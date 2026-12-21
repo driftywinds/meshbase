@@ -16,6 +16,7 @@ import '../core/theme_preference.dart';
 import '../features/chats/thread_route.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import 'shell/home_shell.dart';
+import 'shell/usable_screen.dart';
 import 'theme/meshbase_theme.dart';
 
 /// The application shell. Theme mode and accent are app preferences
@@ -289,6 +290,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
         return MaterialApp(
           title: Strings.appName,
           navigatorKey: _navigatorKey,
+          builder: usableScreen,
           navigatorObservers: <NavigatorObserver>[threadRouteObserver],
           scaffoldMessengerKey: _messengerKey,
           debugShowCheckedModeBanner: false,
