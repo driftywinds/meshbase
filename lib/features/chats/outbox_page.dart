@@ -6,6 +6,7 @@ import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/outbox_plan.dart';
 import '../../core/radio/radio_controller.dart';
+import '../contacts/contact_detail_page.dart';
 import 'chat_thread_page.dart' show deliveryStatusText;
 import 'retry_delivery.dart';
 
@@ -56,11 +57,7 @@ class _OutboxPageState extends State<OutboxPage> {
     if (action == 'route') {
       final peer = radio.model.contactById(thread.substring('contact:'.length));
       if (peer == null) return;
-      await radio.discoverPath(bytesFromHex(peer.publicKeyHex));
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Route discovery requested.')),
-        );
+      await ContactDetailPage.showPathDiscovery(context, radio, peer);
       return;
     }
     if (action == 'all') {
@@ -107,6 +104,7 @@ class _OutboxPageState extends State<OutboxPage> {
       final attention = <PendingSend>[];
       final batches = <String, List<ChatMessageView>>{};
       final failures = <String, int>{};
+      final latestFailure = <String, String>{};
       for (final item in radio.outbound) {
         final (thread, m) = item;
         if (m.id.contains('/')) (batches[batchOf(m.id)] ??= []).add(m);
@@ -115,6 +113,7 @@ class _OutboxPageState extends State<OutboxPage> {
           pending.add(item);
         } else if (m.status?.retryable == true) {
           attention.add(item);
+          latestFailure[thread] = m.id;
           failures[thread] = (failures[thread] ?? 0) + 1;
         }
       }
@@ -216,6 +215,7 @@ class _OutboxPageState extends State<OutboxPage> {
                 retry &&
                 direct &&
                 connected &&
+                latestFailure[thread] == id &&
                 ((failures[thread] ?? 0) > 1 || m.attempt > 0);
             final batch = siblings != null;
             final accepted = siblings
@@ -253,6 +253,13 @@ class _OutboxPageState extends State<OutboxPage> {
                     Text(m.text, maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 6),
                     Text(info, style: Theme.of(context).textTheme.labelMedium),
+                    if (discover)
+                      TextButton.icon(
+                        onPressed: () =>
+                            _run(() => _action('route', (thread, m))),
+                        icon: const Icon(Icons.route_outlined),
+                        label: const Text('Discover route'),
+                      ),
                   ],
                 ),
                 trailing: pos == null && !retry
@@ -310,11 +317,6 @@ class _OutboxPageState extends State<OutboxPage> {
                             const PopupMenuItem(
                               value: 'retry',
                               child: Text('Retry'),
-                            ),
-                          if (discover)
-                            const PopupMenuItem(
-                              value: 'route',
-                              child: Text('Discover route'),
                             ),
                         ],
                       ),

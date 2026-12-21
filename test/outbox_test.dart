@@ -4,6 +4,7 @@ import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/outbox_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -14,6 +15,52 @@ const thread = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  testWidgets(
+    'repeated failures offer a route preview without automatic retry or apply',
+    (tester) async {
+      final model = AppModel();
+      final controller = RadioController(model);
+      final radio = scriptedTransport();
+      await controller.attach(radio);
+      final writes = <int>[];
+      radio.onSend = (frame) {
+        writes.add(frame[0]);
+        radio.emit([PacketCode.msgSent, 0, 85, 0, 0, 0, 232, 3, 0, 0]);
+        radio.emit([
+          PushCode.pathDiscoveryResponse,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          2,
+          17,
+          34,
+          0,
+        ]);
+      };
+      void reject(String text) {
+        final msg = model.sendMessage('contact:010203040506', text);
+        model.updateMessageStatus(msg.id, MessageStatus.rejected);
+      }
+
+      reject('first');
+      await tester.pumpWidget(MaterialApp(home: OutboxPage(radio: controller)));
+      await tester.pumpAndSettle();
+      expect(find.text('Discover route'), findsNothing);
+      reject('second');
+      await tester.pumpAndSettle();
+      expect(writes, isEmpty);
+      await tester.tap(find.text('Discover route'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.applyPathAction), findsOneWidget);
+      await tester.tap(find.text(Strings.cancelAction));
+      await tester.pumpAndSettle();
+      expect(writes, [Command.sendPathDiscoveryReq]);
+    },
+  );
   testWidgets('outbox empty, paused, expiry and cancellation controls', (
     tester,
   ) async {
