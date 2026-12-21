@@ -1,0 +1,63 @@
+import 'chat_message.dart';
+
+/// A snapshot of the phone's history, independent of thread pagination.
+class MeshInsights {
+  int received = 0,
+      previousReceived = 0,
+      acknowledged = 0,
+      submitted = 0,
+      retried = 0,
+      retryAcks = 0,
+      pending = 0;
+  DateTime? lastReceipt;
+  final _times = <int>[];
+  final hourly = List<int>.filled(24, 0);
+  int get timed => _times.length;
+  double? get medianMs {
+    if (_times.isEmpty) return null;
+    final sorted = [..._times]..sort();
+    return (sorted[(sorted.length - 1) ~/ 2] + sorted[sorted.length ~/ 2]) / 2;
+  }
+
+  void record({
+    required DateTime at,
+    required DateTime now,
+    required bool outgoing,
+    required bool direct,
+    required MessageStatus? status,
+    required int attempt,
+    int? tripMs,
+  }) {
+    final age = now.difference(at);
+    if (age.isNegative || age >= const Duration(days: 14)) return;
+    if (age >= const Duration(days: 7)) {
+      if (!outgoing) previousReceived++;
+      return;
+    }
+    if (!outgoing) {
+      received++;
+      hourly[at.toLocal().hour]++;
+      if (lastReceipt == null || at.isAfter(lastReceipt!)) lastReceipt = at;
+      return;
+    }
+    if (!direct || status == null) return;
+    if (status == MessageStatus.queued) {
+      pending++;
+      return;
+    }
+    // Include final outcomes per locally submitted part. The radio cannot
+    // prove delivery for every message or attribute an ACK to a retry.
+    if (!const {
+      MessageStatus.acknowledged,
+      MessageStatus.failed,
+      MessageStatus.sent,
+    }.contains(status))
+      return;
+    submitted++;
+    if (attempt > 0) retried++;
+    if (status != MessageStatus.acknowledged) return;
+    acknowledged++;
+    if (attempt > 0) retryAcks++;
+    if (tripMs != null && tripMs >= 0) _times.add(tripMs);
+  }
+}
