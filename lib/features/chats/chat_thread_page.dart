@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
@@ -14,10 +15,12 @@ import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
 import '../../core/contact_qr.dart';
 import '../../core/delivery_status_display.dart';
+import '../../core/location/device_location.dart';
 import '../../core/mention_autocomplete.dart';
 import '../../core/multipart.dart';
 import '../../core/numbered_parts.dart';
 import '../../core/strings.dart';
+import '../map/location_picker_page.dart';
 import 'composer_drafts.dart';
 import 'saved_messages.dart';
 
@@ -1275,6 +1278,11 @@ class _ComposerState extends State<_Composer> {
                 title: const Text(Strings.savedMessages),
                 onTap: () => Navigator.pop(sheet, 'saved'),
               ),
+              ListTile(
+                leading: const Icon(Icons.location_on_outlined),
+                title: const Text(Strings.insertLocation),
+                onTap: () => Navigator.pop(sheet, 'location'),
+              ),
               for (final text in Strings.quickReplies)
                 ListTile(
                   leading: const Icon(Icons.short_text),
@@ -1295,6 +1303,8 @@ class _ComposerState extends State<_Composer> {
                   SavedMessages(library: widget.library, insert: true),
             ),
           )
+        : chosen == 'location'
+        ? await _location()
         : chosen;
     if (!mounted || widget.draftKey != key || text == null) return;
     final value = _controller.value;
@@ -1307,6 +1317,19 @@ class _ComposerState extends State<_Composer> {
           selection: TextSelection.collapsed(offset: range.start + text.length),
         );
     _focusNode.requestFocus();
+  }
+
+  Future<String?> _location() async {
+    final point = await Navigator.push(
+      context,
+      MaterialPageRoute<LatLng>(
+        builder: (_) => const LocationPickerPage(
+          service: GeolocatorDeviceLocationService(),
+        ),
+      ),
+    );
+    if (!mounted || point == null) return null;
+    return previewCoordinates(context, point);
   }
 
   void quote(String text) {
@@ -2700,4 +2723,26 @@ class _SwipeReplyState extends State<_SwipeReply> {
       ),
     );
   }
+}
+
+Future<String?> previewCoordinates(BuildContext context, LatLng point) {
+  final text =
+      '${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}';
+  return showDialog<String>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text(Strings.previewLocation),
+      content: Text(text),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text(Strings.closeAction),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, text),
+          child: const Text(Strings.insertText),
+        ),
+      ],
+    ),
+  );
 }

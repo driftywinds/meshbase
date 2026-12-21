@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/chat_library.dart';
@@ -6,6 +7,39 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets('coordinates require preview confirmation and preserve signs', (
+    tester,
+  ) async {
+    String? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await previewCoordinates(
+                  context,
+                  const LatLng(-12.25, 34.123456),
+                );
+              },
+              child: const Text('pick'),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final action in [Strings.closeAction, Strings.insertText]) {
+      await tester.tap(find.text('pick'));
+      await tester.pumpAndSettle();
+      expect(find.text('-12.250000, 34.123456'), findsOneWidget);
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(
+        result,
+        action == Strings.closeAction ? null : '-12.250000, 34.123456',
+      );
+    }
+  });
   testWidgets('insert quick replies and saved text without sending', (
     tester,
   ) async {
