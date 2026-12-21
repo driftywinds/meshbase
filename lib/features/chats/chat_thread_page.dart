@@ -157,6 +157,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   final ScrollController _scroll = ScrollController();
   final Map<Key, GlobalKey> _messageKeys = <Key, GlobalKey>{};
   final GlobalKey _unreadDividerKey = GlobalKey();
+  final _composerKey = GlobalKey<_ComposerState>();
+  void _reply(ChatMessageView message) {
+    final composer = _composerKey.currentState;
+    if (composer == null || widget.isCli || message.txtType != 0) return;
+    composer.quote(message.text);
+    unawaited(_tryHaptic());
+  }
+
   bool _showJump = false;
   bool _showUnreadJump = false;
   bool _loadingOlder = false;
@@ -669,35 +677,59 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ),
                 ),
                 const Divider(height: 1),
-                if (widget.library case final library?)
-                  ListTile(
-                    leading: const Icon(Icons.star_outline),
-                    title: Text(
-                      library.starred(widget.threadKey, message.id)
-                          ? Strings.unstar
-                          : Strings.starMessage,
+                Row(
+                  children: [
+                    Expanded(
+                      child: ListTile(
+                        leading: const Icon(Icons.copy_outlined),
+                        title: const Text(Strings.copyAction),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          unawaited(_copy(message.text));
+                        },
+                      ),
                     ),
-                    onTap: () async {
-                      Navigator.pop(sheetContext);
-                      try {
-                        await library.toggleStar(widget.threadKey, message.id);
-                      } on Object {
-                        if (mounted)
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(Strings.chatOrganizeError),
-                            ),
-                          );
-                      }
-                    },
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.copy_outlined),
-                  title: const Text(Strings.copyAction),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    unawaited(_copy(message.text));
-                  },
+                    if (!widget.isCli &&
+                        message.txtType == 0 &&
+                        _composerKey.currentState != null)
+                      IconButton(
+                        tooltip: Strings.quoteReply,
+                        icon: const Icon(Icons.reply),
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _reply(message);
+                        },
+                      ),
+                    if (widget.library case final library?)
+                      IconButton(
+                        icon: const Icon(Icons.star_outline),
+                        selectedIcon: const Icon(Icons.star),
+                        isSelected: library.starred(
+                          widget.threadKey,
+                          message.id,
+                        ),
+                        tooltip: library.starred(widget.threadKey, message.id)
+                            ? Strings.unstar
+                            : Strings.starMessage,
+                        onPressed: () async {
+                          Navigator.pop(sheetContext);
+                          try {
+                            await library.toggleStar(
+                              widget.threadKey,
+                              message.id,
+                            );
+                          } on Object {
+                            if (mounted)
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(Strings.chatOrganizeError),
+                                ),
+                              );
+                          }
+                        },
+                      ),
+                    const SizedBox(width: MeshbaseSpace.sm),
+                  ],
                 ),
                 if (widget.onOutbox != null &&
                     message.isOutbound &&
@@ -883,6 +915,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             KeyedSubtree(
               key: ValueKey<String>(widget.threadKey),
               child: _Composer(
+                key: _composerKey,
                 title: widget.title,
                 isChannel: widget.isChannel,
                 isCli: widget.isCli,
@@ -998,29 +1031,34 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   label: Strings.unreadMessages(widget.unreadAtOpen),
                 ),
               ),
-            _MessageRow(
-              message: message,
-              isChannel: widget.isChannel,
-              isCli: widget.isCli,
-              firstInGroup: firstInGroup,
-              lastInGroup: lastInGroup,
-              senderLabel: message.senderName == null
+            _SwipeReply(
+              onReply: widget.isCli || message.txtType != 0
                   ? null
-                  : _senderLabel(message.senderName!),
-              chatTextSize: widget.chatTextSize,
-              deliveryStatusDisplay: widget.deliveryStatusDisplay,
-              card: message.txtType == 0
-                  ? parseContactQr(message.text.trim()).data
-                  : null,
-              onContactTap: widget.onContactCardTap == null
-                  ? null
-                  : (data) => widget.onContactCardTap!(data),
-              onRetry: widget.onRetry == null
-                  ? null
-                  : () => widget.onRetry!(message),
-              showTime: _revealedTimestampId == message.id,
-              onRevealTimestamp: () => _revealTimestamp(message),
-              onLongPress: () => unawaited(_showMessageActions(message)),
+                  : () => _reply(message),
+              child: _MessageRow(
+                message: message,
+                isChannel: widget.isChannel,
+                isCli: widget.isCli,
+                firstInGroup: firstInGroup,
+                lastInGroup: lastInGroup,
+                senderLabel: message.senderName == null
+                    ? null
+                    : _senderLabel(message.senderName!),
+                chatTextSize: widget.chatTextSize,
+                deliveryStatusDisplay: widget.deliveryStatusDisplay,
+                card: message.txtType == 0
+                    ? parseContactQr(message.text.trim()).data
+                    : null,
+                onContactTap: widget.onContactCardTap == null
+                    ? null
+                    : (data) => widget.onContactCardTap!(data),
+                onRetry: widget.onRetry == null
+                    ? null
+                    : () => widget.onRetry!(message),
+                showTime: _revealedTimestampId == message.id,
+                onRevealTimestamp: () => _revealTimestamp(message),
+                onLongPress: () => unawaited(_showMessageActions(message)),
+              ),
             ),
             if (combined != null)
               Align(
@@ -1169,6 +1207,7 @@ IconData _menuIcon(String item) {
 /// never the message list.
 class _Composer extends StatefulWidget {
   const _Composer({
+    super.key,
     required this.title,
     required this.isChannel,
     required this.isCli,
@@ -1221,6 +1260,16 @@ class _ComposerState extends State<_Composer> {
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  void quote(String text) {
+    final quote = text.trim().split('\n').map((line) => '> $line').join('\n');
+    final value = '$quote\n${_controller.text}';
+    _controller.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    _focusNode.requestFocus();
+  }
+
   bool _showBudgetHelp = false;
   bool _mentionTooLong = false;
 
@@ -2546,4 +2595,54 @@ String deliveryStatusSemantics(MessageStatus status) {
     MessageStatus.cancelled => 'Cancelled. Cancelled before transmission.',
     MessageStatus.expired => 'Expired. The deadline passed before submission.',
   };
+}
+
+class _SwipeReply extends StatefulWidget {
+  const _SwipeReply({required this.child, required this.onReply});
+  final Widget child;
+  final VoidCallback? onReply;
+  @override
+  State<_SwipeReply> createState() => _SwipeReplyState();
+}
+
+class _SwipeReplyState extends State<_SwipeReply> {
+  double _drag = 0;
+  @override
+  Widget build(BuildContext context) {
+    if (widget.onReply == null) return widget.child;
+    final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onHorizontalDragStart: (_) => _drag = 0,
+      onHorizontalDragUpdate: (d) => setState(
+        () => _drag = (_drag + direction * d.delta.dx).clamp(0.0, 72.0),
+      ),
+      onHorizontalDragCancel: () => setState(() => _drag = 0),
+      onHorizontalDragEnd: (_) {
+        if (_drag >= 48) widget.onReply!();
+        setState(() => _drag = 0);
+      },
+      child: ClipRect(
+        child: Stack(
+          alignment: AlignmentDirectional.centerStart,
+          children: [
+            if (_drag > 0)
+              PositionedDirectional(
+                start: 12,
+                child: Icon(
+                  Icons.reply,
+                  color: _drag >= 48
+                      ? context.palette.accent
+                      : context.palette.textSecondary,
+                ),
+              ),
+            Transform.translate(
+              offset: Offset(direction * _drag, 0),
+              child: widget.child,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
