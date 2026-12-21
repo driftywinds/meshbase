@@ -11,6 +11,9 @@ class AlertRules {
   final Set<String> repeaters = {};
   bool matchesRepeater(String id) =>
       !enabled.contains('selectedRepeaters') || repeaters.contains(id);
+  final Map<String, String> channelWords = {};
+  static String scope(String key, String name, int hash) =>
+      jsonEncode([key, name, hash]);
   String words = '';
   final _last = <String, DateTime>{};
 
@@ -24,6 +27,7 @@ class AlertRules {
     'disconnect': disconnect,
     'battery': battery,
     'words': words,
+    'channelWords': channelWords,
   });
   factory AlertRules.parse(String? raw) {
     if (raw == null) return AlertRules();
@@ -37,6 +41,9 @@ class AlertRules {
       ..cooldown = data['cooldown'] as int
       ..disconnect = data['disconnect'] as int
       ..battery = data['battery'] as int
+      ..channelWords.addAll(
+        Map<String, String>.from(data['channelWords'] as Map? ?? {}),
+      )
       ..words = data['words'] as String;
   }
   bool quiet(DateTime time) =>
@@ -44,9 +51,15 @@ class AlertRules {
       (start < end
           ? time.hour >= start && time.hour < end
           : time.hour >= start || time.hour < end);
-  bool allows(String id, DateTime now, {String? channelText, String? peer}) {
+  bool allows(
+    String id,
+    DateTime now, {
+    String? channelText,
+    String? channelScope,
+    String? peer,
+  }) {
     if (channelText != null && enabled.contains('keywords')) {
-      final keys = words
+      final keys = (channelWords[channelScope] ?? words)
           .toLowerCase()
           .split(',')
           .map((s) => s.trim())

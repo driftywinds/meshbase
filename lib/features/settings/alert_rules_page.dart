@@ -125,6 +125,45 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
                 ),
               ),
             ),
+          if (rules.enabled.contains('keywords') &&
+              widget.radio.model.channels.isNotEmpty)
+            ExpansionTile(
+              title: const Text('Per-channel keywords'),
+              subtitle: const Text(
+                'Replace the default words for a channel. Leave blank to inherit.',
+              ),
+              children: [
+                for (final channel in widget.radio.model.channels)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Builder(
+                      builder: (_) {
+                        final key = AlertRules.scope(
+                          channel.key,
+                          channel.name,
+                          channel.hash,
+                        );
+                        return TextFormField(
+                          key: ValueKey(key),
+                          initialValue: rules.channelWords[key],
+                          maxLength: 256,
+                          decoration: InputDecoration(
+                            labelText: channel.name,
+                            hintText: 'Comma-separated words',
+                          ),
+                          onChanged: (v) {
+                            if (v.split(',').every((s) => s.trim().isEmpty)) {
+                              rules.channelWords.remove(key);
+                            } else {
+                              rules.channelWords[key] = v;
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ExpansionTile(
             title: const Text('Conversation sounds'),
             subtitle: const Text(
