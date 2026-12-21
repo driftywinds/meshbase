@@ -26,6 +26,31 @@ Widget _appWithController(AppModel model, RadioController controller) =>
 
 void main() {
   testWidgets(
+    'unread includes marked direct chats and archived channels once',
+    (tester) async {
+      final library = ChatLibrary();
+      await library.toggleArchive('channel:ops');
+      await library.toggleMarked('contact:anne');
+      await library.togglePin('contact:anne');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatsPage(model: testModel(), library: library),
+        ),
+      );
+      await tester.tap(find.text('Unread (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Public'), findsNothing);
+      expect(find.text('Anne'), findsOneWidget);
+      expect(find.text('Ops'), findsOneWidget);
+      await library.toggleMarked('contact:anne');
+      await tester.pumpAndSettle();
+      expect(find.text('Unread (1)'), findsOneWidget);
+      expect(find.text('Anne'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'long press exposes channel organization without a favourite action',
     (tester) async {
       await tester.pumpWidget(_app(testModel()));
