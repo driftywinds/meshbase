@@ -3,11 +3,17 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
+import 'radio/radio_presets.dart';
 
 /// The reversible unit is CMD_SET_RADIO_PARAMS only. Power, keys, identity,
 /// admin settings, channels and contacts are deliberately independent.
 class TuningProfile {
   const TuningProfile(this.freq, this.bw, this.sf, this.cr, this.repeat);
+  factory TuningProfile.fromPreset(
+    RadioPreset preset, {
+    required bool repeat,
+  }) =>
+      TuningProfile(preset.freqKhz, preset.bwHz, preset.sf, preset.cr, repeat);
   factory TuningProfile.capture(RadioDevice d) =>
       TuningProfile(d.freqKhz, d.bwHz, d.sf, d.cr, d.repeat);
   final int freq, bw, sf, cr;

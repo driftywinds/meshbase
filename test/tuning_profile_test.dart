@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/radio/radio_presets.dart';
 import 'package:meshbase/core/tuning_profile.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -7,6 +8,16 @@ import 'fixtures.dart';
 
 void main() {
   sqfliteFfiInit();
+  test('India uses the fixture tuning and preserves either repeat mode', () {
+    final d = testModel().device!;
+    for (final repeat in [true, false]) {
+      final profile = TuningProfile.fromPreset(indiaPreset, repeat: repeat);
+      expect(
+        profile.encoded,
+        TuningProfile(d.freqKhz, d.bwHz, d.sf, d.cr, repeat).encoded,
+      );
+    }
+  });
   test(
     'named profiles are private to the radio and undo survives reopen',
     () async {

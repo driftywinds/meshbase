@@ -155,3 +155,10 @@ completion), and `test/onboarding_test.dart` (app boot, persisted skip,
 progress decoupled from a saved radio).
 
 Setup advances after the local progress write succeeds. If saving fails, Retry repeats only that write, including when skipping offline. It does not repeat radio commands.
+
+## Using the India preset later
+
+Settings → MeshCore → Radio → Tuning profiles → India (Meshbase) opens the
+same comparison and confirmation as a saved profile. The previous tuning
+is available as Before last change. The built-in choice remains independent
+of locally saved profiles, even if a saved profile uses the same label.
