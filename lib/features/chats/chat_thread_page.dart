@@ -159,6 +159,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   final ScrollController _scroll = ScrollController();
   final Map<Key, GlobalKey> _messageKeys = <Key, GlobalKey>{};
   final GlobalKey _unreadDividerKey = GlobalKey();
+  final Set<String> _collapsed = {};
   final Set<String> _selected = {};
 
   void _toggleSelection(String id) {
@@ -1012,7 +1013,25 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Widget _buildList() {
     final count = _messages.length;
+    final hidden = <int>{};
     final now = DateTime.now();
+    if (_collapsed.isNotEmpty && _selected.isEmpty) {
+      for (var i = 0; i < count; i++) {
+        final last = _messages[i];
+        if (!_collapsed.contains(last.id)) continue;
+        final text = joinedChatParts(
+          _messages,
+          i,
+          channel: widget.isChannel,
+          groupGap: _groupGap,
+        );
+        if (text == null) continue;
+        final size = int.parse(last.text.substring(1, last.text.indexOf('/')));
+        for (var j = i + 1 - size; j < i; j++) {
+          hidden.add(j);
+        }
+      }
+    }
     final unread = _unreadMarker();
     final showOlder = widget.onLoadOlder != null && !_noMoreOlder && count > 0;
     return ListView.builder(
@@ -1090,7 +1109,34 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   label: Strings.unreadMessages(widget.unreadAtOpen),
                 ),
               ),
-            if (_selected.isNotEmpty)
+            if (_selected.isEmpty &&
+                combined != null &&
+                _collapsed.contains(message.id))
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(MeshbaseSpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.isChannel)
+                        Text(
+                          '${message.senderName} · ${Strings.channelWarningShort}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      SelectableText(combined),
+                      TextButton.icon(
+                        icon: const Icon(Icons.unfold_more),
+                        label: const Text(Strings.expandParts),
+                        onPressed: () =>
+                            setState(() => _collapsed.remove(message.id)),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (hidden.contains(i))
+              const SizedBox.shrink()
+            else if (_selected.isNotEmpty)
               CheckboxListTile(
                 value: _selected.contains(message.id),
                 title: Text(message.text),
@@ -1129,14 +1175,22 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   onLongPress: () => unawaited(_showMessageActions(message)),
                 ),
               ),
-            if (combined != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.subject),
-                  label: const Text(Strings.readParts),
-                  onPressed: () => _readParts(combined),
-                ),
+            if (combined != null &&
+                _selected.isEmpty &&
+                !_collapsed.contains(message.id))
+              Wrap(
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.subject),
+                    label: const Text(Strings.readParts),
+                    onPressed: () => _readParts(combined),
+                  ),
+                  IconButton(
+                    tooltip: Strings.collapseParts,
+                    icon: const Icon(Icons.unfold_less),
+                    onPressed: () => setState(() => _collapsed.add(message.id)),
+                  ),
+                ],
               ),
           ],
         );

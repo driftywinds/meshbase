@@ -7,6 +7,38 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets(
+    'complete received parts collapse and expand without losing original text',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.light(),
+          home: ChatThreadPage(
+            title: 'Ada',
+            isChannel: false,
+            threadKey: 'contact:x',
+            library: ChatLibrary(),
+            messages: [
+              for (final text in ['[1/2] first ', '[2/2] second'])
+                ChatMessageView(
+                  id: text,
+                  text: text,
+                  time: DateTime.now(),
+                  isOutbound: false,
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip(Strings.collapseParts));
+      await tester.pumpAndSettle();
+      expect(find.text('first second'), findsOneWidget);
+      expect(find.text('[2/2] second'), findsNothing);
+      await tester.tap(find.text(Strings.expandParts));
+      await tester.pumpAndSettle();
+      expect(find.text('[2/2] second'), findsOneWidget);
+    },
+  );
   testWidgets('select and save messages in conversation order', (tester) async {
     final library = ChatLibrary();
     await tester.pumpWidget(
