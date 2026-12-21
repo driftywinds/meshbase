@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ import 'map_filters.dart';
 import 'map_markers.dart';
 import 'map_search.dart';
 import 'map_tiles.dart';
+import 'offline_region.dart';
 import 'region_page.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
@@ -40,6 +42,7 @@ class MapPage extends StatefulWidget {
     this.now,
     this.initialMarkerId,
     this.region,
+    this.openRegions,
     super.key,
   });
 
@@ -55,6 +58,7 @@ class MapPage extends StatefulWidget {
   /// overwritten, so a scan result does not disturb the Map tab's last view.
   final String? initialMarkerId;
   final OpenRegion? region;
+  final Future<RegionLibrary> Function()? openRegions;
 
   /// Test seam: inject an offline tile provider so widget tests never touch
   /// the network or the cache plugin.
@@ -76,8 +80,89 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
-  late final TileProvider _tileProvider =
-      widget.tileProvider ?? MapPage.defaultTileProvider();
+  late OpenRegion? _region = widget.region;
+  bool _readingSource = false;
+  bool _sourceFailed = false;
+  TileProvider? _network;
+  TileProvider get _tileProvider =>
+      _network ??= widget.tileProvider ?? MapPage.defaultTileProvider();
+  Future<RegionLibrary> Function() get _library =>
+      widget.openRegions ?? RegionLibrary.open;
+
+  Future<void> _manageMaps() async {
+    final result = await Navigator.push<OpenRegion>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RegionPage(
+          center: _mapController.camera.center,
+          activeId: _region?.info.id ?? (_sourceFailed ? -1 : null),
+          onLive: () => _showRegion(null),
+          open: _library,
+        ),
+      ),
+    );
+    if (mounted && result != null) _showRegion(result);
+  }
+
+  Future<void> _restoreRegion() async {
+    try {
+      final library = await _library();
+      final info = await library.active();
+      if (info == null) {
+        if (mounted) setState(() => _readingSource = false);
+        return;
+      }
+      final bytes = await library.read(info.id);
+      final data = await Isolate.run(() => FieldRegion.parse(bytes));
+      if (mounted)
+        _showRegion((
+          info: info,
+          data: data,
+        ), focus: widget.initialMarkerId == null);
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _readingSource = false;
+        _sourceFailed = true;
+      });
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not restore your map. Select a source in Offline maps.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showRegion(OpenRegion? next, {bool focus = true}) {
+    if (!mounted) return;
+    setState(() {
+      _readingSource = _sourceFailed = false;
+      _region = next;
+      _pendingRestoredCamera = null;
+      if (next != null) _network = null;
+      _tileError = _hasPendingTile = false;
+      _pendingTileKeys.clear();
+    });
+    if (next == null || !focus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _region != next || !_mapReady) return;
+      final points = next.data.points;
+      if (points.length == 1) {
+        _mapController.move(points.first, 14);
+        return;
+      }
+      _mapController.fitCamera(
+        CameraFit.coordinates(
+          coordinates: points,
+          padding: const EdgeInsets.all(56),
+          maxZoom: 16,
+        ),
+      );
+    });
+  }
+
   late final DeviceLocationService _deviceLocation =
       widget.deviceLocation ?? const GeolocatorDeviceLocationService();
   late final MapController _mapController =
@@ -126,7 +211,7 @@ class _MapPageState extends State<MapPage> {
         }
       }
     }
-    if (widget.region case final region?) {
+    if (_region case final region?) {
       final points = region.data.points;
       _initialCenter = points.first;
       _initialZoom = 14;
@@ -167,7 +252,12 @@ class _MapPageState extends State<MapPage> {
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
     // A focused view starts from the marker, not the Map tab's saved camera
     // and filters. Leaving [_restored] false also stops it saving its camera.
-    if (widget.region == null && focused == null) unawaited(_loadMapState());
+    if (_region == null &&
+        (widget.tileProvider == null || widget.openRegions != null)) {
+      _readingSource = true;
+      unawaited(_restoreRegion());
+    }
+    if (_region == null && focused == null) unawaited(_loadMapState());
   }
 
   @override
@@ -184,7 +274,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
-    if (!mounted || _tileError) return;
+    if (!mounted || _region != null || _tileError) return;
     setState(() => _tileError = true);
   }
 
@@ -197,6 +287,7 @@ class _MapPageState extends State<MapPage> {
   bool _tileReportScheduled = false;
 
   void _onTilePending(TileImage tile) {
+    if (_region != null) return;
     if (tile.loadError ||
         tile.imageInfo != null ||
         tile.loadFinishedAt != null) {
@@ -304,7 +395,7 @@ class _MapPageState extends State<MapPage> {
         _filters = filters;
         _selectedMarkerId = null;
       });
-      _pendingRestoredCamera = saved;
+      if (_region == null) _pendingRestoredCamera = saved;
       _applyPendingRestoredCamera();
     }
     _restored = true;
@@ -1856,13 +1947,12 @@ class _MapPageState extends State<MapPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.region?.info.name ?? Strings.tabMap,
+          _region?.info.name ?? Strings.tabMap,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
-          if (widget.region == null)
-            MainTabToolbar(model: widget.model, controller: widget.controller),
+          MainTabToolbar(model: widget.model, controller: widget.controller),
         ],
       ),
       body: ListenableBuilder(
@@ -1907,9 +1997,9 @@ class _MapPageState extends State<MapPage> {
                   backgroundGridOptions: null,
                 ),
                 children: <Widget>[
-                  if (widget.region case final region?)
+                  if (_region case final region?)
                     regionLayer(context, region.data)
-                  else
+                  else if (!_readingSource && !_sourceFailed)
                     buildMapTileLayer(
                       context,
                       tileProvider: _tileProvider,
@@ -1957,7 +2047,7 @@ class _MapPageState extends State<MapPage> {
                         ),
                       ],
                     ),
-                  if (widget.region case final region?)
+                  if (_region case final region?)
                     SimpleAttributionLayer(
                       backgroundColor: context.palette.surface,
                       builder: (_) => Text(
@@ -1965,7 +2055,7 @@ class _MapPageState extends State<MapPage> {
                         style: theme.textTheme.labelSmall,
                       ),
                     )
-                  else
+                  else if (!_readingSource && !_sourceFailed)
                     buildMapAttribution(context),
                 ],
               ),
@@ -1974,7 +2064,7 @@ class _MapPageState extends State<MapPage> {
               else if (_hasPendingTile)
                 _buildTileLoadingIndicator(),
               if (allMarkers.isEmpty &&
-                  widget.region == null &&
+                  _region == null &&
                   visibleLayers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
@@ -2060,35 +2150,19 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                 ),
-              if (widget.region == null)
-                Positioned(
-                  right: MeshbaseSpace.md,
-                  top: topOffset + 52,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Offline maps',
-                    icon: const Icon(Icons.file_download_outlined),
-                    onPressed: () async {
-                      final region = await Navigator.push<OpenRegion>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              RegionPage(center: _mapController.camera.center),
-                        ),
-                      );
-                      if (region != null && context.mounted)
-                        await Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => MapPage(
-                              model: widget.model,
-                              controller: widget.controller,
-                              region: region,
-                            ),
-                          ),
-                        );
-                    },
+              Positioned(
+                right: MeshbaseSpace.md,
+                top: topOffset + 52,
+                child: IconButton.filledTonal(
+                  tooltip: 'Offline maps',
+                  icon: Icon(
+                    _region == null
+                        ? Icons.file_download_outlined
+                        : Icons.offline_pin_outlined,
                   ),
+                  onPressed: _readingSource ? null : _manageMaps,
                 ),
+              ),
               _buildSearchButton(context, topOffset),
               if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
               if (_stateLoadFailed)
