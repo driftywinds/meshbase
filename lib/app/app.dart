@@ -9,6 +9,7 @@ import '../core/app_model.dart';
 import '../core/app_store.dart';
 import '../core/location/device_location.dart';
 import '../core/notifications.dart';
+import '../core/notifications/telemetry_alert.dart';
 import '../core/radio/ble_transport.dart';
 import '../core/radio/radio_controller.dart';
 import '../core/strings.dart';
@@ -135,10 +136,21 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     }
   }
 
+  Timer? _staleTimer;
+  Future<void> _checkStale() async {
+    if (!mounted || activeRules?.enabled.contains('telemetry') != true) return;
+    try {
+      await widget.store?.monitor.checkStale(DateTime.now());
+    } on Object {
+      // No radio request. Retry the local check while the app remains open.
+    }
+  }
+
   void _onLifecycleState(AppLifecycleState state) {
     final active = state == AppLifecycleState.resumed;
     _model.setAppActive(active);
     if (active) {
+      unawaited(_checkStale());
       unawaited(_controller.refreshMessages());
       final threadKey = _model.activeThread;
       if (threadKey != null) {
@@ -185,6 +197,13 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   Future<void> _boot() async {
     try {
       await _controller.restore().timeout(_restoreTimeout);
+      if (!mounted) return;
+      widget.store?.monitor.notify = notifyTelemetry;
+      _staleTimer = Timer.periodic(
+        const Duration(minutes: 5),
+        (_) => unawaited(_checkStale()),
+      );
+      unawaited(_checkStale());
     } on Object {
       // A bad or slow store: the app stays usable with an empty model.
     }
@@ -311,6 +330,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       ChatNotifications.reply = null;
     if (ChatNotifications.commandReady == _takeCommand)
       ChatNotifications.commandReady = null;
+    _staleTimer?.cancel();
     _lifecycle.dispose();
     _eventSubscription?.cancel();
     _notificationTapSubscription?.cancel();

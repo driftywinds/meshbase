@@ -8,6 +8,7 @@ import '../../core/error_text.dart';
 import '../../core/strings.dart';
 import 'telemetry_dashboard.dart';
 import 'telemetry_format.dart';
+import 'telemetry_rule.dart';
 
 class TelemetryHistoryPage extends StatefulWidget {
   const TelemetryHistoryPage({
@@ -91,7 +92,9 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(Strings.telemetryClearTitle),
-        content: Text(Strings.telemetryClearBody(widget.name)),
+        content: Text(
+          '${Strings.telemetryClearBody(widget.name)} This also removes the sensor rule for this node.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -193,6 +196,23 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                           ),
                           icon: const Icon(Icons.multiline_chart),
                           label: const Text('Compare readings'),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MeshbaseSpace.gutter,
+                        ),
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.notifications_outlined),
+                          label: const Text('Sensor alert'),
+                          onPressed: () => editSensorRule(
+                            context,
+                            widget.store,
+                            widget.radio.toLowerCase(),
+                            widget.node.toLowerCase(),
+                            widget.name,
+                            samples,
+                          ),
                         ),
                       ),
                       _Trends(samples: samples),
