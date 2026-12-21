@@ -2747,6 +2747,14 @@ class RadioController implements RadioLink {
   final outboxChanges = ValueNotifier<int>(0);
   bool _editing = false;
   bool get paused => _plan.paused;
+  int get retryLimit => _plan.retryLimit;
+  Future<void> setRetryLimit(int count) => _changePlan((plan, _) {
+    plan.retryLimit = RangeError.checkValueInInterval(
+      count,
+      0,
+      OutboxPlan.maxRetries,
+    );
+  });
   bool get editingOutbox => _editing;
   DateTime? expiresAt(String id) {
     final value = _plan.deadlines[id];
@@ -2784,7 +2792,12 @@ class RadioController implements RadioLink {
     outboxChanges.value++;
     try {
       final ids = waiting.map((e) => e.$2.id).toList();
-      final plan = OutboxPlan.parse(_plan.encode())..prune(ids.toSet());
+      final plan = OutboxPlan.parse(_plan.encode())
+        ..prune({
+          ...ids,
+          for (final (_, m) in outbound)
+            if (m.status == MessageStatus.sending) m.id,
+        });
       apply(plan, ids);
       await store?.saveOutboxPlan(plan.encode());
       _plan = plan;
@@ -2959,14 +2972,19 @@ class RadioController implements RadioLink {
     required String text,
     required String messageId,
     int attempt = 0,
-    int busyRetries = 0,
   }) async {
+    final busyRetries = _plan.refusals['$messageId:$attempt'] ?? 0;
     final client = _client;
     if (client == null) return;
     final generation = _historyGeneration;
     final link = _linkGeneration;
     final outgoing = model.messageById(messageId);
     if (outgoing == null) return;
+    if (busyRetries > retryLimit) {
+      model.updateMessageStatus(messageId, MessageStatus.rejected);
+      await store?.updateMessageStatus(messageId, MessageStatus.rejected);
+      return;
+    }
     try {
       await store?.insertMessage(threadKey, outgoing);
       await store?.setMessageAttempt(messageId, attempt);
@@ -3120,25 +3138,32 @@ class RadioController implements RadioLink {
       // companion-v1.19.0 MyMesh.cpp CMD_SEND_TXT_MSG explicitly
       // rejects MSG_SEND_FAILED with ERR_CODE_TABLE_FULL. Retry only
       // that refusal, never a timeout, CLI, or an ambiguous response.
-      // 1s then 2s is bounded app backoff, not a radio time estimate.
+      // 1s, 2s, 4s is bounded app backoff, not a radio time estimate.
       if (error is MeshcoreProtocolException &&
           error.errorCode == ErrorCode.tableFull &&
           threadKey.startsWith('contact:') &&
-          busyRetries < 2) {
+          !_editing &&
+          busyRetries < retryLimit) {
+        // Record the reservation before queuing again. A restart, pause or
+        // reorder cannot restart the automatic retry allowance. Only explicit
+        // user retry increments attempt and gives this ID a fresh allowance.
+        try {
+          await _changePlan(
+            (plan, _) => plan.refusals['$messageId:$attempt'] = busyRetries + 1,
+          );
+        } on Object {
+          if (_isCurrentSend(generation, messageId) &&
+              link == _linkGeneration) {
+            model.updateMessageStatus(messageId, MessageStatus.rejected);
+            await store?.updateMessageStatus(messageId, MessageStatus.rejected);
+          }
+          return;
+        }
+        if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+          return;
         model.updateMessageStatus(messageId, MessageStatus.queued);
         await store?.updateMessageStatus(messageId, MessageStatus.queued);
         await Future<void>.delayed(Duration(seconds: 1 << busyRetries));
-        if (_isCurrentSend(generation, messageId) &&
-            link == _linkGeneration &&
-            model.messageById(messageId)?.status == MessageStatus.queued) {
-          await _sendNow(
-            threadKey: threadKey,
-            text: text,
-            messageId: messageId,
-            attempt: attempt,
-            busyRetries: busyRetries + 1,
-          );
-        }
         return;
       }
       final status = !submitted || error is ArgumentError

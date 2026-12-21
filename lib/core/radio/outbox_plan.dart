@@ -11,10 +11,18 @@ String batchOf(String id) => id.split('/').first;
 class OutboxPlan {
   OutboxPlan({
     this.paused = false,
+    this.retryLimit = 2,
     List<String>? order,
     Map<String, int>? deadlines,
+    Map<String, int>? refusals,
   }) : order = order ?? [],
+       refusals = refusals ?? {},
        deadlines = deadlines ?? {};
+  final Map<String, int> refusals;
+  // Local policy only. Each extra refusal doubles the wait, so keep this
+  // deliberately short and allow completely disabling automatic retry.
+  static const maxRetries = 3;
+  int retryLimit;
   bool paused;
   final List<String> order;
   final Map<String, int> deadlines;
@@ -23,14 +31,24 @@ class OutboxPlan {
     if (raw == null) return OutboxPlan();
     final json = jsonDecode(raw) as Map;
     return OutboxPlan(
+      refusals: Map<String, int>.from(json['refusals'] as Map? ?? {}),
       paused: json['paused'] as bool,
+      retryLimit: ((json['retryLimit'] as int?) ?? 2).clamp(0, maxRetries),
       order: List<String>.from(json['order'] as List),
       deadlines: Map<String, int>.from(json['deadlines'] as Map),
     );
   }
-  String encode() =>
-      jsonEncode({'paused': paused, 'order': order, 'deadlines': deadlines});
+  String encode() => jsonEncode({
+    'retryLimit': retryLimit,
+    'refusals': refusals,
+    'paused': paused,
+    'order': order,
+    'deadlines': deadlines,
+  });
   void prune(Set<String> ids) {
+    refusals.removeWhere(
+      (id, _) => !ids.contains(id.substring(0, id.lastIndexOf(':'))),
+    );
     order.removeWhere((id) => !ids.contains(id));
     deadlines.removeWhere((id, _) => !ids.contains(id));
   }

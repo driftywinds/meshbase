@@ -51,6 +51,7 @@ void main() {
     final controller = RadioController(AppModel(), store: store);
     await controller.attach(scriptedTransport());
     await controller.pauseOutbox(true);
+    await controller.setRetryLimit(1);
     await controller.enqueueMessage(thread, 'tail');
     await controller.enqueueMultipart(thread, ['[1/2] first', '[2/2] second']);
     await controller.moveFirst(controller.waiting.last.$2.id);
@@ -58,6 +59,7 @@ void main() {
     final resumed = RadioController(AppModel(), store: store);
     expect(await resumed.restore(), isTrue);
     expect(resumed.paused, isTrue);
+    expect(resumed.retryLimit, 1);
     expect(resumed.waiting.map((e) => e.$2.text), [
       '[1/2] first',
       '[2/2] second',
