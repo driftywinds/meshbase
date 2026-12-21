@@ -22,7 +22,8 @@ bottom-anchored above the composer.
   less than five minutes apart, form one group: tighter spacing, one sender
   header, joined inner corners, and the bubble "tail" only on the last bubble.
   Channel senders are compared by their *claimed* name.
-- **Bubble** — own messages right-aligned in blue (`#0C449E`), 20 px corners; a
+- **Bubble** — own messages right-aligned in a deep shade of the active accent,
+  incoming messages lightly tinted with the same accent, 20 px corners. A
   failed send turns the bubble to the danger container with the red cross.
   Incoming bubbles mirror it on the left. The delivery state stays visible
   inside the bubble: on the last line of the text when it fits, below it

@@ -90,7 +90,6 @@ class MeshbasePalette {
     required this.onDanger,
     required this.warning,
     required this.warningContainer,
-    required this.ownBubble,
     required this.onOwnBubble,
     required this.onOwnBubbleMuted,
     required this.mapChat,
@@ -160,8 +159,17 @@ class MeshbasePalette {
   /// A tonal wash of the warning colour.
   final Color warningContainer;
 
-  /// Outbound message bubbles.
-  final Color ownBubble;
+  /// A subtle tint keeps incoming messages distinct from the stronger reply
+  /// fill. Derive both from the resolved accent, including Android wallpaper.
+  Color get incomingBubble => Color.lerp(surfaceRaised, accent, 0.08)!;
+
+  /// Dark mode accents are brighter, so reduce them further to keep both
+  /// white body text and translucent delivery metadata legible.
+  Color get ownBubble => Color.lerp(
+    const Color(0xFF000000),
+    accent,
+    brightness == Brightness.dark ? 0.46 : 0.84,
+  )!;
 
   /// Message text on [ownBubble].
   final Color onOwnBubble;
@@ -206,9 +214,8 @@ class MeshbasePalette {
     onDanger: Color(0xFF0E0F11),
     warning: Color(0xFFE3B341),
     warningContainer: Color(0xFF3A2F12),
-    ownBubble: Color(0xFF0C449E),
     onOwnBubble: Color(0xFFFFFFFF),
-    onOwnBubbleMuted: Color(0xB8FFFFFF),
+    onOwnBubbleMuted: Color(0xD9FFFFFF),
     mapChat: Color(0xFF0EA5E9),
     mapRepeater: Color(0xFF2563EB),
     mapRoomServer: Color(0xFF7C3AED),
@@ -241,9 +248,8 @@ class MeshbasePalette {
     onDanger: Color(0xFFFFFFFF),
     warning: Color(0xFF6B4E00),
     warningContainer: Color(0xFFFFEFC2),
-    ownBubble: Color(0xFF0C449E),
     onOwnBubble: Color(0xFFFFFFFF),
-    onOwnBubbleMuted: Color(0xB8FFFFFF),
+    onOwnBubbleMuted: Color(0xD9FFFFFF),
     // Light marker fills are pastel so the dark textPrimary icon and border
     // stay legible on the light map, mirroring the dark-theme pairing.
     mapChat: Color(0xFF7DD3FC),
@@ -327,7 +333,6 @@ class MeshbasePalette {
     Color? onDanger,
     Color? warning,
     Color? warningContainer,
-    Color? ownBubble,
     Color? onOwnBubble,
     Color? onOwnBubbleMuted,
     Color? mapChat,
@@ -358,7 +363,6 @@ class MeshbasePalette {
       onDanger: onDanger ?? this.onDanger,
       warning: warning ?? this.warning,
       warningContainer: warningContainer ?? this.warningContainer,
-      ownBubble: ownBubble ?? this.ownBubble,
       onOwnBubble: onOwnBubble ?? this.onOwnBubble,
       onOwnBubbleMuted: onOwnBubbleMuted ?? this.onOwnBubbleMuted,
       mapChat: mapChat ?? this.mapChat,

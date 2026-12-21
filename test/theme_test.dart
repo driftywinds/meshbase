@@ -74,6 +74,7 @@ void _expectPaletteColors(MeshbasePalette actual) {
   expect(actual.warning, expected.warning);
   expect(actual.warningContainer, expected.warningContainer);
   expect(actual.ownBubble, expected.ownBubble);
+  expect(actual.incomingBubble, expected.incomingBubble);
   expect(actual.onOwnBubble, expected.onOwnBubble);
   expect(actual.onOwnBubbleMuted, expected.onOwnBubbleMuted);
   expect(actual.mapChat, expected.mapChat);
@@ -91,7 +92,7 @@ void main() {
   sqfliteFfiInit();
 
   group('theme palette', () {
-    test('the default dark palette keeps every original colour', () {
+    test('the default dark palette keeps its core colours', () {
       // The original ADR-0002 hand-tuned dark tokens, pinned here so Dark
       // remains the unchanged default after ADR-0007 added light mode.
       expect(MeshbasePalette.dark.ground, const Color(0xFF0E0F11));
@@ -112,9 +113,8 @@ void main() {
       expect(MeshbasePalette.dark.onDangerContainer, const Color(0xFFFFB4B1));
       expect(MeshbasePalette.dark.warning, const Color(0xFFE3B341));
       expect(MeshbasePalette.dark.warningContainer, const Color(0xFF3A2F12));
-      expect(MeshbasePalette.dark.ownBubble, const Color(0xFF0C449E));
       expect(MeshbasePalette.dark.onOwnBubble, const Color(0xFFFFFFFF));
-      expect(MeshbasePalette.dark.onOwnBubbleMuted, const Color(0xB8FFFFFF));
+      expect(MeshbasePalette.dark.onOwnBubbleMuted, const Color(0xD9FFFFFF));
       expect(MeshbasePalette.dark.mapChat, const Color(0xFF0EA5E9));
       expect(MeshbasePalette.dark.mapRepeater, const Color(0xFF2563EB));
       expect(MeshbasePalette.dark.mapRoomServer, const Color(0xFF7C3AED));
@@ -130,6 +130,51 @@ void main() {
       // context-aware widgets render the original dark values.
       _expectPaletteColors(MeshbasePalette.fromTheme(theme));
     });
+
+    test(
+      'chat fills follow every accent and wallpaper with readable metadata',
+      () {
+        for (final brightness in Brightness.values) {
+          final curated = [
+            for (final accent in MeshbaseAccent.values)
+              MeshbasePalette.forAccent(brightness, accent),
+          ];
+          final dynamic = [
+            for (final seed in [
+              0xff000000,
+              0xffffffff,
+              0xffffcc00,
+              0xff123abc,
+              0xffff00ff,
+            ])
+              MeshbasePalette.fromTheme(
+                MeshbaseTheme.wallpaper(brightness, seed),
+              ),
+          ];
+          for (final group in [curated, dynamic]) {
+            expect(
+              group.map((p) => p.incomingBubble).toSet().length,
+              group.map((p) => p.accent).toSet().length,
+            );
+            expect(
+              group.map((p) => p.ownBubble).toSet().length,
+              group.map((p) => p.accent).toSet().length,
+            );
+            for (final p in group) {
+              expect(p.incomingBubble, isNot(p.ownBubble));
+              _expectContrast(p.textPrimary, p.incomingBubble);
+              _expectContrast(p.textSecondary, p.incomingBubble);
+              _expectContrast(p.onOwnBubble, p.ownBubble);
+              _expectContrast(
+                Color.alphaBlend(p.onOwnBubbleMuted, p.ownBubble),
+                p.ownBubble,
+              );
+              _expectContrast(p.onDangerContainer, p.dangerContainer);
+            }
+          }
+        }
+      },
+    );
 
     test('light and dark accents meet contrast in every curated choice', () {
       final themeChoices = <(Brightness, ThemeData Function(MeshbaseAccent))>[
