@@ -345,6 +345,7 @@ class _AppTabState extends State<_AppTab> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.clearHistoryConfirmTitle),
         content: const Text(Strings.clearHistoryConfirmBody),
         actions: <Widget>[
@@ -1224,6 +1225,7 @@ class _MeshCoreTab extends StatelessWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text(Strings.disablePinTitle),
           content: const Text(Strings.disablePinBody),
           actions: <Widget>[
@@ -1266,6 +1268,7 @@ class _MeshCoreTab extends StatelessWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text(Strings.exportPrivateKeyConfirmTitle),
           content: const Text(Strings.exportPrivateKeyConfirmBody),
           actions: <Widget>[
@@ -1298,6 +1301,7 @@ class _MeshCoreTab extends StatelessWidget {
         await showDialog<void>(
           context: context,
           builder: (BuildContext dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text(Strings.exportedKeyTitle),
             content: SensitiveHex(hex: hex),
             actions: <Widget>[
@@ -1341,6 +1345,7 @@ class _MeshCoreTab extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.importPrivateKeyConfirmTitle),
         content: const Text(Strings.importPrivateKeyConfirmBody),
         actions: <Widget>[
@@ -1376,6 +1381,7 @@ class _MeshCoreTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.rebootConfirmTitle),
         content: const Text(Strings.rebootConfirmBody),
         actions: <Widget>[
@@ -1409,6 +1415,7 @@ class _MeshCoreTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.factoryResetConfirmTitle),
         content: const Text(Strings.factoryResetConfirmBody),
         actions: <Widget>[
