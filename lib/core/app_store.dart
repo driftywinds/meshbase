@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
+import 'backup_store.dart';
 import 'chat_library.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
@@ -33,6 +34,7 @@ typedef TelemetrySample = ({DateTime time, List<CayenneLppEntry> entries});
 class AppStore {
   AppStore(this._db, {this.recoveryBackupPath, this.databasePath});
 
+  late final backups = BackupStore(_db);
   final Database _db;
   late final directory = ContactDirectory(_db);
   late final profiles = RadioProfiles(_db);
