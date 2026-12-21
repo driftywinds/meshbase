@@ -1,0 +1,250 @@
+import 'dart:async';
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/meshbase_theme.dart';
+import 'offline_region.dart';
+
+typedef OpenRegion = ({FieldRegion data, RegionInfo info});
+
+class RegionPage extends StatefulWidget {
+  const RegionPage({super.key, this.open = RegionLibrary.open});
+  final Future<RegionLibrary> Function() open;
+  @override
+  State<RegionPage> createState() => _RegionPageState();
+}
+
+class _RegionPageState extends State<RegionPage> {
+  late final library = widget.open();
+  late Future<List<RegionInfo>> items = _load();
+  Future<List<RegionInfo>> _load() async => (await library).list();
+  bool busy = false;
+  String? problem;
+  Future<void> _run(Future<void> Function() task) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      problem = null;
+    });
+    try {
+      await task();
+    } on Object catch (e) {
+      if (mounted)
+        setState(
+          () => problem =
+              e is FormatException && e.source == null && e.message.isNotEmpty
+              ? e.message
+              : 'Could not open or save this region. Check the file and storage, then try again.',
+        );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _select(RegionInfo r) async {
+    final bytes = await (await library).read(r.id);
+    final data = await Isolate.run(() => FieldRegion.parse(bytes));
+    if (mounted) Navigator.pop<OpenRegion>(context, (info: r, data: data));
+  }
+
+  Future<void> _import() async {
+    final file = await openFile();
+    if (file == null || !mounted) return;
+    if (await file.length() > regionLimit)
+      throw const FormatException('Use a file up to 8 MiB.');
+    if (!mounted) return;
+    final source = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _SourceDialog(file.name),
+    );
+    if (source == null || !mounted) return;
+    await _save(source, await file.readAsBytes());
+  }
+
+  Future<void> _save((String, String) source, Uint8List bytes) async {
+    await Isolate.run(() => FieldRegion.parse(bytes));
+    if (!mounted) return;
+    final store = await library;
+    if (!mounted) return;
+    await store.add(source.$1, source.$2, bytes);
+    if (mounted) setState(() => items = _load());
+  }
+
+  Future<void> _delete(RegionInfo r) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete offline map?'),
+        content: Text('Remove “${r.name}” from Meshbase on this phone?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await (await library).remove(r.id);
+    if (mounted) setState(() => items = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Offline maps')),
+    body: SafeArea(
+      child: FutureBuilder<List<RegionInfo>>(
+        future: items,
+        builder: (context, snapshot) {
+          if (snapshot.hasError)
+            return const Center(
+              child: Text('Offline maps unavailable. Reopen to retry.'),
+            );
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
+          final maps = snapshot.requireData;
+          final size = maps.fold<int>(0, (a, b) => a + b.bytes);
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                'Saved on this phone',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                '${maps.length} regions · ${(size / 1048576).toStringAsFixed(2)} MiB of map data',
+              ),
+              const SizedBox(height: 16),
+              if (maps.isEmpty)
+                const Text(
+                  'Save an area before heading out. Open a saved region to replace live tiles with its points, lines and polygon outlines.',
+                ),
+              for (final r in maps)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.map_outlined),
+                  title: Text(r.name),
+                  subtitle: Text(
+                    '${r.credit} · ${(r.bytes / 1024).ceil()} KiB',
+                  ),
+                  onTap: busy ? null : () => _run(() => _select(r)),
+                  trailing: IconButton(
+                    tooltip: 'Delete ${r.name}',
+                    onPressed: busy ? null : () => _run(() => _delete(r)),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ),
+              const Divider(height: 32),
+              const Text(
+                'GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.',
+              ),
+              if (problem != null)
+                Text(
+                  problem!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              const SizedBox(height: 16),
+              if (busy) const LinearProgressIndicator(),
+              FilledButton.icon(
+                onPressed: busy ? null : () => _run(_import),
+                icon: const Icon(Icons.file_open_outlined),
+                label: const Text('Import GeoJSON'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _SourceDialog extends StatefulWidget {
+  const _SourceDialog(this.name);
+  final String name;
+  @override
+  State<_SourceDialog> createState() => _SourceDialogState();
+}
+
+class _SourceDialogState extends State<_SourceDialog> {
+  final form = GlobalKey<FormState>();
+  late String name = widget.name;
+  String credit = '';
+  String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Save region'),
+    content: Form(
+      key: form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            initialValue: name,
+            maxLength: 60,
+            decoration: const InputDecoration(labelText: 'Region name'),
+            validator: _required,
+            onChanged: (v) => name = v,
+          ),
+          TextFormField(
+            maxLength: 100,
+            decoration: const InputDecoration(labelText: 'Map attribution'),
+            validator: _required,
+            onChanged: (v) => credit = v,
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (form.currentState!.validate())
+            Navigator.pop(context, (name, credit));
+        },
+        child: const Text('Save'),
+      ),
+    ],
+  );
+}
+
+Widget regionLayer(BuildContext context, FieldRegion data) => Stack(
+  children: [
+    PolylineLayer(
+      polylines: [
+        for (final line in data.lines)
+          Polyline(
+            points: line,
+            color: context.palette.textSecondary,
+            strokeWidth: 2,
+          ),
+      ],
+    ),
+    MarkerLayer(
+      markers: [
+        for (final pin in data.pins)
+          Marker(
+            point: pin.$1,
+            width: 32,
+            height: 32,
+            child: Tooltip(
+              message: pin.$2,
+              triggerMode: TooltipTriggerMode.tap,
+              child: Icon(Icons.place_outlined, color: context.palette.accent),
+            ),
+          ),
+      ],
+    ),
+  ],
+);
