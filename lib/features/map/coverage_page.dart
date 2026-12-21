@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
+import 'coverage_heatmap.dart';
 
 class CoverageLog {
   final rows = <Map<String, Object>>[];
@@ -57,7 +58,13 @@ class CoverageLog {
 }
 
 class CoveragePage extends StatefulWidget {
-  const CoveragePage({required this.db, required this.events, super.key});
+  const CoveragePage({
+    required this.db,
+    required this.events,
+    this.backdrop,
+    super.key,
+  });
+  final CoverageBackdrop? backdrop;
   final Database db;
   final Stream<RadioEvent>? events;
   @override
@@ -230,6 +237,30 @@ class _CoveragePageState extends State<CoveragePage>
                 ),
               const Divider(height: 36),
               if (snapshot.requireData.isEmpty) const Text('No saved sessions'),
+              if (snapshot.requireData.isNotEmpty) ...[
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.grid_on),
+                  label: const Text('Coverage heatmap'),
+                  onPressed: busy || radio != null
+                      ? null
+                      : () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CoverageHeatmap(
+                              sessions: [
+                                for (final row in snapshot.requireData)
+                                  row['session'] as int,
+                              ],
+                              load: (id) async => coverageGrid(
+                                await CoverageLog.samples(widget.db, id),
+                              ),
+                              backdrop: widget.backdrop,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: MeshbaseSpace.md),
+              ],
               for (final row in snapshot.requireData)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

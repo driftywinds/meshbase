@@ -8,6 +8,7 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
 import '../../core/radio/radio_controller.dart';
+import 'coverage_heatmap.dart';
 import 'coverage_page.dart';
 import 'field_trace.dart';
 import 'map_markers.dart';
@@ -129,6 +130,7 @@ class FieldLayers extends StatefulWidget {
     required this.store,
     required this.initial,
     this.events,
+    this.coverageBackdrop,
     this.replay,
     required this.onUpdate,
     super.key,
@@ -137,6 +139,7 @@ class FieldLayers extends StatefulWidget {
   final AppModel model;
   final AppStore? store;
   final Stream<RadioEvent>? events;
+  final CoverageBackdrop? coverageBackdrop;
   final ValueChanged<FieldTrace>? replay;
   final Map<FieldKind, List<FieldPin>> initial;
   final ValueChanged<Map<FieldKind, List<FieldPin>>> onUpdate;
@@ -218,7 +221,11 @@ class _FieldLayersState extends State<FieldLayers> {
             final id = await Navigator.push<int>(
               context,
               MaterialPageRoute(
-                builder: (_) => CoveragePage(db: db, events: widget.events),
+                builder: (_) => CoveragePage(
+                  db: db,
+                  events: widget.events,
+                  backdrop: widget.coverageBackdrop,
+                ),
               ),
             );
             if (id == null) return;

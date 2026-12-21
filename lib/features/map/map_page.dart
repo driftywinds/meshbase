@@ -2154,6 +2154,32 @@ class _MapPageState extends State<MapPage> {
                       isScrollControlled: true,
                       showDragHandle: true,
                       builder: (_) => FieldLayers(
+                        coverageBackdrop: () {
+                          if (_region case final region?) {
+                            return (
+                              layer: regionLayer(context, region.data),
+                              credit: SimpleAttributionLayer(
+                                backgroundColor: context.palette.surface,
+                                builder: (_) => Text(
+                                  region.info.credit,
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ),
+                            );
+                          }
+                          if (_readingSource || _sourceFailed)
+                            return (
+                              layer: const SizedBox.shrink(),
+                              credit: const SizedBox.shrink(),
+                            );
+                          return (
+                            layer: buildMapTileLayer(
+                              context,
+                              tileProvider: defaultMapTileProvider(),
+                            ),
+                            credit: buildMapAttribution(context),
+                          );
+                        },
                         events: widget.controller?.events,
                         replay: (trace) {
                           if (!mounted) return;
