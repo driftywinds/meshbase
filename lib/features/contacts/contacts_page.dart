@@ -17,6 +17,7 @@ import 'contact_detail_page.dart';
 import 'contact_edit_page.dart';
 import 'contact_qr_page.dart';
 import 'contact_sort.dart';
+import 'directory_page.dart';
 import 'heard_page.dart';
 
 /// Nodes the user has heard or added: search, count, and rows carrying the
@@ -167,6 +168,18 @@ class _ContactsPageState extends State<ContactsPage> {
                       runSpacing: MeshbaseSpace.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
+                        if (widget.controller?.store != null &&
+                            widget.model.device != null)
+                          IconButton(
+                            tooltip: 'Contact directory',
+                            icon: const Icon(Icons.inventory_2_outlined),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DirectoryPage(radio: widget.controller!),
+                              ),
+                            ),
+                          ),
                         TextButton.icon(
                           key: const ValueKey<String>('contacts-heard'),
                           onPressed: _openHeard,
