@@ -68,7 +68,12 @@ bottom-anchored above the composer.
   composers also offer `@` mention autocomplete (see below).
 
 Tap the plus button in a direct or channel composer to insert a quick reply
-or a template from Saved Messages. Choose coordinates opens the shared map
+or a template from Saved Messages. In Settings → App → Quick replies you
+can edit, add, remove or restore every default. Save replies applies your
+list across chats on this phone. Quick replies are preferences and survive
+clearing chat history.
+
+Choose coordinates opens the shared map
 picker, then previews the decimal degrees before insertion. Coordinates and
 swipe-to-reply quotes are editable plain text. Nothing is sent automatically.
 Tap the byte counter for numbering overhead and optional space savings.

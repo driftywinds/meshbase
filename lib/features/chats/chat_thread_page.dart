@@ -1452,11 +1452,23 @@ class _ComposerState extends State<_Composer> {
                 title: const Text(Strings.insertLocation),
                 onTap: () => Navigator.pop(sheet, 'location'),
               ),
-              for (final text in Strings.quickReplies)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.md,
+                  MeshbaseSpace.gutter,
+                  MeshbaseSpace.sm,
+                ),
+                child: Text(
+                  Strings.templateNotice,
+                  style: Theme.of(sheet).textTheme.bodySmall,
+                ),
+              ),
+              for (final text in widget.library.templates)
                 ListTile(
                   leading: const Icon(Icons.short_text),
                   title: Text(text),
-                  onTap: () => Navigator.pop(sheet, text),
+                  onTap: () => Navigator.pop(sheet, 'text:$text'),
                 ),
             ],
           ),
@@ -1474,7 +1486,7 @@ class _ComposerState extends State<_Composer> {
           )
         : chosen == 'location'
         ? await _location()
-        : chosen;
+        : chosen.substring('text:'.length);
     if (!mounted || widget.draftKey != key || text == null) return;
     final value = _controller.value;
     final range = value.selection.isValid

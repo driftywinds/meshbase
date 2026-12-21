@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
+
+import 'strings.dart';
 
 /// Phone-only metadata attached to the live history database.
 class ChatLibrary extends ChangeNotifier {
@@ -10,11 +13,36 @@ class ChatLibrary extends ChangeNotifier {
   final _values = <String, String>{};
   static const _prefix = 'chat/';
 
+  List<String> _templates = Strings.quickReplies;
+  List<String> get templates => _templates;
+  Future<void> setTemplates(List<String> values) async {
+    if (values.any((v) => v.trim().isEmpty)) throw ArgumentError();
+    final next = List<String>.unmodifiable(values);
+    await _persist('quickReplies', jsonEncode(next));
+    _templates = next;
+    notifyListeners();
+  }
+
   Future<void> restore() async {
-    final rows = await _db?.query('meta', where: "key GLOB 'chat/*'");
+    final rows = await _db?.query(
+      'meta',
+      where: "key GLOB 'chat/*' OR key = 'quickReplies'",
+    );
     if (rows == null) return;
     for (final row in rows) {
       if (row['value'] case final String value) {
+        if (row['key'] == 'quickReplies') {
+          try {
+            final parsed = jsonDecode(value);
+            if (parsed is List &&
+                parsed.every((v) => v is String && v.trim().isNotEmpty)) {
+              _templates = List<String>.unmodifiable(parsed);
+            }
+          } on FormatException {
+            // Malformed optional preferences must never block opening chats.
+          }
+          continue;
+        }
         _values.putIfAbsent(row['key'] as String, () => value);
       }
     }
