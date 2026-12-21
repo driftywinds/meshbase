@@ -195,6 +195,11 @@ One agent may hold several roles. The lead always owns the final answer.
 
 ## Keep documentation in sync
 
+- Follow the [localization guide](docs/localization.md) when changing UI text.
+  Keep Flutter messages in `lib/l10n/app_en.arb` and native Android labels in
+  `android/app/src/main/res/values/strings.xml`. Update affected translations,
+  preserve placeholder types and run `flutter gen-l10n`. Keep generated Dart
+  out of Git and use stable identifiers for behavior and stored data.
 - For every code change, check the affected user journeys against the Android
   user manual in `manual/src/content/docs/`, the README, and relevant `docs/`
   references. Update affected pages in the same PR, including cross-links,
