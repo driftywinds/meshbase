@@ -22,6 +22,10 @@ For a radio named Ravi, **Mentions only** looks for `@[Ravi]` or `@Ravi` as a co
 
 Open **Settings → App → Message filters**. You can also reach these same rules from **Channel settings → Message filters**. Changes affect future arrivals on this phone.
 
+![Message filters with controls for blocking contacts and sender names, hiding phrases and repeats, and reviewing hidden messages.](/screens/message-filters.webp)
+
+*Use Block contact for direct messages or Block channel name for a sender across channels.*
+
 - **Block contact** diverts direct messages from a selected chat contact. Meshbase uses the public-key prefix the radio supplies. Contacts sharing that prefix can be affected together. CLI replies are unaffected.
 - **Block channel name** matches the entire claimed **sender name** across all channels, ignoring case. For example, blocking `Beacon` also matches `BEACON`, but leaves `Beacon North` alone.
 - **Hide phrase** matches text anywhere in a channel message, ignoring case. A rule for `test` also matches `contest`. Choose a distinctive phrase.

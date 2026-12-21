@@ -7,6 +7,10 @@ sidebar:
 
 Go to **Settings → MeshCore → Tools → Meshbase Insights**. The first card is **Mesh health**. Use it when you need to answer “Did the link fail, or has nobody transmitted?” Reading the summary uses information the phone already has.
 
+![Mesh health showing 29 of 29 direct-message parts acknowledged](/screens/health.webp)
+
+*All 29 parts in this example received acknowledgements. A long message can contribute several parts.*
+
 ## Read the card from top to bottom
 
 1. **Phone connection.** Disconnected means this phone has no active link to the companion. Connecting means the link is still being established. Connected is the starting point for checking the mesh.

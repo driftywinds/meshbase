@@ -8,6 +8,10 @@ sidebar: { order: 7 }
 
 ## Set the two antenna positions
 
+![Terrain profile with Start and End coordinates, antenna heights and Add HGT tile](/screens/terrain.webp)
+
+*Check both antenna heights before adding elevation tiles. The starting position is hidden here for privacy.*
+
 1. Under **Start**, tap the pin icon to choose a node with a reported position, or enter decimal **Latitude, longitude** separated by a comma. Repeat under **End**.
 2. Check both positions. A stored node location may be out of date. Use latitude first, even if your source file listed longitude first.
 3. Set **Antenna above ground** for each end in metres. The initial value is 2 m. Enter the height above local ground, excluding the site’s elevation above sea level.

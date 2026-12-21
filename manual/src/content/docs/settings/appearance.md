@@ -20,6 +20,10 @@ Try **Light** outdoors if reflections make Dark hard to read. For larger control
 3. In **Delivery status display**, choose **Descriptive** for larger icons and explicit state labels. Choose **Compact** to use icons when space is tight. Both display the same underlying delivery state.
 4. Check a long message with the keyboard open. Near the limit, tap the byte count to collapse its explanation or scroll the details. This changes the display only. The byte budget still applies.
 
+![Chat settings showing Delivery status display, Text size and App font together.](/screens/app-chat.webp)
+
+*Use Text size to enlarge message bodies and App font to change the typeface throughout Meshbase.*
+
 Use Android’s font and display size settings if the rest of the interface also needs enlargement. TalkBack users can move between section headings on supported screens. A wider window may switch the bottom navigation to a rail.
 
 ## Import or reset a font
@@ -34,6 +38,10 @@ JoyPixels supplies the reaction artwork in chats. Changing your app font cannot 
 ## Arrange the main toolbar
 
 Scroll to **Main tab toolbar**. Enable or disable **Bluetooth**, **Signal info** and **LoRa scan**. Drag the reorder handles to change the order of selected controls. Bluetooth and Signal info start enabled. LoRa scan starts hidden.
+
+![Main tab toolbar settings with a checkbox and drag handle for each optional control.](/screens/toolbar.webp)
+
+*Check the tools you want to show, then drag their handles to arrange them.*
 
 The three-dot advert menu always stays. The Chats search and Outbox actions have their own functions. To save room on a narrow phone, hide an optional tool you rarely use and check the result in Chats and Map.
 

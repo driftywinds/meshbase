@@ -30,6 +30,10 @@ h1, h2, h3 {letter-spacing: -.027em; text-wrap: balance}
 .sl-markdown-content :is(th,td) {padding:.7em .85em;vertical-align:top}
 .sl-markdown-content th {background:var(--guide-panel);color:var(--sl-color-white)}
 .sl-markdown-content img {border-radius:1rem;max-width:min(100%,24rem);margin-inline:auto}
+.sl-markdown-content p:has(> img[src*="/screens/"]) {margin-block:1.75rem .6rem;break-inside:avoid;break-after:avoid}
+.sl-markdown-content p:has(> img[src*="/screens/"]) + p:has(> em:only-child) {
+  max-width:30rem;margin:0 auto 1.75rem;text-align:center;font-size:.92rem;line-height:1.5;
+}
 .sl-markdown-content li + li {margin-top:.5em}
 .sl-markdown-content a {text-underline-offset:.2em}
 :focus-visible {outline-offset:4px}

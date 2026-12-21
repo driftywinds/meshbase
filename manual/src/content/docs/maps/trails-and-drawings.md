@@ -21,6 +21,10 @@ For a short location check, even the first valid fix can be saved. A single poin
 
 ## Import a GPX track, route or waypoint
 
+![Trails screen with no saved trails and the Import GPX action available.](/screens/trails.webp)
+
+*Choose Import GPX to open a track without starting a recording.*
+
 1. Open **Map → Field layers → Trails → Import GPX** and select the file.
 2. Check the point count and name in **Save trail**. Change the suggested name if needed.
 3. Save it and tap **Show on map**. When using a [downloaded map](/maps/offline-maps/), check that the whole track fits inside the saved background.
@@ -38,6 +42,10 @@ An exported GPX file can reveal exact locations, travel times and the start or e
 :::
 
 ## Draw a route, boundary, circle or note
+
+![Drawings menu with Route, Boundary, Circle and Annotated point](/screens/drawings.webp)
+
+*Choose Boundary for an enclosed area or Route for an open line.*
 
 Open **Map → Field layers → Drawings** and choose a shape. The sheet closes and a crosshair appears over the map.
 

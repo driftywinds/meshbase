@@ -12,6 +12,10 @@ Use these controls when you already have a documented data format for the receiv
 In a send workflow, **Save** on the final input can transmit immediately. The keyboard's Done action can submit a raw hex field too. Cancel if the format or destination is uncertain. The app checks byte counts and some structural rules. It cannot determine what the receiver will do with your data.
 :::
 
+![Advanced tools menu with signing, self telemetry and raw send actions](/screens/advanced.webp)
+
+*Choose Self telemetry to read the connected companion’s sensors without preparing a packet.*
+
 ## Prepare hexadecimal input
 
 Each byte needs two digits from `0–9` and `A–F`. In the advanced hex fields, spaces and line breaks are ignored. For example, `41 42` represents two bytes, the ASCII letters AB. Typing `414` leaves one incomplete byte. Omit prefixes like `0x` and separators like commas. Check the byte counter before submitting.

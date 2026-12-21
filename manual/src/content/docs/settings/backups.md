@@ -18,6 +18,10 @@ Open **Settings → App → Backup and restore** after pairing with the intended
 
 The maximum file size is **32 MiB**. CLI transcripts, private keys, PINs, passwords, radio credentials, connection addresses, channel configuration, offline maps and coverage logs are excluded. Keep separate copies of map sources and export important trails or sensor data using their own tools.
 
+![Backup and restore with section checkboxes above Create encrypted backup and Restore from file.](/screens/backup.webp)
+
+*Check the selected sections before either action. The same choices control what you save or restore.*
+
 ## Create a backup
 
 1. Select the sections you need. The initial screen selects all sections. Leave at least one checked.

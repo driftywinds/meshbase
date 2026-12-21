@@ -15,6 +15,10 @@ Tap a row in **Contacts** to open its details. Check **Type** first. A missing M
 
 Repeaters and sensors don't accept ordinary chat. If a contact was entered with the wrong type, verify its identity and type with the owner before editing it.
 
+![Node tools menu for a chat contact with options to refresh the contact, request telemetry and check routes](/screens/node-tools.webp)
+
+*Refresh from radio reads the saved entry. Choose Discover path to request a route over the mesh.*
+
 ## Check or update a contact
 
 Choose **Node tools → Refresh from radio** to update Meshbase's copy from your companion. This reads the stored contact entry. It doesn't check that the remote person is online.

@@ -7,6 +7,10 @@ sidebar:
 
 Start with **Settings → MeshCore → Tools → Meshbase Insights → Troubleshoot**. The suggestions depend on what the phone has observed. Expanding the panel leaves your radio settings and queue unchanged.
 
+![Expanded Troubleshoot panel with suggested checks and the Open Signal info action](/screens/troubleshoot.webp)
+
+*Choose Open Signal info to check the phone link and the radio’s latest reception separately.*
+
 ## The radio does not connect
 
 1. Check power, the companion firmware role and which radio the phone selected. Close another app that is using the same companion. For Bluetooth, bring the two devices close and check nearby-device permission.

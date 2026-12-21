@@ -6,6 +6,10 @@ sidebar: { order: 1 }
 
 Open **Chats** to see the channels and conversations available for your radio. A channel reaches everyone listening with the same key. A direct message targets one contact.
 
+![Chats list with redacted conversations grouped under Pinned, Channels and Direct messages](/screens/inbox.webp)
+
+*Check Pinned first if a conversation is missing from its usual section.*
+
 ## Send your first message
 
 1. For a direct message, tap **+** at the bottom of Chats and choose a chat contact. To write to a channel, tap its row under **Channels** instead.
@@ -26,6 +30,10 @@ Tap **Unread** above the list. Its number counts **conversations**, so three new
 Open a match to mark the conversation read. The unread divider shows where new messages began when you opened the chat. Use **Jump to unread** if you've scrolled away. **Unread messages above** means you need earlier history. Use **Load older messages** until you reach the divider. **Jump to latest** returns to the newest message.
 
 Go back to continue through the list. Tap **Unread** again to clear the filter, or **Show all chats** once you've caught up.
+
+![Unread view showing All caught up and the Show all chats button](/screens/unread.webp)
+
+*Tap Show all chats to return to your conversations after reading the last unread chat.*
 
 ## Organize without deleting
 
