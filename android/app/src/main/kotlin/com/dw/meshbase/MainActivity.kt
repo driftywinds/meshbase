@@ -93,11 +93,11 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "start" -> {
                     val intent = Intent(this, LinkService::class.java)
-                    val name = call.argument<String>("name") ?: "radio"
+                    val name = call.argument<String>("name") ?: getString(R.string.link_default_radio_name)
                     intent.putExtra("name", name)
                     intent.putExtra(
                         "status",
-                        call.argument<String>("status") ?: "Connected to $name"
+                        call.argument<String>("status") ?: getString(R.string.link_connected, name)
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         startForegroundService(intent)
@@ -133,7 +133,7 @@ class MainActivity : FlutterActivity() {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, link)
                             }
-                            startActivity(Intent.createChooser(send, "Share tuning profile"))
+                            startActivity(Intent.createChooser(send, getString(R.string.share_tuning_profile)))
                             true
                         }.getOrDefault(false))
                     }
@@ -152,7 +152,7 @@ class MainActivity : FlutterActivity() {
                         MessageNotifications.show(
                             this@MainActivity,
                             threadKey,
-                            call.argument<String>("title") ?: "Meshbase",
+                            call.argument<String>("title") ?: getString(R.string.app_name),
                             call.argument<String>("body") ?: "",
                             call.argument<Boolean>("hidePreviews") ?: false,
                             call.argument<String>("replyIdentity")
@@ -203,13 +203,13 @@ class MainActivity : FlutterActivity() {
                         return@setMethodCallHandler
                     }
                     if (pendingAuth != null) {
-                        result.error("busy", "A screen-lock check is already open", null)
+                        result.error("busy", getString(R.string.unlock_busy), null)
                         return@setMethodCallHandler
                     }
-                    val reason = call.argument<String>("reason") ?: "Unlock to continue"
+                    val reason = call.argument<String>("reason") ?: getString(R.string.unlock_prompt)
                     @Suppress("DEPRECATION")
                     val intent = keyguard.createConfirmDeviceCredentialIntent(
-                        "Meshbase",
+                        getString(R.string.app_name),
                         reason
                     )
                     if (intent == null) {

@@ -60,11 +60,12 @@ object MessageNotifications {
             manager.getNotificationChannel(custom) != null) custom else CHANNEL_ID
         val publicBuilder = newBuilder(context, channelId)
         val builder = newBuilder(context, channelId)
-        val shownTitle = if (hidePreviews) "New message" else title
-        val shownBody = if (hidePreviews) "Message preview hidden." else body
+        val publicTitle = context.getString(R.string.notification_new_message)
+        val shownTitle = if (hidePreviews) publicTitle else title
+        val shownBody = if (hidePreviews) context.getString(R.string.notification_preview_hidden) else body
         val publicVersion = publicBuilder
-            .setContentTitle("New message")
-            .setContentText("Open Meshbase to read it.")
+            .setContentTitle(publicTitle)
+            .setContentText(context.getString(R.string.notification_public_body))
             .setSmallIcon(R.drawable.ic_stat_message)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .build()
@@ -91,8 +92,11 @@ object MessageNotifications {
                     val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
                     val send = PendingIntent.getBroadcast(context, ID_BASE, reply,
                         PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_ONE_SHOT or mutable)
-                    val input = RemoteInput.Builder("reply").setLabel("Short reply").build()
-                    addAction(Notification.Action.Builder(R.drawable.ic_stat_message, "Reply", send)
+                    val input = RemoteInput.Builder("reply")
+                        .setLabel(context.getString(R.string.notification_reply_hint))
+                        .build()
+                    val label = context.getString(R.string.notification_reply)
+                    addAction(Notification.Action.Builder(R.drawable.ic_stat_message, label, send)
                         .addRemoteInput(input).apply {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAuthenticationRequired(true)
                         }.build())
@@ -116,7 +120,9 @@ object MessageNotifications {
         val id = conversationId(key)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(
-            id, "Conversation " + id.takeLast(6), NotificationManager.IMPORTANCE_HIGH
+            id,
+            context.getString(R.string.conversation_channel_name, id.takeLast(6)),
+            NotificationManager.IMPORTANCE_HIGH
         ))
         context.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -142,10 +148,10 @@ object MessageNotifications {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Messages",
+            context.getString(R.string.messages_channel_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Messages received through the MeshCore radio"
+            description = context.getString(R.string.messages_channel_description)
             setShowBadge(true)
         }
         context.getSystemService(NotificationManager::class.java)

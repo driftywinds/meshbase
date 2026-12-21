@@ -18,7 +18,11 @@ class ReplyReceiver : BroadcastReceiver() {
         val key = intent.getStringExtra("threadKey") ?: return
         val identity = intent.getStringExtra("replyIdentity") ?: return
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence("reply")?.toString() ?: return
-        fun failed() = MessageNotifications.show(context, key, "Reply not sent", "Open Meshbase to write a short reply.")
+        fun failed() = MessageNotifications.show(
+            context, key,
+            context.getString(R.string.notification_reply_failed),
+            context.getString(R.string.notification_reply_failed_body)
+        )
         val bridge = channel
         if (bridge == null || context.getSystemService(KeyguardManager::class.java).isDeviceLocked) {
             failed()

@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name" translatable="false">Meshbase</string>
+
+    <!-- Launcher shortcuts and the Quick Settings connection tile. -->
+    <string name="shortcut_connect">Radio connection</string>
+    <string name="shortcut_search">Search chats</string>
+    <string name="shortcut_outbox">Outbox</string>
+
+    <string name="link_channel_name">Radio link</string>
+    <string name="link_channel_description">Keeps the MeshCore radio connection alive</string>
+    <string name="link_default_radio_name">radio</string>
+    <!-- The argument is the radio name or link_default_radio_name. -->
+    <string name="link_connected">Connected to %1$s</string>
+
+    <string name="messages_channel_name">Messages</string>
+    <string name="messages_channel_description">Messages received through the MeshCore radio</string>
+    <!-- The argument is an opaque six-character suffix, never a contact name. -->
+    <string name="conversation_channel_name">Conversation %1$s</string>
+    <string name="notification_new_message">New message</string>
+    <string name="notification_preview_hidden">Message preview hidden.</string>
+    <string name="notification_public_body">Open Meshbase to read it.</string>
+    <string name="notification_reply">Reply</string>
+    <string name="notification_reply_hint">Short reply</string>
+    <string name="notification_reply_failed">Reply not sent</string>
+    <string name="notification_reply_failed_body">Open Meshbase to write a short reply.</string>
+
+    <string name="share_tuning_profile">Share tuning profile</string>
+    <string name="unlock_prompt">Unlock to continue</string>
+    <string name="unlock_busy">A screen-lock check is already open</string>
+    <string name="document_busy">Another document is being saved.</string>
+    <string name="document_invalid">Missing document details.</string>
+    <string name="document_write_failed">Could not save the document.</string>
+</resources>
