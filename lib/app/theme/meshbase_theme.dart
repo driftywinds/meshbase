@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme_preference.dart';
@@ -614,6 +615,18 @@ abstract final class MeshbaseTheme {
       canvasColor: p.ground,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
+        systemOverlayStyle:
+            (p.brightness == Brightness.dark
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                  statusBarColor: Colors.transparent,
+                  systemNavigationBarColor: Colors.transparent,
+                  systemNavigationBarIconBrightness:
+                      p.brightness == Brightness.dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                ),
         backgroundColor: p.ground,
         foregroundColor: p.textPrimary,
         surfaceTintColor: Colors.transparent,
