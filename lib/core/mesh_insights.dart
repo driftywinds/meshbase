@@ -45,6 +45,16 @@ class MeshInsights {
       retryAcks = 0,
       pending = 0;
   DateTime? lastReceipt;
+  int unconfirmed = 0;
+
+  /// A shared observation window for incoming chat and advert activity.
+  bool receivedInLastDay(DateTime now) {
+    final latest = lastReceipt;
+    if (latest == null) return false;
+    final age = now.difference(latest);
+    return !age.isNegative && age < const Duration(days: 1);
+  }
+
   final _times = <int>[];
   final hourly = List<int>.filled(24, 0);
   int get timed => _times.length;
@@ -90,6 +100,7 @@ class MeshInsights {
     }.contains(status))
       return;
     submitted++;
+    if (status == MessageStatus.unconfirmed) unconfirmed++;
     if (attempt > 0) retried++;
     if (status != MessageStatus.acknowledged) return;
     acknowledged++;

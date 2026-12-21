@@ -1,12 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/mesh_insights.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
   late AppStore store;
   final now = DateTime(2026, 1, 31, 12);
+  test('health separates incoming activity from uncertain delivery', () {
+    final data = MeshInsights();
+    for (final status in MessageStatus.values) {
+      data.record(
+        at: now,
+        now: now,
+        outgoing: true,
+        direct: true,
+        status: status,
+        attempt: 0,
+      );
+    }
+    expect(data.unconfirmed, 1);
+    expect(data.receivedInLastDay(now), isFalse);
+    data.record(
+      at: now,
+      now: now,
+      outgoing: false,
+      direct: false,
+      status: null,
+      attempt: 0,
+    );
+    expect(data.receivedInLastDay(now), isTrue);
+    expect(data.receivedInLastDay(now.add(const Duration(hours: 24))), isFalse);
+    expect(
+      data.receivedInLastDay(now.subtract(const Duration(seconds: 1))),
+      isFalse,
+    );
+  });
   setUp(() async {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await AppStore.createSchema(db);
