@@ -32,6 +32,7 @@ import 'alert_rules_page.dart';
 import 'backup_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
+import 'quick_replies_page.dart';
 import 'radio_settings_page.dart';
 
 /// Two top tabs: `MeshCore` and `App`.
@@ -612,6 +613,22 @@ class _AppTabState extends State<_AppTab> {
                             ),
                           ),
                   ),
+                if (widget.controller?.store != null)
+                  Divider(height: 1, color: context.palette.outline),
+                if (widget.controller?.store?.library case final library?) ...[
+                  ListTile(
+                    leading: const Icon(Icons.short_text),
+                    title: const Text(Strings.templateTitle),
+                    subtitle: const Text(Strings.templateSettingsHint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => QuickRepliesPage(library: library),
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, color: context.palette.outline),
+                ],
                 ListTile(
                   key: const ValueKey<String>('clear-history-setting'),
                   enabled: canClear,

@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/chat_library.dart';
+import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/settings/quick_replies_page.dart';
+
+void main() {
+  testWidgets('edit, add, remove and reset templates in app settings', (
+    tester,
+  ) async {
+    final library = ChatLibrary();
+    await library.setTemplates(['one', 'two']);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => QuickRepliesPage(library: library),
+                ),
+              ),
+              child: const Text('Edit'),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Edit'));
+    await tester.enterText(find.byType(TextFormField).first, 'new');
+    await tap(find.byTooltip(Strings.removeTemplate).last);
+    await tap(find.text(Strings.addTemplate));
+    await tap(find.text(Strings.saveTemplates));
+    expect(find.text(Strings.emptyTemplate), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).last, 'another');
+    await tap(find.text(Strings.saveTemplates));
+    expect(library.templates, ['new', 'another']);
+    await tap(find.text('Edit'));
+    await tap(find.text(Strings.resetTemplates));
+    await tap(find.text(Strings.saveTemplates));
+    expect(library.templates, Strings.quickReplies);
+  });
+  testWidgets('template text cannot trigger menu actions', (tester) async {
+    final library = ChatLibrary();
+    await library.setTemplates(['saved']);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ChatThreadPage(
+          title: 'Ada',
+          threadKey: 'contact:x',
+          isChannel: false,
+          messages: const [],
+          library: library,
+          onSend: (_) => fail('sent'),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip(Strings.insertReply));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.templateNotice), findsOneWidget);
+    await tester.tap(find.text('saved'));
+    await tester.pumpAndSettle();
+    expect(library.draft('contact:x'), 'saved');
+  });
+}

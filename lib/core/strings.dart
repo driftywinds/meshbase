@@ -29,6 +29,18 @@ abstract final class Strings {
   static const newNote = 'Private note';
   static const saveNote = 'Save on phone';
   static const insertReply = 'Insert quick reply or saved message';
+  static const templateTitle = 'Quick replies';
+  static const templateHint =
+      'These are the templates shown in chat. Saving replaces the list on this phone. Remove all to hide the replies.';
+  static const templateNotice =
+      'Customize quick replies in Settings → App → Quick replies.';
+  static const templateSettingsHint = 'Edit the templates in the chat menu.';
+  static String templateNumber(int n) => 'Reply $n';
+  static const emptyTemplate = 'Enter a reply or remove this row.';
+  static const addTemplate = 'Add reply';
+  static const removeTemplate = 'Remove reply';
+  static const resetTemplates = 'Restore defaults';
+  static const saveTemplates = 'Save replies';
   static const quickReplies = [
     'Arrived safely.',
     'Heading back now.',
