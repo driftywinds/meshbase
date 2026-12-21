@@ -89,7 +89,7 @@ class _RegionPageState extends State<RegionPage> {
   Future<void> _download() async {
     final source = await showDialog<(String, String, String)>(
       context: context,
-      builder: (_) => const _SourceDialog('', online: true),
+      builder: (_) => const RegionSourceDialog('', online: true),
     );
     if (source == null || !mounted) return;
     final current = RegionDownload();
@@ -163,7 +163,7 @@ class _RegionPageState extends State<RegionPage> {
     if (!mounted) return;
     final source = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => _SourceDialog(file.name),
+      builder: (_) => RegionSourceDialog(file.name),
     );
     if (source == null || !mounted) return;
     await _save(source, await file.readAsBytes());
@@ -350,37 +350,58 @@ class _RegionPageState extends State<RegionPage> {
   );
 }
 
-class _SourceDialog extends StatefulWidget {
-  const _SourceDialog(this.name, {this.online = false});
+class RegionSourceDialog extends StatefulWidget {
+  const RegionSourceDialog(this.name, {this.online = false, super.key});
   final bool online;
   final String name;
   @override
-  State<_SourceDialog> createState() => _SourceDialogState();
+  State<RegionSourceDialog> createState() => _SourceDialogState();
 }
 
-class _SourceDialogState extends State<_SourceDialog> {
+class _SourceDialogState extends State<RegionSourceDialog> {
   final form = GlobalKey<FormState>();
   late String name = widget.name;
   String credit = '', url = '';
   String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
+
+  InputDecoration _field(String label) => InputDecoration(
+    labelText: label,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
+      borderSide: BorderSide(color: context.palette.outline),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: MeshbaseSpace.gutter,
+      vertical: MeshbaseSpace.md,
+    ),
+    titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+    contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+    actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+    actionsOverflowButtonSpacing: MeshbaseSpace.sm,
     title: const Text('Save region'),
     content: Form(
       key: form,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: MeshbaseSpace.lg,
         children: [
           if (widget.online) ...[
             const Text(
-              'Use a direct GeoJSON link from a trusted source that allows offline use. Links are not saved.',
+              'Use a trusted GeoJSON source that permits offline use. Meshbase won’t save the link.',
             ),
             TextFormField(
               keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(labelText: 'HTTPS link'),
+              decoration: _field('HTTPS link'),
               validator: (v) => regionUri(v ?? '') == null
                   ? 'Enter a direct HTTPS link'
                   : null,
@@ -389,14 +410,15 @@ class _SourceDialogState extends State<_SourceDialog> {
           ],
           TextFormField(
             initialValue: name,
+            textInputAction: TextInputAction.next,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Region name'),
+            decoration: _field('Region name'),
             validator: _required,
             onChanged: (v) => name = v,
           ),
           TextFormField(
             maxLength: 100,
-            decoration: const InputDecoration(labelText: 'Map attribution'),
+            decoration: _field('Map attribution'),
             validator: _required,
             onChanged: (v) => credit = v,
           ),

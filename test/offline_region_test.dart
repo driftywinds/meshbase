@@ -199,6 +199,69 @@ void main() {
       );
     },
   );
+  for (final online in [true, false]) {
+    for (final scale in [1.0, 1.5]) {
+      testWidgets(
+        'region form online=$online keeps fields clear above keyboard at $scale',
+        (tester) async {
+          tester.view.physicalSize = const Size(360, 792);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: MeshbaseTheme.dark(),
+              home: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: TextScaler.linear(scale)),
+                      child: RegionSourceDialog(
+                        online ? '' : 'area.geojson',
+                        online: online,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Open'));
+          await tester.pumpAndSettle();
+          final fields = find.byType(TextFormField);
+          expect(fields, findsNWidgets(online ? 3 : 2));
+          await tester.tap(fields.first);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 377);
+          await tester.pumpAndSettle();
+          if (online) {
+            final copy = find.textContaining('trusted GeoJSON');
+            expect(
+              tester.getTopLeft(fields.first).dy -
+                  tester.getBottomLeft(copy).dy,
+              greaterThanOrEqualTo(16),
+            );
+          }
+          final submit = find.text(online ? 'Download' : 'Save');
+          expect(tester.getBottomLeft(submit).dy, lessThan(415));
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          for (var i = 1; i < fields.evaluate().length; i++) {
+            expect(
+              tester.getTopLeft(fields.at(i)).dy -
+                  tester.getBottomLeft(fields.at(i - 1)).dy,
+              greaterThanOrEqualTo(16),
+            );
+          }
+          await tester.ensureVisible(fields.last);
+          await tester.pumpAndSettle();
+          expect(fields.last.hitTestable(), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
   testWidgets('download dialog blocks invalid links and requires credit', (
     tester,
   ) async {
