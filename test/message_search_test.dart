@@ -60,6 +60,28 @@ Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
 
 void main() {
   sqfliteFfiInit();
+  testWidgets('sender filter fits keyboard and scrolls its helper text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(store: await _memoryStore(), model: testModel()),
+    );
+    await tester.tap(find.byTooltip(Strings.searchChannelSender));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.text(Strings.applySender)).dy,
+      lessThan(320),
+    );
+    await tester.ensureVisible(find.text(Strings.channelWarning));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.channelWarning).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'light search keeps late matches visible and clears from the field',
     (tester) async {
