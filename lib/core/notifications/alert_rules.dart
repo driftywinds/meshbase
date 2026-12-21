@@ -8,12 +8,16 @@ class AlertRules {
   final Set<String> enabled = {};
   final Set<String> priority = {};
   int start = 22, end = 7, cooldown = 0, disconnect = 5, battery = 3500;
+  final Set<String> repeaters = {};
+  bool matchesRepeater(String id) =>
+      !enabled.contains('selectedRepeaters') || repeaters.contains(id);
   String words = '';
   final _last = <String, DateTime>{};
 
   String encode() => jsonEncode({
     'enabled': enabled.toList(),
     'priority': priority.toList(),
+    'repeaters': repeaters.toList(),
     'start': start,
     'end': end,
     'cooldown': cooldown,
@@ -25,6 +29,7 @@ class AlertRules {
     if (raw == null) return AlertRules();
     final data = jsonDecode(raw) as Map;
     return AlertRules()
+      ..repeaters.addAll(List<String>.from(data['repeaters'] as List? ?? []))
       ..enabled.addAll(List<String>.from(data['enabled'] as List))
       ..priority.addAll(List<String>.from(data['priority'] as List))
       ..start = data['start'] as int
