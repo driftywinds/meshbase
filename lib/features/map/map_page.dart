@@ -19,6 +19,7 @@ import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
 import 'device_location_feedback.dart';
+import 'field_drawing.dart';
 import 'field_layers.dart';
 import 'field_trace.dart';
 import 'field_trail.dart';
@@ -177,6 +178,8 @@ class _MapPageState extends State<MapPage> {
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   Map<FieldKind, List<FieldPin>> _layers = {};
   FieldTrace? _replay;
+  FieldDrawing? _draft;
+  List<FieldDrawing> _drawings = [];
   TrailSelection? _trail;
   String? _layerRadio;
   bool _tileError = false;
@@ -2044,6 +2047,8 @@ class _MapPageState extends State<MapPage> {
                           _buildLabelMarker(label),
                       ],
                     ),
+                  if (_drawings.isNotEmpty || _draft != null)
+                    drawingLayers(context, [..._drawings, ?_draft]),
                   if (_trail case final item?) trailLayer(context, item.trail),
                   if (visibleLayers.isNotEmpty)
                     fieldMarkers(context, visibleLayers),
@@ -2096,208 +2101,258 @@ class _MapPageState extends State<MapPage> {
                 _buildTileErrorStrip()
               else if (_hasPendingTile)
                 _buildTileLoadingIndicator(),
-              if (allMarkers.isEmpty &&
-                  _region == null &&
-                  _trail == null &&
-                  visibleLayers.isEmpty)
-                Positioned(
-                  left: MeshbaseSpace.xl,
-                  // Leave the bottom-right corner clear for the location control.
-                  right: MeshbaseSpace.xl + 48,
-                  bottom: 68,
+              if (_draft case final draft?) ...[
+                Center(
                   child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: context.palette.surface,
-                        borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-                        border: Border.all(color: context.palette.outline),
+                        shape: BoxShape.circle,
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            Strings.mapEmptyTitle,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: MeshbaseSpace.xs),
-                          Text(
-                            Strings.mapEmptyBody,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: context.palette.textSecondary,
-                            ),
-                          ),
-                        ],
+                      child: Icon(
+                        Icons.add,
+                        size: 28,
+                        color: context.palette.accent,
                       ),
                     ),
                   ),
                 ),
-              if (allMarkers.isNotEmpty && markers.isEmpty)
-                _buildFilteredEmpty(context),
-              _buildAppliedFilterBar(context, topOffset),
-              _buildLegend(
-                context,
-                markers,
-                _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
-              ),
-              _buildFilterButton(context, topOffset),
-              if (_selectedMarkerId == null && replay == null)
-                Positioned(
-                  right: MeshbaseSpace.md,
-                  bottom: 106,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Field layers',
-                    icon: Badge.count(
-                      count: visibleLayers.length + (_trail == null ? 0 : 1),
-                      isLabelVisible:
-                          visibleLayers.isNotEmpty || _trail != null,
-                      child: const Icon(Icons.layers_outlined),
-                    ),
-                    onPressed: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      showDragHandle: true,
-                      builder: (_) => FieldLayers(
-                        coverageBackdrop: () {
-                          if (_region case final region?) {
-                            return (
-                              layer: regionLayer(context, region.data),
-                              credit: SimpleAttributionLayer(
-                                backgroundColor: context.palette.surface,
-                                builder: (_) => Text(
-                                  region.info.credit,
-                                  style: theme.textTheme.labelSmall,
-                                ),
+                DrawingTools(
+                  draft: draft,
+                  center: () => _mapController.camera.center,
+                  update: (item) => setState(() => _draft = item),
+                  finish: (item) => setState(() {
+                    if (item != null) _drawings.add(item);
+                    _draft = null;
+                    _selectedMarkerId = null;
+                  }),
+                  save: (d, label) async =>
+                      DrawingStore(await FieldStore.open()).save(d, label),
+                ),
+              ] else ...[
+                if (_drawings.isEmpty &&
+                    allMarkers.isEmpty &&
+                    _region == null &&
+                    _trail == null &&
+                    visibleLayers.isEmpty)
+                  Positioned(
+                    left: MeshbaseSpace.xl,
+                    // Leave the bottom-right corner clear for the location control.
+                    right: MeshbaseSpace.xl + 48,
+                    bottom: 68,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.all(MeshbaseSpace.lg),
+                        decoration: BoxDecoration(
+                          color: context.palette.surface,
+                          borderRadius: BorderRadius.circular(
+                            MeshbaseRadius.lg,
+                          ),
+                          border: Border.all(color: context.palette.outline),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              Strings.mapEmptyTitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: MeshbaseSpace.xs),
+                            Text(
+                              Strings.mapEmptyBody,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: context.palette.textSecondary,
                               ),
-                            );
-                          }
-                          if (_readingSource || _sourceFailed)
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (allMarkers.isNotEmpty && markers.isEmpty)
+                  _buildFilteredEmpty(context),
+                _buildAppliedFilterBar(context, topOffset),
+                _buildLegend(
+                  context,
+                  markers,
+                  _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
+                ),
+                _buildFilterButton(context, topOffset),
+                if (_selectedMarkerId == null && replay == null)
+                  Positioned(
+                    right: MeshbaseSpace.md,
+                    bottom: 106,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Field layers',
+                      icon: Badge.count(
+                        count:
+                            visibleLayers.length +
+                            (_trail == null ? 0 : 1) +
+                            _drawings.length,
+                        isLabelVisible:
+                            visibleLayers.isNotEmpty ||
+                            _trail != null ||
+                            _drawings.isNotEmpty,
+                        child: const Icon(Icons.layers_outlined),
+                      ),
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        showDragHandle: true,
+                        builder: (_) => FieldLayers(
+                          coverageBackdrop: () {
+                            if (_region case final region?) {
+                              return (
+                                layer: regionLayer(context, region.data),
+                                credit: SimpleAttributionLayer(
+                                  backgroundColor: context.palette.surface,
+                                  builder: (_) => Text(
+                                    region.info.credit,
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ),
+                              );
+                            }
+                            if (_readingSource || _sourceFailed)
+                              return (
+                                layer: const SizedBox.shrink(),
+                                credit: const SizedBox.shrink(),
+                              );
                             return (
-                              layer: const SizedBox.shrink(),
-                              credit: const SizedBox.shrink(),
+                              layer: buildMapTileLayer(
+                                context,
+                                tileProvider: defaultMapTileProvider(),
+                              ),
+                              credit: buildMapAttribution(context),
                             );
-                          return (
-                            layer: buildMapTileLayer(
-                              context,
-                              tileProvider: defaultMapTileProvider(),
-                            ),
-                            credit: buildMapAttribution(context),
-                          );
-                        },
-                        events: widget.controller?.events,
-                        replay: (trace) {
-                          if (!mounted) return;
-                          setState(() {
-                            _replay = trace;
-                            _layerRadio = identity;
-                          });
-                        },
-                        camera: _mapController,
-                        model: widget.model,
-                        store: widget.controller?.store,
-                        trail: _trail,
-                        onTrail: (item) {
-                          if (mounted) setState(() => _trail = item);
-                        },
-                        initial: visibleLayers,
-                        onUpdate: (layers) {
-                          if (mounted)
+                          },
+                          events: widget.controller?.events,
+                          replay: (trace) {
+                            if (!mounted) return;
                             setState(() {
+                              _replay = trace;
                               _layerRadio = identity;
-                              _layers = layers;
-                              if (!layers.containsKey(FieldKind.trace))
-                                _replay = null;
                             });
-                        },
+                          },
+                          camera: _mapController,
+                          model: widget.model,
+                          store: widget.controller?.store,
+                          drawings: _drawings,
+                          onDraw: (kind) {
+                            if (mounted)
+                              setState(() => _draft = FieldDrawing(kind, []));
+                          },
+                          onDrawings: (items) {
+                            if (mounted) setState(() => _drawings = items);
+                          },
+                          trail: _trail,
+                          onTrail: (item) {
+                            if (mounted) setState(() => _trail = item);
+                          },
+                          initial: visibleLayers,
+                          onUpdate: (layers) {
+                            if (mounted)
+                              setState(() {
+                                _layerRadio = identity;
+                                _layers = layers;
+                                if (!layers.containsKey(FieldKind.trace))
+                                  _replay = null;
+                              });
+                          },
+                        ),
                       ),
                     ),
                   ),
-                ),
-              Positioned(
-                right: MeshbaseSpace.md,
-                top: topOffset + 52,
-                child: IconButton.filledTonal(
-                  tooltip: 'Offline maps',
-                  icon: Icon(
-                    _region == null
-                        ? Icons.file_download_outlined
-                        : Icons.offline_pin_outlined,
-                  ),
-                  onPressed: _readingSource ? null : _manageMaps,
-                ),
-              ),
-              _buildSearchButton(context, topOffset),
-              if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
-              if (_stateLoadFailed)
                 Positioned(
-                  left: MeshbaseSpace.md,
                   right: MeshbaseSpace.md,
-                  bottom: selected != null ? 300 : 110,
-                  child: Material(
-                    key: const ValueKey<String>('map-state-load-error'),
-                    color: context.palette.warningContainer,
-                    borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MeshbaseSpace.md,
-                        vertical: MeshbaseSpace.sm,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: context.palette.textPrimary,
-                          ),
-                          const SizedBox(width: MeshbaseSpace.xs),
-                          Expanded(
-                            child: Text(
-                              Strings.mapStateLoadError,
-                              maxLines: 2,
-                              style: theme.textTheme.bodySmall,
+                  top: topOffset + 52,
+                  child: IconButton.filledTonal(
+                    tooltip: 'Offline maps',
+                    icon: Icon(
+                      _region == null
+                          ? Icons.file_download_outlined
+                          : Icons.offline_pin_outlined,
+                    ),
+                    onPressed: _readingSource ? null : _manageMaps,
+                  ),
+                ),
+                _buildSearchButton(context, topOffset),
+                if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
+                if (_stateLoadFailed)
+                  Positioned(
+                    left: MeshbaseSpace.md,
+                    right: MeshbaseSpace.md,
+                    bottom: selected != null ? 300 : 110,
+                    child: Material(
+                      key: const ValueKey<String>('map-state-load-error'),
+                      color: context.palette.warningContainer,
+                      borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MeshbaseSpace.md,
+                          vertical: MeshbaseSpace.sm,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: context.palette.textPrimary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: MeshbaseSpace.xs),
+                            Expanded(
+                              child: Text(
+                                Strings.mapStateLoadError,
+                                maxLines: 2,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (selected == null && replay == null && markers.isNotEmpty)
-                _buildControlRail(context, selfMarker),
-              if (selected == null && replay == null)
-                _buildMyLocationButton(context),
-              if (selected == null && replay != null && !_searchOpen)
-                Positioned(
-                  left: MeshbaseSpace.md,
-                  right: MeshbaseSpace.md,
-                  bottom: 52,
-                  child: _buildBoundedOverlay(
-                    context,
-                    maxWidth: 560,
-                    semanticLabel: 'Observed path',
-                    child: TraceReplay(
-                      key: ObjectKey(replay),
-                      trace: replay,
-                      model: widget.model,
-                      focus: (point) => _mapController.move(point, 15),
-                      close: () => setState(() => _replay = null),
+                if (selected == null && replay == null && markers.isNotEmpty)
+                  _buildControlRail(context, selfMarker),
+                if (selected == null && replay == null)
+                  _buildMyLocationButton(context),
+                if (selected == null && replay != null && !_searchOpen)
+                  Positioned(
+                    left: MeshbaseSpace.md,
+                    right: MeshbaseSpace.md,
+                    bottom: 52,
+                    child: _buildBoundedOverlay(
+                      context,
+                      maxWidth: 560,
+                      semanticLabel: 'Observed path',
+                      child: TraceReplay(
+                        key: ObjectKey(replay),
+                        trace: replay,
+                        model: widget.model,
+                        focus: (point) => _mapController.move(point, 15),
+                        close: () => setState(() => _replay = null),
+                      ),
                     ),
                   ),
-                ),
-              if (selected != null)
-                Positioned(
-                  left: MeshbaseSpace.md,
-                  right: MeshbaseSpace.md,
-                  bottom: 52,
-                  child: _buildBoundedOverlay(
-                    context,
-                    maxWidth: 560,
-                    semanticLabel: Strings.mapMarkerCardTitle,
-                    child: _buildMarkerCard(context, selected, selectedContact),
+                if (selected != null)
+                  Positioned(
+                    left: MeshbaseSpace.md,
+                    right: MeshbaseSpace.md,
+                    bottom: 52,
+                    child: _buildBoundedOverlay(
+                      context,
+                      maxWidth: 560,
+                      semanticLabel: Strings.mapMarkerCardTitle,
+                      child: _buildMarkerCard(
+                        context,
+                        selected,
+                        selectedContact,
+                      ),
+                    ),
                   ),
-                ),
+              ],
             ],
           );
         },
