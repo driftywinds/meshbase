@@ -29,7 +29,9 @@ class ChannelPreferences extends StatelessWidget {
         listenable: model,
         builder: (context, _) {
           final current = model.channelById(channel.id);
-          if (current == null || current.hash != channel.hash) {
+          if (current == null ||
+              current.hash != channel.hash ||
+              current.name != channel.name) {
             return const Center(
               child: Text('This channel has changed. Reopen it from Chats.'),
             );

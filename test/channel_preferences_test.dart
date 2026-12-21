@@ -55,7 +55,12 @@ void main() {
       expect(find.text('Hidden messages'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      model.putChannel(const ChatChannelView(id: 'ops', name: 'New', hash: 5));
+      model.putChannel(
+        ChatChannelView(id: 'ops', name: 'Renamed', hash: channel.hash),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('channel has changed'), findsOneWidget);
+      model.putChannel(const ChatChannelView(id: 'ops', name: 'Ops', hash: 5));
       await tester.pumpAndSettle();
       expect(find.textContaining('channel has changed'), findsOneWidget);
       expect(find.text('Message filters'), findsNothing);
