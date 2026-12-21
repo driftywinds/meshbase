@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -10,6 +11,33 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
+  testWidgets('a selection click is skipped with reduced motion', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    for (final disabled in [true, false]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: disabled),
+          child: const SizedBox(),
+        ),
+      );
+      await selectionFeedback(tester.element(find.byType(SizedBox)));
+      expect(
+        calls.where((m) => m == 'HapticFeedback.vibrate'),
+        hasLength(disabled ? 0 : 1),
+      );
+    }
+  });
+
   testWidgets('reduced motion suppresses theme transitions', (tester) async {
     for (final disabled in [true, false]) {
       await tester.pumpWidget(
