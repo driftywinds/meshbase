@@ -9,6 +9,11 @@ adverts in the last 24 hours. A quiet history can reflect time disconnected.
 Unconfirmed direct parts are counted separately over seven days. Refresh
 after a late acknowledgement. This summary makes no extra radio requests.
 
+Expand **Troubleshoot** to check connection problems, quiet periods, the
+configured battery threshold, full contact slots and pending or unconfirmed
+sends. Opening Signal info requests fresh readings. Compare noise against
+your own baseline. The suggestions never change tuning, routes or retries.
+
 Incoming activity counts stored direct and channel messages by phone
 receipt time for the last seven days and preceding seven days. CLI traffic
 is excluded. A unique busiest local hour is shown from three observations.
