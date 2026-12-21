@@ -75,19 +75,6 @@ class ChatsPage extends StatelessWidget {
                 leading: [
                   if (controller != null) ...[
                     IconButton(
-                      tooltip: 'Outbox',
-                      icon: Badge(
-                        isLabelVisible: model.queuedCount > 0,
-                        child: const Icon(Icons.outbox_outlined),
-                      ),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => OutboxPage(radio: controller!),
-                        ),
-                      ),
-                    ),
-                    IconButton(
                       tooltip: Strings.searchMessagesTitle,
                       icon: const Icon(Icons.search),
                       onPressed: () => Navigator.push(
@@ -97,6 +84,19 @@ class ChatsPage extends StatelessWidget {
                             model: model,
                             controller: controller!,
                           ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Outbox',
+                      icon: Badge(
+                        isLabelVisible: model.queuedCount > 0,
+                        child: const Icon(Icons.outbox_outlined),
+                      ),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => OutboxPage(radio: controller!),
                         ),
                       ),
                     ),

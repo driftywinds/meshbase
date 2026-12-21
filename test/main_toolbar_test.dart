@@ -162,7 +162,7 @@ void _expectToolbarOrder(WidgetTester tester, List<ToolbarAction> expected) {
 
 void main() {
   testWidgets(
-    '360dp Chats aligns Outbox and Search with configurable actions in saved order',
+    '360dp Chats aligns Search then Outbox with configurable actions in saved order',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 800);
@@ -182,8 +182,8 @@ void main() {
       await tester.pumpAndSettle();
       final centers = [
         for (final target in [
-          find.byTooltip('Outbox'),
           find.byTooltip(Strings.searchMessagesTitle),
+          find.byTooltip('Outbox'),
           find.byKey(_scanKey),
           find.byKey(_signalKey),
           find.byKey(_bluetoothKey),
