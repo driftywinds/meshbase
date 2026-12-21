@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../app/theme/meshbase_theme.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
 
@@ -183,8 +184,14 @@ class _CoveragePageState extends State<CoveragePage>
                 'Keep this page open to match received radio packet logs with recent phone GPS fixes. Records time, accuracy, signal and phone position only. Up to 500 samples. Leaving discards unsaved points.',
               ),
               const SizedBox(height: 16),
-              if (issue != null) Text(issue!),
-              if (busy) const LinearProgressIndicator(),
+              if (issue != null) ...[
+                Text(issue!),
+                const SizedBox(height: MeshbaseSpace.lg),
+              ],
+              if (busy) ...[
+                const LinearProgressIndicator(),
+                const SizedBox(height: MeshbaseSpace.lg),
+              ],
               if (radio != null) ...[
                 Text(
                   'Recording · ${log.rows.length} samples',
@@ -193,6 +200,7 @@ class _CoveragePageState extends State<CoveragePage>
                 Text(
                   fix == null ? 'Waiting for GPS updates' : 'Waiting for packet logs with a fix less than 30 seconds old',
                 ),
+                const SizedBox(height: MeshbaseSpace.lg),
                 FilledButton.icon(
                   onPressed: () => _finish(),
                   icon: const Icon(Icons.stop),
@@ -208,6 +216,7 @@ class _CoveragePageState extends State<CoveragePage>
                         }),
                   child: Text('Save ${log.rows.length} samples on phone'),
                 ),
+                const SizedBox(height: MeshbaseSpace.md),
                 TextButton(
                   onPressed: busy ? null : () => setState(log.rows.clear),
                   child: const Text('Discard'),

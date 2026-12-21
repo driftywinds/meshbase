@@ -308,7 +308,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                       : const Icon(Icons.my_location, size: 18),
                   label: const Text(Strings.locationUseCurrentAction),
                 ),
-                const SizedBox(height: MeshbaseSpace.sm),
+                const SizedBox(height: MeshbaseSpace.md),
                 TextButton.icon(
                   key: const ValueKey<String>('location-enter-manually'),
                   style: TextButton.styleFrom(
@@ -318,7 +318,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                   icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
                   label: const Text(Strings.locationEnterManuallyAction),
                 ),
-                const SizedBox(height: MeshbaseSpace.sm),
+                const SizedBox(height: MeshbaseSpace.md),
                 FilledButton(
                   key: const ValueKey<String>('location-set'),
                   style: FilledButton.styleFrom(
@@ -462,7 +462,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
                 if (_error != null) setState(() => _error = null);
               },
             ),
-            const SizedBox(height: MeshbaseSpace.sm),
+            const SizedBox(height: MeshbaseSpace.lg),
             TextField(
               key: const ValueKey<String>('location-manual-longitude'),
               controller: _longitude,

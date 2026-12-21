@@ -504,6 +504,17 @@ void main() {
     expect(find.text(Strings.contactDetailsSection), findsOneWidget);
     expect(find.text(Strings.mapCenterAction), findsOneWidget);
     expect(find.text(Strings.copyAction), findsOneWidget);
+    expect(
+      tester
+              .getTopLeft(find.widgetWithText(TextButton, Strings.copyAction))
+              .dy -
+          tester
+              .getBottomLeft(
+                find.widgetWithText(TextButton, Strings.mapCenterAction),
+              )
+              .dy,
+      greaterThanOrEqualTo(12),
+    );
     expect(find.byType(SimpleAttributionLayer), findsOneWidget);
     expect(find.text(Strings.mapAttribution), findsOneWidget);
 

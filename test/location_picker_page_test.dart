@@ -86,6 +86,16 @@ void main() {
           tester.getSize(find.byType(FlutterMap)).height,
           greaterThanOrEqualTo(96),
         );
+        expect(
+          tester.getTopLeft(_marker('location-enter-manually')).dy -
+              tester.getBottomLeft(_marker('location-use-current')).dy,
+          greaterThanOrEqualTo(12),
+        );
+        expect(
+          tester.getTopLeft(_marker('location-set')).dy -
+              tester.getBottomLeft(_marker('location-enter-manually')).dy,
+          greaterThanOrEqualTo(12),
+        );
         for (final key in [
           'location-use-current',
           'location-enter-manually',
@@ -421,6 +431,11 @@ void main() {
       expect(find.text(Strings.locationManualTitle), findsOneWidget);
       expect(_marker('location-manual-latitude'), findsOneWidget);
       expect(_marker('location-manual-longitude'), findsOneWidget);
+      expect(
+        tester.getTopLeft(_marker('location-manual-longitude')).dy -
+            tester.getBottomLeft(_marker('location-manual-latitude')).dy,
+        greaterThanOrEqualTo(16),
+      );
       expect(find.text(Strings.locationCoordinatesHelper), findsOneWidget);
       expect(find.text(Strings.locationLatitudeHelper), findsOneWidget);
       expect(find.text(Strings.locationLongitudeHelper), findsOneWidget);

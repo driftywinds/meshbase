@@ -1360,7 +1360,7 @@ class _MapPageState extends State<MapPage> {
                 ],
               ),
             ),
-            const SizedBox(height: MeshbaseSpace.sm),
+            const SizedBox(height: MeshbaseSpace.lg),
             if (!isSelf && contact != null) ...<Widget>[
               Row(
                 children: <Widget>[
@@ -1381,11 +1381,12 @@ class _MapPageState extends State<MapPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: MeshbaseSpace.xs),
+              const SizedBox(height: MeshbaseSpace.md),
             ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
+              spacing: MeshbaseSpace.md,
               children: <Widget>[
                 Align(
                   alignment: AlignmentDirectional.centerEnd,

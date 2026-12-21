@@ -289,7 +289,8 @@ class _FieldLayersState extends State<FieldLayers> {
             value: selected.containsKey(kind),
             onChanged: busy ? null : (value) => _change(kind, value),
           ),
-          if (kind == FieldKind.waypoint && selected.containsKey(kind))
+          if (kind == FieldKind.waypoint && selected.containsKey(kind)) ...[
+            const SizedBox(height: MeshbaseSpace.md),
             TextField(
               controller: name,
               maxLength: 60,
@@ -321,6 +322,8 @@ class _FieldLayersState extends State<FieldLayers> {
                 ),
               ),
             ),
+            const SizedBox(height: MeshbaseSpace.sm),
+          ],
           if (selected.containsKey(kind))
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
