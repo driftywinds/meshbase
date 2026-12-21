@@ -102,6 +102,10 @@ void main() {
       dm,
       row('x', sent.single, out: true, status: MessageStatus.sent),
     ]);
+    expect(
+      find.bySemanticsLabel(RegExp('1 reaction. Show who reacted')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('👍 1'));
     await tester.pumpAndSettle();
     expect(find.text('You'), findsOneWidget);

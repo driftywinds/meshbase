@@ -820,29 +820,62 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         if (_canReact(message))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-                              children: [
-                                for (final emoji in Reaction.choices)
-                                  IconButton(
-                                    tooltip: 'React with $emoji',
-                                    onPressed: _alreadySent(message, emoji)
-                                        ? null
-                                        : () {
-                                            Navigator.pop(sheetContext);
-                                            unawaited(_react(message, emoji));
-                                          },
-                                    icon: Opacity(
-                                      opacity: _alreadySent(message, emoji)
-                                          ? 0.35
-                                          : 1,
-                                      child: Text(
-                                        emoji,
-                                        style: const TextStyle(fontSize: 22),
-                                      ),
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                // Keep six equal tap targets, wrapping in balanced rows on phones.
+                                const side = kMinInteractiveDimension;
+                                final columns = box.maxWidth >= 6 * side
+                                    ? 6
+                                    : box.maxWidth >= 3 * side
+                                    ? 3
+                                    : box.maxWidth >= 2 * side
+                                    ? 2
+                                    : 1;
+                                return Center(
+                                  child: SizedBox(
+                                    width: side * columns,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.center,
+                                      runSpacing: 4,
+                                      children: [
+                                        for (final emoji in Reaction.choices)
+                                          IconButton(
+                                            style: IconButton.styleFrom(
+                                              minimumSize: const Size.square(
+                                                side,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              visualDensity:
+                                                  VisualDensity.standard,
+                                            ),
+                                            tooltip: 'React with $emoji',
+                                            onPressed:
+                                                _alreadySent(message, emoji)
+                                                ? null
+                                                : () {
+                                                    Navigator.pop(sheetContext);
+                                                    unawaited(
+                                                      _react(message, emoji),
+                                                    );
+                                                  },
+                                            icon: Opacity(
+                                              opacity:
+                                                  _alreadySent(message, emoji)
+                                                  ? 0.35
+                                                  : 1,
+                                              child: Text(
+                                                emoji,
+                                                style: const TextStyle(
+                                                  fontSize: 22,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
-                              ],
+                                );
+                              },
                             ),
                           ),
                         Text(
@@ -2474,7 +2507,11 @@ class _MessageRow extends StatelessWidget {
                   children: [
                     for (final entry in reactors!.entries)
                       ActionChip(
-                        label: Text('${entry.key} ${entry.value.length}'),
+                        label: Text(
+                          '${entry.key} ${entry.value.length}',
+                          semanticsLabel:
+                              '${entry.key}, ${entry.value.length} ${entry.value.length == 1 ? 'reaction' : 'reactions'}. Show who reacted.',
+                        ),
                         onPressed: () => showDialog<void>(
                           context: context,
                           builder: (ctx) => AlertDialog(
