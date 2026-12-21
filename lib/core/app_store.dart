@@ -13,6 +13,7 @@ import 'app_model.dart';
 import 'chat_library.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
+import 'contact_directory.dart';
 import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
@@ -31,6 +32,7 @@ class AppStore {
   AppStore(this._db, {this.recoveryBackupPath, this.databasePath});
 
   final Database _db;
+  late final directory = ContactDirectory(_db);
   late final library = ChatLibrary(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
