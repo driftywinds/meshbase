@@ -11,6 +11,7 @@ import '../../core/app_model.dart';
 import '../../core/error_text.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
+import '../../core/profile_link.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../../core/tuning_profile.dart';
@@ -18,6 +19,7 @@ import '../contacts/node_tools.dart' show showFloodScopeDialog;
 import '../map/location_picker_page.dart';
 import '../map/map_markers.dart' show isPlausibleMapPosition;
 import 'input_dialog.dart';
+import 'profile_transfer.dart';
 
 /// A radio-parameter write changes the radio's own RF settings immediately
 /// and has no rollback. Ask first, naming the network risk, the still-working
@@ -225,18 +227,28 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                 leading: const Icon(Icons.add),
                 onTap: () => Navigator.pop(ctx, (name: '', delete: false)),
               ),
+              ListTile(
+                leading: const Icon(Icons.link),
+                title: const Text('Import profile link'),
+                onTap: () async {
+                  await Navigator.of(ctx).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ProfileImportPage(radio: radio),
+                    ),
+                  );
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    if (unchanged()) await _profiles();
+                  }
+                },
+              ),
               for (final entry in items.entries)
-                ListTile(
-                  title: Text(entry.key),
-                  subtitle: Text(entry.value.summary),
-                  onTap: () =>
+                ProfileRow(
+                  link: ProfileLink(entry.key, entry.value),
+                  apply: () =>
                       Navigator.pop(ctx, (name: entry.key, delete: false)),
-                  trailing: IconButton(
-                    tooltip: 'Delete profile',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () =>
-                        Navigator.pop(ctx, (name: entry.key, delete: true)),
-                  ),
+                  remove: () =>
+                      Navigator.pop(ctx, (name: entry.key, delete: true)),
                 ),
             ],
           ),
