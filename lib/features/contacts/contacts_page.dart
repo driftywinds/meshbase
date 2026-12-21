@@ -237,7 +237,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               icon: Icon(
                                 Icons.sort,
                                 size: 24,
-                                color: context.palette.accent,
+                                color: context.palette.textSecondary,
                               ),
                               constraints: const BoxConstraints(
                                 minWidth: MeshbaseTarget.minSize,
@@ -284,7 +284,7 @@ class _ContactsPageState extends State<ContactsPage> {
                                     ? Icons.arrow_upward
                                     : Icons.arrow_downward,
                                 size: 20,
-                                color: context.palette.accent,
+                                color: context.palette.textSecondary,
                               ),
                               onPressed: () => _setSort(
                                 ContactSort(
@@ -649,7 +649,7 @@ class _ContactRow extends StatelessWidget {
         trailing: MeshbasePopupMenuButton<_RowAction>(
           tooltip: Strings.moreTooltip,
           padding: EdgeInsets.zero,
-          icon: const Icon(Icons.more_vert, size: 20),
+          icon: Icon(Icons.more_vert, size: 20, color: palette.textSecondary),
           onSelected: (_RowAction action) {
             switch (action) {
               case _RowAction.info:

@@ -94,6 +94,42 @@ void main() {
       ],
     );
     await tester.pumpWidget(_app(model));
+    void checkSortColours() {
+      final grey = tester
+          .widget<Text>(find.text(Strings.contactCount(3)))
+          .style!
+          .color;
+      expect(grey, isNotNull);
+      expect(tester.widget<Icon>(find.byIcon(Icons.sort)).color, grey);
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byKey(
+                  const ValueKey<String>('contacts-sort-direction'),
+                ),
+                matching: find.byType(Icon),
+              ),
+            )
+            .color,
+        grey,
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find
+                  .descendant(
+                    of: find.byType(ListTile),
+                    matching: find.byIcon(Icons.more_vert),
+                  )
+                  .first,
+            )
+            .color,
+        grey,
+      );
+    }
+
+    checkSortColours();
     expect(find.text(Strings.shareMeAction), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('contacts-sort-menu')),
@@ -129,6 +165,7 @@ void main() {
       find.byKey(const ValueKey<String>('contacts-sort-direction')),
     );
     await tester.pumpAndSettle();
+    checkSortColours();
     expect(
       tester.getTopLeft(find.text('Alpha')).dy,
       lessThan(tester.getTopLeft(find.text('Beta')).dy),
