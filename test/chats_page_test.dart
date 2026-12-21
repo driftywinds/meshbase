@@ -25,6 +25,20 @@ Widget _appWithController(AppModel model, RadioController controller) =>
     );
 
 void main() {
+  testWidgets(
+    'long press exposes channel organization without a favourite action',
+    (tester) async {
+      await tester.pumpWidget(_app(testModel()));
+      await tester.longPress(find.text('Public'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.pinChat), findsOneWidget);
+      expect(find.text(Strings.compactSpacing), findsOneWidget);
+      expect(find.text(Strings.addFavouriteAction), findsNothing);
+      await tester.tap(find.text(Strings.pinChat));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.pinnedChats), findsOneWidget);
+    },
+  );
   testWidgets('archiving keeps chats available and reversible', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,7 +47,7 @@ void main() {
       ),
     );
     for (final label in [Strings.archiveChat, Strings.unarchiveChat]) {
-      await tester.tap(find.byTooltip(Strings.organizeChat('Ops')));
+      await tester.tap(find.byKey(ValueKey(Strings.organizeChat('Ops'))));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -56,7 +70,7 @@ void main() {
       ),
     );
     for (final label in [Strings.pinChat, Strings.unpinChat]) {
-      await tester.tap(find.byTooltip(Strings.organizeChat('Ops')));
+      await tester.tap(find.byKey(ValueKey(Strings.organizeChat('Ops'))));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -383,23 +397,32 @@ void main() {
       expect(find.text('the new client looks good'), findsOneWidget);
     });
 
-    testWidgets('long-pressing a contact toggles its favourite flag', (
-      tester,
-    ) async {
-      final (controller, transport) = await menuRadio();
-      final model = testModel();
-      await tester.pumpWidget(_appWithController(model, controller));
+    testWidgets(
+      'long press opens chat options and only explicit favourite toggles the radio',
+      (tester) async {
+        final (controller, transport) = await menuRadio();
+        final model = testModel();
+        await tester.pumpWidget(_appWithController(model, controller));
 
-      await tester.longPress(find.text('MC C'));
-      await tester.pumpAndSettle();
+        await tester.longPress(find.text('MC C'));
+        await tester.pumpAndSettle();
 
-      expect(find.text(Strings.favouriteAdded), findsOneWidget);
-      final frames = transport.sent
-          .where((f) => f[0] == Command.addUpdateContact)
-          .toList();
-      expect(frames, hasLength(1));
-      expect(frames.single[34] & 0x01, 1);
-    });
+        expect(
+          transport.sent.where((f) => f[0] == Command.addUpdateContact),
+          isEmpty,
+        );
+        expect(find.text(Strings.pinChat), findsOneWidget);
+        expect(find.text(Strings.archiveChat), findsOneWidget);
+        await tester.tap(find.text(Strings.addFavouriteAction));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.favouriteAdded), findsOneWidget);
+        final frames = transport.sent
+            .where((f) => f[0] == Command.addUpdateContact)
+            .toList();
+        expect(frames, hasLength(1));
+        expect(frames.single[34] & 0x01, 1);
+      },
+    );
 
     testWidgets('a contact local name titles its chat list row', (
       tester,

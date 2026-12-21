@@ -30,20 +30,24 @@ class ChatsPage extends StatelessWidget {
 
   final AppModel model;
   final RadioController? controller;
+  static final _session = Expando<ChatLibrary>();
 
   @override
   Widget build(BuildContext context) {
-    final metadata = library ?? controller?.store?.library;
+    final metadata =
+        library ??
+        controller?.store?.library ??
+        (_session[model] ??= ChatLibrary());
     return ListenableBuilder(
       listenable: Listenable.merge([model, metadata]),
       builder: (BuildContext context, Widget? _) {
         final all = model.chatList;
         final archived = all
-            .where((e) => metadata?.archived(e.key) == true)
+            .where((e) => metadata.archived(e.key) == true)
             .toList();
-        final active = all.where((e) => metadata?.archived(e.key) != true);
-        final pins = active.where((e) => metadata?.pinned(e.key) == true);
-        final entries = active.where((e) => metadata?.pinned(e.key) != true);
+        final active = all.where((e) => metadata.archived(e.key) != true);
+        final pins = active.where((e) => metadata.pinned(e.key) == true);
+        final entries = active.where((e) => metadata.pinned(e.key) != true);
         final channelEntries = entries
             .where(
               (MapEntry<String, ChatMessageView?> e) =>
@@ -311,16 +315,35 @@ class _ThreadRow extends StatelessWidget {
     BuildContext context,
     String title,
     ChatLibrary data,
+    ContactView? contact,
   ) async {
     final key = entry.key;
     final action = await showModalBottomSheet<Future<void> Function()>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SectionHeader(title),
+              if (contact != null)
+                ListTile(
+                  leading: Icon(
+                    contact.favourite ? Icons.star : Icons.star_outline,
+                  ),
+                  title: Text(
+                    contact.favourite
+                        ? Strings.removeFavouriteAction
+                        : Strings.addFavouriteAction,
+                  ),
+                  onTap: () => Navigator.pop(
+                    sheet,
+                    () => _toggleFavourite(context, contact),
+                  ),
+                ),
               ListTile(
                 leading: const Icon(Icons.push_pin_outlined),
                 title: Text(
@@ -492,16 +515,16 @@ class _ThreadRow extends StatelessWidget {
           ),
         );
       },
-      onLongPress: contact == null
+      onLongPress: library == null
           ? null
-          : () => _toggleFavourite(context, contact),
+          : () => _organize(context, title, library!, contact),
       leading: library == null
           ? MeshAvatar(seed: title, icon: avatarIcon)
-          : Tooltip(
-              message: Strings.organizeChat(title),
+          : ExcludeSemantics(
               child: InkWell(
+                key: ValueKey(Strings.organizeChat(title)),
                 customBorder: const CircleBorder(),
-                onTap: () => _organize(context, title, library!),
+                onTap: () => _organize(context, title, library!, contact),
                 child: SizedBox.square(
                   dimension: 48,
                   child: Center(

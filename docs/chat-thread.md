@@ -458,7 +458,7 @@ queued messages resume on reconnect. Unrelated radio requests can still run.
 
 ## Organizing chats and searching history
 
-Tap a conversation avatar to pin or archive a thread, or leave an unread
+Hold a conversation or tap its avatar to pin or archive a thread, or leave an unread
 reminder for an already-read chat. Opening it clears the reminder. Real
 unread counts and read positions stay independent. Expand Archived to
 restore a chat using the same menu. Long-press on a message for Star.
