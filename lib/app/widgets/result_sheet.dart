@@ -43,7 +43,6 @@ class RawValueRow extends StatelessWidget {
     required this.value,
     this.caption,
     this.monospace = false,
-    this.visibleLabel = true,
     super.key,
   });
 
@@ -51,7 +50,6 @@ class RawValueRow extends StatelessWidget {
   final String? value;
   final String? caption;
   final bool monospace;
-  final bool visibleLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -77,15 +75,13 @@ class RawValueRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                if (visibleLabel) ...<Widget>[
-                  Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: context.palette.textSecondary,
-                    ),
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.palette.textSecondary,
                   ),
-                  const SizedBox(height: 2),
-                ],
+                ),
+                const SizedBox(height: 2),
                 Semantics(
                   label: '$label: $display',
                   excludeSemantics: true,
@@ -171,9 +167,6 @@ class ResultSheet extends StatelessWidget {
     final copyAll = transcript.trim().isEmpty
         ? Strings.notReported
         : transcript;
-    final secondary = theme.textTheme.bodySmall?.copyWith(
-      color: context.palette.textSecondary,
-    );
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -208,47 +201,13 @@ class ResultSheet extends StatelessWidget {
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(
-                    MeshbaseSpace.gutter,
-                    0,
-                    MeshbaseSpace.gutter,
-                    MeshbaseSpace.sm,
-                  ),
-                  children: <Widget>[
+                  padding: EdgeInsets.zero,
+                  children: [
                     for (final field in fields)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: MeshbaseSpace.xs,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
-                              children: <Widget>[
-                                Expanded(
-                                  child: Text(field.label, style: secondary),
-                                ),
-                                TextButton.icon(
-                                  key: ValueKey<String>(
-                                    'result-copy-${field.label}',
-                                  ),
-                                  onPressed: () =>
-                                      copyRawValue(context, field.value),
-                                  icon: const Icon(Icons.copy, size: 16),
-                                  label: Text(
-                                    Strings.copyFieldValue(field.label),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            RawValueRow(
-                              label: field.label,
-                              value: field.value,
-                              caption: field.caption,
-                              visibleLabel: false,
-                            ),
-                          ],
-                        ),
+                      RawValueRow(
+                        label: field.label,
+                        value: field.value,
+                        caption: field.caption,
                       ),
                   ],
                 ),
