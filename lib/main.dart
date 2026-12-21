@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
@@ -6,6 +7,13 @@ import 'core/third_party_licenses.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  } on MissingPluginException {
+    // No Android system bars on this host.
+  } on PlatformException {
+    // Keep the platform defaults if the window cannot change modes.
+  }
   registerThirdPartyLicenses();
   AppStore? store;
   try {
