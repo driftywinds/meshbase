@@ -36,8 +36,12 @@ class ChatsPage extends StatelessWidget {
       listenable: Listenable.merge([model, metadata]),
       builder: (BuildContext context, Widget? _) {
         final all = model.chatList;
-        final pins = all.where((e) => metadata?.pinned(e.key) == true);
-        final entries = all.where((e) => metadata?.pinned(e.key) != true);
+        final archived = all
+            .where((e) => metadata?.archived(e.key) == true)
+            .toList();
+        final active = all.where((e) => metadata?.archived(e.key) != true);
+        final pins = active.where((e) => metadata?.pinned(e.key) == true);
+        final entries = active.where((e) => metadata?.pinned(e.key) != true);
         final channelEntries = entries
             .where(
               (MapEntry<String, ChatMessageView?> e) =>
@@ -115,6 +119,31 @@ class ChatsPage extends StatelessWidget {
                                 child: const Text(Strings.connectNowAction),
                               )
                             : null,
+                      ),
+                    if (archived.isNotEmpty)
+                      ExpansionTile(
+                        shape: const Border(),
+                        leading: const Icon(Icons.archive_outlined),
+                        title: const Text(Strings.archivedChats),
+                        subtitle: Text(
+                          Strings.archivedCount(
+                            archived.length,
+                            archived.fold<int>(
+                              0,
+                              (total, e) => total + model.unreadFor(e.key),
+                            ),
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        children: [
+                          for (final entry in archived)
+                            _ThreadRow(
+                              model: model,
+                              entry: entry,
+                              controller: controller,
+                              library: metadata,
+                            ),
+                        ],
                       ),
                     if (pins.isNotEmpty) ...[
                       const SectionHeader(Strings.pinnedChats),
@@ -272,6 +301,20 @@ class _ThreadRow extends StatelessWidget {
                   data.pinned(key) ? Strings.unpinChat : Strings.pinChat,
                 ),
                 onTap: () => Navigator.pop(sheet, () => data.togglePin(key)),
+              ),
+              ListTile(
+                leading: Icon(
+                  data.archived(key)
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                title: Text(
+                  data.archived(key)
+                      ? Strings.unarchiveChat
+                      : Strings.archiveChat,
+                ),
+                onTap: () =>
+                    Navigator.pop(sheet, () => data.toggleArchive(key)),
               ),
             ],
           ),

@@ -1,6 +1,11 @@
 /// Every user-facing string lives here, so a second language becomes a data
 /// change rather than a hunt through widgets. English only for v1.0.
 abstract final class Strings {
+  static const archivedChats = 'Archived';
+  static const archiveChat = 'Archive chat';
+  static const unarchiveChat = 'Unarchive chat';
+  static String archivedCount(int count, int unread) =>
+      '$count ${count == 1 ? 'chat' : 'chats'} · $unread unread';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

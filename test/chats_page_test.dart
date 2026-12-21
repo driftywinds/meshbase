@@ -25,6 +25,27 @@ Widget _appWithController(AppModel model, RadioController controller) =>
     );
 
 void main() {
+  testWidgets('archiving keeps chats available and reversible', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: ChatsPage(model: testModel(), library: ChatLibrary()),
+      ),
+    );
+    for (final label in [Strings.archiveChat, Strings.unarchiveChat]) {
+      await tester.tap(find.byTooltip(Strings.organizeChat('Ops')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      if (label == Strings.archiveChat) {
+        expect(find.text('Ops'), findsNothing);
+        expect(find.text(Strings.archivedCount(1, 2)), findsOneWidget);
+        await tester.tap(find.text(Strings.archivedChats));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Ops'), findsOneWidget);
+    }
+  });
   testWidgets('avatar pins and unpins a conversation without duplicating it', (
     tester,
   ) async {
