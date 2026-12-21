@@ -2783,9 +2783,11 @@ class RadioController implements RadioLink {
     final done = _outboxDrain = Completer<void>();
     try {
       while (_outbox.isNotEmpty && _client != null && !_editing) {
-        final next = paused ? _outbox.values.where((e)=>e.$1.startsWith('cli:')).firstOrNull : _plan.sorted(_outbox.values).first;
-        if(next==null)return;
-        final (threadKey,message)=next;
+        final next = paused
+            ? _outbox.values.where((e) => e.$1.startsWith('cli:')).firstOrNull
+            : _plan.sorted(_outbox.values).first;
+        if (next == null) return;
+        final (threadKey, message) = next;
         final id = message.id;
         if (model.messageById(id)?.status != MessageStatus.queued) {
           _outbox.remove(id);
@@ -2883,9 +2885,10 @@ class RadioController implements RadioLink {
     if (model.messageById(messageId)?.status != MessageStatus.queued ||
         _retiring.contains(messageId) ||
         _editing ||
-        (paused&&!threadKey.startsWith('cli:')) ||
+        (paused && !threadKey.startsWith('cli:')) ||
         _plan.expired(messageId, DateTime.now()) ||
-        (!paused&&_plan.order.isNotEmpty &&
+        (!paused &&
+            _plan.order.isNotEmpty &&
             _plan.sorted(_outbox.values).firstOrNull?.$2.id != messageId))
       return;
     var submitted = false;

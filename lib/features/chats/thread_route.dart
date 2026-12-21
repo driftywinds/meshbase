@@ -20,6 +20,7 @@ import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
 import 'chat_thread_page.dart';
+import 'outbox_page.dart';
 import 'retry_delivery.dart';
 
 /// Reports route changes to the open thread so it knows when it is covered.
@@ -351,6 +352,14 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
           onSend: canSend
               ? (text) => widget.model.sendThreadMessage(key, text)
               : null,
+          onOutbox: widget.controller == null
+              ? null
+              : (id) => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        OutboxPage(radio: widget.controller!, focusId: id),
+                  ),
+                ),
           onRetry: canRetry
               ? (ChatMessageView message) =>
                     reviewRetry(context, widget.model, key, message)

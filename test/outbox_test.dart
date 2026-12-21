@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshbase/features/chats/outbox_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -12,6 +14,30 @@ const thread = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  testWidgets('outbox empty, paused, expiry and cancellation controls', (
+    tester,
+  ) async {
+    final controller = RadioController(AppModel());
+    await tester.pumpWidget(MaterialApp(home: OutboxPage(radio: controller)));
+    await tester.pumpAndSettle();
+    expect(find.text('No pending messages'), findsOneWidget);
+    await tester.tap(find.text('Pause chat sends'));
+    await tester.pumpAndSettle();
+    expect(controller.paused, isTrue);
+    await controller.enqueueMessage(thread, 'hello');
+    await tester.pumpAndSettle();
+    expect(find.text('Queue position 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Message options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Expire in 15 min'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Expires'), findsOneWidget);
+    await tester.tap(find.byTooltip('Message options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel send'));
+    await tester.pumpAndSettle();
+    expect(find.text('No pending messages'), findsOneWidget);
+  });
   test('paused batch survives restart and moves as one block', () async {
     final db = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
