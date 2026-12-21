@@ -19,6 +19,7 @@ import 'delivery_status_display.dart';
 import 'heard_node.dart';
 import 'map_state.dart';
 import 'mesh_insights.dart';
+import 'message_filters.dart';
 import 'message_time.dart';
 import 'onboarding.dart';
 import 'telemetry_monitor.dart';
@@ -26,6 +27,11 @@ import 'theme_preference.dart';
 import 'toolbar_config.dart';
 import 'tuning_profile.dart';
 
+typedef HiddenMessage = ({
+  String thread,
+  String reason,
+  ChatMessageView message,
+});
 typedef TelemetrySample = ({DateTime time, List<CayenneLppEntry> entries});
 
 /// SQLite store for radio state and message history, implementing the schema in
@@ -40,6 +46,92 @@ class AppStore {
   late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
   late final monitor = TelemetryMonitor(_db);
+  MessageFilters? _filters;
+  Future<MessageFilters> loadFilters() async {
+    if (_filters case final rules?) return rules;
+    final rows = await _db.query('meta', where: "key = 'messageFilters'");
+    return _filters ??= rows.isEmpty
+        ? MessageFilters()
+        : MessageFilters.decode(rows.single['value'] as String);
+  }
+
+  Future<void> saveFilters(MessageFilters rules) async {
+    await _db.insert('meta', {
+      'key': 'messageFilters',
+      'value': rules.encode(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    _filters = rules;
+  }
+
+  /// Filter at receipt so previews, unread counts and alerts cannot expose hidden text.
+  String? filterReason(
+    String thread,
+    ChatMessageView message,
+    DateTime receipt,
+  ) => _filters?.reason(thread, message, receivedAt: receipt);
+  static const hiddenLimit = 200;
+  Future<void> hideInbound(
+    String thread,
+    ChatMessageView m,
+    String reason,
+    DateTime receipt,
+  ) => _db.transaction((txn) async {
+    await txn.insert('meta', {
+      'key': 'hidden:$thread:${m.id}',
+      'value': jsonEncode({
+        'thread_key': thread,
+        'reason': reason,
+        'client_id': m.id,
+        'text': m.text,
+        'direction': 0,
+        'received_at': receipt.millisecondsSinceEpoch ~/ 1000,
+        'sent_at': m.time.millisecondsSinceEpoch ~/ 1000,
+        'sender_name': m.senderName,
+        'sender_prefix': m.senderPrefix,
+        'txt_type': m.txtType,
+        'snr': m.snr,
+        'path_length': m.pathLength,
+      }),
+    });
+    await txn.rawDelete(
+      "DELETE FROM meta WHERE rowid IN (SELECT rowid FROM meta WHERE key GLOB 'hidden:*' ORDER BY rowid DESC LIMIT -1 OFFSET ?)",
+      [hiddenLimit],
+    );
+  });
+
+  Future<List<HiddenMessage>> hiddenMessages() async {
+    final rows = await _db.query(
+      'meta',
+      where: "key GLOB 'hidden:*'",
+      orderBy: 'rowid DESC',
+    );
+    return rows.map((row) {
+      final data = jsonDecode(row['value'] as String) as Map<String, dynamic>;
+      return (
+        thread: data['thread_key'] as String,
+        reason: data['reason'] as String,
+        message: _messageFromRow(data),
+      );
+    }).toList();
+  }
+
+  Future<bool> resolveHidden(HiddenMessage item, {required bool restore}) =>
+      _db.transaction((txn) async {
+        final count = await txn.delete(
+          'meta',
+          where: 'key = ?',
+          whereArgs: ['hidden:${item.thread}:${item.message.id}'],
+        );
+        if (count == 0) return false;
+        if (restore)
+          return _insertMessage(
+            txn,
+            item.thread,
+            item.message,
+            receivedAt: item.message.receivedAt,
+          );
+        return true;
+      });
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
   /// test database.
@@ -531,7 +623,9 @@ class AppStore {
     }
     await _db.transaction((Transaction txn) async {
       await txn.delete('messages');
+      await txn.delete('meta', where: "key GLOB 'hidden:*'");
       await txn.delete('contacts');
+      await txn.delete('meta', where: "key = 'messageFilters'");
       await txn.delete('channels');
       await txn.delete('thread_state');
       await ChatLibrary.deleteRows(txn);
@@ -543,6 +637,7 @@ class AppStore {
       await txn.delete('meta', where: "key LIKE 'telemetryLimit:%'");
     });
     library.forget();
+    _filters = null;
     return archive;
   }
 
@@ -1781,6 +1876,11 @@ GROUP BY thread_key,direction
         where: 'thread_key = ?',
         whereArgs: <Object?>[threadKey],
       );
+      await txn.delete(
+        'meta',
+        where: 'instr(key, ?) = 1',
+        whereArgs: ['hidden:$threadKey:'],
+      );
       await ChatLibrary.deleteRows(txn, threadKey);
     });
     library.forget(threadKey);
@@ -1802,6 +1902,7 @@ GROUP BY thread_key,direction
   Future<void> clearAllHistory() async {
     await _db.transaction((Transaction txn) async {
       await txn.delete('messages');
+      await txn.delete('meta', where: "key GLOB 'hidden:*'");
       await txn.delete('thread_state');
       await ChatLibrary.deleteRows(txn);
     });

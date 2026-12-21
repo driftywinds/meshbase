@@ -1,4 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshbase/core/app_store.dart';
+import 'package:meshbase/core/radio/radio_controller.dart';
+import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'fixtures.dart';
+import 'radio_controller_test.dart' show scriptedTransport, channelMessageFrame;
+
 import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/message_filters.dart';
 
@@ -15,6 +23,59 @@ ChatMessageView incoming({
 );
 
 void main() {
+  sqfliteFfiInit();
+  test('filters handshake and live drain before previews and supports atomic restore, discard and clear', () async {
+    final db = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: AppStore.schemaVersion,
+        onCreate: (db, _) => AppStore.createSchema(db),
+      ),
+    );
+    await AppStore(db).saveFilters(MessageFilters(names: {'anne'}));
+    final store = AppStore(db);
+    addTearDown(store.close);
+    final model = testModel();
+    final controller = RadioController(model, store: store);
+    final radio = scriptedTransport(channelText: 'anne: ok');
+    await controller.attach(radio);
+    addTearDown(controller.disconnect);
+    var sent = false;
+    radio.onSend = (frame) {
+      radio.emit(
+        sent ? [PacketCode.noMoreMsgs] : channelMessageFrame('anne: test'),
+      );
+      sent = true;
+    };
+    await controller.refreshMessages();
+    expect(model.threadKeys, isEmpty);
+    expect(await store.loadUnreadCounts(), isEmpty);
+    expect(await store.loadThreads(), isEmpty);
+    final hidden = await store.hiddenMessages();
+    expect(hidden.map((e) => e.message.text), ['test', 'ok']);
+    expect(await store.resolveHidden(hidden.first, restore: true), isTrue);
+    expect(await store.resolveHidden(hidden.first, restore: true), isFalse);
+    expect((await store.loadThreads())['channel:0']!.single.text, 'test');
+    expect(await store.resolveHidden(hidden.last, restore: false), isTrue);
+    expect(await store.hiddenMessages(), isEmpty);
+    await store.hideInbound(
+      'contact:1',
+      incoming(),
+      'Blocked contact',
+      DateTime.now(),
+    );
+    await store.clearThread('contact:1');
+    expect(await store.hiddenMessages(), isEmpty);
+    await store.hideInbound(
+      'contact:1',
+      incoming(),
+      'Blocked contact',
+      DateTime.now(),
+    );
+    await store.clearAllHistory();
+    expect(await store.hiddenMessages(), isEmpty);
+    expect((await store.loadFilters()).names, {'anne'});
+  });
   test('channel phrases are literal and repeats require same channel, name and receipt window', () {
     final rules = MessageFilters.decode(
       MessageFilters(phrases: {'a.b'}, repeats: true).encode(),
