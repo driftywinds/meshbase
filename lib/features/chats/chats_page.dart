@@ -13,6 +13,7 @@ import '../../core/strings.dart';
 import '../connect/connect_page.dart';
 import 'chat_thread_page.dart' show deliveryStatusText;
 import 'message_search_page.dart';
+import 'outbox_page.dart';
 import 'retry_delivery.dart';
 import 'thread_route.dart';
 
@@ -58,7 +59,34 @@ class ChatsPage extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(Strings.tabChats),
+            title: controller == null
+                ? const Text(Strings.tabChats)
+                : InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OutboxPage(radio: controller!),
+                      ),
+                    ),
+                    child: Tooltip(
+                      message: 'Outbox',
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              Strings.tabChats,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Badge(
+                            isLabelVisible: model.queuedCount > 0,
+                            child: const Icon(Icons.outbox_outlined, size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
             actions: <Widget>[
               if (controller != null)
                 IconButton(
