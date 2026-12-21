@@ -6,6 +6,7 @@ import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_store.dart';
 import '../../core/error_text.dart';
 import '../../core/strings.dart';
+import 'telemetry_dashboard.dart';
 import 'telemetry_format.dart';
 
 class TelemetryHistoryPage extends StatefulWidget {
@@ -118,6 +119,24 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                         child: Text(
                           widget.name,
                           style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MeshbaseSpace.gutter,
+                        ),
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SensorDashboard(
+                                samples: samples,
+                                name: widget.name,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.multiline_chart),
+                          label: const Text('Compare readings'),
                         ),
                       ),
                       _Trends(samples: samples),
