@@ -1,6 +1,6 @@
 # Meshbase beyond protocol compatibility
 
-**Product roadmap proposal · Baseline v1.5.3**
+**Product roadmap proposal · Baseline v1.6.1**
 
 The release numbers below suggest a sequence for discussion. They carry no
 delivery commitments. See the [README](../README.md) for shipped features.
@@ -93,7 +93,7 @@ late ACKs when they can still be matched unambiguously.
   starred messages, local Saved Messages and bulk selection.
 - Add sender and date filters, in-thread search and jump to date.
 - Offer swipe-to-reply with readable quoted text and a byte-cost preview.
-  Evaluate interoperable conventions before adding reactions.
+  Use interoperable reaction formats with a first-send airtime notice.
 - Allow complete multipart sequences to collapse while preserving the
   original parts and their delivery details. Keep uncertain matches separate.
 - Show UTF-8 usage, multipart overhead and optional airtime estimates when
@@ -190,9 +190,6 @@ advanced tools behind relevant details and actions. Follow the
 
 - Add notification replies, share-sheet support, launcher shortcuts and a
   Quick Settings connection tile.
-- Offer resizable widgets with radio status, battery, unread counts,
-  pending sends and shortcuts to favourite conversations. Respect hidden
-  previews and show when information is stale.
 - Support predictive back, adaptive icons, optional dynamic colours,
   edge-to-edge layouts and responsive tablet, foldable and landscape views.
 - Use restrained haptics and motion for delivery changes, new messages,
@@ -215,16 +212,32 @@ Explain what is included before exporting or restoring anything.
 Priority and effort are planning estimates. Validate them against firmware
 support, Android behaviour and physical radio tests before scheduling.
 
-| Candidate release | Priority | Scope | Relative effort |
-| --- | --- | --- | --- |
-| v1.6 · Messaging | P0 | Delivery states, outbox, retry recovery, persistent drafts and notification replies | High |
-| v1.6 · Conversations | P1 | Pinning, archiving, bookmarks, search and multipart presentation | Medium |
-| v1.7 · Network | P1 | Health overview, diagnostics and local contact directory | High |
-| v1.7 · Insights | P2 | Contact statistics and smart notifications | Medium |
-| v1.8 · Offline use | P1 | Offline regions, backup and restore | High |
-| v1.8 · Field tools | P2 | Route comparison, coverage recording, telemetry dashboards and profiles | High |
-| v2.0 · Android | P1 | Widgets, native integrations, visual consistency and accessibility | High |
-| v2.0 · Larger screens | P3 | Tablet and foldable layouts, advanced automation review | Medium |
+| Candidate release | Scope |
+| --- | --- |
+| v1.7 | Reactions, local filters, unread inbox, channel retention, chat shortcuts and preferences, opt-in India preset and accessibility |
+| v1.8 | Detailed offline map packs, GPX trails, field drawings, terrain analysis and coverage heatmaps |
+| v1.9 | Live noise and battery trends, node watchlists and experimental delivery predictions |
+| v2.0 | Mesh health, troubleshooting guidance and field mode |
+
+### Future Android integrations
+
+Explore Android Auto voice replies and Wear OS notifications and actions in
+a later round. Keep previews private and make stale connection information
+explicit. The home-screen widget is parked. Meshbase targets Android only.
+Translation is outside the project scope.
+
+### Experimental work
+
+Label experimental controls and entry points **Experimental** and keep them
+off by default. This includes delivery prediction, automatic route selection,
+learned spam filtering and future voice or image transfers. The v1.7 filters
+are explicit local rules.
+
+Before enabling media, test interoperability and measure airtime with real
+radios. Start with direct messages, manual retrieval, short clips and small
+images stripped of metadata. Require confirmation with a packet estimate.
+Bound decoding, storage, retries and airtime. Prioritize text, allow cancellation
+and resume only missing fragments. Keep media out of v1.7.
 
 ## How to judge progress
 

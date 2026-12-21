@@ -532,3 +532,20 @@ reminder. The number counts conversations. Archived matches expand in
 place and stay archived. Pinned conversations appear once.
 Opening a conversation uses its normal unread divider. Return to the filter
 to continue reading or use Show all chats after the last conversation.
+
+## Shortcuts and local controls
+
+An exact, unique hashtag matching another joined channel opens that thread
+from a chip. Unknown names never create a channel. Tap a coordinate chip to
+open a temporary map pin. This respects the selected source and leaves the
+saved camera alone. Live maps can request tiles for the area after the tap.
+
+Use the composer plus button to share a public contact card. Search by name
+or key, then confirm the radio name, type, public key and recipient. The
+separate message must fit in one frame. It leaves drafts and local aliases
+alone. A changed destination invalidates confirmation.
+
+Settings → App offers keyboard focus and capitalization preferences.
+Long-press a text message for its UTF-8 byte count and, when recorded, the
+phone receipt time. Channel settings groups local alerts, retention and a
+shortcut to global filters. It works offline without fetching a channel key.
