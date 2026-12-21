@@ -343,8 +343,7 @@ void main() {
           expect(tester.widget<Text>(count).overflow, TextOverflow.ellipsis);
           expect(tester.widget<Text>(count).maxLines, 1);
 
-          // Both header icons use the accent token (the same tint as the
-          // action labels), with distinct glyph sizes (direction 20, sort 24)
+          // Both header icons match the count, with distinct glyph sizes
           // inside full 48dp tap targets.
           final Icon sortIcon = tester.widget<Icon>(
             find.descendant(of: sortWidget, matching: find.byIcon(Icons.sort)),
@@ -352,8 +351,8 @@ void main() {
           final Icon directionIcon = tester.widget<Icon>(
             find.descendant(of: directionWidget, matching: find.byType(Icon)),
           );
-          expect(sortIcon.color, MeshbasePalette.dark.accent);
-          expect(directionIcon.color, MeshbasePalette.dark.accent);
+          expect(sortIcon.color, MeshbasePalette.dark.textSecondary);
+          expect(directionIcon.color, MeshbasePalette.dark.textSecondary);
           expect(sortIcon.size, 24);
           expect(directionIcon.size, 20);
           expect(directionIcon.size!, lessThan(sortIcon.size!));
