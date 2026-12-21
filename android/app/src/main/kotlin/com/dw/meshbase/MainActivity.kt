@@ -88,6 +88,17 @@ class MainActivity : FlutterActivity() {
             ReplyReceiver.channel = this
             setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "shareProfile" -> {
+                        val link = call.argument<String>("link")
+                        result.success(link != null && runCatching {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, link)
+                            }
+                            startActivity(Intent.createChooser(send, "Share tuning profile"))
+                            true
+                        }.getOrDefault(false))
+                    }
                     "sound" -> {
                         val key = call.argument<String>("threadKey")
                         result.success(key != null && runCatching {
