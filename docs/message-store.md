@@ -500,3 +500,13 @@ the app runs. The interval starts at rule creation or the last matching
 receipt. A stale episode alerts once, subject to quiet hours and cooldown.
 No background scheduler or radio polling is involved. Clearing a node's
 history also removes the rule.
+
+## Channel history retention
+
+Channels default to keeping all history. On startup and radio resync, before
+loading unread boundaries, Meshbase applies the selected period to rows
+strictly older than the cutoff using this phone's receipt time. Starred
+messages, queued or sending messages, drafts and direct chats are protected.
+An old message restored from a backup is subject to the same policy.
+Policies stay local to this installation, keyed by channel slot, name and
+hash. They are excluded from backups. The selection does not modify the radio.

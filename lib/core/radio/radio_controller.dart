@@ -580,6 +580,7 @@ class RadioController implements RadioLink {
       contacts,
     );
     await _readPlan(store);
+    await store.expireChannelHistory();
     final unread = await store.loadUnreadState();
     model.applyRadio(
       device: deviceView,
@@ -634,6 +635,7 @@ class RadioController implements RadioLink {
       await store.saveOnboarding(decided);
     }
     if (device == null) return false;
+    await store.expireChannelHistory();
     final unread = await store.loadUnreadState();
     model.applyRadio(
       device: device,

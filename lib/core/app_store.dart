@@ -528,6 +528,7 @@ class AppStore {
       await txn.delete('messages');
       await txn.delete('contacts');
       await txn.delete('channels');
+      await txn.delete('meta', where: "key GLOB 'channelRetention/*'");
       await txn.delete('thread_state');
       await ChatLibrary.deleteRows(txn);
       // Heard rows belong to the radio that heard them; the archive above
@@ -1396,6 +1397,97 @@ GROUP BY thread_key,direction
           ),
         )
         .toList();
+  }
+
+  // Local-only policy, deliberately outside chat/* so importing a backup
+  // cannot enable automatic deletion. A reused slot must match the stored
+  // label and channel hash as well as the slot.
+  static const channelPeriods = [0, 7, 30, 90, 365];
+  static String _periodKey(ChatChannelView channel) =>
+      'channelRetention/${channel.id}';
+
+  static Future<int> _period(
+    DatabaseExecutor db,
+    ChatChannelView channel,
+  ) async {
+    final rows = await db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [_periodKey(channel)],
+    );
+    if (rows.isEmpty) return 0;
+    final saved = rows.single['value'];
+    for (final days in channelPeriods) {
+      if (saved == jsonEncode([channel.hash, channel.name, days])) return days;
+    }
+    return 0;
+  }
+
+  Future<int> channelRetention(ChatChannelView channel) =>
+      _period(_db, channel);
+
+  Future<void> setChannelRetention(ChatChannelView channel, int days) async {
+    if (!channelPeriods.contains(days)) throw ArgumentError.value(days);
+    if (days == 0) {
+      await _db.delete(
+        'meta',
+        where: 'key = ?',
+        whereArgs: [_periodKey(channel)],
+      );
+      return;
+    }
+    await _db.insert('meta', {
+      'key': _periodKey(channel),
+      'value': jsonEncode([channel.hash, channel.name, days]),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Run before reading history and unread boundaries, never while paging
+  /// through live conversations. Use the phone clock even for inbound rows.
+  Future<int> expireChannelHistory({DateTime? now}) async {
+    final instant = now ?? DateTime.now();
+    return _db.transaction((txn) async {
+      var count = 0;
+      final configured = await txn.rawQuery('''
+      SELECT c.* FROM channels c JOIN meta m ON m.key='channelRetention/' || c.id
+      ''');
+      for (final row in configured) {
+        final channel = ChatChannelView(
+          id: row['id']! as String,
+          name: row['name']! as String,
+          hash: row['hash']! as int,
+        );
+        final days = await _period(txn, channel);
+        if (days == 0) continue;
+        final deleted = await txn.delete(
+          'messages',
+          where: '''
+          thread_key = ? AND received_at < ?
+          AND (direction = 0 OR status NOT IN (?, ?))
+          AND NOT EXISTS (SELECT 1 FROM meta
+            WHERE key = 'chat/' || messages.thread_key || '/star/' || messages.client_id)
+        ''',
+          whereArgs: [
+            channel.key,
+            instant.subtract(Duration(days: days)).millisecondsSinceEpoch ~/
+                1000,
+            statusToInt(MessageStatus.queued),
+            statusToInt(MessageStatus.sending),
+          ],
+        );
+        if (deleted == 0) continue;
+        count += deleted;
+        // Keep a non-empty thread's high-water mark even when its exact
+        // row expired. Otherwise a saved read message can become unread.
+        await txn.delete(
+          'thread_state',
+          where: 'thread_key = ? AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_key = ?)',
+          whereArgs: [channel.key, channel.key],
+        );
+      }
+      return count;
+    });
   }
 
   // -------------------------------------------------------------- messages
