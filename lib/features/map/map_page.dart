@@ -2070,7 +2070,10 @@ class _MapPageState extends State<MapPage> {
                     onPressed: () async {
                       final region = await Navigator.push<OpenRegion>(
                         context,
-                        MaterialPageRoute(builder: (_) => const RegionPage()),
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RegionPage(center: _mapController.camera.center),
+                        ),
                       );
                       if (region != null && context.mounted)
                         await Navigator.push<void>(
