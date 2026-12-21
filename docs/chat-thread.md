@@ -524,3 +524,9 @@ separately from queue time in schema 10. Older history and backup restores
 fall back to the stored message time. A retry changes the last wire timestamp,
 and renaming a local channel sender or identical same-second messages can
 prevent matching. No room, CLI or binary reaction sending.
+
+## Unread inbox
+
+Tap Unread in Chats to show conversations with unread messages or a manual
+reminder. The number counts conversations. Archived matches expand in
+place and stay archived. Pinned conversations appear once.
