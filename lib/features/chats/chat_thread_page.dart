@@ -20,6 +20,7 @@ import '../../core/location/device_location.dart';
 import '../../core/mention_autocomplete.dart';
 import '../../core/multipart.dart';
 import '../../core/numbered_parts.dart';
+import '../../core/reactions.dart';
 import '../../core/strings.dart';
 import '../map/location_picker_page.dart';
 import 'composer_drafts.dart';
@@ -63,6 +64,7 @@ class ChatThreadPage extends StatefulWidget {
     this.deliveryStatusDisplay = DeliveryStatusDisplay.compact,
     this.mentionContacts = const <String>[],
     this.localNodeName = '',
+    this.reactionsEnabled = true,
     required this.threadKey,
     this.library,
     super.key,
@@ -71,6 +73,7 @@ class ChatThreadPage extends StatefulWidget {
   /// Stable route identity (`contact:<id>`, `channel:<id>` or `cli:<id>`).
   /// Unsent drafts are keyed by it, never by the editable display title, so a
   /// rename, advert change or duplicate title cannot move or disclose a draft.
+  final bool reactionsEnabled;
   final String threadKey;
   final ChatLibrary? library;
 
@@ -156,9 +159,15 @@ class ChatThreadPage extends StatefulWidget {
 }
 
 class _ChatThreadPageState extends State<ChatThreadPage> {
-  late final List<ChatMessageView> _messages = List<ChatMessageView>.of(
+  ReactionThread _project() => ReactionThread(
     widget.messages,
+    channel: widget.isChannel,
+    localName: widget.localNodeName,
+    peer: widget.title,
+    enabled: widget.reactionsEnabled && !widget.isCli,
   );
+  late ReactionThread _thread = _project();
+  List<ChatMessageView> get _messages => _thread.messages;
   final ScrollController _scroll = ScrollController();
   final Map<Key, GlobalKey> _messageKeys = <Key, GlobalKey>{};
   final GlobalKey _unreadDividerKey = GlobalKey();
@@ -238,11 +247,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       _showJump = false;
       _revealedTimestampId = null;
     }
-    if (!identical(oldWidget.messages, widget.messages)) {
-      _messages
-        ..clear()
-        ..addAll(widget.messages);
-    }
+    _thread = _project();
   }
 
   /// The jump button appears once the reader has scrolled well above the
@@ -547,6 +552,83 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         .showSnackBar(const SnackBar(content: Text(Strings.copiedToClipboard)));
   }
 
+  bool _reacting = false;
+  Future<void> _react(ChatMessageView target, String emoji) async {
+    if (_reacting) return;
+    final key = widget.threadKey;
+    final raw = Reaction.encode(target, emoji, channel: widget.isChannel);
+    if (utf8.encode(raw).length > (widget.maxTextBytes ?? maxDirectTextBytes))
+      return;
+    _reacting = true;
+    try {
+      if (widget.library?.reactionsAccepted != true) {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Send a reaction?'),
+            content: const SingleChildScrollView(
+              child: Text(
+                'Each reaction sends a short radio message. Compatible apps attach it to the original. Others may display the emoji and a code. Channel names are unverified.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Send reaction'),
+              ),
+            ],
+          ),
+        );
+        if (confirm != true || !mounted || widget.threadKey != key) return;
+        await widget.library?.acceptReactions();
+      }
+      if (!mounted ||
+          widget.threadKey != key ||
+          !_messages.any((m) => m.id == target.id) ||
+          _alreadySent(target, emoji))
+        return;
+      if (widget.onAccept != null) {
+        await widget.onAccept!([raw]);
+      } else {
+        widget.onSend?.call(raw);
+      }
+    } on Object {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not queue reaction')),
+        );
+    } finally {
+      _reacting = false;
+    }
+  }
+
+  bool _alreadySent(ChatMessageView target, String emoji) {
+    final raw = Reaction.encode(target, emoji, channel: widget.isChannel);
+    return widget.messages.any(
+      (m) =>
+          m.isOutbound &&
+          m.text == raw &&
+          m.status != MessageStatus.cancelled &&
+          m.status != MessageStatus.expired &&
+          m.status?.retryable != true,
+    );
+  }
+
+  bool _canReact(ChatMessageView m) =>
+      widget.reactionsEnabled &&
+      !widget.isCli &&
+      !m.isOutbound &&
+      m.txtType == 0 &&
+      (widget.onAccept != null || widget.onSend != null) &&
+      (!widget.isChannel ||
+          (m.senderName?.isNotEmpty == true &&
+              !m.senderName!.contains(RegExp(r'[\]\n\r]')))) &&
+      Reaction.parse(m, channel: widget.isChannel) == null;
+
   Future<void> _showMessageActions(ChatMessageView message) async {
     unawaited(_tryHaptic());
     final failed = message.status?.retryable == true && message.attempt < 255;
@@ -708,6 +790,34 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
+                        if (_canReact(message))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              children: [
+                                for (final emoji in Reaction.choices)
+                                  IconButton(
+                                    tooltip: 'React with $emoji',
+                                    onPressed: _alreadySent(message, emoji)
+                                        ? null
+                                        : () {
+                                            Navigator.pop(sheetContext);
+                                            unawaited(_react(message, emoji));
+                                          },
+                                    icon: Opacity(
+                                      opacity: _alreadySent(message, emoji)
+                                          ? 0.35
+                                          : 1,
+                                      child: Text(
+                                        emoji,
+                                        style: const TextStyle(fontSize: 22),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         Text(
                           message.text,
                           maxLines: 3,
@@ -1050,7 +1160,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   /// message is not in the loaded page, the marker waits at the top edge and
   /// moves to the real message once an older page brings it in.
   ({String? firstUnreadId, bool abovePage}) _unreadMarker() {
-    final firstId = widget.unreadFirstMessageId;
+    final firstId =
+        _thread.anchors[widget.unreadFirstMessageId] ??
+        widget.unreadFirstMessageId;
     if (widget.unreadAtOpen <= 0 || firstId == null) {
       return (firstUnreadId: null, abovePage: false);
     }
@@ -1200,6 +1312,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     ? null
                     : () => _reply(message),
                 child: _MessageRow(
+                  reactors: _thread.byId[message.id],
                   message: message,
                   isChannel: widget.isChannel,
                   isCli: widget.isCli,
@@ -2121,7 +2234,9 @@ class _ClaimedSenderShield extends StatelessWidget {
 /// One message: optional avatar and sender header, the bubble, and for a failed
 /// send the line that says how to retry.
 class _MessageRow extends StatelessWidget {
+  final Reactors? reactors;
   const _MessageRow({
+    this.reactors,
     required this.compact,
     required this.message,
     required this.isChannel,
@@ -2268,6 +2383,54 @@ class _MessageRow extends StatelessWidget {
                         },
                 ),
               ),
+              if (reactors != null)
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final entry in reactors!.entries)
+                      ActionChip(
+                        label: Text('${entry.key} ${entry.value.length}'),
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text('${entry.key} Reactions'),
+                            content: SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (isChannel)
+                                    const Padding(
+                                      padding: EdgeInsets.only(bottom: 12),
+                                      child: Text(Strings.channelWarningShort),
+                                    ),
+                                  for (final actor in entry.value)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 4,
+                                      ),
+                                      child: Text(
+                                        actor == null
+                                            ? Strings.you
+                                            : isChannel
+                                            ? 'Claimed name · $actor'
+                                            : actor,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               if (failed && onRetry != null)
                 Material(
                   type: MaterialType.transparency,
@@ -2608,7 +2771,9 @@ class _Bubble extends StatelessWidget {
             ? const EdgeInsets.fromLTRB(12, 5, 10, 4)
             : const EdgeInsets.fromLTRB(13, 8, 11, 6),
         child: _BubbleContent(
-          text: message.text,
+          text: isCli
+              ? message.text
+              : Reaction.preview(message, channel: isChannel),
           textStyle: textStyle,
           timeText: timeText,
           metaStyle: metaStyle,

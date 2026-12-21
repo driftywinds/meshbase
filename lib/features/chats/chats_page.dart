@@ -9,6 +9,7 @@ import '../../core/chat_library.dart';
 import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/reactions.dart';
 import '../../core/strings.dart';
 import '../connect/connect_page.dart';
 import 'chat_thread_page.dart' show deliveryStatusText;
@@ -480,15 +481,18 @@ class _ThreadRow extends StatelessWidget {
     final previewStatus = message != null && message.isOutbound
         ? message.status
         : null;
+    final displayText = message == null || isCli
+        ? message?.text ?? ''
+        : Reaction.preview(message, channel: isChannel);
     final ownPreview = message == null
         ? Strings.noMessagesYet
         : message.isOutbound
-        ? '${Strings.you}: ${message.text}'
-        : message.text;
+        ? '${Strings.you}: $displayText'
+        : displayText;
     final preview = message == null
         ? Strings.noMessagesYet
         : isChannel && message.senderName != null && !message.isOutbound
-        ? '${model.channelSenderLabel(message.senderName!)}: ${message.text}'
+        ? '${model.channelSenderLabel(message.senderName!)}: $displayText'
         : previewStatus == null || previewStatus == MessageStatus.acknowledged
         ? ownPreview
         : '$ownPreview · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? ' · Waiting for ACK' : ''}';

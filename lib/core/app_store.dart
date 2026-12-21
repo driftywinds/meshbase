@@ -77,7 +77,7 @@ class AppStore {
     }
   }
 
-  static const int schemaVersion = 9;
+  static const int schemaVersion = 10;
 
   static Future<Database> _openAt(String path) => openDatabase(
     path,
@@ -196,6 +196,10 @@ class AppStore {
       await db.execute('ALTER TABLE messages ADD COLUMN ack_trip_ms INTEGER');
     }
     if (oldVersion < 9 && newVersion >= 9) await _createTelemetry(db);
+    if (oldVersion < 10 && newVersion >= 10)
+      await db.execute(
+        "ALTER TABLE messages ADD COLUMN wire_timestamp INTEGER",
+      );
   }
 
   /// Creates the current schema. Shared with tests that open an in-memory
@@ -243,6 +247,7 @@ class AppStore {
         snr REAL,
         path_length INTEGER,
         ack_trip_ms INTEGER,
+        wire_timestamp INTEGER,
         dedupe_key TEXT NOT NULL UNIQUE
       )
     ''');
@@ -1507,6 +1512,7 @@ GROUP BY thread_key,direction
       'direction': message.isOutbound ? 1 : 0,
       'text': message.text,
       'sent_at': seconds,
+      'wire_timestamp': message.wireTimestamp,
       'received_at': receivedSeconds,
       'status': statusToInt(message.status),
       'ack_tag': ackTag,
@@ -1524,11 +1530,15 @@ GROUP BY thread_key,direction
 
   Future<void> updateMessageStatus(
     String clientId,
-    MessageStatus? status,
-  ) async {
+    MessageStatus? status, {
+    int? wireTimestamp,
+  }) async {
     await _db.update(
       'messages',
-      <String, Object?>{'status': statusToInt(status)},
+      <String, Object?>{
+        'status': statusToInt(status),
+        'wire_timestamp': ?wireTimestamp,
+      },
       where: 'client_id = ? AND status != ?',
       whereArgs: <Object?>[clientId, statusToInt(MessageStatus.acknowledged)],
     );
@@ -1615,6 +1625,7 @@ GROUP BY thread_key,direction
     isOutbound: (row['direction']! as int) == 1,
     time: storedMessageTime(row['sent_at']! as int, row['received_at']! as int),
     receivedAt: _receivedAtFromRow(row),
+    wireTimestamp: row['wire_timestamp'] as int?,
     status: statusFromInt(row['status'] as int?),
     senderName: row['sender_name'] as String?,
     txtType: row['txt_type'] as int? ?? 0,

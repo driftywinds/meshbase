@@ -21,6 +21,7 @@ import '../notifications.dart';
 import '../notifications/alert_rules.dart';
 import '../notifications/telemetry_alert.dart';
 import '../onboarding.dart';
+import '../reactions.dart';
 import '../strings.dart';
 import '../theme_preference.dart';
 import '../toolbar_config.dart';
@@ -1687,13 +1688,17 @@ class RadioController implements RadioLink {
         )) {
       return;
     }
+    final preview = Reaction.preview(
+      view,
+      channel: threadKey.startsWith('channel:'),
+    );
     final body = switch (message) {
       ContactMessage m when m.textType == 1 || m.textType == 3 => null,
       ChannelDataMessage() => null,
       _ =>
         view.senderName == null
-            ? view.text
-            : '${model.channelSenderLabel(view.senderName!)}: ${view.text}',
+            ? preview
+            : '${model.channelSenderLabel(view.senderName!)}: $preview',
     };
     if (body == null || body.isEmpty) return;
     final channel = threadKey.startsWith('channel:')
@@ -2225,6 +2230,7 @@ class RadioController implements RadioLink {
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
+            wireTimestamp: m.timestamp,
             txtType: m.textType,
             senderPrefix: m.senderPrefix == null
                 ? null
@@ -2256,6 +2262,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
+            wireTimestamp: m.timestamp,
             txtType: 0,
             snr: m.snr,
             pathLength: decodeIncomingPathLength(m.pathLength),
@@ -2656,6 +2663,7 @@ class RadioController implements RadioLink {
             text: m.text,
             isOutbound: false,
             time: _timeOf(m.timestamp),
+            wireTimestamp: m.timestamp,
             txtType: m.textType,
             senderPrefix: m.senderPrefix == null
                 ? null
@@ -2685,6 +2693,7 @@ class RadioController implements RadioLink {
             isOutbound: false,
             senderName: parts.$1,
             time: _timeOf(m.timestamp),
+            wireTimestamp: m.timestamp,
             txtType: 0,
             snr: m.snr,
             pathLength: decodeIncomingPathLength(m.pathLength),
@@ -3030,8 +3039,16 @@ class RadioController implements RadioLink {
     }
 
     try {
-      model.updateMessageStatus(messageId, MessageStatus.sending);
-      await store?.updateMessageStatus(messageId, MessageStatus.sending);
+      model.updateMessageStatus(
+        messageId,
+        MessageStatus.sending,
+        wireTimestamp: timestamp,
+      );
+      await store?.updateMessageStatus(
+        messageId,
+        MessageStatus.sending,
+        wireTimestamp: timestamp,
+      );
       if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
         return;
       if (threadKey.startsWith('cli:')) {

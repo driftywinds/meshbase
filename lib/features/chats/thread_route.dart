@@ -385,6 +385,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               contact.claimedNodeName,
           ],
           localNodeName: channelPrefix,
+          reactionsEnabled: isChannel || contact?.type == ContactType.chat,
         );
       },
     );
