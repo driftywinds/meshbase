@@ -467,3 +467,12 @@ The responding six-byte prefix must identify one full key among current
 contacts and the connected radio. Unknown or ambiguous responses remain live
 only. Switching radios archives and clears this table with the rest of the
 radio data. Clearing messages does not clear live telemetry history.
+
+## Composer drafts
+
+Direct and channel drafts live in the same local SQLite database as chat
+history, keyed by stable thread identity under the chat/ prefix in meta.
+CLI input can include credentials and stays in memory. Clearing history
+also clears the associated saved drafts. Switching radios archives these
+rows with their messages and removes them from the active database.
+A storage error leaves the current edit available in memory.
