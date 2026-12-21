@@ -14,6 +14,8 @@ import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../chats/cli_transcript_page.dart';
 import '../chats/thread_route.dart';
+import '../map/field_layers.dart';
+import '../map/field_trace.dart';
 import '../settings/input_dialog.dart';
 import '../tools/insights_page.dart';
 import 'contact_edit_page.dart';
@@ -598,7 +600,24 @@ class ContactDetailPage extends StatelessWidget {
   Future<void> _tracePath(BuildContext context, ContactView contact) async {
     final radio = controller!;
     await _guard(context, () async {
+      final identity = model.device?.publicKeyHex;
       final event = await radio.tracePath(contact);
+      if (identity != null && model.device?.publicKeyHex == identity) {
+        try {
+          await FieldTrace.save(
+            await FieldStore.open(),
+            identity,
+            contact.displayName,
+            event.data,
+          );
+        } on Object {
+          if (context.mounted)
+            _snack(
+              context,
+              'Trace received. Local history could not be saved.',
+            );
+        }
+      }
       if (!context.mounted) return;
       final data = event.data;
       final snrs = data.hopSnrs

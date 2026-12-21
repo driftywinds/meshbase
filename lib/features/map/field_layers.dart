@@ -9,6 +9,7 @@ import '../../core/app_model.dart';
 import '../../core/app_store.dart';
 import '../../core/radio/radio_controller.dart';
 import 'coverage_page.dart';
+import 'field_trace.dart';
 import 'map_markers.dart';
 
 typedef FieldPin = ({String label, LatLng point});
@@ -18,7 +19,8 @@ enum FieldKind {
   shared('Shared coordinates', Icons.chat_bubble_outline),
   activity('Adverts in the last hour', Icons.schedule),
   sensor('Telemetry GPS', Icons.sensors),
-  coverage('Coverage session', Icons.radar);
+  coverage('Coverage session', Icons.radar),
+  trace('Observed paths', Icons.route_outlined);
 
   const FieldKind(this.title, this.icon);
   final String title;
@@ -159,6 +161,42 @@ class _FieldLayersState extends State<FieldLayers> {
         selected.remove(kind);
       } else {
         switch (kind) {
+          case FieldKind.trace:
+            final radio = widget.model.device?.publicKeyHex;
+            if (radio == null) throw StateError('Radio unavailable');
+            final db = await FieldStore.open();
+            final traces = await FieldTrace.list(db, radio);
+            if (!mounted) return;
+            final chosen = await Navigator.push<FieldTrace>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TraceBrowser(
+                  model: widget.model,
+                  items: traces,
+                  clear: () =>
+                      db.delete('traces', where: 'radio=?', whereArgs: [radio]),
+                ),
+              ),
+            );
+            if (chosen == null ||
+                !mounted ||
+                widget.model.device?.publicKeyHex != radio)
+              return;
+            selected[kind] = [
+              for (final hop in chosen.resolve(widget.model))
+                if (hop.point case final point?)
+                  (label: hop.label, point: point),
+            ];
+            if (selected[kind]!.length == 1) {
+              widget.camera.move(selected[kind]!.first.point, 15);
+            } else if (selected[kind]!.isNotEmpty)
+              widget.camera.fitCamera(
+                CameraFit.coordinates(
+                  coordinates: selected[kind]!.map((p) => p.point).toList(),
+                  padding: const EdgeInsets.all(60),
+                  maxZoom: 15,
+                ),
+              );
           case FieldKind.coverage:
             final db = await FieldStore.open();
             if (!mounted) return;
@@ -329,7 +367,9 @@ Widget fieldMarkers(
             child: CircleAvatar(
               backgroundColor: context.palette.surface,
               foregroundColor: context.palette.accent,
-              child: Icon(layer.key.icon, size: 20),
+              child: layer.key == FieldKind.trace
+                  ? Text(pin.label.split('.').first)
+                  : Icon(layer.key.icon, size: 20),
             ),
           ),
         ),
