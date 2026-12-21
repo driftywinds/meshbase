@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+  test(
+    'wallpaper accents keep semantic surfaces, retain contrast and are opt in',
+    () async {
+      final model = AppModel();
+      final db = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (db, _) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      addTearDown(store.close);
+      expect(model.systemAccent, isFalse);
+      expect(await store.loadSystemAccent(), isFalse);
+      await store.saveSystemAccent(true);
+      expect(await store.loadSystemAccent(), isTrue);
+      for (final mode in Brightness.values) {
+        for (final seed in [0xff102233, 0xffefbf80, -112233]) {
+          final theme = MeshbaseTheme.wallpaper(mode, seed);
+          final p = MeshbasePalette.fromTheme(theme);
+          expect(
+            p.ground,
+            mode == Brightness.dark
+                ? MeshbasePalette.dark.ground
+                : MeshbasePalette.light.ground,
+          );
+          final a = p.accent.computeLuminance() + .05;
+          final b = p.onAccent.computeLuminance() + .05;
+          expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+        }
+      }
+    },
+  );
+}

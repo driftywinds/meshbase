@@ -122,6 +122,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
   @override
   void initState() {
     super.initState();
+    unawaited(_refreshAccent());
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     _eventSubscription = _controller.events.listen(_onRadioEvent);
     ChatNotifications.ensureHandler();
@@ -146,9 +147,22 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     }
   }
 
+  Future<void> _refreshAccent() async {
+    try {
+      final seed = await const MethodChannel('com.dw.meshbase/link')
+          .invokeMethod<int>('systemAccent');
+      if (mounted) _model.setAccentSeed(seed);
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+  }
+
   void _onLifecycleState(AppLifecycleState state) {
     final active = state == AppLifecycleState.resumed;
     _model.setAppActive(active);
+    if (active) unawaited(_refreshAccent());
     if (active) {
       unawaited(_checkStale());
       unawaited(_controller.refreshMessages());
@@ -347,6 +361,7 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
     return ListenableBuilder(
       listenable: _model,
       builder: (BuildContext context, Widget? _) {
+        final seed = _model.systemAccent ? _model.accentSeed : null;
         return MaterialApp(
           title: Strings.appName,
           navigatorKey: _navigatorKey,
@@ -354,8 +369,12 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
           navigatorObservers: <NavigatorObserver>[threadRouteObserver],
           scaffoldMessengerKey: _messengerKey,
           debugShowCheckedModeBanner: false,
-          theme: MeshbaseTheme.light(accent: _model.accent),
-          darkTheme: MeshbaseTheme.dark(accent: _model.accent),
+          theme: seed == null
+              ? MeshbaseTheme.light(accent: _model.accent)
+              : MeshbaseTheme.wallpaper(Brightness.light, seed),
+          darkTheme: seed == null
+              ? MeshbaseTheme.dark(accent: _model.accent)
+              : MeshbaseTheme.wallpaper(Brightness.dark, seed),
           themeMode: switch (_model.themeMode) {
             AppThemeMode.dark => ThemeMode.dark,
             AppThemeMode.light => ThemeMode.light,
