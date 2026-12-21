@@ -78,6 +78,12 @@ class _ChatsPageState extends State<ChatsPage> {
             )
             .toList();
 
+        Widget heading(String title, {required bool first}) => SectionHeader(
+          title,
+          topPadding: first && archived.isEmpty
+              ? MeshbaseSpace.xs
+              : MeshbaseSpace.xl,
+        );
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 12,
@@ -169,8 +175,7 @@ class _ChatsPageState extends State<ChatsPage> {
                       ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
+                        horizontal: MeshbaseSpace.gutter,
                       ),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
@@ -234,7 +239,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         ],
                       ),
                     if (pins.isNotEmpty) ...[
-                      const SectionHeader(Strings.pinnedChats),
+                      heading(Strings.pinnedChats, first: true),
                       for (final entry in pins)
                         _ThreadRow(
                           model: model,
@@ -244,7 +249,7 @@ class _ChatsPageState extends State<ChatsPage> {
                         ),
                     ],
                     if (channelEntries.isNotEmpty) ...<Widget>[
-                      const SectionHeader(Strings.channelsSection),
+                      heading(Strings.channelsSection, first: pins.isEmpty),
                       for (final entry in channelEntries)
                         _ThreadRow(
                           model: model,
@@ -254,7 +259,10 @@ class _ChatsPageState extends State<ChatsPage> {
                         ),
                     ],
                     if (directEntries.isNotEmpty) ...<Widget>[
-                      const SectionHeader(Strings.directMessagesSection),
+                      heading(
+                        Strings.directMessagesSection,
+                        first: pins.isEmpty && channelEntries.isEmpty,
+                      ),
                       for (final entry in directEntries)
                         _ThreadRow(
                           model: model,
