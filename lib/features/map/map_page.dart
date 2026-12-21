@@ -18,6 +18,7 @@ import '../../core/strings.dart';
 import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
 import 'device_location_feedback.dart';
+import 'field_layers.dart';
 import 'map_declutter.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
@@ -82,6 +83,7 @@ class _MapPageState extends State<MapPage> {
       widget.mapController ?? MapController();
   late final bool _ownsMapController = widget.mapController == null;
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
+  Map<FieldKind, List<FieldPin>> _layers = {};
   bool _tileError = false;
   bool _hasPendingTile = false;
   bool _stateLoadFailed = false;
@@ -1931,6 +1933,7 @@ class _MapPageState extends State<MapPage> {
                           _buildLabelMarker(label),
                       ],
                     ),
+                  if (_layers.isNotEmpty) fieldMarkers(context, _layers),
                   // The phone's own position is a separate layer: it is not a
                   // MeshCore node, so it never joins declutter/clustering or
                   // the "N shown / contact / self" legend.
@@ -1961,7 +1964,9 @@ class _MapPageState extends State<MapPage> {
                 _buildTileErrorStrip()
               else if (_hasPendingTile)
                 _buildTileLoadingIndicator(),
-              if (allMarkers.isEmpty && widget.region == null)
+              if (allMarkers.isEmpty &&
+                  widget.region == null &&
+                  _layers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
                   // Leave the bottom-right corner clear for the location control.
@@ -2005,6 +2010,33 @@ class _MapPageState extends State<MapPage> {
                 _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
               ),
               _buildFilterButton(context, topOffset),
+              if (_selectedMarkerId == null)
+                Positioned(
+                  right: MeshbaseSpace.md,
+                  bottom: 106,
+                  child: IconButton.filledTonal(
+                    tooltip: 'Field layers',
+                    icon: Badge.count(
+                      count: _layers.length,
+                      isLabelVisible: _layers.isNotEmpty,
+                      child: const Icon(Icons.layers_outlined),
+                    ),
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      showDragHandle: true,
+                      builder: (_) => FieldLayers(
+                        camera: _mapController,
+                        model: widget.model,
+                        store: widget.controller?.store,
+                        initial: _layers,
+                        onUpdate: (layers) {
+                          if (mounted) setState(() => _layers = layers);
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.region == null)
                 Positioned(
                   right: MeshbaseSpace.md,
