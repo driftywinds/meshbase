@@ -55,6 +55,7 @@ void main() {
     'migration preserves existing metadata and adds scoped bounded history',
     () async {
       await db.execute('DROP TABLE telemetry');
+      await db.execute('ALTER TABLE messages DROP COLUMN wire_timestamp');
       await db.insert('meta', {'key': 'test', 'value': 'kept'});
       await AppStore.migrate(db, 8, AppStore.schemaVersion);
       expect((await db.query('meta')).single['value'], 'kept');

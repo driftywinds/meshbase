@@ -101,8 +101,8 @@ void main() {
   });
 
   group('heard_nodes store', () {
-    test('the schema is v9 and has a radio-scoped heard_nodes table', () async {
-      expect(AppStore.schemaVersion, 9);
+    test('the schema is v10 and has a radio-scoped heard_nodes table', () async {
+      expect(AppStore.schemaVersion, 10);
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'heard_nodes'",
       );
@@ -673,6 +673,7 @@ void main() {
             await db.execute('ALTER TABLE messages DROP COLUMN snr');
             await db.execute('ALTER TABLE messages DROP COLUMN path_length');
             await db.execute('ALTER TABLE messages DROP COLUMN ack_trip_ms');
+            await db.execute('ALTER TABLE messages DROP COLUMN wire_timestamp');
             if (deviceValue != null) {
               await db.insert('meta', <String, Object?>{
                 'key': 'device',
