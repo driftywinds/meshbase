@@ -49,8 +49,8 @@ It ships Dark (default), Light and System themes with six curated accents
   unread counts and a jump-to-unread divider. Channel bubbles label sender names
   as claimed and offer `@[Name]` autocomplete; a channel can notify for mentions
   only using a local text match.
-- **Telemetry history** — Review up to 250 local samples per node, plot
-  numeric readings and clear history. Samples can include reported locations.
+- **Telemetry history** — Compare numeric readings for two nodes on a shared
+  timeline, adjust retention, export CSV and clear history. Samples can include reported locations.
 - **Contacts** — Scan a contact QR or show your own, add a contact by public key,
   or import an advert. Edit the full contact frame, keep a private local display
   name, refresh one contact, request telemetry, trace a known path with hop SNRs,
@@ -68,8 +68,10 @@ It ships Dark (default), Light and System themes with six curated accents
   Camera and filters persist across launches. Radio settings has a map location
   picker with a crosshair, optional phone fix or manual coordinates. **Go to my
   location** draws a separate phone dot; it is never a node position. Node
-  positions come from radio or advert reports, and tiles are never downloaded as
-  an offline map.
+  positions come from radio or advert reports. **Offline maps** lets you save
+  a simplified OpenFreeMap vector extract around the map center or import
+  GeoJSON. Downloading shares nearby tile coordinates with OpenFreeMap.
+  Switch between Live and Downloaded in the [map library](docs/maps.md#offline-vector-regions).
 - **Radio settings and channels** — Tune frequency, bandwidth, spreading factor,
   coding rate and TX power; with the corresponding firmware support, toggle
   repeat, edit the advertised name and location, send adverts, choose path hash
