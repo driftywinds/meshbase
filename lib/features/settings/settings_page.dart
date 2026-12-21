@@ -29,6 +29,7 @@ import '../tools/custom_vars_page.dart';
 import '../tools/insights_page.dart';
 import '../tools/stats_page.dart';
 import 'alert_rules_page.dart';
+import 'app_font_tile.dart';
 import 'backup_page.dart';
 import 'channels_page.dart';
 import 'input_dialog.dart';
@@ -610,6 +611,8 @@ class _AppTabState extends State<_AppTab> {
                     ],
                   ),
                 ),
+                Divider(height: 1, color: context.palette.outline),
+                AppFontTile(widget.model),
                 Divider(height: 1, color: context.palette.outline),
                 if (widget.controller?.store != null)
                   ListTile(

@@ -503,14 +503,18 @@ const Clip kMenuClip = Clip.antiAlias;
 abstract final class MeshbaseTheme {
   /// The dark theme. With no arguments this is pixel-for-pixel the original
   /// hand-tuned dark appearance (ADR-0002, preserved by ADR-0007).
-  static ThemeData dark({MeshbaseAccent accent = MeshbaseAccent.green}) =>
-      _build(MeshbasePalette.forAccent(Brightness.dark, accent));
+  static ThemeData dark({
+    MeshbaseAccent accent = MeshbaseAccent.green,
+    String? font,
+  }) => _build(MeshbasePalette.forAccent(Brightness.dark, accent), font);
 
   /// The light theme. [accent] selects one of the curated accent variants.
-  static ThemeData light({MeshbaseAccent accent = MeshbaseAccent.green}) =>
-      _build(MeshbasePalette.forAccent(Brightness.light, accent));
+  static ThemeData light({
+    MeshbaseAccent accent = MeshbaseAccent.green,
+    String? font,
+  }) => _build(MeshbasePalette.forAccent(Brightness.light, accent), font);
 
-  static ThemeData wallpaper(Brightness brightness, int seed) {
+  static ThemeData wallpaper(Brightness brightness, int seed, {String? font}) {
     final scheme = ColorScheme.fromSeed(
       seedColor: Color(seed),
       brightness: brightness,
@@ -525,10 +529,11 @@ abstract final class MeshbaseTheme {
         accentContainer: scheme.primaryContainer,
         onAccentContainer: scheme.onPrimaryContainer,
       ),
+      font,
     );
   }
 
-  static ThemeData _build(MeshbasePalette p) {
+  static ThemeData _build(MeshbasePalette p, String? font) {
     final scheme =
         ColorScheme.fromSeed(
           seedColor: p.accent,
@@ -612,6 +617,7 @@ abstract final class MeshbaseTheme {
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.lg));
 
     return ThemeData(
+      fontFamily: font,
       useMaterial3: true,
       brightness: p.brightness,
       colorScheme: scheme,
@@ -638,6 +644,7 @@ abstract final class MeshbaseTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: font,
           fontSize: 21,
           height: 1.25,
           fontWeight: FontWeight.w600,
@@ -711,6 +718,7 @@ abstract final class MeshbaseTheme {
         iconColor: p.textSecondary,
         textColor: p.textPrimary,
         subtitleTextStyle: TextStyle(
+          fontFamily: font,
           fontSize: 13,
           height: 1.3,
           color: p.textSecondary,
@@ -769,12 +777,14 @@ abstract final class MeshbaseTheme {
           borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.xl)),
         ),
         titleTextStyle: TextStyle(
+          fontFamily: font,
           fontSize: 20,
           height: 1.3,
           fontWeight: FontWeight.w600,
           color: p.textPrimary,
         ),
         contentTextStyle: TextStyle(
+          fontFamily: font,
           fontSize: 15,
           height: 1.4,
           color: p.textSecondary,
@@ -795,7 +805,11 @@ abstract final class MeshbaseTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: p.surfaceHigh,
-        contentTextStyle: TextStyle(fontSize: 14, color: p.textPrimary),
+        contentTextStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 14,
+          color: p.textPrimary,
+        ),
         actionTextColor: p.accent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.md)),
@@ -814,7 +828,11 @@ abstract final class MeshbaseTheme {
           ),
           side: BorderSide(color: p.outline),
         ),
-        textStyle: TextStyle(fontSize: 15, color: p.textPrimary),
+        textStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 15,
+          color: p.textPrimary,
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: p.accent,
@@ -878,7 +896,11 @@ abstract final class MeshbaseTheme {
             Radius.circular(MeshbaseRadius.sm),
           ),
         ),
-        textStyle: TextStyle(fontSize: 12, color: p.textPrimary),
+        textStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 12,
+          color: p.textPrimary,
+        ),
       ),
     );
   }
