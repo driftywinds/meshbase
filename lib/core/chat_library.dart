@@ -20,6 +20,10 @@ class ChatLibrary extends ChangeNotifier {
     }
   }
 
+  bool starred(String key, String id) =>
+      _values.containsKey('$_prefix$key/star/$id');
+  Future<void> toggleStar(String key, String id) => _toggle(key, 'star/$id');
+
   bool marked(String key) => _values.containsKey('$_prefix$key/unread');
   Future<void> toggleMarked(String key) => _toggle(key, 'unread');
   Future<void> opened(String key) async {

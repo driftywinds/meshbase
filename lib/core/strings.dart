@@ -9,6 +9,9 @@ abstract final class Strings {
   static const markUnread = 'Mark as unread';
   static const markedUnread = 'Marked unread';
   static const removeReminder = 'Clear unread reminder';
+  static const starMessage = 'Star message';
+  static const unstar = 'Remove star';
+  static const starredMessages = 'Starred messages';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';
