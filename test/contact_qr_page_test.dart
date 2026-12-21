@@ -102,6 +102,16 @@ void main() {
     expect(find.text(groupedHexForDisplay(_friendKey)), findsOneWidget);
     expect(find.text(Strings.qrChannelNotSupported), findsNothing);
 
+    tester.view.physicalSize = const Size(320, 740);
+    await tester.pumpAndSettle();
+    final add = tester.getRect(
+      find.widgetWithText(FilledButton, Strings.addScannedContactAction),
+    );
+    final scan = tester.getRect(
+      find.widgetWithText(TextButton, Strings.scanAgainAction),
+    );
+    expect(scan.left - add.right >= 12 || scan.top - add.bottom >= 12, isTrue);
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text(Strings.addScannedContactAction));
     await tester.pumpAndSettle();
 

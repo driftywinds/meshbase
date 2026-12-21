@@ -364,21 +364,21 @@ class _ScannedContactCard extends StatelessWidget {
                 monospace: true,
               ),
               const SizedBox(height: MeshbaseSpace.md),
-              Row(
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: MeshbaseSpace.md,
+                overflowSpacing: MeshbaseSpace.md,
                 children: <Widget>[
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: connected && !adding ? onAdd : null,
-                      child: adding
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text(Strings.addScannedContactAction),
-                    ),
+                  FilledButton(
+                    onPressed: connected && !adding ? onAdd : null,
+                    child: adding
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(Strings.addScannedContactAction),
                   ),
-                  const SizedBox(width: MeshbaseSpace.sm),
                   TextButton(
                     onPressed: onScanAgain,
                     child: const Text(Strings.scanAgainAction),

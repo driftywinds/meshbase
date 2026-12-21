@@ -175,14 +175,19 @@ class ContactDetailPage extends StatelessWidget {
                   ),
                 ),
               if (controller?.store != null && contact.type == ContactType.chat)
-                Center(
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.insights),
-                    label: const Text('Delivery insights'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            InsightsPage(radio: controller!, contact: contact),
+                Padding(
+                  padding: const EdgeInsets.only(top: MeshbaseSpace.md),
+                  child: Center(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.insights),
+                      label: const Text('Delivery insights'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => InsightsPage(
+                            radio: controller!,
+                            contact: contact,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -283,7 +288,7 @@ class ContactDetailPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   MeshbaseSpace.gutter,
-                  MeshbaseSpace.sm,
+                  MeshbaseSpace.md,
                   MeshbaseSpace.gutter,
                   0,
                 ),
@@ -531,6 +536,7 @@ class ContactDetailPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.removeContactConfirmTitle),
         content: const Text(Strings.removeContactConfirmBody),
         actions: <Widget>[
@@ -655,6 +661,7 @@ class ContactDetailPage extends StatelessWidget {
       final apply = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text(Strings.pathDiscoveryAction),
           content: SelectableText(
             '${Strings.pathOutLabel}: '

@@ -219,7 +219,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                 ),
               ),
               if (contact != null) ...<Widget>[
-                const SizedBox(height: MeshbaseSpace.sm),
+                const SizedBox(height: MeshbaseSpace.md),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: MeshbaseSpace.gutter,
@@ -232,7 +232,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                   ),
                 ),
               ] else if (node.canAddToContacts) ...<Widget>[
-                const SizedBox(height: MeshbaseSpace.sm),
+                const SizedBox(height: MeshbaseSpace.md),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: MeshbaseSpace.gutter,
