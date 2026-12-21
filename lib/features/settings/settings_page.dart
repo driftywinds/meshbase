@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/theme/motion.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
@@ -162,6 +163,7 @@ class _AppTabState extends State<_AppTab> {
   }
 
   void _setThemeMode(AppThemeMode mode) {
+    if (widget.model.themeMode != mode) unawaited(selectionFeedback(context));
     final controller = widget.controller;
     if (controller == null) {
       widget.model.setThemeMode(mode);
@@ -171,6 +173,7 @@ class _AppTabState extends State<_AppTab> {
   }
 
   void _setAccent(MeshbaseAccent accent) {
+    if (widget.model.accent != accent) unawaited(selectionFeedback(context));
     final controller = widget.controller;
     if (controller == null) {
       widget.model.setAccent(accent);
