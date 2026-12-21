@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/meshbase_theme.dart';
 import '../../core/notifications.dart';
 import '../../core/profile_link.dart';
 import '../../core/radio/radio_controller.dart';
@@ -255,10 +256,12 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
                 const Text(
                   'Only save profiles from sources you trust. Import stores a local copy. To apply it later, open Tuning profiles and review the radio settings.',
                 ),
-                if (value.profile.repeat)
+                if (value.profile.repeat) ...[
+                  const SizedBox(height: MeshbaseSpace.sm),
                   const Text(
                     'Repeat requires a permitted frequency on the target radio.',
                   ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: name,
@@ -271,10 +274,13 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
                     errorMaxLines: 4,
                   ),
                 ),
-                if (d == null || widget.radio.store == null)
+                if (d == null || widget.radio.store == null) ...[
+                  const SizedBox(height: MeshbaseSpace.lg),
                   const Text(
                     'Connect a radio first, then reopen or paste this link.',
                   ),
+                ],
+                const SizedBox(height: MeshbaseSpace.lg),
                 FilledButton(
                   onPressed: saving || d == null || widget.radio.store == null
                       ? null

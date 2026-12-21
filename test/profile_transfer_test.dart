@@ -103,6 +103,13 @@ void main() {
         isEmpty,
       );
       await tester.ensureVisible(find.text('Save profile'));
+      expect(
+        tester
+                .getTopLeft(find.widgetWithText(FilledButton, 'Save profile'))
+                .dy -
+            tester.getBottomLeft(find.byType(TextField).last).dy,
+        greaterThanOrEqualTo(16),
+      );
       await tester.runAsync(() async {
         await tester.tap(find.text('Save profile'));
         for (var i = 0; i < 100; i++) {
