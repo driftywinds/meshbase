@@ -1,0 +1,5 @@
+<resources>
+    <string name="shortcut_connect">Radio connection</string>
+    <string name="shortcut_search">Search chats</string>
+    <string name="shortcut_outbox">Outbox</string>
+</resources>
