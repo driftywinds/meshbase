@@ -31,6 +31,17 @@ abstract final class ChatNotifications {
     });
   }
 
+  static Future<bool> configureSound(String key) async {
+    try {
+      return await channel.invokeMethod<bool>('sound', {'threadKey': key}) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Shows or replaces the notification for [threadKey].
   static Future<void> show({
     required String threadKey,

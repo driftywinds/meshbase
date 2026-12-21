@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 
 /**
  * One notification per conversation. The radio keeps no history and the app
@@ -51,8 +52,12 @@ object MessageNotifications {
         // instance, so building the public version and the private version from
         // the same builder makes publicVersion point at itself. Android then
         // recurses in Notification.cloneInto until StackOverflowError.
-        val publicBuilder = newBuilder(context)
-        val builder = newBuilder(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val custom = conversationId(threadKey)
+        val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            manager.getNotificationChannel(custom) != null) custom else CHANNEL_ID
+        val publicBuilder = newBuilder(context, channelId)
+        val builder = newBuilder(context, channelId)
         val shownTitle = if (hidePreviews) "New message" else title
         val shownBody = if (hidePreviews) "Message preview hidden." else body
         val publicVersion = publicBuilder
@@ -86,9 +91,26 @@ object MessageNotifications {
             .notify(threadKey, ID_BASE, notification)
     }
 
-    private fun newBuilder(context: Context): Notification.Builder =
+    private fun conversationId(key: String) = "meshbase_conversation_" +
+        java.util.UUID.nameUUIDFromBytes(key.toByteArray()).toString()
+
+    fun configureSound(context: Context, key: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val id = conversationId(key)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(
+            id, "Conversation " + id.takeLast(6), NotificationManager.IMPORTANCE_HIGH
+        ))
+        context.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            putExtra(Settings.EXTRA_CHANNEL_ID, id)
+        })
+        return true
+    }
+
+    private fun newBuilder(context: Context, channelId: String): Notification.Builder =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
+            Notification.Builder(context, channelId)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
