@@ -39,6 +39,7 @@ const Duration _groupGap = Duration(minutes: 5);
 class ChatThreadPage extends StatefulWidget {
   final List<ChatChannelView> channels;
   final ValueChanged<String>? openChannel;
+  final ValueChanged<LatLng>? previewLocation;
   const ChatThreadPage({
     required this.title,
     required this.isChannel,
@@ -58,6 +59,7 @@ class ChatThreadPage extends StatefulWidget {
     this.onContactCardTap,
     this.channels = const [],
     this.openChannel,
+    this.previewLocation,
     this.onMenuSelected,
     this.onTitleTap,
     this.composerNotice,
@@ -1355,6 +1357,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 channels: widget.channels,
                 current: widget.threadKey,
                 open: widget.openChannel,
+                preview: widget.previewLocation,
                 outbound: message.isOutbound,
               ),
             if (combined != null &&

@@ -61,6 +61,29 @@ ContactView _contact(
 );
 
 void main() {
+  testWidgets('a chat pin opens centred without adding a contact', (
+    tester,
+  ) async {
+    final model = testModel();
+    final count = model.contacts.length;
+    final controller = MapController();
+    const point = LatLng(12.345, -44.321);
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          mapController: controller,
+          tileProvider: FakeMapTileProvider(),
+          messagePoint: point,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.camera.center.latitude, closeTo(point.latitude, .0001));
+    expect(controller.camera.center.longitude, closeTo(point.longitude, .0001));
+    expect(find.byIcon(Icons.location_pin), findsWidgets);
+    expect(model.contacts.length, count);
+  });
   testWidgets('renders OSM tiles with dark filter and visible attribution', (
     tester,
   ) async {

@@ -4,6 +4,29 @@ import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/features/chats/message_shortcuts.dart';
 
 void main() {
+  testWidgets('coordinates preview only on tap and reject invalid locations', (
+    tester,
+  ) async {
+    double? latitude;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MessageShortcuts(
+            text: '12.345, -44.321 or 91.00, 12.00',
+            channels: [],
+            current: '',
+            open: null,
+            preview: (p) => latitude = p.latitude,
+            outbound: true,
+          ),
+        ),
+      ),
+    );
+    expect(latitude, isNull);
+    expect(find.byType(ActionChip), findsOneWidget);
+    await tester.tap(find.text('12.345, -44.321'));
+    expect(latitude, 12.345);
+  });
   const local = ChatChannelView(id: '3', name: '#field', hash: 1);
   test('only unique joined channels outside current chat are linked', () {
     for (final text in [
