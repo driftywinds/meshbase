@@ -27,6 +27,17 @@ void main() {
     return fresh;
   }
 
+  test(
+    'quick replies survive reopening and allow removing every default',
+    () async {
+      await store.library.setTemplates(['saved', 'location', 'Ready.']);
+      expect((await reopen()).templates, ['saved', 'location', 'Ready.']);
+      await store.library.setTemplates([]);
+      expect((await reopen()).templates, isEmpty);
+      await expectLater(store.library.setTemplates([' ']), throwsArgumentError);
+    },
+  );
+
   test('opening clears the reminder without changing archive or pin', () async {
     const key = 'contact:x';
     await store.library.togglePin(key);
