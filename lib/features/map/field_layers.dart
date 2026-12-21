@@ -129,6 +129,7 @@ class FieldLayers extends StatefulWidget {
     required this.store,
     required this.initial,
     this.events,
+    this.replay,
     required this.onUpdate,
     super.key,
   });
@@ -136,6 +137,7 @@ class FieldLayers extends StatefulWidget {
   final AppModel model;
   final AppStore? store;
   final Stream<RadioEvent>? events;
+  final ValueChanged<FieldTrace>? replay;
   final Map<FieldKind, List<FieldPin>> initial;
   final ValueChanged<Map<FieldKind, List<FieldPin>>> onUpdate;
   @override
@@ -204,6 +206,12 @@ class _FieldLayersState extends State<FieldLayers> {
                   maxZoom: 15,
                 ),
               );
+            if (widget.replay != null && selected[kind]!.isNotEmpty) {
+              widget.onUpdate({...selected});
+              widget.replay!(chosen);
+              Navigator.pop(context);
+              return;
+            }
           case FieldKind.coverage:
             final db = await FieldStore.open();
             if (!mounted) return;

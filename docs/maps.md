@@ -345,7 +345,9 @@ points on the online map may request tiles for the area.
 
 Observed paths lists up to 30 measured trace replies per radio, newest
 first. Expand multiple traces to compare and select one to step through
-numbered candidates via Browse. Hashes use TraceData.hashSize. No hop
+numbered candidates. The replay bar steps through every hop and shows its
+measured SNR. Unknown positions leave the map unchanged. End replay to keep
+the numbered map pins. Hashes use TraceData.hashSize. No hop
 position is supplied by the trace. Match only unique local prefixes and
 label them as possible matches using current advert positions. Never draw
 an inferred link through missing hops. Configured contact paths remain
