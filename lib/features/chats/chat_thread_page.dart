@@ -775,6 +775,17 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             onSelected: widget.onMenuSelected,
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
               for (final item in _menuItems) ...<PopupMenuEntry<String>>[
+                if (item == Strings.clearAllMessages && widget.library != null)
+                  const PopupMenuItem<String>(
+                    value: Strings.searchThread,
+                    child: Row(
+                      children: [
+                        Icon(Icons.search),
+                        SizedBox(width: MeshbaseSpace.md),
+                        Expanded(child: Text(Strings.searchThread)),
+                      ],
+                    ),
+                  ),
                 if (item == Strings.clearAllMessages) const PopupMenuDivider(),
                 PopupMenuItem<String>(
                   value: item,

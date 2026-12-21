@@ -18,9 +18,11 @@ class MessageSearchPage extends StatefulWidget {
   const MessageSearchPage({
     required this.model,
     required this.controller,
+    this.thread,
     super.key,
   });
 
+  final String? thread;
   final AppModel model;
   final RadioController controller;
 
@@ -35,7 +37,62 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
   bool _more = false;
   bool _paging = false;
   bool _starred = false;
-  bool get _filtered => _starred;
+  String? _sender;
+  DateTime? _day;
+  bool get _filtered =>
+      _starred || widget.thread != null || _day != null || _sender != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.thread != null) unawaited(_search(''));
+  }
+
+  Future<void> _pickDay() async {
+    final chosen = await showDatePicker(
+      context: context,
+      initialDate: _day ?? DateTime.now(),
+      firstDate: DateTime(1970),
+      lastDate: DateTime(2106),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() => _day = chosen);
+    await _search(_query.text);
+  }
+
+  Future<void> _pickSender() async {
+    var sender = _sender ?? '';
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text(Strings.searchChannelSender),
+        content: TextFormField(
+          autofocus: true,
+          initialValue: sender,
+          decoration: const InputDecoration(
+            helperText: Strings.channelWarning,
+            helperMaxLines: 4,
+          ),
+          onChanged: (value) => sender = value,
+          onFieldSubmitted: (value) => Navigator.pop(dialog, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text(Strings.closeAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, sender.trim()),
+            child: const Text(Strings.applySender),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() => _sender = chosen.isEmpty ? null : chosen);
+    await _search(_query.text);
+  }
+
   Future<List<({String threadKey, ChatMessageView message})>> _read(
     AppStore store,
     String text, {
@@ -47,6 +104,9 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
           beforeId: beforeId,
           limit: limit,
           starred: _starred,
+          day: _day,
+          thread: widget.thread,
+          sender: _sender,
         )
       : store.searchMessages(text, beforeId: beforeId, limit: limit);
 
@@ -393,8 +453,27 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     final error = _error;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.searchMessagesTitle),
+        title: Text(
+          widget.thread == null
+              ? Strings.searchMessagesTitle
+              : widget.model.displayTitleFor(widget.thread!),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          if (!storeMissing)
+            IconButton(
+              tooltip: Strings.searchDay,
+              icon: const Icon(Icons.calendar_today_outlined),
+              onPressed: _pickDay,
+            ),
+          if (!storeMissing &&
+              (widget.thread == null || widget.thread!.startsWith('channel:')))
+            IconButton(
+              tooltip: Strings.searchChannelSender,
+              icon: const Icon(Icons.person_search_outlined),
+              onPressed: _pickSender,
+            ),
           if (!storeMissing)
             IconButton(
               tooltip: Strings.starredMessages,
@@ -446,6 +525,36 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
               ),
             ),
           ),
+          if (_day != null || _sender != null)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: MeshbaseSpace.gutter,
+              ),
+              child: Row(
+                children: [
+                  if (_day != null)
+                    InputChip(
+                      label: Text(
+                        MaterialLocalizations.of(context)
+                            .formatMediumDate(_day!),
+                      ),
+                      onDeleted: () {
+                        setState(() => _day = null);
+                        unawaited(_search(_query.text));
+                      },
+                    ),
+                  if (_sender != null)
+                    InputChip(
+                      label: Text(_sender!),
+                      onDeleted: () {
+                        setState(() => _sender = null);
+                        unawaited(_search(_query.text));
+                      },
+                    ),
+                ],
+              ),
+            ),
           if (_loading && _results.isNotEmpty) const LinearProgressIndicator(),
           Expanded(
             child: storeMissing

@@ -1688,6 +1688,9 @@ class AppStore {
     String? beforeId,
     int limit = searchPageSize,
     bool starred = false,
+    String? thread,
+    String? sender,
+    DateTime? day,
   }) async {
     final escaped = query
         .replaceAll(r'\', r'\\')
@@ -1698,8 +1701,22 @@ class AppStore {
       "${beforeId == null ? '' : 'JOIN messages cursor ON cursor.client_id = ? AND (m.sent_at < cursor.sent_at OR (m.sent_at = cursor.sent_at AND m.id < cursor.id)) '}"
       "WHERE m.text LIKE ? ESCAPE '\\' "
       "${starred ? "AND EXISTS (SELECT 1 FROM meta WHERE key = 'chat/' || m.thread_key || '/star/' || m.client_id) " : ''}"
+      "${thread != null ? 'AND m.thread_key = ? ' : ''}"
+      "${sender != null ? 'AND m.direction = 0 AND m.sender_name = ? COLLATE NOCASE ' : ''}"
+      "${day != null ? 'AND m.sent_at >= ? AND m.sent_at < ? ' : ''}"
       'ORDER BY m.sent_at DESC, m.id DESC LIMIT ?',
-      <Object?>[?beforeId, '%$escaped%', limit],
+      <Object?>[
+        ?beforeId,
+        '%$escaped%',
+        ?thread,
+        ?sender,
+        if (day != null) ...[
+          DateTime(day.year, day.month, day.day).millisecondsSinceEpoch ~/ 1000,
+          DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch ~/
+              1000,
+        ],
+        limit,
+      ],
     );
     return rows
         .map(

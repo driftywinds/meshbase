@@ -12,6 +12,10 @@ abstract final class Strings {
   static const starMessage = 'Star message';
   static const unstar = 'Remove star';
   static const starredMessages = 'Starred messages';
+  static const searchThread = 'Search in chat';
+  static const searchDay = 'Jump to date';
+  static const searchChannelSender = 'Channel sender name';
+  static const applySender = 'Apply';
   static const pinnedChats = 'Pinned';
   static const pinChat = 'Pin chat';
   static const unpinChat = 'Unpin chat';

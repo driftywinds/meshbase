@@ -446,3 +446,14 @@ The companion's eight direct ACK slots advance in a ring. Before reuse,
 the outbox waits for the specific slot's ACK or radio-provided timeout. A
 zero estimate has no invented deadline. Disconnect resets the window and
 queued messages resume on reconnect. Unrelated radio requests can still run.
+
+## Organizing chats and searching history
+
+Tap a conversation avatar to pin or archive a thread, or leave an unread
+reminder for an already-read chat. Opening it clears the reminder. Real
+unread counts and read positions stay independent. Expand Archived to
+restore a chat using the same menu. Long-press on a message for Star.
+Search can display starred messages alone or filter by local calendar day
+and exact claimed channel sender name. Search in chat scopes results to the
+current conversation. Selecting a result opens the surrounding history.
+Clearing history removes the corresponding bookmarks and organization.
