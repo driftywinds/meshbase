@@ -356,6 +356,13 @@ class _ThreadRow extends StatelessWidget {
                   onTap: () =>
                       Navigator.pop(sheet, () => data.toggleMarked(key)),
                 ),
+              SwitchListTile(
+                secondary: const Icon(Icons.density_small),
+                title: const Text(Strings.compactSpacing),
+                value: data.compact(key),
+                onChanged: (_) =>
+                    Navigator.pop(sheet, () => data.toggleCompact(key)),
+              ),
             ],
           ),
         ),

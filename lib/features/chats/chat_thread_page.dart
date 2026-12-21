@@ -1177,6 +1177,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   senderLabel: message.senderName == null
                       ? null
                       : _senderLabel(message.senderName!),
+                  compact: widget.library?.compact(widget.threadKey) == true,
                   chatTextSize: widget.chatTextSize,
                   deliveryStatusDisplay: widget.deliveryStatusDisplay,
                   card: message.txtType == 0
@@ -2076,6 +2077,7 @@ class _ClaimedSenderShield extends StatelessWidget {
 /// send the line that says how to retry.
 class _MessageRow extends StatelessWidget {
   const _MessageRow({
+    required this.compact,
     required this.message,
     required this.isChannel,
     this.isCli = false,
@@ -2107,6 +2109,7 @@ class _MessageRow extends StatelessWidget {
   final ValueChanged<ContactQrData>? onContactTap;
   final VoidCallback? onRetry;
 
+  final bool compact;
   static const double _avatarSize = 30;
 
   @override
@@ -2158,7 +2161,12 @@ class _MessageRow extends StatelessWidget {
                       ))
         : null;
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, firstInGroup ? 6 : 2, 12, 0),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        compact ? (firstInGroup ? 3 : 1) : (firstInGroup ? 6 : 2),
+        12,
+        0,
+      ),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final reserved = showAvatar ? _avatarSize + MeshbaseSpace.sm : 0.0;
@@ -2195,6 +2203,7 @@ class _MessageRow extends StatelessWidget {
                 // here left blank space inside short in/out bubbles. Failed
                 // sends get their own 48dp Retry control below.
                 child: _Bubble(
+                  compact: compact,
                   message: message,
                   isChannel: isChannel,
                   isCli: isCli,
@@ -2350,7 +2359,9 @@ class _MessageInfoRow extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
+  final bool compact;
   const _Bubble({
+    required this.compact,
     required this.message,
     required this.isChannel,
     this.isCli = false,
@@ -2516,7 +2527,9 @@ class _Bubble extends StatelessWidget {
         ],
       );
       final cardContent = Padding(
-        padding: const EdgeInsets.fromLTRB(13, 10, 11, 6),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(12, 6, 10, 4)
+            : const EdgeInsets.fromLTRB(13, 10, 11, 6),
         child: cardBody,
       );
       return DecoratedBox(
@@ -2546,7 +2559,9 @@ class _Bubble extends StatelessWidget {
             : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 8, 11, 6),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(12, 5, 10, 4)
+            : const EdgeInsets.fromLTRB(13, 8, 11, 6),
         child: _BubbleContent(
           text: message.text,
           textStyle: textStyle,

@@ -99,6 +99,17 @@ void main() {
     await store.clearAllHistory();
     expect((await reopen()).notes, isEmpty);
   });
+  test(
+    'compact spacing persists per thread independently of text size',
+    () async {
+      await store.library.toggleCompact('contact:a');
+      final fresh = await reopen();
+      expect(fresh.compact('contact:a'), isTrue);
+      expect(fresh.compact('contact:b'), isFalse);
+      await fresh.toggleCompact('contact:a');
+      expect((await reopen()).compact('contact:a'), isFalse);
+    },
+  );
   test('pins survive restart and unpin independently', () async {
     await store.library.togglePin('channel:1');
     expect((await reopen()).pinned('channel:1'), isTrue);
