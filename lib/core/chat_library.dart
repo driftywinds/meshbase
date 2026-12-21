@@ -20,6 +20,9 @@ class ChatLibrary extends ChangeNotifier {
     }
   }
 
+  bool archived(String key) => _values.containsKey('$_prefix$key/archived');
+  Future<void> toggleArchive(String key) => _toggle(key, 'archived');
+
   bool pinned(String key) => _values.containsKey('$_prefix$key/pinned');
 
   Future<void> togglePin(String key) => _toggle(key, 'pinned');
