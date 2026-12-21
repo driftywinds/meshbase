@@ -63,7 +63,7 @@ class _QuickRepliesPageState extends State<QuickRepliesPage> {
               for (final (i, field) in _fields.indexed)
                 Padding(
                   key: ObjectKey(field),
-                  padding: const EdgeInsets.only(bottom: MeshbaseSpace.md),
+                  padding: const EdgeInsets.only(bottom: MeshbaseSpace.lg),
                   child: Row(
                     children: [
                       Expanded(
@@ -100,6 +100,7 @@ class _QuickRepliesPageState extends State<QuickRepliesPage> {
                     : () =>
                           setState(() => _fields.add(TextEditingController())),
               ),
+              const SizedBox(height: MeshbaseSpace.md),
               TextButton(
                 onPressed: _busy
                     ? null
