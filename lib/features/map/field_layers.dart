@@ -7,6 +7,8 @@ import 'package:sqflite/sqflite.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
+import '../../core/radio/radio_controller.dart';
+import 'coverage_page.dart';
 import 'map_markers.dart';
 
 typedef FieldPin = ({String label, LatLng point});
@@ -15,7 +17,8 @@ enum FieldKind {
   waypoint('Private waypoints', Icons.flag_outlined),
   shared('Shared coordinates', Icons.chat_bubble_outline),
   activity('Adverts in the last hour', Icons.schedule),
-  sensor('Telemetry GPS', Icons.sensors);
+  sensor('Telemetry GPS', Icons.sensors),
+  coverage('Coverage session', Icons.radar);
 
   const FieldKind(this.title, this.icon);
   final String title;
@@ -116,12 +119,14 @@ class FieldLayers extends StatefulWidget {
     required this.model,
     required this.store,
     required this.initial,
+    this.events,
     required this.onUpdate,
     super.key,
   });
   final MapController camera;
   final AppModel model;
   final AppStore? store;
+  final Stream<RadioEvent>? events;
   final Map<FieldKind, List<FieldPin>> initial;
   final ValueChanged<Map<FieldKind, List<FieldPin>>> onUpdate;
   @override
@@ -154,6 +159,28 @@ class _FieldLayersState extends State<FieldLayers> {
         selected.remove(kind);
       } else {
         switch (kind) {
+          case FieldKind.coverage:
+            final db = await FieldStore.open();
+            if (!mounted) return;
+            final id = await Navigator.push<int>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CoveragePage(db: db, events: widget.events),
+              ),
+            );
+            if (id == null) return;
+            final rows = await CoverageLog.samples(db, id);
+            if (!mounted) return;
+            selected[kind] = [
+              for (final row in rows)
+                (
+                  label:
+                      'Phone ±${row['accuracy']} m · fix ${DateTime.fromMillisecondsSinceEpoch(row['fix'] as int)}\nHeard ${DateTime.fromMillisecondsSinceEpoch(row['heard'] as int)} · ${row['snr']} dB · ${row['rssi']} dBm',
+                  point: LatLng(row['lat'] as double, row['lon'] as double),
+                ),
+            ];
+            if (selected[kind]!.isNotEmpty)
+              widget.camera.move(selected[kind]!.first.point, 15);
           case FieldKind.waypoint:
             final db = await FieldStore.open();
             await save?.call(db);
