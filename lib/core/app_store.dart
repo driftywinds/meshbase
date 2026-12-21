@@ -21,6 +21,7 @@ import 'map_state.dart';
 import 'mesh_insights.dart';
 import 'message_filters.dart';
 import 'message_time.dart';
+import 'node_watchlist.dart';
 import 'onboarding.dart';
 import 'telemetry_monitor.dart';
 import 'theme_preference.dart';
@@ -46,6 +47,7 @@ class AppStore {
   late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
   late final monitor = TelemetryMonitor(_db);
+  late final watchlist = NodeWatchlist(_db);
   MessageFilters? _filters;
   Future<MessageFilters> loadFilters() async {
     if (_filters case final rules?) return rules;
@@ -634,6 +636,7 @@ class AppStore {
       // Heard rows belong to the radio that heard them; the archive above
       // already holds them. A different radio must never inherit them.
       await txn.delete(_heardTable);
+      await NodeWatchlist.clearReceipts(txn);
       await txn.delete('telemetry');
       await txn.delete('meta', where: "key LIKE 'sensorRule:%'");
       await txn.delete('meta', where: "key LIKE 'telemetryLimit:%'");
@@ -1454,22 +1457,23 @@ GROUP BY thread_key,direction
   }
 
   /// Deletes the heard-device history for one radio. Returns rows removed.
-  /// Contacts, messages and other meta are untouched.
+  /// Resets watch alert cooldowns but preserves membership and alert choices.
   Future<int> clearHeardNodes(String radioPublicKeyHex) async {
     final radioId = radioPublicKeyHex.toLowerCase();
     if (!_isFullKeyHex(radioId)) return 0;
-    try {
-      return await _db.delete(
-        _heardTable,
-        where: 'radioPublicKeyHex = ?',
-        whereArgs: <Object?>[radioId],
-      );
-    } on DatabaseException catch (error) {
-      // Only a missing table has nothing to clear; every other failure must
-      // reach the UI so it cannot report success while rows remain on disk.
-      if (error.toString().contains('no such table: $_heardTable')) return 0;
-      rethrow;
-    }
+    return _db.transaction((txn) async {
+      await NodeWatchlist.clearReceipts(txn, radio: radioId);
+      try {
+        return await txn.delete(
+          _heardTable,
+          where: 'radioPublicKeyHex = ?',
+          whereArgs: <Object?>[radioId],
+        );
+      } on DatabaseException catch (error) {
+        if (error.toString().contains('no such table: $_heardTable')) return 0;
+        rethrow;
+      }
+    });
   }
 
   // -------------------------------------------------------------- channels

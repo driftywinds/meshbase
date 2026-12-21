@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/heard_node.dart';
+import 'package:meshbase/core/node_watchlist.dart';
+import 'package:meshbase/core/notifications.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:meshcore_protocol/testing.dart';
@@ -101,6 +103,48 @@ void main() {
   });
 
   group('heard capture from advert pushes', () {
+    test(
+      'watch alerts require a live advert and deduplicate hidden previews',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final events = <Map<Object?, Object?>>[];
+        ChatNotifications.ensureHandler();
+        messenger.setMockMethodCallHandler(ChatNotifications.channel, (
+          call,
+        ) async {
+          if (call.method == 'notify')
+            events.add(call.arguments as Map<Object?, Object?>);
+          return null;
+        });
+        addTearDown(() {
+          messenger.setMockMethodCallHandler(ChatNotifications.channel, null);
+          ChatNotifications.hidePreviews = false;
+        });
+        await store.watchlist.set(_radio, _keyC, alerts: true);
+        await store.watchlist.set(_radio, _keyB, alerts: true);
+        final controller = RadioController(AppModel(), store: store);
+        final transport = scriptedTransport(contact: _contactFrame());
+        await controller.attach(transport);
+        addTearDown(controller.disconnect);
+        ChatNotifications.hidePreviews = true;
+        expect(events, isEmpty);
+        transport.emit(_newAdvertFrame());
+        transport.emit(_newAdvertFrame());
+        for (var i = 0; i < 20 && events.isEmpty; i++) {
+          await _settle(30);
+        }
+        await _settle();
+        expect(
+          events.single['threadKey'],
+          NodeWatchlist.notificationId(_radio),
+        );
+        expect(events.single['body'], 'Preview hidden');
+        expect(events.single['hidePreviews'], true);
+        expect(events.single.containsKey('replyIdentity'), false);
+      },
+    );
     test(
       'NEW_ADVERT stores the full snapshot without saving a contact',
       () async {
