@@ -43,6 +43,7 @@ class ChatThreadPage extends StatefulWidget {
     this.queuedCount = 0,
     this.onSend,
     this.onAccept,
+    this.onOutbox,
     this.onRetry,
     this.onContactCardTap,
     this.onMenuSelected,
@@ -101,6 +102,7 @@ class ChatThreadPage extends StatefulWidget {
 
   final ValueChanged<String>? onSend;
   final Future<bool> Function(List<String>)? onAccept;
+  final ValueChanged<String>? onOutbox;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
@@ -697,6 +699,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     unawaited(_copy(message.text));
                   },
                 ),
+                if (widget.onOutbox != null &&
+                    message.isOutbound &&
+                    !widget.isCli &&
+                    (status == MessageStatus.queued ||
+                        status == MessageStatus.sending ||
+                        status == MessageStatus.sent && direct ||
+                        failed))
+                  ListTile(
+                    leading: const Icon(Icons.outbox_outlined),
+                    title: const Text('View in outbox'),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      widget.onOutbox!(message.id);
+                    },
+                  ),
                 if (failed && widget.onRetry != null)
                   ListTile(
                     leading: const Icon(Icons.refresh),
