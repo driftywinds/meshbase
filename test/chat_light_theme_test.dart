@@ -91,7 +91,7 @@ void main() {
           .map((DecoratedBox box) => box.decoration)
           .whereType<BoxDecoration>()
           .map((BoxDecoration box) => box.color);
-      expect(bubbleBackgrounds, contains(light.surfaceRaised));
+      expect(bubbleBackgrounds, contains(light.incomingBubble));
 
       await tester.tap(find.text('hello light'));
       await tester.pump();

@@ -2815,8 +2815,10 @@ class _Bubble extends StatelessWidget {
         ? context.palette.dangerContainer
         : out
         ? context.palette.ownBubble
-        : context.palette.surfaceRaised;
-    final Color textColor = out
+        : context.palette.incomingBubble;
+    final Color textColor = failed
+        ? context.palette.onDangerContainer
+        : out
         ? context.palette.onOwnBubble
         : context.palette.textPrimary;
     final Color metaColor = failed
