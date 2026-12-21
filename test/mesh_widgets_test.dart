@@ -320,6 +320,39 @@ void main() {
     expect(find.byType(IconButton), findsNothing);
   });
 
+  testWidgets(
+    'ResultSheet leaves room for long labels and a single copy target',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const label = 'Received signal strength';
+      await tester.pumpWidget(
+        _app(
+          const MediaQuery(
+            data: MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: ResultSheet(
+              title: 'Signal',
+              transcript: 'RSSI',
+              fields: [ResultField(label: label, value: '-82 dBm')],
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.copy), findsNWidgets(2));
+      final copy = find.byTooltip(Strings.copyFieldValue(label));
+      expect(tester.getSize(copy), const Size(48, 48));
+      expect(
+        tester.getTopRight(find.text(label)).dx,
+        lessThanOrEqualTo(tester.getTopLeft(copy).dx),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('ResultSheet offers transcript, per-field and copy-all text', (
     tester,
   ) async {
@@ -351,9 +384,9 @@ void main() {
     );
     expect(find.byType(SelectableText), findsNWidgets(3));
     expect(find.textContaining('Trace path'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('result-copy-Hops')));
+    await tester.tap(find.byTooltip(Strings.copyFieldValue('Hops')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey<String>('result-copy-SNR')));
+    await tester.tap(find.byTooltip(Strings.copyFieldValue('SNR')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('result-copy-all')));
     await tester.pump();
