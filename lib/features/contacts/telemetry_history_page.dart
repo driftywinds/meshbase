@@ -189,6 +189,14 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => SensorDashboard(
+                                peers: () => widget.store.telemetryPeers(
+                                  widget.radio.toLowerCase(),
+                                  widget.node.toLowerCase(),
+                                ),
+                                readPeer: (node) => widget.store.loadTelemetry(
+                                  widget.radio.toLowerCase(),
+                                  node,
+                                ),
                                 samples: samples,
                                 name: widget.name,
                               ),

@@ -20,6 +20,46 @@ List<TelemetrySample> samples() => [
 ];
 void main() {
   testWidgets(
+    'peer comparison selects matching measures, hides other types and clears independently',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SensorDashboard(
+            name: 'Station',
+            samples: samples(),
+            peers: () async => {'abc': 'Camp'},
+            readPeer: (id) async => [
+              (
+                time: DateTime(2020),
+                entries: parseCayenneLpp(
+                  Uint8List.fromList([3, 103, 0, 100, 4, 104, 0, 30]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.text('Compare another node'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Camp'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('sensor-plot-Camp · ch 3 temperature')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('sensor-plot-ch 1 temperature')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('humidity'), findsNothing);
+      await tester.tap(find.byTooltip('Remove comparison'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Camp'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'save CSV sends full UTF-8 content to document picker only after confirmation',
     (tester) async {
       const channel = MethodChannel('com.dw.meshbase/document');

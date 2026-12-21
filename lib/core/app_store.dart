@@ -364,6 +364,24 @@ class AppStore {
     }
   }
 
+  /// Only the selected peer's history is loaded after the picker closes.
+  Future<Map<String, String>> telemetryPeers(String radio, String node) async {
+    final rows = await _db.rawQuery(
+      "SELECT DISTINCT t.node, COALESCE(NULLIF(c.localName,''),c.name,'') AS name "
+      "FROM telemetry t LEFT JOIN contacts c ON LOWER(c.publicKeyHex)=t.node "
+      "WHERE t.radio=? AND t.node<>? ORDER BY name COLLATE NOCASE,t.node",
+      [radio, node],
+    );
+    final peers = <String, String>{};
+    for (final row in rows) {
+      final id = row['node'] as String;
+      final title = id == radio ? 'This radio' : row['name'] as String;
+      final suffix = id.substring(0, min(12, id.length));
+      peers[id] = title.isEmpty ? suffix : '$title · $suffix';
+    }
+    return peers;
+  }
+
   Future<List<TelemetrySample>> loadTelemetry(String radio, String node) async {
     final rows = await _db.query(
       'telemetry',

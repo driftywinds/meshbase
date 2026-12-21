@@ -34,6 +34,7 @@ class MetricSeries {
     return result;
   }
 
+  int get type => points.first.entry.type;
   late final values = points.map((p) => p.entry.values.single).toList();
   late final mean = values.reduce((a, b) => a + b) / values.length;
   late final change = values.last - values.first;
@@ -136,7 +137,15 @@ Future<void> exportTelemetryCsv(
 }
 
 class SensorDashboard extends StatefulWidget {
-  const SensorDashboard({super.key, required this.samples, required this.name});
+  const SensorDashboard({
+    super.key,
+    required this.samples,
+    required this.name,
+    this.peers,
+    this.readPeer,
+  });
+  final Future<Map<String, String>> Function()? peers;
+  final Future<List<TelemetrySample>> Function(String)? readPeer;
   final List<TelemetrySample> samples;
   final String name;
   @override
@@ -147,6 +156,93 @@ class _DashboardState extends State<SensorDashboard> {
   int days = 0;
   int hours = 24;
   final selected = <String>{};
+  bool loading = false;
+  String? peer;
+  List<TelemetrySample> other = [];
+  Map<String, MetricSeries> _series(DateTime? since) {
+    final here = MetricSeries.group(widget.samples, since);
+    if (peer == null) return here;
+    final types = MetricSeries.group(
+      widget.samples,
+      null,
+    ).values.map((s) => s.points.first.entry.type).toSet();
+    for (final pair in MetricSeries.group(other, since).entries) {
+      if (types.contains(pair.value.points.first.entry.type))
+        here['$peer · ${pair.key}'] = pair.value;
+    }
+    return here;
+  }
+
+  void _clearPeer() {
+    selected.removeWhere((label) => label.startsWith('$peer · '));
+    peer = null;
+    other = [];
+  }
+
+  Future<void> _compare() async {
+    setState(() => loading = true);
+    try {
+      final peers = await widget.peers!();
+      if (!mounted) return;
+      if (peers.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No other nodes with saved readings.')),
+        );
+        return;
+      }
+      setState(() => loading = false);
+      final id = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final row in peers.entries)
+                ListTile(
+                  title: Text(row.value),
+                  onTap: () => Navigator.pop(c, row.key),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (id == null || !mounted) return;
+      setState(() => loading = true);
+      final samples = await widget.readPeer!(id);
+      if (!mounted) return;
+      setState(() {
+        _clearPeer();
+        peer = peers[id];
+        other = samples;
+        final all = _series(null);
+        final extra = all.entries.where((e) => e.key.startsWith('$peer · '));
+        if (extra.isEmpty) {
+          _clearPeer();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No matching numeric measurements.')),
+          );
+          return;
+        }
+        final local = all.entries.firstWhere(
+          (e) => extra.any((p) => p.value.type == e.value.type),
+        );
+        final match = extra.firstWhere((p) => p.value.type == local.value.type);
+        selected
+          ..clear()
+          ..add(local.key)
+          ..add(match.key);
+      });
+    } on Object {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to load comparison.')),
+        );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -157,11 +253,10 @@ class _DashboardState extends State<SensorDashboard> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final gap = Duration(hours: hours);
-    final series = MetricSeries.group(
-      widget.samples,
+    final series = _series(
       days == 0 ? null : now.subtract(Duration(days: days)),
     );
-    final all = MetricSeries.group(widget.samples, null).keys;
+    final all = _series(null).keys;
     final colors = [
       context.palette.accent,
       context.palette.warning,
@@ -200,6 +295,30 @@ class _DashboardState extends State<SensorDashboard> {
             if (all.isEmpty)
               const Text('No numeric sensors in this history.')
             else ...[
+              if (widget.peers != null && widget.readPeer != null) ...[
+                if (loading)
+                  const LinearProgressIndicator()
+                else if (peer == null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _compare,
+                      icon: const Icon(Icons.compare_arrows),
+                      label: const Text('Compare another node'),
+                    ),
+                  )
+                else
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(peer!),
+                    subtitle: Text('CSV exports only ${widget.name}.'),
+                    trailing: IconButton(
+                      tooltip: 'Remove comparison',
+                      onPressed: () => setState(_clearPeer),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+              ],
               Wrap(
                 spacing: 8,
                 children: [
@@ -219,7 +338,7 @@ class _DashboardState extends State<SensorDashboard> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Choose up to three sensors. Graphs align in time. Each sensor has its own scale.',
+                'Choose up to three sensors. Matching measurements share a scale and timeline.',
               ),
               Wrap(
                 spacing: 8,
@@ -277,7 +396,9 @@ class _DashboardState extends State<SensorDashboard> {
                         child: CustomPaint(
                           key: ValueKey('sensor-plot-$label'),
                           painter: _Graph(
-                            {s: plotted[s]!},
+                            s,
+                            plotted[s]!,
+                            plotted.keys.where((v) => v.type == s.type),
                             gap,
                             times.first,
                             times.last,
@@ -352,8 +473,19 @@ class _DashboardState extends State<SensorDashboard> {
 }
 
 class _Graph extends CustomPainter {
-  const _Graph(this.series, this.gap, this.first, this.last, this.grid);
-  final Map<MetricSeries, Color> series;
+  _Graph(
+    this.series,
+    this.color,
+    Iterable<MetricSeries> sameType,
+    this.gap,
+    this.first,
+    this.last,
+    this.grid,
+  ) : low = sameType.map((s) => s.low).reduce((a, b) => a < b ? a : b),
+      high = sameType.map((s) => s.high).reduce((a, b) => a > b ? a : b);
+  final MetricSeries series;
+  final Color color;
+  final double low, high;
   final Duration gap;
   final DateTime first, last;
   final Color grid;
@@ -368,9 +500,10 @@ class _Graph extends CustomPainter {
         Paint()..color = grid,
       );
     }
-    for (final s in series.keys) {
+    {
+      final s = series;
       final stroke = Paint()
-        ..color = series[s]!
+        ..color = color
         ..strokeWidth = 2;
       Offset? prior;
       for (var i = 0; i < s.points.length; i++) {
@@ -380,10 +513,9 @@ class _Graph extends CustomPainter {
               ? box.center.dx
               : box.left +
                     box.width * t.difference(first).inMilliseconds / duration,
-          s.high == s.low
+          high == low
               ? box.center.dy
-              : box.bottom -
-                    box.height * (s.values[i] - s.low) / (s.high - s.low),
+              : box.bottom - box.height * (s.values[i] - low) / (high - low),
         );
         if (prior != null && t.difference(s.points[i - 1].time) <= gap)
           canvas.drawLine(prior, p, stroke);
