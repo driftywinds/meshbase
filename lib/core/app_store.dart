@@ -587,6 +587,23 @@ class AppStore {
 
   /// The last radio this phone connected to, so the app can try it at launch.
   /// The last Settings tab the user opened: 0 MeshCore, 1 App.
+  Future<String?> loadAlertRules() async {
+    final rows = await _db.query(
+      'meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['alertRules'],
+    );
+    return rows.isEmpty ? null : rows.single['value'] as String;
+  }
+
+  Future<void> saveAlertRules(String value) async {
+    await _db.insert('meta', {
+      'key': 'alertRules',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
   Future<String?> loadOutboxPlan() async {
     final rows = await _db.query(
       'meta',
