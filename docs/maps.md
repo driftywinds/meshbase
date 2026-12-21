@@ -307,11 +307,28 @@ Database License; the public tile server has its own usage policy. Meshbase
 uses it only for interactive live viewing: no bulk download, prefetch or
 offline tile archive.
 
+## Offline vector regions
+
+Map → Offline maps accepts a GeoJSON FeatureCollection from the Android
+file picker or a direct HTTPS link to an authorized offline extract. Name
+the area and enter its required attribution. No redirects, automatic
+downloads, tile prefetch or sharing. Cancel a download before saving. The
+library shows payload size and supports permanent deletion. Package data
+is separate from chat history in field_maps.db. The link is never persisted.
+
+Open a saved area from the library to use a separate map with the same
+node controls and a local vector layer instead of online tiles. Return to
+the Map tab for normal online viewing. Data is WGS84 longitude, latitude
+within Web Mercator limits. Supported shapes are points with optional name,
+line strings, polygon outlines and their multi variants. Limit per extract
+is 8 MiB, 50,000 coordinates, 500 pins and 5,000 lines. This is for local
+field extracts. There is no bundled street atlas or route guidance.
+
 ## Deferred roadmap
 
 Recorded in the map's fog on issue #93: online network layer and opt-in upload,
 guessed locations from repeater paths, shared map pins and coordinate links,
-offline tile cache/downloads, path trace maps, line-of-sight analysis,
+offline raster tiles, path trace maps, line-of-sight analysis,
 telemetry-driven location refresh, GPX export and in-app pin deep links.
 
 Out of scope: keyed tile providers, firmware/protocol changes, and new map tile

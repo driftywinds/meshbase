@@ -8,6 +8,7 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/features/map/map_page.dart';
 import 'package:meshbase/features/map/offline_region.dart';
+import 'package:meshbase/features/map/region_download.dart';
 import 'package:meshbase/features/map/region_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -28,6 +29,66 @@ class _TestLibrary implements RegionLibrary {
 }
 
 void main() {
+  test(
+    'downloads require HTTPS, reject credentials and bound streamed bytes',
+    () async {
+      expect(regionUri('http://example.com/map'), isNull);
+      expect(regionUri('https://secret@example.com/map'), isNull);
+      expect(regionUri('https://example.com/map.geojson')!.host, 'example.com');
+      final transfer = RegionDownload();
+      final progress = <int>[];
+      expect(
+        await transfer.collect(
+          Stream.fromIterable([
+            [1, 2],
+            [3],
+          ]),
+          -1,
+          (a, b) => progress.add(a),
+        ),
+        [1, 2, 3],
+      );
+      expect(progress, [2, 3]);
+      await expectLater(
+        transfer.collect(const Stream.empty(), regionLimit + 1, (_, _) {}),
+        throwsFormatException,
+      );
+      await expectLater(
+        transfer.collect(
+          Stream.value(Uint8List(regionLimit + 1)),
+          -1,
+          (_, _) {},
+        ),
+        throwsFormatException,
+      );
+      await expectLater(
+        transfer.collect(
+          Stream.fromIterable([
+            [1],
+            [2],
+          ]),
+          2,
+          (_, _) => transfer.cancel(),
+        ),
+        throwsStateError,
+      );
+    },
+  );
+  testWidgets('download dialog blocks invalid links and requires credit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: RegionPage(open: () async => _TestLibrary([]))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download region'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Download'));
+    await tester.pump();
+    expect(find.text('Enter a direct HTTPS link'), findsOneWidget);
+    expect(find.text('Required'), findsNWidgets(2));
+  });
   for (final empty in [true, false]) {
     testWidgets(
       'library loads then shows ${empty ? 'instructions' : 'stored size and attribution'}',

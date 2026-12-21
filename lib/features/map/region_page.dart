@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import 'offline_region.dart';
+import 'region_download.dart';
 
 typedef OpenRegion = ({FieldRegion data, RegionInfo info});
 
@@ -23,6 +24,46 @@ class _RegionPageState extends State<RegionPage> {
   late Future<List<RegionInfo>> items = _load();
   Future<List<RegionInfo>> _load() async => (await library).list();
   bool busy = false;
+  RegionDownload? transfer;
+  int received = 0, total = 0;
+  @override
+  void dispose() {
+    transfer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    final source = await showDialog<(String, String, String)>(
+      context: context,
+      builder: (_) => const _SourceDialog('', online: true),
+    );
+    if (source == null || !mounted) return;
+    final current = RegionDownload();
+    setState(() {
+      received = total = 0;
+      transfer = current;
+    });
+    Uint8List bytes;
+    try {
+      bytes = await current.fetch(regionUri(source.$3)!, (size, length) {
+        if (mounted)
+          setState(() {
+            received = size;
+            total = length;
+          });
+      });
+    } on Object {
+      if (current.cancelled) return;
+      throw const FormatException(
+        'Download failed. Check your connection and direct HTTPS link. Maximum size is 8 MiB.',
+      );
+    } finally {
+      if (mounted) setState(() => transfer = null);
+    }
+    if (!mounted || current.cancelled) return;
+    await _save((source.$1, source.$2), bytes);
+  }
+
   String? problem;
   Future<void> _run(Future<void> Function() task) async {
     if (busy) return;
@@ -152,7 +193,24 @@ class _RegionPageState extends State<RegionPage> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               const SizedBox(height: 16),
-              if (busy) const LinearProgressIndicator(),
+              if (busy)
+                LinearProgressIndicator(
+                  value: transfer != null && total > 0
+                      ? (received / total).clamp(0.0, 1.0)
+                      : null,
+                ),
+              if (transfer != null)
+                TextButton(
+                  onPressed: transfer!.cancel,
+                  child: Text(
+                    'Cancel download · ${(received / 1024).ceil()} KiB',
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _run(_download),
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('Download region'),
+              ),
               FilledButton.icon(
                 onPressed: busy ? null : () => _run(_import),
                 icon: const Icon(Icons.file_open_outlined),
@@ -167,7 +225,8 @@ class _RegionPageState extends State<RegionPage> {
 }
 
 class _SourceDialog extends StatefulWidget {
-  const _SourceDialog(this.name);
+  const _SourceDialog(this.name, {this.online = false});
+  final bool online;
   final String name;
   @override
   State<_SourceDialog> createState() => _SourceDialogState();
@@ -176,7 +235,7 @@ class _SourceDialog extends StatefulWidget {
 class _SourceDialogState extends State<_SourceDialog> {
   final form = GlobalKey<FormState>();
   late String name = widget.name;
-  String credit = '';
+  String credit = '', url = '';
   String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -187,6 +246,21 @@ class _SourceDialogState extends State<_SourceDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.online) ...[
+            const Text(
+              'Use a direct GeoJSON link from a trusted source that allows offline use. Links are not saved.',
+            ),
+            TextFormField(
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'HTTPS link'),
+              validator: (v) => regionUri(v ?? '') == null
+                  ? 'Enter a direct HTTPS link'
+                  : null,
+              onChanged: (v) => url = v,
+            ),
+          ],
           TextFormField(
             initialValue: name,
             maxLength: 60,
@@ -210,10 +284,15 @@ class _SourceDialogState extends State<_SourceDialog> {
       ),
       FilledButton(
         onPressed: () {
-          if (form.currentState!.validate())
-            Navigator.pop(context, (name, credit));
+          if (form.currentState!.validate()) {
+            if (widget.online) {
+              Navigator.pop(context, (name, credit, url));
+            } else {
+              Navigator.pop(context, (name, credit));
+            }
+          }
         },
-        child: const Text('Save'),
+        child: Text(widget.online ? 'Download' : 'Save'),
       ),
     ],
   );
