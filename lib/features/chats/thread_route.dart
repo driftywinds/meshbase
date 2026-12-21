@@ -405,7 +405,9 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
                     reviewRetry(context, widget.model, key, message)
               : null,
           onContactCardTap: _addContactFromCard,
-          onTitleTap: contact == null
+          onTitleTap: isChannel
+              ? () => _channelInfo(context)
+              : contact == null
               ? null
               : () => _openContact(context, contact),
           onMenuSelected: (String item) =>
