@@ -5,8 +5,39 @@ import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/chat_library.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
+import 'package:meshbase/features/chats/saved_messages.dart';
 
 void main() {
+  testWidgets('saved note actions stay clear of the editor above keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 792);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 377);
+    addTearDown(tester.view.reset);
+    final library = ChatLibrary();
+    await library.saveNote('Field notes');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: SavedMessages(library: library, insert: true),
+      ),
+    );
+    final save = tester.getRect(find.byTooltip(Strings.saveNote));
+    final field = tester.getRect(find.byType(TextField));
+    expect(save.left - field.right, greaterThanOrEqualTo(8));
+    expect(save.bottom, lessThanOrEqualTo(415));
+    expect(
+      field.top - tester.getBottomLeft(find.byType(ListView)).dy,
+      greaterThanOrEqualTo(12),
+    );
+    expect(
+      tester.getTopLeft(find.byTooltip(Strings.deleteNote)).dy -
+          tester.getBottomLeft(find.text('Field notes')).dy,
+      greaterThanOrEqualTo(8),
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('reduced motion jumps to the latest message immediately', (
     tester,
   ) async {
