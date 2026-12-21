@@ -51,6 +51,12 @@ void main() {
       MessageStatus.queued,
       MessageStatus.failed,
       ...List.filled(3, MessageStatus.acknowledged),
+      MessageStatus.unconfirmed,
+      MessageStatus.sending,
+      MessageStatus.localFailure,
+      MessageStatus.rejected,
+      MessageStatus.expired,
+      MessageStatus.cancelled,
     ]) {
       for (final key in ['contact:a', 'channel:1']) {
         await store.insertMessage(
@@ -73,8 +79,8 @@ void main() {
       i++;
     }
     final all = await store.insights(now);
-    expect(all.pending, 1);
-    expect(all.submitted, 5);
+    expect(all.pending, 2);
+    expect(all.submitted, 6);
     expect(all.acknowledged, 3);
     expect(all.retried, 1);
     expect(all.retryAcks, 1);
