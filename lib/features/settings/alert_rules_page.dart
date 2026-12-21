@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/meshbase_theme.dart';
 import '../../core/app_model.dart';
 import '../../core/notifications.dart';
 import '../../core/notifications/alert_rules.dart';
@@ -114,7 +115,7 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
           ),
           if (rules.enabled.contains('keywords'))
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(MeshbaseSpace.lg),
               child: TextFormField(
                 initialValue: rules.words,
                 maxLength: 256,
@@ -128,6 +129,7 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
           if (rules.enabled.contains('keywords') &&
               widget.radio.model.channels.isNotEmpty)
             ExpansionTile(
+              childrenPadding: const EdgeInsets.only(bottom: MeshbaseSpace.lg),
               title: const Text('Per-channel keywords'),
               subtitle: const Text(
                 'Replace the default words for a channel. Leave blank to inherit.',
@@ -135,7 +137,11 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
               children: [
                 for (final channel in widget.radio.model.channels)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.only(
+                      left: MeshbaseSpace.gutter,
+                      right: MeshbaseSpace.gutter,
+                      top: MeshbaseSpace.lg,
+                    ),
                     child: Builder(
                       builder: (_) {
                         final key = AlertRules.scope(

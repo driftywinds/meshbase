@@ -5,7 +5,44 @@ import 'package:meshbase/core/notifications/alert_rules.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/features/settings/alert_rules_page.dart';
 
+import 'fixtures.dart';
+
 void main() {
+  testWidgets('channel keyword fields clear instructions and counters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 792);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final radio = RadioController(testModel());
+    radio.alertRules.enabled.add('keywords');
+    await tester.pumpWidget(MaterialApp(home: AlertRulesPage(radio: radio)));
+    await tester.tap(find.text('Per-channel keywords'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    expect(fields.evaluate().length, greaterThan(1));
+    expect(
+      tester.getTopLeft(fields.first).dy -
+          tester
+              .getBottomLeft(find.textContaining('Muted channels stay silent'))
+              .dy,
+      greaterThanOrEqualTo(16),
+    );
+    expect(
+      tester.getTopLeft(fields.at(1)).dy -
+          tester
+              .getBottomLeft(find.textContaining('Replace the default words'))
+              .dy,
+      greaterThanOrEqualTo(16),
+    );
+    for (var i = 2; i < fields.evaluate().length; i++) {
+      expect(
+        tester.getTopLeft(fields.at(i)).dy -
+            tester.getBottomLeft(fields.at(i - 1)).dy,
+        greaterThanOrEqualTo(16),
+      );
+    }
+  });
   test('a channel keyword override is scoped to slot, name and hash', () {
     final key = AlertRules.scope('channel:0', 'Public', 1);
     final rules = AlertRules()
