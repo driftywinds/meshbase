@@ -128,8 +128,7 @@ class ChatThreadPage extends StatefulWidget {
   final ValueChanged<ContactQrData>? onContactCardTap;
   final ValueChanged<String>? onMenuSelected;
 
-  /// When set, tapping the contact name in the app bar opens the contact's
-  /// details. Channel threads leave this null.
+  /// Tapping the app bar avatar or title opens channel or contact details.
   final VoidCallback? onTitleTap;
   final Future<int> Function()? onLoadOlder;
 
