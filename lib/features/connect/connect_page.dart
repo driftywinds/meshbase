@@ -342,12 +342,14 @@ class _ConnectPageState extends State<ConnectPage> {
                         _connectingId == null &&
                         widget.controller.model.connection ==
                             RadioConnection.disconnected) ...[
+                      const SizedBox(height: MeshbaseSpace.md),
                       TextButton.icon(
                         onPressed: () =>
                             _manual(Strings.tcpExperimental, const TcpDialog()),
                         icon: const Icon(Icons.wifi),
                         label: const Text(Strings.tcpExperimental),
                       ),
+                      const SizedBox(height: MeshbaseSpace.md),
                       TextButton.icon(
                         onPressed: () =>
                             _manual(Strings.usbExperimental, const UsbDialog()),
@@ -377,7 +379,7 @@ class _ConnectPageState extends State<ConnectPage> {
                     ],
                     if (_scanning)
                       Padding(
-                        padding: const EdgeInsets.only(top: MeshbaseSpace.sm),
+                        padding: const EdgeInsets.only(top: MeshbaseSpace.md),
                         child: TextButton(
                           onPressed: () => unawaited(_stopScan()),
                           child: const Text(Strings.cancelAction),
