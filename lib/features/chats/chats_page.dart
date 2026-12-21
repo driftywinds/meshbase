@@ -59,49 +59,46 @@ class ChatsPage extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: controller == null
-                ? const Text(Strings.tabChats)
-                : InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OutboxPage(radio: controller!),
+            titleSpacing: 12,
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(Strings.tabChats),
+            ),
+            actions: [
+              MainTabToolbar(
+                model: model,
+                controller: controller,
+                leading: [
+                  if (controller != null) ...[
+                    IconButton(
+                      tooltip: 'Outbox',
+                      icon: Badge(
+                        isLabelVisible: model.queuedCount > 0,
+                        child: const Icon(Icons.outbox_outlined),
+                      ),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => OutboxPage(radio: controller!),
+                        ),
                       ),
                     ),
-                    child: Tooltip(
-                      message: 'Outbox',
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Flexible(
-                            child: Text(
-                              Strings.tabChats,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    IconButton(
+                      tooltip: Strings.searchMessagesTitle,
+                      icon: const Icon(Icons.search),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => MessageSearchPage(
+                            model: model,
+                            controller: controller!,
                           ),
-                          const SizedBox(width: 6),
-                          Badge(
-                            isLabelVisible: model.queuedCount > 0,
-                            child: const Icon(Icons.outbox_outlined, size: 20),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-            actions: <Widget>[
-              if (controller != null)
-                IconButton(
-                  tooltip: Strings.searchMessagesTitle,
-                  icon: const Icon(Icons.search),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext context) => MessageSearchPage(
-                        model: model,
-                        controller: controller!,
-                      ),
-                    ),
-                  ),
-                ),
-              MainTabToolbar(model: model, controller: controller),
+                  ],
+                ],
+              ),
             ],
           ),
           floatingActionButton: FloatingActionButton(

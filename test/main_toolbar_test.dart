@@ -161,6 +161,49 @@ void _expectToolbarOrder(WidgetTester tester, List<ToolbarAction> expected) {
 }
 
 void main() {
+  testWidgets(
+    '360dp Chats aligns Outbox and Search with configurable actions in saved order',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final model = testModel()
+        ..setToolbarConfig(
+          const ToolbarConfig([
+            ToolbarAction.loraScan,
+            ToolbarAction.signalInfo,
+            ToolbarAction.bluetooth,
+          ]),
+        );
+      await tester.pumpWidget(
+        _app(ChatsPage(model: model, controller: RadioController(model))),
+      );
+      await tester.pumpAndSettle();
+      final centers = [
+        for (final target in [
+          find.byTooltip('Outbox'),
+          find.byTooltip(Strings.searchMessagesTitle),
+          find.byKey(_scanKey),
+          find.byKey(_signalKey),
+          find.byKey(_bluetoothKey),
+          find.byType(RadioAdvertMenu),
+        ])
+          tester.getCenter(target),
+      ];
+      for (var i = 1; i < centers.length; i++) {
+        expect(centers[i].dy, centers.first.dy);
+        expect(centers[i].dx - centers[i - 1].dx, 44);
+      }
+      expect(
+        centers.first.dx - tester.getTopRight(find.text(Strings.tabChats)).dx,
+        greaterThan(25),
+      );
+      await tester.tap(find.byTooltip('Outbox'));
+      await tester.pumpAndSettle();
+      expect(find.text('No pending messages'), findsOneWidget);
+    },
+  );
   sqfliteFfiInit();
 
   group('universal main-tab toolbar', () {

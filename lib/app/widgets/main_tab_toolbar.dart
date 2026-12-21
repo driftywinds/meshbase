@@ -39,7 +39,13 @@ Future<bool?> confirmRadioDisconnect(BuildContext context) => showDialog<bool>(
 /// optional selection or order. Optional icons follow [AppModel.toolbarConfig]
 /// left to right and rebuild whenever the preference changes.
 class MainTabToolbar extends StatelessWidget {
-  const MainTabToolbar({required this.model, this.controller, super.key});
+  const MainTabToolbar({
+    required this.model,
+    this.controller,
+    this.leading = const [],
+    super.key,
+  });
+  final List<Widget> leading;
 
   final AppModel model;
   final RadioController? controller;
@@ -53,8 +59,16 @@ class MainTabToolbar extends StatelessWidget {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (final action in actions) _action(context, action),
-            RadioAdvertMenu(model: model, controller: controller),
+            for (final button in [
+              ...leading,
+              for (final action in actions) _action(context, action),
+              RadioAdvertMenu(model: model, controller: controller),
+            ])
+              SizedBox(
+                width: MediaQuery.sizeOf(context).width < 360 ? 40 : 44,
+                height: 48,
+                child: button,
+              ),
           ],
         );
       },
