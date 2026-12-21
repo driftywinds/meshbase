@@ -129,7 +129,20 @@ class RegionLibrary {
         'CREATE TABLE regions(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,credit TEXT NOT NULL,content BLOB NOT NULL)',
       ),
     );
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS map_choice(id INTEGER PRIMARY KEY)',
+    );
     return RegionLibrary(db);
+  }
+
+  Future<void> choose(int? id) => db.transaction((txn) async {
+    await txn.delete('map_choice');
+    if (id != null) await txn.insert('map_choice', {'id': id});
+  });
+  Future<RegionInfo?> active() async {
+    final choices = await db.query('map_choice');
+    if (choices.isEmpty) return null;
+    return (await list()).singleWhere((item) => item.id == choices.first['id']);
   }
 
   Future<List<RegionInfo>> list() async => [

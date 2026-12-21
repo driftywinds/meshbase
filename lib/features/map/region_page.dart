@@ -19,9 +19,13 @@ class RegionPage extends StatefulWidget {
     super.key,
     this.open = RegionLibrary.open,
     this.center,
+    this.activeId,
+    this.onLive,
     this.loadArea = downloadArea,
   });
   final LatLng? center;
+  final int? activeId;
+  final VoidCallback? onLive;
   final AreaLoader loadArea;
   final Future<RegionLibrary> Function() open;
   @override
@@ -60,6 +64,8 @@ class _RegionPageState extends State<RegionPage> {
       setState(() => transfer = null);
       final name = areaName(center);
       final id = await store.add(name, fieldCredit, result.bytes);
+      if (!mounted) return;
+      await store.choose(id);
       if (!mounted) return;
       Navigator.pop<OpenRegion>(context, (
         info: (
@@ -134,9 +140,18 @@ class _RegionPageState extends State<RegionPage> {
     }
   }
 
+  Future<void> _live() async {
+    await (await library).choose(null);
+    if (!mounted) return;
+    widget.onLive?.call();
+    Navigator.pop(context);
+  }
+
   Future<void> _select(RegionInfo r) async {
     final bytes = await (await library).read(r.id);
     final data = await Isolate.run(() => FieldRegion.parse(bytes));
+    if (!mounted) return;
+    await (await library).choose(r.id);
     if (mounted) Navigator.pop<OpenRegion>(context, (info: r, data: data));
   }
 
@@ -204,6 +219,35 @@ class _RegionPageState extends State<RegionPage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (widget.onLive != null) ...[
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    const ButtonSegment(value: false, label: Text('Live')),
+                    ButtonSegment(
+                      value: true,
+                      label: const Text('Downloaded'),
+                      enabled: maps.isNotEmpty,
+                    ),
+                  ],
+                  selected: {widget.activeId != null},
+                  onSelectionChanged: busy
+                      ? null
+                      : (choice) => _run(
+                          choice.single ? () => _select(maps.first) : _live,
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  widget.activeId != null
+                      ? 'Using a saved map. Live sends map requests to OpenStreetMap.'
+                      : maps.isEmpty
+                      ? 'Download an area to use the map offline.'
+                      : 'Downloaded opens your newest area. Choose any saved map below.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 20),
+              ],
               if (widget.center case final center?) ...[
                 Text(
                   'Around map center',
@@ -260,22 +304,33 @@ class _RegionPageState extends State<RegionPage> {
               for (final r in maps)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.map_outlined),
+                  selected: widget.activeId == r.id,
+                  leading: Icon(
+                    widget.activeId == r.id
+                        ? Icons.offline_pin_outlined
+                        : Icons.map_outlined,
+                  ),
                   title: Text(r.name),
                   subtitle: Text(
                     '${r.credit} · ${(r.bytes / 1024).ceil()} KiB',
                   ),
                   onTap: busy ? null : () => _run(() => _select(r)),
-                  trailing: IconButton(
-                    tooltip: 'Delete ${r.name}',
-                    onPressed: busy ? null : () => _run(() => _delete(r)),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
+                  trailing: widget.activeId == r.id
+                      ? const Tooltip(
+                          message: 'Switch maps before deleting this area',
+                          child: Icon(Icons.check),
+                        )
+                      : IconButton(
+                          tooltip: 'Delete ${r.name}',
+                          onPressed: busy ? null : () => _run(() => _delete(r)),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
                 ),
               const Divider(height: 32),
               const Text(
                 'GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.',
               ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => _run(_download),
                 icon: const Icon(Icons.download_outlined),

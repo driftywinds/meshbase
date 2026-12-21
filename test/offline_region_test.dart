@@ -24,6 +24,17 @@ final bytes = fixture('{"type":"LineString","coordinates":[[1,2],[3,4]]}');
 class _TestLibrary implements RegionLibrary {
   _TestLibrary(this.maps);
   final List<RegionInfo> maps;
+  int? choice;
+  @override
+  Future<void> choose(int? id) async {
+    choice = id;
+  }
+
+  @override
+  Future<RegionInfo?> active() async =>
+      choice == null ? null : maps.firstWhere((r) => r.id == choice);
+  @override
+  Future<Uint8List> read(int id) async => bytes;
   @override
   Future<List<RegionInfo>> list() async => maps;
   @override
@@ -115,6 +126,7 @@ void main() {
       expect(find.byType(TextFormField), findsNothing);
       await tester.tap(find.text('Download this area'));
       await tester.pump();
+      expect(store.choice, 1);
       expect(store.maps.single.name, areaName(center));
       expect(store.maps.single.credit, fieldCredit);
       expect(tester.takeException(), isNull);
@@ -260,8 +272,36 @@ void main() {
     final id = await store.add('A', 'Credit', large);
     expect((await store.list()).single.bytes, large.length);
     expect((await store.read(id)).last, 42);
+    await store.choose(id);
+    expect((await store.active())?.id, id);
+    await store.choose(null);
+    expect(await store.active(), isNull);
     await store.remove(id);
     expect(await store.list(), isEmpty);
+  });
+  testWidgets('Live switches back from a downloaded area without deleting it', (
+    tester,
+  ) async {
+    final store = _TestLibrary([
+      (id: 1, name: 'Trail', credit: 'Tester', bytes: bytes.length),
+    ])..choice = 1;
+    bool live = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RegionPage(
+          open: () async => store,
+          activeId: 1,
+          onLive: () => live = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Downloaded'), findsOneWidget);
+    await tester.tap(find.text('Live'));
+    await tester.pump();
+    expect(store.choice, isNull);
+    expect(live, isTrue);
+    expect(store.maps, hasLength(1));
   });
   testWidgets('offline view shows credit and requests no network tiles', (
     tester,

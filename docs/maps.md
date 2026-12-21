@@ -325,9 +325,10 @@ downloads, tile prefetch or sharing. Cancel a download before saving. The
 library shows payload size and supports permanent deletion. Package data
 is separate from chat history in field_maps.db. The link is never persisted.
 
-Open a saved area from the library to use a separate map with the same
-node controls and a local vector layer instead of online tiles. Return to
-the Map tab for normal online viewing. Data is WGS84 longitude, latitude
+Choose Downloaded to use the most recent saved area or tap another area
+from the list. The Map tab remembers the selection across restarts and
+skips live tile requests. Choose Live to resume online tiles. Switch
+away from the selected area before deleting it. Data is WGS84 longitude, latitude
 within Web Mercator limits. Supported shapes are points with optional name,
 line strings, polygon outlines and their multi variants. Limit per extract
 is 8 MiB, 50,000 coordinates, 500 pins and 5,000 lines. This is for local
