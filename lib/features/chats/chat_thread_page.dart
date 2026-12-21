@@ -10,6 +10,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
+import '../../core/chat_items.dart';
 import '../../core/chat_library.dart';
 import '../../core/chat_message.dart';
 import '../../core/chat_text_size.dart';
@@ -708,6 +709,30 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium,
                         ),
+                        if (!widget.isCli && message.txtType == 0)
+                          for (final item in chatItems(message.text))
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(switch (item.kind) {
+                                ChatItemKind.link => Icons.link,
+                                ChatItemKind.coordinates =>
+                                  Icons.location_on_outlined,
+                                ChatItemKind.phone => Icons.phone_outlined,
+                              }),
+                              title: Text(
+                                item.text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: const Icon(
+                                Icons.copy_outlined,
+                                semanticLabel: Strings.copyAction,
+                              ),
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                unawaited(_copy(item.text));
+                              },
+                            ),
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Column(
