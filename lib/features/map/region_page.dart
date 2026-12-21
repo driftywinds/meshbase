@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_alert_dialog.dart';
 import 'offline_region.dart';
 import 'quick_region.dart';
 import 'region_download.dart';
@@ -374,16 +375,7 @@ class _SourceDialogState extends State<RegionSourceDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    insetPadding: const EdgeInsets.symmetric(
-      horizontal: MeshbaseSpace.gutter,
-      vertical: MeshbaseSpace.md,
-    ),
-    titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-    contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-    actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-    actionsOverflowButtonSpacing: MeshbaseSpace.sm,
+  Widget build(BuildContext context) => MeshAlertDialog(
     title: const Text('Save region'),
     content: Form(
       key: form,
