@@ -8,6 +8,10 @@ import 'package:sqflite/sqflite.dart';
 /// map does not try to materialize a country-sized dataset on a phone.
 const regionLimit = 8 * 1024 * 1024;
 
+// Flattened rings cannot carry hole relationships. Keep every boundary
+// but never fill an island or courtyard as part of its enclosing shape.
+String ringStyle(String style, int rings) => rings > 1 ? 'outline' : style;
+
 class FieldRegion {
   const FieldRegion(this.lines, this.pins, [this.styles = const []]);
   final List<String> styles;
@@ -60,13 +64,20 @@ class FieldRegion {
       return LatLng(lat, lon);
     }
 
-    void line(Object? value, {bool ring = false}) {
+    void line(Object? value, {int rings = 0}) {
       final coords = values(value).map(point).toList();
       if (coords.length < 2 ||
-          ring && (coords.length < 4 || coords.first != coords.last))
+          rings > 0 && (coords.length < 4 || coords.first != coords.last))
         throw invalid;
       lines.add(coords);
-      styles.add(style);
+      styles.add(ringStyle(style, rings));
+    }
+
+    void polygon(Object? coords) {
+      final rings = values(coords);
+      for (final ring in rings) {
+        line(ring, rings: rings.length);
+      }
     }
 
     for (final feature in values(root['features'])) {
@@ -95,15 +106,9 @@ class FieldRegion {
         case 'MultiLineString':
           values(c).forEach(line);
         case 'Polygon':
-          for (final ring in values(c)) {
-            line(ring, ring: true);
-          }
+          polygon(c);
         case 'MultiPolygon':
-          for (final polygon in values(c)) {
-            for (final ring in values(polygon)) {
-              line(ring, ring: true);
-            }
-          }
+          values(c).forEach(polygon);
         default:
           throw const FormatException(
             'Only points, lines and polygon outlines are supported.',

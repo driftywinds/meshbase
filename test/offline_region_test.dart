@@ -81,7 +81,88 @@ class _Extract extends RegionDownload {
 }
 
 void main() {
+  test(
+    'a lake with an island retains both outlines without filling the island',
+    () {
+      final lake = FieldRegion.parse(
+        utf8.encode(
+          '''{"type":"FeatureCollection","features":[
+    {"type":"Feature","properties":{"style":"water"},"geometry":{"type":"Polygon",
+    "coordinates":[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[1,2],[2,2],[2,1],[1,1]]]}}]}''',
+        ),
+      );
+      expect(lake.lines, hasLength(2));
+      expect(lake.styles, ['outline', 'outline']);
+      expect(ringStyle('water', 1), 'water');
+    },
+  );
   const center = LatLng(15, 25);
+  test(
+    'detail changes actual source zoom and the footprint fits the provider cap',
+    () async {
+      const plan = AreaPlan(detail: AreaDetail.detailed, size: AreaSize.large);
+      expect(areaTiles(center, plan: plan), hasLength(25));
+      expect(plan.widthKm(center), lessThan(const AreaPlan().widthKm(center)));
+      final source = _Extract();
+      final result = await downloadArea(center, source, (_, _) {}, plan: plan);
+      expect(source.requests, hasLength(26));
+      expect(source.requests.length * areaResponseLimit, lessThan(50000000));
+      expect(
+        source.requests.skip(1).every((uri) => uri.path.contains('/14/')),
+        isTrue,
+      );
+      expect(result.data.lines, hasLength(25));
+      final cell = areaTiles(center, plan: plan).first;
+      final corner = tileCorner(cell.x, cell.y, 14);
+      expect(corner.latitude, greaterThan(center.latitude));
+      expect(corner.longitude, lessThan(center.longitude));
+    },
+  );
+  test('provider response cap stops the first oversized transfer', () async {
+    final source = _Oversized();
+    await expectLater(
+      downloadArea(center, source, (_, _) {}),
+      throwsFormatException,
+    );
+    expect(source.calls, 1);
+  });
+  testWidgets('area and zoom options update the preview on a narrow screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RegionPage(center: center, open: () async => _TestLibrary([])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('9 tiles'), findsOneWidget);
+    await tester.tap(find.byType(ExpansionTile));
+    await tester.pumpAndSettle();
+    for (final choice in ['Small', 'Detailed']) {
+      await tester.ensureVisible(
+        find.descendant(
+          of: find.byType(ChoiceChip),
+          matching: find.textContaining(choice),
+        ),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ChoiceChip),
+          matching: find.textContaining(choice),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.drag(find.byType(ListView), const Offset(0, 800));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 tile'), findsOneWidget);
+    expect(find.textContaining('Small area'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('one bounded area uses nine serial provider tiles and wraps at the dateline', () async {
     final source = _Extract();
     final result = await downloadArea(center, source, (_, _) {});
@@ -401,4 +482,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Offline maps unavailable'), findsOneWidget);
   });
+}
+
+class _Oversized extends RegionDownload {
+  int calls = 0;
+  @override
+  Future<Uint8List> fetch(Uri uri, void Function(int, int) progress) async {
+    calls++;
+    progress(areaResponseLimit + 1, -1);
+    return Uint8List(0);
+  }
 }
