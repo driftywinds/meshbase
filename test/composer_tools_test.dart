@@ -7,6 +7,31 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets(
+    'multipart byte help includes numbering and optional whitespace savings',
+    (tester) async {
+      final library = ChatLibrary();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ChatThreadPage(
+            title: 'Ada',
+            isChannel: false,
+            threadKey: 'contact:x',
+            library: library,
+            maxTextBytes: 15,
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'hello   test here');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('composer-byte-counter')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('17 text bytes +'), findsOneWidget);
+      expect(find.textContaining(Strings.extraWhitespace(2)), findsOneWidget);
+      expect(library.draft('contact:x'), 'hello   test here');
+    },
+  );
   testWidgets('coordinates require preview confirmation and preserve signs', (
     tester,
   ) async {
