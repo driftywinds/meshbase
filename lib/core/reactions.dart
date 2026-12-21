@@ -84,7 +84,14 @@ class Reaction {
     String emoji, {
     required bool channel,
   }) => '${channel ? '@[${target.senderName}]' : ''}$emoji\n${token(target)}';
+  // Meshbase-only convention. Identify one specific reaction packet, not
+  // its target, so a later re-add has its own independent identity.
+  static String undo(ChatMessageView reaction) => 'mb:undo:${token(reaction)}';
+  static final _undo = RegExp(r'^mb:undo:[0-9a-hjkmnp-tv-z]{8}$');
+  static bool isUndo(ChatMessageView m) =>
+      m.txtType == 0 && _undo.hasMatch(m.text);
   static String preview(ChatMessageView m, {required bool channel}) {
+    if (isUndo(m)) return 'Reaction removal';
     final reaction = parse(m, channel: channel);
     return reaction == null ? m.text : 'Reacted ${reaction.emoji}';
   }
@@ -98,6 +105,9 @@ class ReactionThread {
   final messages = <ChatMessageView>[];
   final byId = <String, Reactors>{};
   final anchors = <String, String>{};
+  final mine = <(String, String), ChatMessageView>{};
+  final pendingUndo = <String>{};
+
   ReactionThread(
     List<ChatMessageView> rows, {
     required bool channel,
@@ -116,6 +126,26 @@ class ReactionThread {
       messages.addAll(rows);
       return;
     }
+    // Direction scopes DMs. On channels require the same claimed name
+    // as well. A remote sender can never remove a local outbound reaction.
+    bool published(ChatMessageView m) =>
+        !m.isOutbound ||
+        m.status == MessageStatus.acknowledged ||
+        m.status == MessageStatus.sent;
+    String? actorKey(ChatMessageView m) =>
+        channel && !m.isOutbound ? m.senderName : null;
+    final removals = <(bool, String?, String), List<ChatMessageView>>{};
+    for (final m in rows) {
+      if (!Reaction.isUndo(m)) continue;
+      if (m.isOutbound &&
+          (m.status == MessageStatus.queued ||
+              m.status == MessageStatus.sending))
+        pendingUndo.add(m.text);
+      if (!published(m) ||
+          channel && !m.isOutbound && (m.senderName ?? '').isEmpty)
+        continue;
+      (removals[(m.isOutbound, actorKey(m), m.text)] ??= []).add(m);
+    }
     final targets = <(String, String?), String?>{};
     void index((String, String?) key, String id) {
       // A short Open hash can identify several messages. Never guess.
@@ -123,7 +153,10 @@ class ReactionThread {
     }
 
     for (final row in rows) {
-      if (row.txtType != 0 || parsed.containsKey(row.id)) continue;
+      if (row.txtType != 0 ||
+          parsed.containsKey(row.id) ||
+          Reaction.isUndo(row))
+        continue;
       final name = channel
           ? (row.isOutbound ? localName : row.senderName)
           : null;
@@ -136,15 +169,25 @@ class ReactionThread {
       final target = reaction == null
           ? null
           : targets[(reaction.hash, reaction.name)];
-      if (target == null ||
-          reaction == null ||
-          row.isOutbound &&
-              row.status != MessageStatus.acknowledged &&
-              row.status != MessageStatus.sent) {
-        messages.add(row);
-        continue;
+      if (target == null || reaction == null) continue;
+      if (published(row)) {
+        anchors[row.id] = target;
+        final undo =
+            removals[(row.isOutbound, actorKey(row), Reaction.undo(row))];
+        if (undo != null) {
+          for (final command in undo) {
+            anchors[command.id] = target;
+          }
+          continue;
+        }
       }
-      anchors[row.id] = target;
+      if (row.isOutbound &&
+          (published(row) ||
+              row.status == MessageStatus.queued ||
+              row.status == MessageStatus.sending)) {
+        mine[(target, reaction.emoji)] = row;
+      }
+      if (!published(row)) continue;
       final actor = row.isOutbound
           ? null
           : channel
@@ -152,5 +195,6 @@ class ReactionThread {
           : peer;
       ((byId[target] ??= {})[reaction.emoji] ??= {}).add(actor);
     }
+    messages.addAll(rows.where((row) => !anchors.containsKey(row.id)));
   }
 }

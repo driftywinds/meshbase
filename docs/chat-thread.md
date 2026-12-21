@@ -550,3 +550,20 @@ Settings → App offers keyboard focus and capitalization preferences.
 Long-press a text message for its UTF-8 byte count and, when recorded, the
 phone receipt time. Channel settings groups local alerts, retention and a
 shortcut to global filters. It works offline without fetching a channel key.
+
+### Removing your reaction
+
+Long-press the original message and pick your highlighted reaction again,
+or tap the badge and choose **Remove my reaction**. If the reaction is
+queued, Meshbase cancels it locally. After transmission it asks before
+sending another ordinary message. Older and other clients can keep the
+reaction and display the removal as text. Delivery is not guaranteed.
+
+The Meshbase-only text convention is `mb:undo:<token>`, where the token
+uses the MC1 calculation on the reaction text and its actual sender timestamp,
+not on the original chat message. Matching requires the same conversation,
+direction and (for incoming channel traffic) claimed name. Claimed names
+can be spoofed. Matching controls are folded into the thread like reactions,
+without erasing stored traffic. Duplicate controls are idempotent and
+out-of-order controls apply when the reaction loads. A new reaction with a
+different packet timestamp gets a different token and remains visible.

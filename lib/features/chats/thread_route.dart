@@ -371,6 +371,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               : roomLocked
               ? Strings.roomPostNeedsLogin
               : null,
+          onCancelReaction: widget.controller?.cancelPending,
           onAccept: canSend && widget.controller?.store != null
               ? (parts) async {
                   try {

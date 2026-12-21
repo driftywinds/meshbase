@@ -57,6 +57,7 @@ class ChatThreadPage extends StatefulWidget {
     this.queuedCount = 0,
     this.onSend,
     this.onAccept,
+    this.onCancelReaction,
     this.onOutbox,
     this.onRetry,
     this.onContactCardTap,
@@ -123,6 +124,7 @@ class ChatThreadPage extends StatefulWidget {
 
   final ValueChanged<String>? onSend;
   final Future<bool> Function(List<String>)? onAccept;
+  final Future<void> Function(String)? onCancelReaction;
   final ValueChanged<String>? onOutbox;
   final ValueChanged<ChatMessageView>? onRetry;
   final ValueChanged<ContactQrData>? onContactCardTap;
@@ -566,6 +568,111 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   bool _reacting = false;
+  Future<void> _undoReaction(ChatMessageView target, String emoji) async {
+    if (_reacting || !mounted || !_canReact(target)) return;
+    final key = widget.threadKey;
+    final original = _thread.mine[(target.id, emoji)];
+    if (original == null) return;
+    final command = Reaction.undo(original);
+    if (_thread.pendingUndo.contains(command) ||
+        original.status == MessageStatus.sending)
+      return;
+    _reacting = true;
+    try {
+      if (original.status == MessageStatus.queued) {
+        await widget.onCancelReaction?.call(original.id);
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Remove your reaction?'),
+          scrollable: true,
+          content: const Text(
+            'This sends another short radio message and uses airtime. Only Meshbase understands removal. Other apps may keep your reaction and show the removal as text. Channel names are unverified.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove reaction'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true ||
+          !mounted ||
+          widget.threadKey != key ||
+          !_canReact(target) ||
+          _thread.pendingUndo.contains(command))
+        return;
+      final current = _thread.mine[(target.id, emoji)];
+      if (current == null ||
+          current.id != original.id ||
+          Reaction.undo(current) != command)
+        return;
+      if (widget.onAccept != null) {
+        await widget.onAccept!([command]);
+      } else {
+        widget.onSend?.call(command);
+      }
+    } on Object {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not remove reaction')),
+        );
+    } finally {
+      _reacting = false;
+    }
+  }
+
+  Widget _reactionChoice(
+    BuildContext sheetContext,
+    ChatMessageView message,
+    String emoji,
+  ) {
+    final own = _thread.mine[(message.id, emoji)];
+    final queued = own?.status == MessageStatus.queued;
+    final pending =
+        own != null && _thread.pendingUndo.contains(Reaction.undo(own));
+    final busy =
+        own?.status == MessageStatus.sending ||
+        pending ||
+        queued && widget.onCancelReaction == null;
+    return IconButton(
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(kMinInteractiveDimension),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.standard,
+        backgroundColor: own == null ? null : context.palette.accentContainer,
+      ),
+      tooltip: pending
+          ? 'Removal queued'
+          : queued
+          ? 'Cancel queued $emoji'
+          : own == null
+          ? 'React with $emoji'
+          : 'Remove $emoji',
+      onPressed: busy
+          ? null
+          : () {
+              Navigator.pop(sheetContext);
+              unawaited(
+                own == null
+                    ? _react(message, emoji)
+                    : _undoReaction(message, emoji),
+              );
+            },
+      icon: Text(
+        emoji,
+        style: const TextStyle(fontFamily: 'JoyPixels', fontSize: 22),
+      ),
+    );
+  }
+
   Future<void> _react(ChatMessageView target, String emoji) async {
     if (_reacting) return;
     final key = widget.threadKey;
@@ -619,17 +726,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     }
   }
 
-  bool _alreadySent(ChatMessageView target, String emoji) {
-    final raw = Reaction.encode(target, emoji, channel: widget.isChannel);
-    return widget.messages.any(
-      (m) =>
-          m.isOutbound &&
-          m.text == raw &&
-          m.status != MessageStatus.cancelled &&
-          m.status != MessageStatus.expired &&
-          m.status?.retryable != true,
-    );
-  }
+  bool _alreadySent(ChatMessageView target, String emoji) =>
+      _thread.mine.containsKey((target.id, emoji));
 
   bool _canReact(ChatMessageView m) =>
       widget.reactionsEnabled &&
@@ -640,6 +738,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       (!widget.isChannel ||
           (m.senderName?.isNotEmpty == true &&
               !m.senderName!.contains(RegExp(r'[\]\n\r]')))) &&
+      !Reaction.isUndo(m) &&
       Reaction.parse(m, channel: widget.isChannel) == null;
 
   Future<void> _showMessageActions(ChatMessageView message) async {
@@ -838,38 +937,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                       runSpacing: 4,
                                       children: [
                                         for (final emoji in Reaction.choices)
-                                          IconButton(
-                                            style: IconButton.styleFrom(
-                                              minimumSize: const Size.square(
-                                                side,
-                                              ),
-                                              padding: EdgeInsets.zero,
-                                              visualDensity:
-                                                  VisualDensity.standard,
-                                            ),
-                                            tooltip: 'React with $emoji',
-                                            onPressed:
-                                                _alreadySent(message, emoji)
-                                                ? null
-                                                : () {
-                                                    Navigator.pop(sheetContext);
-                                                    unawaited(
-                                                      _react(message, emoji),
-                                                    );
-                                                  },
-                                            icon: Opacity(
-                                              opacity:
-                                                  _alreadySent(message, emoji)
-                                                  ? 0.35
-                                                  : 1,
-                                              child: Text(
-                                                emoji,
-                                                style: const TextStyle(
-                                                  fontFamily: 'JoyPixels',
-                                                  fontSize: 22,
-                                                ),
-                                              ),
-                                            ),
+                                          _reactionChoice(
+                                            sheetContext,
+                                            message,
+                                            emoji,
                                           ),
                                       ],
                                     ),
@@ -1375,6 +1446,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     : () => _reply(message),
                 child: _MessageRow(
                   reactors: _thread.byId[message.id],
+                  onUndo: _canReact(message)
+                      ? (emoji) => unawaited(_undoReaction(message, emoji))
+                      : null,
+                  removing: {
+                    for (final emoji
+                        in _thread.byId[message.id]?.keys ?? const <String>[])
+                      if (_thread.mine[(message.id, emoji)] case final own?
+                          when _thread.pendingUndo.contains(Reaction.undo(own)))
+                        emoji,
+                  },
                   message: message,
                   isChannel: widget.isChannel,
                   isCli: widget.isCli,
@@ -2419,9 +2500,13 @@ class _ReactionBadge extends StatelessWidget {
 /// One message: optional avatar and sender header, the bubble, and for a failed
 /// send the line that says how to retry.
 class _MessageRow extends StatelessWidget {
+  final ValueChanged<String>? onUndo;
+  final Set<String> removing;
   final Reactors? reactors;
   const _MessageRow({
     this.reactors,
+    required this.onUndo,
+    required this.removing,
     required this.compact,
     required this.message,
     required this.isChannel,
@@ -2614,6 +2699,21 @@ class _MessageRow extends StatelessWidget {
                                   ),
                                 ),
                                 actions: [
+                                  if (entry.value.contains(null) &&
+                                      onUndo != null)
+                                    TextButton(
+                                      onPressed: removing.contains(entry.key)
+                                          ? null
+                                          : () {
+                                              Navigator.pop(ctx);
+                                              onUndo!(entry.key);
+                                            },
+                                      child: Text(
+                                        removing.contains(entry.key)
+                                            ? 'Removal queued'
+                                            : 'Remove my reaction',
+                                      ),
+                                    ),
                                   TextButton(
                                     onPressed: () => Navigator.pop(ctx),
                                     child: const Text('Close'),
