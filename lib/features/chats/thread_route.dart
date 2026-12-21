@@ -840,6 +840,7 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.addContactTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,

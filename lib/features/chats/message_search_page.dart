@@ -66,14 +66,12 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     final chosen = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: const Text(Strings.searchChannelSender),
         content: TextFormField(
           autofocus: true,
           initialValue: sender,
-          decoration: const InputDecoration(
-            helperText: Strings.channelWarning,
-            helperMaxLines: 4,
-          ),
+          decoration: const InputDecoration(helperText: Strings.channelWarning),
           onChanged: (value) => sender = value,
           onFieldSubmitted: (value) => Navigator.pop(dialog, value.trim()),
         ),
