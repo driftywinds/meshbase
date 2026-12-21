@@ -9,6 +9,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
+  test('edge-to-edge bars adapt their icons for light and dark surfaces', () {
+    for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
+      final bars = theme.appBarTheme.systemOverlayStyle!;
+      expect(bars.statusBarColor, Colors.transparent);
+      expect(bars.systemNavigationBarColor, Colors.transparent);
+      expect(bars.systemNavigationBarIconBrightness, isNot(theme.brightness));
+      expect(bars.statusBarIconBrightness, isNot(theme.brightness));
+    }
+  });
+
   test('both adaptive icon shapes support monochrome themed launchers', () {
     for (final name in ['ic_launcher', 'ic_launcher_round']) {
       final xml = File('android/app/src/main/res/mipmap-anydpi-v33/$name.xml')
