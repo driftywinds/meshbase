@@ -19,6 +19,7 @@ import '../connect/connect_page.dart' show ConnectPage;
 import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
+import 'channel_preferences.dart';
 import 'channel_retention.dart';
 import 'chat_thread_page.dart';
 import 'message_search_page.dart';
@@ -503,6 +504,26 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
       return;
     }
     if (isChannel) {
+      if (item == Strings.channelSettings) {
+        final channel = widget.model.channelById(
+          widget.threadKey.substring('channel:'.length),
+        );
+        final store = controller?.store;
+        if (channel != null && store != null) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => ChannelPreferences(
+                model: widget.model,
+                store: store,
+                channel: channel,
+                setMode: _setChannelNotificationMode,
+              ),
+            ),
+          );
+        }
+        return;
+      }
       if (item == Strings.channelInfo) {
         await _channelInfo(context);
       }

@@ -497,6 +497,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         : Strings.muteConversation;
     return widget.isChannel
         ? <String>[
+            if (widget.library != null) Strings.channelSettings,
             Strings.channelInfo,
             Strings.pathHashSize,
             Strings.regionScope,
@@ -1504,6 +1505,8 @@ class _MenuRow extends StatelessWidget {
 
 IconData _menuIcon(String item) {
   switch (item) {
+    case Strings.channelSettings:
+      return Icons.tune;
     case Strings.channelInfo:
       return Icons.info_outline;
     case Strings.pathHashSize:
