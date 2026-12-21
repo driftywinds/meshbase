@@ -95,6 +95,36 @@ void main() {
     });
   });
 
+  testWidgets('raw input keeps actions above the keyboard on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (controller, _) = await _connected();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: AdvancedToolsPage(controller: controller),
+      ),
+    );
+    final sign = find.text(Strings.signDataAction);
+    await tester.ensureVisible(sign);
+    await tester.tap(sign);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 390);
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey<String>('raw-hex-save'));
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(save).dy, lessThanOrEqualTo(310));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'raw hex field shows a running byte count and keeps the draft on error',
     (tester) async {
