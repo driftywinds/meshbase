@@ -13,6 +13,7 @@ void main() {
       final pending = session.request(Frame(Command.deviceQuery, <int>[3]));
       transport.emit(<int>[0x0D, 0x13]);
       final reply = await pending;
+      expect(session.lastReply, isNotNull);
 
       expect(transport.sent.single, <int>[0x16, 0x03]);
       expect(reply, Frame(0x0D, <int>[0x13]));

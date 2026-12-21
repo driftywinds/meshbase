@@ -211,6 +211,11 @@ final class MeshcoreSession {
     return _sendRequest(frame);
   }
 
+  DateTime? _lastReply;
+
+  /// Phone time of the last completed request, including error replies.
+  DateTime? get lastReply => _lastReply;
+
   Future<Frame> _sendRequest(Frame frame) async {
     if (_closed || _transportGone) {
       throw StateError('cannot send on a closed MeshcoreSession');
@@ -235,7 +240,9 @@ final class MeshcoreSession {
       unawaited(response.then((_) {}, onError: (Object _) {}));
       rethrow;
     }
-    return response;
+    final reply = await response;
+    _lastReply = DateTime.now();
+    return reply;
   }
 
   Future<Frame> _awaitResponse(_Waiter waiter) {
