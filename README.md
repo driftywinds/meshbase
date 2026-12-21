@@ -33,92 +33,52 @@ It ships Dark (default), Light and System themes with six curated accents
 
 ## Features
 
-- **Chats** — Direct messages, public/private channels and separate CLI
-  transcripts. Search locally without a radio; mute a conversation; clear one
-  thread or all history. Delivery marks distinguish **Queued** (waiting for
-  the radio), **Sent** (accepted by the radio), **Acknowledged** (a matched
-  direct-message ACK, not a read receipt) and **Not sent**. Tap a failed message
-  to retry; an offline direct message waits and is sent after connecting.
-  Compact and Descriptive display modes explain those states.
-  Rapid sends queue in order. Long direct and channel texts split into
-  numbered parts with a notice and individual delivery states. Tap **Read
-  together** on the final part of a complete incoming sequence to copy or
-  read it as one message.
-- **Reading and composing** — Persistent per-thread drafts (CLI drafts stay in memory), a live UTF-8 byte-budget counter,
-  four chat text-size presets, retained scrollback with older-message paging,
-  unread counts and a jump-to-unread divider. Channel bubbles label sender names
-  as claimed and offer `@[Name]` autocomplete; a channel can notify for mentions
-  only using a local text match.
-- **Telemetry history** — Compare numeric readings for two nodes on a shared
-  timeline, adjust retention, export CSV and clear history. Samples can include reported locations.
-- **Contacts** — Scan a contact QR or show your own, add a contact by public key,
-  or import an advert. Edit the full contact frame, keep a private local display
-  name, refresh one contact, request telemetry, trace a known path with hop SNRs,
-  and discover or reset a route. Repeater, sensor and room-server tools include
-  binary and anonymous requests; room servers can receive messages and repeaters,
-  sensors and room servers can run an admin CLI after login. Share a contact as
-  a QR or a chat card, and post adverts zero-hop or flood-routed. Sort and filter
-  favourites; swipe for **Message** or **Favourite** without dismissing a row.
-  **Heard devices** keeps per-radio advert snapshots, including unsaved nodes,
-  with the evidence for each age and no invented SNR.
-- **Map** — An interactive OpenStreetMap base map with attribution, radio and
-  advertised contact markers, and clustering with an overlap chooser so stacked
-  nodes remain selectable. Search by name or key prefix; filter by type, last
-  heard and key prefix; fit markers and open a node's card, chat or details.
-  Camera and filters persist across launches. Radio settings has a map location
-  picker with a crosshair, optional phone fix or manual coordinates. **Go to my
-  location** draws a separate phone dot; it is never a node position. Node
-  positions come from radio or advert reports. **Offline maps** lets you save
-  a simplified OpenFreeMap vector extract around the map center or import
-  GeoJSON. Downloading shares nearby tile coordinates with OpenFreeMap.
-  Switch between Live and Downloaded in the [map library](docs/maps.md#offline-vector-regions).
-- **Radio settings and channels** — Tune frequency, bandwidth, spreading factor,
-  coding rate and TX power; with the corresponding firmware support, toggle
-  repeat, edit the advertised name and location, send adverts, choose path hash
-  size, default/session flood scopes and auto-add. Inspect allowed repeat
-  frequencies, radio time, manual-add/telemetry/advert/multi-ACK parameters and
-  tuning. Radio parameter changes are confirmed before the write. Manage
-  channel slots with a random name hash or hashtag key. Scan a MeshCore
-  channel QR from Channels or open a saved channel to show its code after
-  screen-lock verification. An optional region scope is shown for review
-  and does not change radio-wide settings. Send channel-data
-  datagrams. Maintenance covers the BLE PIN, private-key export/import with
-  screen-lock protection on export, reboot and factory reset.
-- **Tools** — **Signal info** separates phone↔radio BLE RSSI, the radio's latest
-  radio-wide LoRa RF stats and battery voltage, on demand. **Statistics** reads
-  core, radio and packet counters; **Custom variables** reads and edits values
-  the firmware exposes; **Radio activity** shows a live, capped, in-memory list
-  of asynchronous pushes. A **CLI console** sends commands to the radio itself
-  (firmware code 14+). **Advanced tools** validates inputs for signing, raw
-  data, packet injection, control data and self telemetry. **LoRa nearby scan**
-  asks capable repeaters and sensors for a tagged reply and distinguishes live
-  answers from contacts recently heard.
-- **Connect, onboarding and lifecycle** — Scan and pair over BLE; the app
-  restores preferences and local history before Bluetooth is ready. A guided
-  first-run flow takes you through connecting, choosing an offline starter
-  preset (or keeping/customising settings), naming the node, and optionally
-  joining Public in an empty slot or adding a contact. Explicit steps report
-  read-back outcomes; **Skip setup** writes nothing to the radio. A remembered
-  radio reconnects with backoff, a foreground service keeps the link alive, and
-  queued direct sends resume on connect. Local notifications are grouped per
-  conversation, with a deep link into the thread and optional hidden previews.
-- **Appearance and toolbar** — Settings → App offers theme mode, accent, chat
-  bubble text size, delivery status display and **Main tab toolbar**. Choose
-  and reorder the Bluetooth, Signal info and LoRa scan icons shared by the
-  four main tabs; the advert menu always stays. Bluetooth and Signal info are
-  enabled by default; LoRa scan is optional. Settings → App also has message-
-  preview hiding, history clearing and software licences.
-- **Security and privacy** — History, contacts and preferences stay on the
-  device; Android backup and device-to-device transfer are disabled. Private
-  keys, channel PSKs and the radio PIN are not stored in the app's message
-  store and kept out of logs and repository files. Private-key export asks for
-  the phone's screen lock and blocks screenshots while the key is shown.
-  Remembered admin passwords use Android Keystore-backed secure storage only
-  after a successful login. The release signing key exists only in GitHub
-  Actions secrets. Channel names are unverified claims. Direct messages have no
-  verified-sender badge either: the host protocol exposes no signature to prove
-  identity. The companion protocol is implemented clean-room from firmware and
-  protocol sources.
+| What you want to do | How Meshbase helps |
+| --- | --- |
+| **Send a burst of messages** | The outbox sends in order as the radio becomes available. Long texts split into numbered parts with a notice and a delivery status for each part. |
+| **Catch up quickly** | Open **Unread**, jump to the first unread message, or search offline by date, sender and conversation. Pin chats, archive quiet ones and star messages to keep. |
+| **Coordinate in the field** | Swipe to reply, use editable templates, share a public contact card or coordinates, and tap a location to preview it on the map. |
+| **Plan for lost coverage** | Save a map region, record waypoints and coverage, and compare observed paths. Keep contacts in a phone directory even when the radio is full. |
+| **Investigate a missing reply** | [Meshbase Insights](docs/insights.md) shows recent activity, connection drops and direct-message acknowledgement times. **Signal info** separates the Bluetooth link from the radio’s LoRa readings. |
+| **Make it yours** | Choose colours, text size and chat density. Reorder toolbar icons or import, preview and reset a font in **Settings → App → Appearance → App font**. |
+
+<details>
+<summary><strong>Chats, reactions and notifications</strong></summary>
+
+- Send direct messages, join public or private channels and keep CLI transcripts separate. Drafts survive restarts except in the CLI. Check the UTF-8 byte counter as you type, or tap **Read together** on a complete incoming multipart message.
+- **Sent** means the radio accepted the message. **Acknowledged** means Meshbase matched a direct-message acknowledgement. Neither confirms that someone read it. Inspect failed sends in the outbox before retrying.
+- Long-press a message to react. [Reactions](docs/chat-thread.md#radio-reactions) use radio airtime and can appear as text in other clients. Removing a sent reaction is **Meshbase-only** and works on a best-effort basis.
+- Tap a joined hashtag to switch channels. Use mentions, mute conversations, hide notification previews or reply from an Android notification. [Message filters](docs/message-store.md#message-filters) let you review hidden messages before restoring or discarding them.
+- [Channel retention](docs/message-store.md#channel-history-retention) defaults to keeping everything. Automatic deletion also covers unread and hidden messages. Starred messages and active sends are protected.
+
+</details>
+
+<details>
+<summary><strong>Contacts, maps and sensors</strong></summary>
+
+- Scan a contact QR code, import an advert or enter a public key. Organize contacts with private names, groups, notes and favourites. **Heard devices** includes unsaved nodes.
+- Find nearby repeaters and sensors, trace a route and inspect signal quality at each hop. Compare two nodes’ telemetry on one timeline, set thresholds and export CSV. Readings may include locations.
+- Search and filter markers on OpenStreetMap. Your phone’s location stays separate from reported node positions. Switch between live maps and [downloaded regions](docs/maps.md#offline-vector-regions). Import GeoJSON or download a simplified vector map. Downloads share nearby tile coordinates with OpenFreeMap.
+
+</details>
+
+<details>
+<summary><strong>Radio setup and advanced tools</strong></summary>
+
+- [Guided setup](docs/onboarding.md) lets you keep current settings, select a preset or tune manually. Skipping setup writes nothing. Meshbase can reconnect to a remembered Bluetooth radio and maintain the connection in the background.
+- Preview, share and import tuning profiles. Configure power, repeat, adverts, path hashes and flood scopes where supported. Share channels by QR code after screen-lock verification. Reviewing a QR region scope leaves radio-wide settings unchanged.
+- Inspect packet counters, radio activity and battery voltage. Manage repeaters, sensors and rooms through their admin consoles. The radio’s own CLI requires firmware code 14 or newer. [Advanced tools](docs/protocol.md) include binary requests, channel data, signing and raw packets.
+
+</details>
+
+<details>
+<summary><strong>Local storage, backups and privacy</strong></summary>
+
+- Android automatic backup and device transfer are disabled. Choose what to include in an [encrypted backup](docs/backup.md) for the same radio. Keep the passphrase separately. Backups exclude radio credentials, private keys and channel configuration.
+- Private-key export requires the phone’s screen lock and blocks screenshots. Remembered admin passwords use Android Keystore-backed storage after successful login.
+- Channel sender names can be spoofed. The companion protocol supplies no signature for Meshbase to verify a direct sender either.
+
+</details>
 
 ### Emoji
 
