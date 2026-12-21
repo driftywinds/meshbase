@@ -19,6 +19,7 @@ import '../chats/thread_route.dart';
 import '../contacts/contact_detail_page.dart';
 import 'device_location_feedback.dart';
 import 'field_layers.dart';
+import 'field_trace.dart';
 import 'map_declutter.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
@@ -84,6 +85,8 @@ class _MapPageState extends State<MapPage> {
   late final bool _ownsMapController = widget.mapController == null;
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   Map<FieldKind, List<FieldPin>> _layers = {};
+  FieldTrace? _replay;
+  String? _layerRadio;
   bool _tileError = false;
   bool _hasPendingTile = false;
   bool _stateLoadFailed = false;
@@ -1881,6 +1884,11 @@ class _MapPageState extends State<MapPage> {
           }
           final selectedContact = _contactForMarker(selected);
           final selfMarker = _selfMarker(markers);
+          final identity = widget.model.device?.publicKeyHex;
+          final visibleLayers = _layerRadio == identity
+              ? _layers
+              : <FieldKind, List<FieldPin>>{};
+          final replay = _layerRadio == identity ? _replay : null;
           final topOffset = _tileError ? 76.0 : MeshbaseSpace.md;
           return Stack(
             fit: StackFit.expand,
@@ -1933,7 +1941,8 @@ class _MapPageState extends State<MapPage> {
                           _buildLabelMarker(label),
                       ],
                     ),
-                  if (_layers.isNotEmpty) fieldMarkers(context, _layers),
+                  if (visibleLayers.isNotEmpty)
+                    fieldMarkers(context, visibleLayers),
                   // The phone's own position is a separate layer: it is not a
                   // MeshCore node, so it never joins declutter/clustering or
                   // the "N shown / contact / self" legend.
@@ -1966,7 +1975,7 @@ class _MapPageState extends State<MapPage> {
                 _buildTileLoadingIndicator(),
               if (allMarkers.isEmpty &&
                   widget.region == null &&
-                  _layers.isEmpty)
+                  visibleLayers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
                   // Leave the bottom-right corner clear for the location control.
@@ -2010,15 +2019,15 @@ class _MapPageState extends State<MapPage> {
                 _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
               ),
               _buildFilterButton(context, topOffset),
-              if (_selectedMarkerId == null)
+              if (_selectedMarkerId == null && replay == null)
                 Positioned(
                   right: MeshbaseSpace.md,
                   bottom: 106,
                   child: IconButton.filledTonal(
                     tooltip: 'Field layers',
                     icon: Badge.count(
-                      count: _layers.length,
-                      isLabelVisible: _layers.isNotEmpty,
+                      count: visibleLayers.length,
+                      isLabelVisible: visibleLayers.isNotEmpty,
                       child: const Icon(Icons.layers_outlined),
                     ),
                     onPressed: () => showModalBottomSheet<void>(
@@ -2027,12 +2036,25 @@ class _MapPageState extends State<MapPage> {
                       showDragHandle: true,
                       builder: (_) => FieldLayers(
                         events: widget.controller?.events,
+                        replay: (trace) {
+                          if (!mounted) return;
+                          setState(() {
+                            _replay = trace;
+                            _layerRadio = identity;
+                          });
+                        },
                         camera: _mapController,
                         model: widget.model,
                         store: widget.controller?.store,
-                        initial: _layers,
+                        initial: visibleLayers,
                         onUpdate: (layers) {
-                          if (mounted) setState(() => _layers = layers);
+                          if (mounted)
+                            setState(() {
+                              _layerRadio = identity;
+                              _layers = layers;
+                              if (!layers.containsKey(FieldKind.trace))
+                                _replay = null;
+                            });
                         },
                       ),
                     ),
@@ -2100,9 +2122,28 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                 ),
-              if (selected == null && markers.isNotEmpty)
+              if (selected == null && replay == null && markers.isNotEmpty)
                 _buildControlRail(context, selfMarker),
-              if (selected == null) _buildMyLocationButton(context),
+              if (selected == null && replay == null)
+                _buildMyLocationButton(context),
+              if (selected == null && replay != null && !_searchOpen)
+                Positioned(
+                  left: MeshbaseSpace.md,
+                  right: MeshbaseSpace.md,
+                  bottom: 52,
+                  child: _buildBoundedOverlay(
+                    context,
+                    maxWidth: 560,
+                    semanticLabel: 'Observed path',
+                    child: TraceReplay(
+                      key: ObjectKey(replay),
+                      trace: replay,
+                      model: widget.model,
+                      focus: (point) => _mapController.move(point, 15),
+                      close: () => setState(() => _replay = null),
+                    ),
+                  ),
+                ),
               if (selected != null)
                 Positioned(
                   left: MeshbaseSpace.md,

@@ -96,6 +96,91 @@ class FieldTrace {
   }
 }
 
+class TraceReplay extends StatefulWidget {
+  const TraceReplay({
+    required this.trace,
+    required this.model,
+    required this.focus,
+    required this.close,
+    super.key,
+  });
+  final FieldTrace trace;
+  final AppModel model;
+  final ValueChanged<LatLng> focus;
+  final VoidCallback close;
+  @override
+  State<TraceReplay> createState() => _ReplayState();
+}
+
+class _ReplayState extends State<TraceReplay> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) {
+    final hops = widget.trace.resolve(widget.model);
+    final hop = hops[index];
+    void go(int target) {
+      setState(() => index = target);
+      if (hops[target].point case final p?) widget.focus(p);
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${widget.trace.name} · Hop ${index + 1} of ${hops.length}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'End replay',
+                  icon: const Icon(Icons.close),
+                  onPressed: widget.close,
+                ),
+              ],
+            ),
+            Semantics(liveRegion: true, child: Text(hop.label)),
+            Text(
+              hop.point == null
+                  ? 'Position unknown · map unchanged'
+                  : formatMapCoordinates(hop.point!),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Previous hop',
+                  onPressed: index == 0 ? null : () => go(index - 1),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  tooltip: 'Center on candidate',
+                  onPressed: hop.point == null ? null : () => go(index),
+                  icon: const Icon(Icons.center_focus_strong),
+                ),
+                IconButton(
+                  tooltip: 'Next hop',
+                  onPressed: index + 1 == hops.length
+                      ? null
+                      : () => go(index + 1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class TraceBrowser extends StatelessWidget {
   const TraceBrowser({
     required this.model,

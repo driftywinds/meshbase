@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/features/map/field_trace.dart';
@@ -10,6 +11,38 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'fixtures.dart';
 
 void main() {
+  testWidgets(
+    'replay retains missing hops without moving to guessed positions',
+    (tester) async {
+      final focused = <LatLng>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TraceReplay(
+              trace: FieldTrace(
+                'Trail',
+                DateTime(2026),
+                ['c470', 'ffff'],
+                [-1, 3],
+                4,
+              ),
+              model: testModel(),
+              focus: focused.add,
+              close: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('Next hop'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Hop 2 of 2'), findsOneWidget);
+      expect(find.textContaining('Position unknown'), findsOneWidget);
+      expect(focused, isEmpty);
+      await tester.tap(find.byTooltip('Previous hop'));
+      await tester.pumpAndSettle();
+      expect(focused, hasLength(1));
+    },
+  );
   sqfliteFfiInit();
   test(
     'trace width comes from flags; history scoped per radio and bounded',
