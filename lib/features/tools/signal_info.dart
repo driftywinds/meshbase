@@ -318,6 +318,13 @@ class _SignalInfoSheetState extends State<SignalInfoSheet> {
         children: <Widget>[
           ValueRow(label: Strings.signalBleRssiRow, value: '$dbm dBm'),
           _BleStrength(rssi: dbm),
+          if (bleRssiBars(dbm) == 1)
+            const Padding(
+              padding: EdgeInsets.all(MeshbaseSpace.lg),
+              child: Text(
+                'Weak Bluetooth signal. Move the phone closer to the radio and refresh. This reading only covers the phone link.',
+              ),
+            ),
           _CardNotes(
             group: 'BLE',
             provenance: time == null

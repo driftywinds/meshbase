@@ -99,6 +99,18 @@ Future<void> _open(WidgetTester tester, Widget host) async {
 }
 
 void main() {
+  testWidgets('weak Bluetooth reading gives phone link advice', (tester) async {
+    _phone(tester);
+    final fixture = await _radio(
+      readRssi: () async => const LinkRssiReading.available(-85),
+    );
+    await _open(
+      tester,
+      _host(model: fixture.controller.model, controller: fixture.controller),
+    );
+    expect(find.textContaining('Move the phone closer'), findsOneWidget);
+    await tester.runAsync(fixture.controller.disconnect);
+  });
   testWidgets('the reusable action opens three labelled groups on a phone', (
     tester,
   ) async {
@@ -133,6 +145,7 @@ void main() {
     );
     // BLE link: exact dBm and the qualitative bars.
     expect(find.text('-56 dBm'), findsOneWidget);
+    expect(find.textContaining('Move the phone closer'), findsNothing);
     expect(find.text('Strong'), findsOneWidget);
     for (var bar = 1; bar <= 4; bar++) {
       expect(
