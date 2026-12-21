@@ -223,6 +223,13 @@ ADR-0002 records the original v1 theme decision, superseded for theme modes by A
   and the radio's advertised-location picker; node positions otherwise come
   from radio or advert reports.
 
+## AI disclosure
+
+The maintainer used OpenAI Codex to write and review code, develop tests,
+and prepare documentation, including the [user manual](manual/README.md).
+The maintainer directs development and tests Meshbase on Android with
+MeshCore radios.
+
 ## Contributing
 
 Use a branch and pull request. Read [AGENTS.md](AGENTS.md) for the working rules,
