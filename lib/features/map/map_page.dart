@@ -24,6 +24,7 @@ import 'map_filters.dart';
 import 'map_markers.dart';
 import 'map_search.dart';
 import 'map_tiles.dart';
+import 'region_page.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
 /// theme and the map's reported-location state.
@@ -36,6 +37,7 @@ class MapPage extends StatefulWidget {
     this.deviceLocation,
     this.now,
     this.initialMarkerId,
+    this.region,
     super.key,
   });
 
@@ -50,6 +52,7 @@ class MapPage extends StatefulWidget {
   /// view). When the marker exists the saved camera state is not loaded or
   /// overwritten, so a scan result does not disturb the Map tab's last view.
   final String? initialMarkerId;
+  final OpenRegion? region;
 
   /// Test seam: inject an offline tile provider so widget tests never touch
   /// the network or the cache plugin.
@@ -118,7 +121,18 @@ class _MapPageState extends State<MapPage> {
         }
       }
     }
-    if (focused != null) {
+    if (widget.region case final region?) {
+      final points = region.data.points;
+      _initialCenter = points.first;
+      _initialZoom = 14;
+      _initialCameraFit = points.length == 1
+          ? null
+          : CameraFit.coordinates(
+              coordinates: points,
+              padding: const EdgeInsets.all(56),
+              maxZoom: 16,
+            );
+    } else if (focused != null) {
       _initialCenter = focused.point;
       _initialZoom = 14;
       _initialCameraFit = null;
@@ -148,7 +162,7 @@ class _MapPageState extends State<MapPage> {
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
     // A focused view starts from the marker, not the Map tab's saved camera
     // and filters. Leaving [_restored] false also stops it saving its camera.
-    if (focused == null) unawaited(_loadMapState());
+    if (widget.region == null && focused == null) unawaited(_loadMapState());
   }
 
   @override
@@ -1836,9 +1850,14 @@ class _MapPageState extends State<MapPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(Strings.tabMap),
+        title: Text(
+          widget.region?.info.name ?? Strings.tabMap,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: <Widget>[
-          MainTabToolbar(model: widget.model, controller: widget.controller),
+          if (widget.region == null)
+            MainTabToolbar(model: widget.model, controller: widget.controller),
         ],
       ),
       body: ListenableBuilder(
@@ -1878,13 +1897,16 @@ class _MapPageState extends State<MapPage> {
                   backgroundGridOptions: null,
                 ),
                 children: <Widget>[
-                  buildMapTileLayer(
-                    context,
-                    tileProvider: _tileProvider,
-                    reset: _tileReset.stream,
-                    onTileError: _onTileError,
-                    onTilePending: _onTilePending,
-                  ),
+                  if (widget.region case final region?)
+                    regionLayer(context, region.data)
+                  else
+                    buildMapTileLayer(
+                      context,
+                      tileProvider: _tileProvider,
+                      reset: _tileReset.stream,
+                      onTileError: _onTileError,
+                      onTilePending: _onTilePending,
+                    ),
                   MarkerLayer(
                     key: const ValueKey<String>('map-marker-layer'),
                     markers: <Marker>[
@@ -1923,14 +1945,23 @@ class _MapPageState extends State<MapPage> {
                         ),
                       ],
                     ),
-                  buildMapAttribution(context),
+                  if (widget.region case final region?)
+                    SimpleAttributionLayer(
+                      backgroundColor: context.palette.surface,
+                      builder: (_) => Text(
+                        region.info.credit,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    )
+                  else
+                    buildMapAttribution(context),
                 ],
               ),
               if (_tileError)
                 _buildTileErrorStrip()
               else if (_hasPendingTile)
                 _buildTileLoadingIndicator(),
-              if (allMarkers.isEmpty)
+              if (allMarkers.isEmpty && widget.region == null)
                 Positioned(
                   left: MeshbaseSpace.xl,
                   // Leave the bottom-right corner clear for the location control.
@@ -1974,6 +2005,32 @@ class _MapPageState extends State<MapPage> {
                 _filters.appliedLabels.isEmpty ? topOffset : topOffset + 52,
               ),
               _buildFilterButton(context, topOffset),
+              if (widget.region == null)
+                Positioned(
+                  right: MeshbaseSpace.md,
+                  top: topOffset + 52,
+                  child: IconButton.filledTonal(
+                    tooltip: 'Offline maps',
+                    icon: const Icon(Icons.file_download_outlined),
+                    onPressed: () async {
+                      final region = await Navigator.push<OpenRegion>(
+                        context,
+                        MaterialPageRoute(builder: (_) => const RegionPage()),
+                      );
+                      if (region != null && context.mounted)
+                        await Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MapPage(
+                              model: widget.model,
+                              controller: widget.controller,
+                              region: region,
+                            ),
+                          ),
+                        );
+                    },
+                  ),
+                ),
               _buildSearchButton(context, topOffset),
               if (_searchOpen) _buildSearchPanel(context, markers, topOffset),
               if (_stateLoadFailed)

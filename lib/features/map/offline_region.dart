@@ -1,0 +1,170 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:latlong2/latlong.dart';
+import 'package:sqflite/sqflite.dart';
+
+/// Small GeoJSON field extracts. Geometry stays on the phone. Bounded so a
+/// map does not try to materialize a country-sized dataset on a phone.
+const regionLimit = 8 * 1024 * 1024;
+
+class FieldRegion {
+  const FieldRegion(this.lines, this.pins);
+  final List<List<LatLng>> lines;
+  final List<(LatLng, String)> pins;
+  List<LatLng> get points => [
+    ...lines.expand((line) => line),
+    for (final pin in pins) pin.$1,
+  ];
+
+  static FieldRegion parse(Uint8List data) {
+    if (data.length > regionLimit)
+      throw const FormatException('Use a file up to 8 MiB.');
+    final root = jsonDecode(utf8.decode(data));
+    const invalid = FormatException(
+      'Choose a GeoJSON feature collection with valid WGS84 coordinates.',
+    );
+    if (root is! Map ||
+        root['type'] != 'FeatureCollection' ||
+        root['features'] is! List ||
+        root.containsKey('crs'))
+      throw invalid;
+    final lines = <List<LatLng>>[];
+    final pins = <(LatLng, String)>[];
+    var count = 0;
+    List values(Object? value) {
+      if (value is! List || value.isEmpty) throw invalid;
+      return value;
+    }
+
+    LatLng point(Object? pair) {
+      if (++count > 50000)
+        throw const FormatException(
+          'Use a smaller area with up to 50,000 coordinates.',
+        );
+      if (pair is! List ||
+          pair.length < 2 ||
+          pair[0] is! num ||
+          pair[1] is! num)
+        throw invalid;
+      final lon = (pair[0] as num).toDouble(),
+          lat = (pair[1] as num).toDouble();
+      if (!lat.isFinite ||
+          !lon.isFinite ||
+          lat.abs() > 85.05112878 ||
+          lon.abs() > 180)
+        throw invalid;
+      return LatLng(lat, lon);
+    }
+
+    void line(Object? value, {bool ring = false}) {
+      final coords = values(value).map(point).toList();
+      if (coords.length < 2 ||
+          ring && (coords.length < 4 || coords.first != coords.last))
+        throw invalid;
+      lines.add(coords);
+    }
+
+    for (final feature in values(root['features'])) {
+      if (feature is! Map ||
+          feature['type'] != 'Feature' ||
+          feature['geometry'] is! Map)
+        throw invalid;
+      final geometry = feature['geometry'] as Map;
+      final c = geometry['coordinates'];
+      final properties = feature['properties'];
+      final name = properties is Map ? properties['name'] : null;
+      void pin(Object? xy) => pins.add((
+        point(xy),
+        name is String && name.length <= 80 ? name : 'Map point',
+      ));
+      switch (geometry['type']) {
+        case 'Point':
+          pin(c);
+        case 'MultiPoint':
+          values(c).forEach(pin);
+        case 'LineString':
+          line(c);
+        case 'MultiLineString':
+          values(c).forEach(line);
+        case 'Polygon':
+          for (final ring in values(c)) {
+            line(ring, ring: true);
+          }
+        case 'MultiPolygon':
+          for (final polygon in values(c)) {
+            for (final ring in values(polygon)) {
+              line(ring, ring: true);
+            }
+          }
+        default:
+          throw const FormatException(
+            'Only points, lines and polygon outlines are supported.',
+          );
+      }
+      if (pins.length > 500 || lines.length > 5000)
+        throw const FormatException('Use up to 500 pins and 5,000 lines.');
+    }
+    return FieldRegion(lines, pins);
+  }
+}
+
+typedef RegionInfo = ({int id, String name, String credit, int bytes});
+
+class RegionLibrary {
+  RegionLibrary(this.db);
+  final Database db;
+  static Future<RegionLibrary> open({String path = 'field_maps.db'}) async {
+    final db = await openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, _) => db.execute(
+        'CREATE TABLE regions(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,credit TEXT NOT NULL,content BLOB NOT NULL)',
+      ),
+    );
+    return RegionLibrary(db);
+  }
+
+  Future<List<RegionInfo>> list() async => [
+    for (final row in await db.rawQuery(
+      'SELECT id,name,credit,length(content) AS bytes FROM regions ORDER BY id DESC',
+    ))
+      (
+        id: row['id'] as int,
+        name: row['name'] as String,
+        credit: row['credit'] as String,
+        bytes: row['bytes'] as int,
+      ),
+  ];
+  Future<int> add(String name, String credit, Uint8List data) {
+    if (name.trim().isEmpty ||
+        credit.trim().isEmpty ||
+        data.length > regionLimit)
+      throw const FormatException();
+    return db.insert('regions', {
+      'name': name.trim(),
+      'credit': credit.trim(),
+      'content': data,
+    });
+  }
+
+  Future<Uint8List> read(int id) async {
+    // Android CursorWindow can be smaller than a region. Read bounded slices.
+    final bytes = BytesBuilder(copy: false);
+    while (bytes.length <= regionLimit) {
+      final rows = await db.rawQuery(
+        'SELECT substr(content,?,524288) AS chunk FROM regions WHERE id=?',
+        [bytes.length + 1, id],
+      );
+      final chunk = rows.single['chunk'] as Uint8List?;
+      if (chunk == null || chunk.isEmpty) break;
+      bytes.add(chunk);
+      if (chunk.length < 524288) break;
+    }
+    if (bytes.length > regionLimit) throw const FormatException();
+    return bytes.takeBytes();
+  }
+
+  Future<void> remove(int id) =>
+      db.delete('regions', where: 'id=?', whereArgs: [id]);
+}
