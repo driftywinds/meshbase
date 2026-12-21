@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../core/app_store.dart';
 import '../../core/telemetry_monitor.dart';
 import 'telemetry_dashboard.dart';
@@ -125,9 +126,7 @@ class _RuleState extends State<SensorRuleDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    actionsOverflowButtonSpacing: MeshbaseSpace.sm,
+  Widget build(BuildContext context) => MeshAlertDialog(
     title: const Text('Sensor alert'),
     content: SizedBox(
       width: 340,

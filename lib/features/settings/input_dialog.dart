@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../core/strings.dart';
 
 /// A one-field prompt used by the radio settings and tool pages.
@@ -72,12 +73,8 @@ class _PromptDialogState extends State<_PromptDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return MeshAlertDialog(
       title: Text(widget.title),
-      // The helper/error text under the field may wrap to several lines;
-      // scrolling keeps the prompt usable with the keyboard up or at large
-      // text scales instead of overflowing.
-      scrollable: true,
       content: TextField(
         controller: _field,
         autofocus: true,

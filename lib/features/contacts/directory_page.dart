@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -131,12 +132,8 @@ class _DirectoryPageState extends State<DirectoryPage> {
     var note = item.note, labels = item.labels;
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      builder: (context) => MeshAlertDialog(
         title: Text(c.displayName),
-        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-        scrollable: true,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
