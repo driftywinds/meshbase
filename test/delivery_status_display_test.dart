@@ -295,6 +295,12 @@ void main() {
         'Sent to radio',
         'Acknowledged (ACK)',
         'No ACK',
+        'Sending',
+        'Unconfirmed',
+        'Failed locally',
+        'Rejected',
+        'Cancelled',
+        'Expired',
       ],
     );
     expect(deliveryStatusText(MessageStatus.sent), isNot('Sent'));

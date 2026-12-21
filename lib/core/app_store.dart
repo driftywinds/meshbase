@@ -77,6 +77,16 @@ class AppStore {
     onCreate: (Database db, int version) => createSchema(db),
     onUpgrade: migrate,
     onOpen: (Database db) async {
+      // Process death after handoff must never replay an uncertain submission.
+      await db.update(
+        'messages',
+        {'status': statusToInt(MessageStatus.unconfirmed)},
+        where: "direction = 1 AND (status = ? OR (status = ? AND thread_key LIKE 'contact:%' AND ack_tag IS NOT NULL))",
+        whereArgs: [
+          statusToInt(MessageStatus.sending),
+          statusToInt(MessageStatus.sent),
+        ],
+      );
       // Rewrite old rows stamped by a radio or peer whose clock was at the
       // 1970 default. received_at is this phone's receipt time and is the
       // best available truth.
@@ -1241,6 +1251,12 @@ class AppStore {
     MessageStatus.sent => 1,
     MessageStatus.acknowledged => 2,
     MessageStatus.failed => 3,
+    MessageStatus.sending => 5,
+    MessageStatus.unconfirmed => 6,
+    MessageStatus.localFailure => 7,
+    MessageStatus.rejected => 8,
+    MessageStatus.cancelled => 9,
+    MessageStatus.expired => 10,
   };
 
   static MessageStatus? statusFromInt(int? value) => switch (value) {
@@ -1248,6 +1264,12 @@ class AppStore {
     1 => MessageStatus.sent,
     2 => MessageStatus.acknowledged,
     3 => MessageStatus.failed,
+    5 => MessageStatus.sending,
+    6 => MessageStatus.unconfirmed,
+    7 => MessageStatus.localFailure,
+    8 => MessageStatus.rejected,
+    9 => MessageStatus.cancelled,
+    10 => MessageStatus.expired,
     _ => null,
   };
 

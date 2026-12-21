@@ -18,6 +18,30 @@ const channel = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  test('outbound statuses round trip independently of inbound null', () {
+    for (final status in MessageStatus.values) {
+      expect(AppStore.statusFromInt(AppStore.statusToInt(status)), status);
+    }
+    expect(AppStore.statusFromInt(4), isNull);
+  });
+  test('radio refusal is distinct from a lost confirmation', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    final radio = scriptedTransport();
+    await controller.attach(radio);
+    addTearDown(() => controller.disconnect());
+    final msg = model.sendMessage(contact, 'hello');
+    radio.onSend = (Uint8List frame) {
+      expect(model.messageById(msg.id)?.status, MessageStatus.sending);
+      radio.emit([PacketCode.error, ErrorCode.notFound]);
+    };
+    await controller.send(
+      threadKey: contact,
+      text: msg.text,
+      messageId: msg.id,
+    );
+    expect(model.messageById(msg.id)?.status, MessageStatus.rejected);
+  });
   test(
     'a reused confirmation tag never acknowledges the wrong message',
     () async {

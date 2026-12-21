@@ -457,3 +457,12 @@ Search can display starred messages alone or filter by local calendar day
 and exact claimed channel sender name. Search in chat scopes results to the
 current conversation. Selecting a result opens the surrounding history.
 Clearing history removes the corresponding bookmarks and organization.
+ 
+## Submission evidence
+
+A submission in progress is recorded before the radio write. After process
+death it becomes Unconfirmed, as do timed-out direct sends. A late matching
+ACK can still confirm an attempt. Failed locally means a known preflight
+failure and Rejected requires an explicit error code from the radio. The
+legacy No ACK value remains readable. Cancelled and Expired refer to unsent
+work only. Channel and CLI messages never require a recipient ACK.

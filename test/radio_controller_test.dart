@@ -243,7 +243,7 @@ void _registerAttachTests() {
       await _settle();
       expect(
         model.messagesFor('contact:010203040506').last.status,
-        MessageStatus.failed,
+        MessageStatus.unconfirmed,
       );
       expect(
         controller.activity.any((a) => a.label.contains('Not sent')),
@@ -1888,7 +1888,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 120));
         expect(
           model.messagesFor('contact:010203040506').last.status,
-          MessageStatus.failed,
+          MessageStatus.unconfirmed,
         );
 
         transport.emit(<int>[
@@ -1952,7 +1952,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(
         model.messagesFor('contact:010203040506').last.status,
-        MessageStatus.failed,
+        MessageStatus.unconfirmed,
       );
     });
 
