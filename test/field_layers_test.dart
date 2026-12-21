@@ -11,8 +11,52 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
+import 'map_helpers.dart';
 
 void main() {
+  testWidgets(
+    'reopened layer can remove a waypoint without an in-memory id map',
+    (tester) async {
+      final camera = MapController();
+      addTearDown(camera.dispose);
+      const initial = {
+        FieldKind.waypoint: [(label: 'Camp', point: LatLng(1, 2))],
+      };
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                SizedBox(
+                  height: 60,
+                  child: FlutterMap(
+                    mapController: camera,
+                    children: [TileLayer(tileProvider: FakeMapTileProvider())],
+                  ),
+                ),
+                Expanded(
+                  child: FieldLayers(
+                    camera: camera,
+                    model: testModel(),
+                    store: null,
+                    initial: initial,
+                    onUpdate: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Browse private waypoints'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete Camp'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Delete waypoint?'), findsOneWidget);
+    },
+  );
   sqfliteFfiInit();
   test(
     'local waypoints persist separate from chats and support removal',
@@ -23,7 +67,10 @@ void main() {
       const pin = (label: 'Home', point: LatLng(1, 2));
       await FieldStore.add(db, pin);
       expect((await FieldStore.pins(db)).values.single, pin);
-      await db.delete('pins');
+      await FieldStore.add(db, pin);
+      await FieldStore.remove(db, pin);
+      expect(await FieldStore.pins(db), hasLength(1));
+      await FieldStore.remove(db, pin);
       expect(await FieldStore.pins(db), isEmpty);
     },
   );

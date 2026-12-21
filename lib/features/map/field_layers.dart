@@ -43,6 +43,13 @@ class FieldStore {
     'lat': pin.point.latitude,
     'lon': pin.point.longitude,
   });
+
+  /// The sheet may have reopened from a snapshot with no row IDs.
+  /// Resolve by coordinates and label, deleting only one identical pin.
+  static Future<void> remove(Database db, FieldPin pin) => db.rawDelete(
+    'DELETE FROM pins WHERE id=(SELECT id FROM pins WHERE label=? AND lat=? AND lon=? ORDER BY id DESC LIMIT 1)',
+    [pin.label, pin.point.latitude, pin.point.longitude],
+  );
   static Future<Map<int, FieldPin>> pins(Database db) async => {
     for (final row in await db.query('pins', orderBy: 'id DESC'))
       row['id'] as int: (
@@ -139,7 +146,7 @@ class _FieldLayersState extends State<FieldLayers> {
   late final selected = {...widget.initial};
   String? error;
   bool busy = false;
-  Map<int, FieldPin> pins = {};
+
   final name = TextEditingController();
   @override
   void dispose() {
@@ -222,7 +229,7 @@ class _FieldLayersState extends State<FieldLayers> {
           case FieldKind.waypoint:
             final db = await FieldStore.open();
             await save?.call(db);
-            pins = await FieldStore.pins(db);
+            final pins = await FieldStore.pins(db);
             selected[kind] = pins.values.toList();
           case FieldKind.activity:
             selected[kind] = activityPins(widget.model, DateTime.now());
@@ -325,19 +332,32 @@ class _FieldLayersState extends State<FieldLayers> {
                             icon: const Icon(Icons.delete_outline),
                             onPressed: busy
                                 ? null
-                                : () {
-                                    final id = pins.entries
-                                        .firstWhere((e) => e.value == pin)
-                                        .key;
-                                    _change(
-                                      kind,
-                                      true,
-                                      save: (db) => db.delete(
-                                        'pins',
-                                        where: 'id=?',
-                                        whereArgs: [id],
+                                : () async {
+                                    final ok = await showDialog<bool>(
+                                      context: context,
+                                      builder: (c) => AlertDialog(
+                                        title: const Text('Delete waypoint?'),
+                                        content: Text(pin.label),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(c),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(c, true),
+                                            child: const Text('Delete'),
+                                          ),
+                                        ],
                                       ),
                                     );
+                                    if (ok == true && mounted)
+                                      await _change(
+                                        kind,
+                                        true,
+                                        save: (db) =>
+                                            FieldStore.remove(db, pin),
+                                      );
                                   },
                           )
                         : null,
