@@ -12,6 +12,7 @@ import 'coverage_heatmap.dart';
 import 'coverage_page.dart';
 import 'field_trace.dart';
 import 'map_markers.dart';
+import 'terrain_page.dart';
 
 typedef FieldPin = ({String label, LatLng point});
 
@@ -278,6 +279,20 @@ class _FieldLayersState extends State<FieldLayers> {
         Text('Field layers', style: Theme.of(context).textTheme.titleLarge),
         const Text(
           'Local snapshots. Toggle to refresh. Shared coordinates come from loaded messages and are unverified.',
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.terrain),
+          title: const Text('Terrain profile'),
+          subtitle: const Text('Experimental · Estimate line of sight'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  TerrainPage(nodes: mapMarkersFromModel(widget.model)),
+            ),
+          ),
         ),
         if (error != null)
           Text(
