@@ -3,12 +3,31 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/theme/motion.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   sqfliteFfiInit();
+  testWidgets('reduced motion suppresses theme transitions', (tester) async {
+    for (final disabled in [true, false]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: disabled),
+          child: const SizedBox(),
+        ),
+      );
+      expect(
+        motionDuration(
+          tester.element(find.byType(SizedBox)),
+          kThemeAnimationDuration,
+        ),
+        disabled ? Duration.zero : kThemeAnimationDuration,
+      );
+    }
+  });
+
   test('edge-to-edge bars adapt their icons for light and dark surfaces', () {
     for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
       final bars = theme.appBarTheme.systemOverlayStyle!;
