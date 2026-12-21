@@ -25,6 +25,8 @@ import '../../core/strings.dart';
 import '../map/location_picker_page.dart';
 import 'composer_drafts.dart';
 import 'saved_messages.dart';
+import 'message_shortcuts.dart';
+import '../../core/app_model.dart' show ChatChannelView;
 
 export '../../core/chat_message.dart' show ChatMessageView, MessageStatus;
 
@@ -35,6 +37,8 @@ const Duration _groupGap = Duration(minutes: 5);
 /// optional subtitle, overflow in the app bar. Layout and behaviour are
 /// described in `docs/chat-thread.md`.
 class ChatThreadPage extends StatefulWidget {
+  final List<ChatChannelView> channels;
+  final ValueChanged<String>? openChannel;
   const ChatThreadPage({
     required this.title,
     required this.isChannel,
@@ -52,6 +56,8 @@ class ChatThreadPage extends StatefulWidget {
     this.onOutbox,
     this.onRetry,
     this.onContactCardTap,
+    this.channels = const [],
+    this.openChannel,
     this.onMenuSelected,
     this.onTitleTap,
     this.composerNotice,
@@ -1337,6 +1343,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   onRevealTimestamp: () => _revealTimestamp(message),
                   onLongPress: () => unawaited(_showMessageActions(message)),
                 ),
+              ),
+            if (!widget.isCli &&
+                message.txtType == 0 &&
+                _selected.isEmpty &&
+                !hidden.contains(i))
+              MessageShortcuts(
+                text: combined != null && _collapsed.contains(message.id)
+                    ? combined
+                    : message.text,
+                channels: widget.channels,
+                current: widget.threadKey,
+                open: widget.openChannel,
+                outbound: message.isOutbound,
               ),
             if (combined != null &&
                 _selected.isEmpty &&
