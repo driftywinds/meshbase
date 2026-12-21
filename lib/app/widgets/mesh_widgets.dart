@@ -282,10 +282,13 @@ class SectionHeader extends StatelessWidget {
         MeshbaseSpace.gutter,
         MeshbaseSpace.sm,
       ),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
+        ),
       ),
     );
   }
