@@ -7,6 +7,7 @@ import 'package:meshbase/core/profile_link.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
 import 'package:meshbase/core/tuning_profile.dart';
 import 'package:meshbase/features/settings/profile_transfer.dart';
+import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fixtures.dart';
@@ -16,6 +17,27 @@ void main() {
   sqfliteFfiInit();
   setUpAll(loadRobotoForTests);
   const target = TuningProfile(867200, 62500, 8, 5, false);
+  testWidgets(
+    'built-in India matches the radio even alongside a saved namesake',
+    (tester) async {
+      final model = testModel();
+      final radio = RadioController(model, store: _Store());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: RadioSettingsPage(controller: radio),
+        ),
+      );
+      await tester.tap(find.text('Tuning profiles'));
+      await tester.pumpAndSettle();
+      final builtIn = find.widgetWithText(ListTile, 'India (Meshbase)').first;
+      await tester.ensureVisible(builtIn);
+      await tester.tap(builtIn);
+      await tester.pumpAndSettle();
+      expect(find.text('Already using these settings'), findsOneWidget);
+      expect(find.text('Apply India (Meshbase)?'), findsNothing);
+    },
+  );
   testWidgets(
     'profile row wraps at phone width and shares without applying or deleting',
     (tester) async {
@@ -126,4 +148,16 @@ void main() {
       expect(model.device, same(original));
     },
   );
+}
+
+class _Store extends Fake implements AppStore {
+  @override
+  final profiles = _Profiles();
+}
+
+class _Profiles extends Fake implements RadioProfiles {
+  @override
+  Future<Map<String, TuningProfile>> load(String owner) async => const {
+    'India (Meshbase)': TuningProfile(867200, 62500, 8, 5, false),
+  };
 }

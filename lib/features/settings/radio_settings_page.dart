@@ -13,6 +13,7 @@ import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
 import '../../core/profile_link.dart';
 import '../../core/radio/radio_controller.dart';
+import '../../core/radio/radio_presets.dart';
 import '../../core/strings.dart';
 import '../../core/tuning_profile.dart';
 import '../contacts/node_tools.dart' show showFloodScopeDialog;
@@ -214,7 +215,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     try {
       final items = await profiles.load(owner);
       if (!mounted || !unchanged()) return;
-      final result = await showModalBottomSheet<({String name, bool delete})>(
+      final result = await showModalBottomSheet<({String? name, bool delete})>(
         context: context,
         showDragHandle: true,
         useSafeArea: true,
@@ -243,6 +244,17 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                   }
                 },
               ),
+              ListTile(
+                title: Text(indiaPreset.title),
+                subtitle: Text(
+                  '${indiaPreset.summary}\nBuilt-in suggestion. Check local settings before use.',
+                ),
+                leading: const Icon(Icons.radio_outlined),
+                onTap: () => Navigator.pop<({String? name, bool delete})>(ctx, (
+                  name: null,
+                  delete: false,
+                )),
+              ),
               for (final entry in items.entries)
                 ProfileRow(
                   link: ProfileLink(entry.key, entry.value),
@@ -256,7 +268,8 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         ),
       );
       if (!mounted || result == null || !unchanged()) return;
-      final name = result.name;
+      // A saved profile may share the built-in label. Keep the selection distinct.
+      final name = result.name ?? indiaPreset.title;
       if (name.isEmpty) {
         final label = await promptText(
           context,
@@ -275,7 +288,9 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         _snack('Profile saved on this phone');
         return;
       }
-      final target = items[name]!;
+      final target = result.name == null
+          ? TuningProfile.fromPreset(indiaPreset, repeat: d.repeat)
+          : items[name]!;
       if (!result.delete && target.matches(d)) {
         _snack('Already using these settings');
         return;
