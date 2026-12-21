@@ -35,7 +35,12 @@ void main() {
     final store = AppStore(db);
     addTearDown(store.close);
     final model = testModel();
-    final controller = RadioController(model, store: store);
+    final alerts = <String>[];
+    final controller = RadioController(
+      model,
+      store: store,
+      onInboundNotification: (_, _, body) => alerts.add(body),
+    );
     final radio = scriptedTransport(channelText: 'anne: ok');
     await controller.attach(radio);
     addTearDown(controller.disconnect);
@@ -47,6 +52,7 @@ void main() {
       sent = true;
     };
     await controller.refreshMessages();
+    expect(alerts, isEmpty);
     expect(model.threadKeys, isEmpty);
     expect(await store.loadUnreadCounts(), isEmpty);
     expect(await store.loadThreads(), isEmpty);
@@ -77,6 +83,11 @@ void main() {
     await store.clearAllHistory();
     expect(await store.hiddenMessages(), isEmpty);
     expect((await store.loadFilters()).names, {'anne'});
+    expect(alerts, isEmpty);
+    await store.saveFilters(MessageFilters());
+    sent = false;
+    await controller.refreshMessages();
+    expect(alerts.single, contains('test'));
   });
   test('channel phrases are literal and repeats require same channel, name and receipt window', () {
     final rules = MessageFilters.decode(
