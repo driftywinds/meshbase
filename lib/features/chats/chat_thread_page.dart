@@ -2034,126 +2034,148 @@ class _ComposerState extends State<_Composer> {
             MeshbaseSpace.md,
             MeshbaseSpace.sm,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (suggestions.isNotEmpty)
-                _MentionSuggestions(
-                  names: suggestions,
-                  onSelected: _acceptMention,
-                ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  if (!widget.isCli)
-                    IconButton(
-                      tooltip: Strings.insertReply,
-                      onPressed: _insert,
-                      icon: const Icon(Icons.add_circle_outline),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final style = theme.textTheme.bodySmall?.copyWith(
+                color: counterColor,
+              );
+              // Keep enough space for the editor after the action buttons.
+              final actions =
+                  (widget.isCli ? 1 : 2) * MeshbaseTarget.minSize +
+                  MeshbaseSpace.sm;
+              double? inlineWidth;
+              if (!showHelp && !multipart && !_mentionTooLong) {
+                final width = TextPainter.computeWidth(
+                  text: TextSpan(text: counterText, style: style),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                );
+                final target = math.max(
+                  MeshbaseTarget.minSize,
+                  width.ceilToDouble() + 20,
+                );
+                if (constraints.maxWidth - actions - target >= 128)
+                  inlineWidth = target;
+              }
+              final counter = Semantics(
+                container: true,
+                button: true,
+                liveRegion:
+                    multipart || nearLimit || tooLong || _mentionTooLong,
+                label:
+                    '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
+                    '$details',
+                child: InkWell(
+                  key: const ValueKey<String>('composer-byte-counter'),
+                  onTap: () =>
+                      setState(() => _showBudgetHelp = !_showBudgetHelp),
+                  child: Container(
+                    width: inlineWidth,
+                    constraints: const BoxConstraints(
+                      minHeight: MeshbaseTarget.minSize,
+                      minWidth: MeshbaseTarget.minSize,
                     ),
-                  Expanded(
-                    child: Semantics(
-                      label: Strings.messageFieldSemantics(widget.title),
-                      textField: true,
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        minLines: 1,
-                        maxLines: 5,
-                        keyboardType: TextInputType.multiline,
-                        autofocus:
-                            !widget.isCli && widget.library.focusComposer,
-                        textCapitalization:
-                            widget.isCli || widget.library.capitalize
-                            ? TextCapitalization.sentences
-                            : TextCapitalization.none,
-                        decoration: InputDecoration(
-                          hintText: Strings.messageShortPlaceholder,
-                          isDense: true,
-                          filled: true,
-                          fillColor: context.palette.surfaceRaised,
-                          contentPadding: const EdgeInsets.symmetric(
+                    alignment: AlignmentDirectional.centerStart,
+                    padding: inlineWidth == null
+                        ? const EdgeInsets.symmetric(
                             horizontal: 18,
-                            vertical: 13,
-                          ),
-                          border: const OutlineInputBorder(
-                            borderRadius: fieldRadius,
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: const OutlineInputBorder(
-                            borderRadius: fieldRadius,
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: fieldRadius,
-                            borderSide: tooLong
-                                ? BorderSide(color: context.palette.danger)
-                                : BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: MeshbaseSpace.sm),
-                  _SendButton(
-                    enabled: !_pending && parts.isNotEmpty,
-                    onPressed: _submit,
-                  ),
-                ],
-              ),
-              // The byte budget is always visible: a compact `17 / 157 B`
-              // readout that expands to the near-limit warning or, on tap, the
-              // per-thread explanation.
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  liveRegion:
-                      multipart || nearLimit || tooLong || _mentionTooLong,
-                  label:
-                      '${_mentionTooLong || multipart ? counterText : Strings.messageByteCounterSemantics(_byteCount, widget.maxBytes)}. '
-                      '$details',
-                  child: InkWell(
-                    key: const ValueKey<String>('composer-byte-counter'),
-                    onTap: () =>
-                        setState(() => _showBudgetHelp = !_showBudgetHelp),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: MeshbaseTarget.minSize,
-                        minWidth: MeshbaseTarget.minSize,
-                      ),
-                      alignment: AlignmentDirectional.centerStart,
-                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
-                      child: ExcludeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              counterText,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: counterColor,
-                              ),
-                            ),
-                            if (showHelp)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  details,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: context.palette.textSecondary,
-                                  ),
+                            vertical: 4,
+                          )
+                        : const EdgeInsetsDirectional.only(start: 4, end: 12),
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(counterText, style: style),
+                          if (showHelp)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                details,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              );
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (suggestions.isNotEmpty)
+                    _MentionSuggestions(
+                      names: suggestions,
+                      onSelected: _acceptMention,
+                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      if (!widget.isCli)
+                        IconButton(
+                          tooltip: Strings.insertReply,
+                          onPressed: _insert,
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      Expanded(
+                        child: Semantics(
+                          label: Strings.messageFieldSemantics(widget.title),
+                          textField: true,
+                          child: TextField(
+                            controller: _controller,
+                            focusNode: _focusNode,
+                            minLines: 1,
+                            maxLines: 5,
+                            keyboardType: TextInputType.multiline,
+                            autofocus:
+                                !widget.isCli && widget.library.focusComposer,
+                            textCapitalization:
+                                widget.isCli || widget.library.capitalize
+                                ? TextCapitalization.sentences
+                                : TextCapitalization.none,
+                            decoration: InputDecoration(
+                              hintText: Strings.messageShortPlaceholder,
+                              suffixIcon: inlineWidth == null ? null : counter,
+                              isDense: true,
+                              filled: true,
+                              fillColor: context.palette.surfaceRaised,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
+                              ),
+                              border: const OutlineInputBorder(
+                                borderRadius: fieldRadius,
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: const OutlineInputBorder(
+                                borderRadius: fieldRadius,
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: fieldRadius,
+                                borderSide: tooLong
+                                    ? BorderSide(color: context.palette.danger)
+                                    : BorderSide.none,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: MeshbaseSpace.sm),
+                      _SendButton(
+                        enabled: !_pending && parts.isNotEmpty,
+                        onPressed: _submit,
+                      ),
+                    ],
+                  ),
+                  if (inlineWidth == null) counter,
+                ],
+              );
+            },
           ),
         ),
       ),

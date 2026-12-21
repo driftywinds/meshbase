@@ -63,8 +63,10 @@ bottom-anchored above the composer.
   a one-line hint.
 - **Composer** — a pill field (raised surface, radius 24, up to five lines) with
   the placeholder `Message <title>...` and a separate round send button in the
-  accent colour. Disabled until there is text. The byte counter fades in as soon
-  as there is text and turns warning-coloured at 40 bytes left. The composer
+  accent colour. Disabled until there is text. The byte counter fits inside
+  the field when space permits and turns warning-coloured at 40 bytes left.
+  It moves below for warnings, multipart messages, expanded help or limited
+  space. Tap the count to show or hide the byte budget explanation. The composer
   owns its text controller, so typing never rebuilds the message list. Channel
   composers also offer `@` mention autocomplete (see below).
 
