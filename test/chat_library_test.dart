@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_library.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -56,6 +57,35 @@ void main() {
       expect(await store.filteredMessages('second', starred: true), isEmpty);
       await store.clearThread(key);
       expect((await reopen()).starred(key, first.id), isFalse);
+    },
+  );
+  test(
+    'thread, local calendar day and claimed sender filters combine',
+    () async {
+      for (final (i, key, sender, day) in [
+        (1, 'channel:1', 'Ada', 1),
+        (2, 'channel:2', 'Ada', 1),
+        (3, 'channel:1', 'Bob', 1),
+        (4, 'channel:1', 'Ada', 2),
+      ]) {
+        await store.insertMessage(
+          key,
+          ChatMessageView(
+            id: '$i',
+            text: 'hello',
+            isOutbound: false,
+            senderName: sender,
+            time: DateTime(2026, 11, day, 23, 59),
+          ),
+        );
+      }
+      final hits = await store.filteredMessages(
+        '',
+        thread: 'channel:1',
+        sender: 'ada',
+        day: DateTime(2026, 11, 1),
+      );
+      expect(hits.single.message.id, '1');
     },
   );
   test('pins survive restart and unpin independently', () async {

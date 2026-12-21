@@ -20,6 +20,7 @@ import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
 import 'chat_thread_page.dart';
+import 'message_search_page.dart';
 
 /// Reports route changes to the open thread so it knows when it is covered.
 ///
@@ -398,6 +399,18 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
     ContactView? contact,
   ) async {
     final controller = widget.controller;
+    if (item == Strings.searchThread && controller != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MessageSearchPage(
+            model: widget.model,
+            controller: controller,
+            thread: widget.threadKey,
+          ),
+        ),
+      );
+      return;
+    }
     if (item == Strings.clearAllMessages) {
       await _clearMessages(context);
       return;
