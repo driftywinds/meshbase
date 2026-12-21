@@ -211,6 +211,7 @@ class _RegionPageState extends State<RegionPage> {
                 icon: const Icon(Icons.download_outlined),
                 label: const Text('Download region'),
               ),
+              const SizedBox(height: MeshbaseSpace.md),
               FilledButton.icon(
                 onPressed: busy ? null : () => _run(_import),
                 icon: const Icon(Icons.file_open_outlined),

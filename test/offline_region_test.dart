@@ -29,6 +29,28 @@ class _TestLibrary implements RegionLibrary {
 }
 
 void main() {
+  testWidgets('offline actions retain a 12dp gap on narrow screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: RegionPage(open: () async => _TestLibrary([])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final first = tester.getRect(
+      find.widgetWithText(OutlinedButton, 'Download region'),
+    );
+    final second = tester.getRect(
+      find.widgetWithText(FilledButton, 'Import GeoJSON'),
+    );
+    expect(second.top - first.bottom, greaterThanOrEqualTo(12));
+  });
   test(
     'downloads require HTTPS, reject credentials and bound streamed bytes',
     () async {
