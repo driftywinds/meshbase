@@ -13,6 +13,13 @@ import '../contacts/directory_page.dart';
 import 'signal_info.dart';
 import 'stats_page.dart';
 
+/// Phone time can move backwards after the radio replies.
+String? radioReplyAge(DateTime? reply, DateTime now) {
+  if (reply == null) return null;
+  if (reply.isAfter(now)) return 'Time unavailable. Check the phone clock.';
+  return formatAge(reply, now: now);
+}
+
 class InsightsPage extends StatefulWidget {
   const InsightsPage({required this.radio, this.contact, super.key});
   final RadioController radio;
@@ -290,7 +297,7 @@ class _InsightsPageState extends State<InsightsPage> {
   Widget _summary(BuildContext context, MeshInsights data) {
     final time = DateTime.now();
     final connection = radio.model.connection;
-    final reply = radio.session?.lastReply;
+    final reply = radioReplyAge(radio.session?.lastReply, time);
     final active =
         data.receivedInLastDay(time) || _recentNodes(time).isNotEmpty;
     return Column(
@@ -313,9 +320,9 @@ class _InsightsPageState extends State<InsightsPage> {
                   }, style: Theme.of(context).textTheme.titleMedium),
                   if (connection == RadioConnection.connected)
                     Text(
-                      reply == null || reply.isAfter(time)
+                      reply == null
                           ? 'No radio reply recorded this session.'
-                          : 'Last radio reply ${formatAge(reply, now: time)}.',
+                          : 'Last radio reply: $reply',
                     ),
                   Text(
                     active
@@ -494,8 +501,9 @@ class _InsightsPageState extends State<InsightsPage> {
         const SectionHeader('Connection log · This app session'),
         MeshCard(
           children: [
-            if (radio.session?.lastReply case final reply?)
-              ValueRow(label: 'Last radio response', value: formatAge(reply)),
+            if (radioReplyAge(radio.session?.lastReply, DateTime.now())
+                case final reply?)
+              ValueRow(label: 'Last radio response', value: reply),
             ValueRow(label: 'Link losses', value: '${radio.history.losses}'),
             ValueRow(
               label: 'Reconnect attempts',
