@@ -910,6 +910,15 @@ void main() {
         final signalRow = find.byKey(
           const ValueKey<String>('toolbar-row-signalInfo'),
         );
+        // The preceding settings depend on which tools are available. Scroll
+        // both rows into view before dragging, as a phone user would.
+        await Scrollable.ensureVisible(
+          tester.element(signalRow),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+        expect(bluetoothRow.hitTestable(), findsOneWidget);
+        expect(signalRow.hitTestable(), findsOneWidget);
         final start = tester.getCenter(
           find.byKey(_handleKey(ToolbarAction.bluetooth)),
         );
