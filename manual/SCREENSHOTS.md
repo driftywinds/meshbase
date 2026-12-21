@@ -21,7 +21,7 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [x] **05 · Chats → Outbox** — Pause a test queue with a numbered multipart draft. Show progress or waiting reason. Cancel the test before resuming. [Guide](src/content/docs/chats/outbox.md)
 
-- [x] **06 · Contacts** — Mixed sample chat, repeater and sensor entries with the sort controls. Hide identifiers. [Guide](src/content/docs/contacts/add.md)
+- [x] **06 · Contacts** — Mixed sample chat, repeater and sensor entries with the sort controls. Hide identifiers. [Guide](src/content/docs/contacts/directory.md)
 
 - [ ] **07 · Map** — A selected test marker and its details card. Pan to a public example area away from your location. [Guide](src/content/docs/maps/map-basics.md)
 
@@ -53,7 +53,7 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [ ] **20 · Session flood scope** — Selection controls only. Conceal private names and values. [Guide](src/content/docs/radio/network.md)
 
-- [x] **21 · Contact → Node tools** — A route discovery or trace result, using test nodes. Do not transmit just for a screenshot. [Guide](src/content/docs/radio/paths.md)
+- [x] **21 · Contact → Node tools** — A route discovery or trace result, using test nodes. Do not transmit just for a screenshot. [Guide](src/content/docs/contacts/tools.md)
 
 - [x] **22 · Chats → Unread** — A filtered list with a reminder or pinned entry and the return action. [Guide](src/content/docs/chats/inbox.md)
 
@@ -73,7 +73,7 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [x] **30 · Contacts → Heard → Node watchlist** — Two sample entries with one alert bell enabled. Cover key fragments. [Guide](src/content/docs/contacts/heard.md)
 
-- [x] **31 · Repeater details** — Node tools and Admin before login. Hide identifying information. [Guide](src/content/docs/contacts/tools.md)
+- [x] **31 · Repeater details** — Node tools and Admin before login. Hide identifying information. [Guide](src/content/docs/tools/remote-admin.md)
 
 ## Third batch · Field tools and diagnostics
 
