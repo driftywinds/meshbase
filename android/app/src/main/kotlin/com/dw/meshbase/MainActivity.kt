@@ -19,6 +19,13 @@ class MainActivity : FlutterActivity() {
             "com.dw.meshbase.connect" -> launchCommand = mapOf("page" to "connect")
             "com.dw.meshbase.search" -> launchCommand = mapOf("page" to "search")
             "com.dw.meshbase.outbox" -> launchCommand = mapOf("page" to "outbox")
+            Intent.ACTION_VIEW -> {
+                val data = intent.data ?: return
+                if (data.scheme != "meshbase" || data.host != "profile") return
+                val link = data.toString()
+                if (link.length > 1024) return
+                launchCommand = mapOf("profile" to link)
+            }
             Intent.ACTION_SEND -> {
                 if (intent.type != "text/plain") return
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return

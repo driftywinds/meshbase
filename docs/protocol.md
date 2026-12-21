@@ -303,3 +303,17 @@ src/helpers/ArduinoSerialInterface.cpp. The connection uses the same
 foreground-only manual lifecycle as TCP. On detach, select the device again.
 Tests cover port setup, serial I/O, denial, refresh and unplug with fakes.
 Real USB driver, phone and radio compatibility remains unverified.
+
+## Sharing a tuning profile
+
+Use Share next to Delete in Tuning profiles. Narrow windows place both
+controls below the complete name and summary. Share sends the profile name
+and the five tuning fields only. Links are plain data, so avoid sensitive names.
+
+An Android link opens an editable preview. If the receiving app does not
+make custom links tappable, copy the link and paste it into Import profile
+link. The format is `meshbase://profile/v1/` plus canonical unpadded Base64URL
+of UTF-8 JSON `[name, frequencyKhz, bandwidthHz, sf, cr, repeat]`. Invalid
+links cannot be saved. Names must be unique for the radio. Import writes
+only to the local profile library. Applying a profile is a separate action
+with the existing hardware checks, repeat restrictions and confirmation.
