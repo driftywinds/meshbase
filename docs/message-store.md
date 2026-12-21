@@ -500,3 +500,24 @@ the app runs. The interval starts at rule creation or the last matching
 receipt. A stale episode alerts once, subject to quiet hours and cooldown.
 No background scheduler or radio polling is involved. Clearing a node's
 history also removes the rule.
+
+## Message filters
+
+Open Settings → App → Message filters. All rules are opt-in and apply on this
+phone to future arrivals. A direct block matches a chat thread by the public
+key prefix exposed by the radio. A prefix collision affects the same thread.
+CLI replies are unaffected. Channel names are unverified, case-insensitive
+exact matches across channels. Phrase rules match literal substrings in the
+channel body regardless of case. Repeat suppression compares identical bodies
+from the same claimed name on one channel within a minute of the previous
+receipt. It tracks up to 256 recent combinations in memory and resets when
+rules change or the process restarts.
+
+During connection and live drains, matching messages go to a separate local
+review list before normal chat insertion. They produce no notification or
+unread count. The latest 200 matches are retained across all threads, with
+older matches discarded. Restoring appends the message to chat as unread
+without triggering a notification or changing filters. Discard removes it.
+Clearing history also clears corresponding hidden messages. Both rules and
+hidden messages are local SQLite metadata, excluded from portable backup and
+reset when switching to a different radio. They do not block radio traffic.
