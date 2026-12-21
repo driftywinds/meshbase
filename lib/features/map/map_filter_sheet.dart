@@ -55,6 +55,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
     final theme = Theme.of(context);
     return SafeArea(
       top: false,
+      minimum: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.8,
@@ -153,6 +154,7 @@ class _MapFilterSheetState extends State<MapFilterSheet> {
                   ),
                 ),
               ),
+              const SizedBox(height: MeshbaseSpace.md),
               TextField(
                 key: const ValueKey<String>('map-filter-keyprefix-field'),
                 controller: _keyPrefix,

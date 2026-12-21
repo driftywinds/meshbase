@@ -816,6 +816,29 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(Strings.mapFilterKeyPrefixInvalid), findsOneWidget);
+    final prefix = find.byKey(
+      const ValueKey<String>('map-filter-keyprefix-field'),
+    );
+    final enabled = find.byKey(
+      const ValueKey<String>('map-filter-keyprefix-enabled'),
+    );
+    expect(
+      tester.getTopLeft(prefix).dy - tester.getBottomLeft(enabled).dy,
+      greaterThanOrEqualTo(12),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(prefix);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(prefix).dy,
+      lessThanOrEqualTo(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 260,
+      ),
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     expect(mapMarkerLayerOf(tester).markers.length, 3);
     await tester.enterText(
       find.byKey(const ValueKey<String>('map-filter-keyprefix-field')),
