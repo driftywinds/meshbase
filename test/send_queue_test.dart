@@ -18,6 +18,29 @@ const channel = 'channel:0';
 
 void main() {
   sqfliteFfiInit();
+  test(
+    'table full refusals back off and stop after two resubmissions',
+    () async {
+      final model = AppModel();
+      final controller = RadioController(model);
+      final radio = scriptedTransport();
+      await controller.attach(radio);
+      addTearDown(() => controller.disconnect());
+      final msg = model.sendMessage(contact, 'hello');
+      int writes = 0;
+      radio.onSend = (Uint8List frame) {
+        writes++;
+        radio.emit([PacketCode.error, ErrorCode.tableFull]);
+      };
+      await controller.send(
+        threadKey: contact,
+        text: msg.text,
+        messageId: msg.id,
+      );
+      expect(writes, 3);
+      expect(model.messageById(msg.id)?.status, MessageStatus.rejected);
+    },
+  );
   test('outbound statuses round trip independently of inbound null', () {
     for (final status in MessageStatus.values) {
       expect(AppStore.statusFromInt(AppStore.statusToInt(status)), status);

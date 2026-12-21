@@ -13,6 +13,7 @@ import '../../core/strings.dart';
 import '../connect/connect_page.dart';
 import 'chat_thread_page.dart' show deliveryStatusText;
 import 'message_search_page.dart';
+import 'retry_delivery.dart';
 import 'thread_route.dart';
 
 /// The chat list: channels first, then direct conversations, each row carrying
@@ -417,7 +418,8 @@ class _ThreadRow extends StatelessWidget {
     final failed =
         message != null &&
         message.isOutbound &&
-        message.status == MessageStatus.failed;
+        message.status?.retryable == true &&
+        message.attempt < 255;
     final linkedContact = contact;
     final canRetry = failed && linkedContact?.type == ContactType.chat;
     return ListTile(
@@ -510,7 +512,7 @@ class _ThreadRow extends StatelessWidget {
           ? IconButton(
               tooltip: Strings.unreadPreviewRetry,
               icon: const Icon(Icons.refresh),
-              onPressed: () => model.retryMessage(key, message.id),
+              onPressed: () => reviewRetry(context, model, key, message),
             )
           : marked && unread == 0
           ? Icon(
