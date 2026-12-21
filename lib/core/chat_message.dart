@@ -1,7 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 /// The state of an outbound direct message, as the radio reported it.
-enum MessageStatus { queued, sent, acknowledged, failed }
+enum MessageStatus {
+  queued,
+  sent,
+  acknowledged,
+  failed,
+  sending,
+  unconfirmed,
+  localFailure,
+  rejected,
+  cancelled,
+  expired;
+
+  bool get retryable =>
+      this == failed ||
+      this == unconfirmed ||
+      this == localFailure ||
+      this == rejected;
+  bool get uncertain => this == failed || this == unconfirmed;
+}
 
 /// One message as the thread needs it. Deliberately not the store's row type:
 /// the UI depends on what a thread shows, not on the database's columns.

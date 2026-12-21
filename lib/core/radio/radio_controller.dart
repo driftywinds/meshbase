@@ -1810,7 +1810,7 @@ class RadioController implements RadioLink {
   }
 
   /// A direct frame marked `sent` has no delivery proof yet. Once the link is
-  /// gone no ACK can arrive, so leave that message failed (and retryable)
+  /// gone no ACK can arrive, so leave that message unconfirmed (and retryable)
   /// instead of showing a hopeful tick forever.
   ///
   /// Channel and CLI sends never expect `PUSH_CODE_SEND_CONFIRMED`
@@ -1819,14 +1819,19 @@ class RadioController implements RadioLink {
   /// disconnect must not rewrite them as `Not sent`.
   Future<void> _failUnconfirmedSends({bool persist = true}) async {
     for (final threadKey in model.threadKeys) {
-      if (!threadKey.startsWith('contact:')) continue;
       for (final message in model.messagesFor(threadKey)) {
-        if (!message.isOutbound || message.status != MessageStatus.sent) {
+        if (!message.isOutbound ||
+            !(message.status == MessageStatus.sending ||
+                (threadKey.startsWith('contact:') &&
+                    message.status == MessageStatus.sent))) {
           continue;
         }
-        model.updateMessageStatus(message.id, MessageStatus.failed);
+        model.updateMessageStatus(message.id, MessageStatus.unconfirmed);
         if (persist) {
-          await store?.updateMessageStatus(message.id, MessageStatus.failed);
+          await store?.updateMessageStatus(
+            message.id,
+            MessageStatus.unconfirmed,
+          );
         }
       }
     }
@@ -2725,9 +2730,12 @@ class RadioController implements RadioLink {
       await store?.setMessageAttempt(messageId, attempt);
     } on Object {
       if (_isCurrentSend(generation, messageId)) {
-        model.updateMessageStatus(messageId, MessageStatus.failed);
+        model.updateMessageStatus(messageId, MessageStatus.localFailure);
         try {
-          await store?.updateMessageStatus(messageId, MessageStatus.failed);
+          await store?.updateMessageStatus(
+            messageId,
+            MessageStatus.localFailure,
+          );
         } on Object {
           // Preserve the recoverable bubble even if storage is unavailable.
         }
@@ -2741,19 +2749,26 @@ class RadioController implements RadioLink {
         : await _sendClock.reserve(threadKey, text);
     if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
       return;
+    var submitted = false;
     try {
+      model.updateMessageStatus(messageId, MessageStatus.sending);
+      await store?.updateMessageStatus(messageId, MessageStatus.sending);
+      if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+        return;
       if (threadKey.startsWith('cli:')) {
         final id = threadKey.substring('cli:'.length);
         final contact = model.contactById(id);
         if (contact == null) throw StateError('Unknown contact $id');
         final prefix = bytesFromHex(contact.publicKeyHex.substring(0, 12));
+        submitted = true;
         await client.sendText(
           pubkeyPrefix: prefix,
           text: text,
           timestamp: timestamp,
           txtType: 3,
         );
-        if (!_isCurrentSend(generation, messageId)) return;
+        if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+          return;
         // The firmware sends CLI commands with no expected ACK
         // (`MyMesh.cpp:1138-1144`), so `sent` is the only delivery signal.
         model.updateMessageStatus(messageId, MessageStatus.sent);
@@ -2762,12 +2777,14 @@ class RadioController implements RadioLink {
         final id = threadKey.substring('channel:'.length);
         final index = int.tryParse(id);
         if (index == null) throw StateError('Unknown channel $id');
+        submitted = true;
         await client.sendChannelText(
           channelIndex: index,
           text: text,
           timestamp: timestamp,
         );
-        if (!_isCurrentSend(generation, messageId)) return;
+        if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+          return;
         model.updateMessageStatus(messageId, MessageStatus.sent);
         await store?.updateMessageStatus(messageId, MessageStatus.sent);
       } else {
@@ -2786,13 +2803,15 @@ class RadioController implements RadioLink {
             'is over $maxBytes bytes for attempt $attempt',
           );
         }
+        submitted = true;
         final sent = await client.sendText(
           pubkeyPrefix: prefix,
           text: text,
           timestamp: timestamp,
           attempt: attempt,
         );
-        if (!_isCurrentSend(generation, messageId)) return;
+        if (!_isCurrentSend(generation, messageId) || link != _linkGeneration)
+          return;
         // A retry replaces this message's attempt, so an old ACK for an
         // earlier attempt must not mark the new one acknowledged.
         _forgetAck(messageId);
@@ -2829,9 +2848,12 @@ class RadioController implements RadioLink {
         if (timeoutMs > 0) {
           _timeouts[messageId] = Timer(Duration(milliseconds: timeoutMs), () {
             if (_ackByMessage[messageId] == sent.expectedAck) {
-              model.updateMessageStatus(messageId, MessageStatus.failed);
+              model.updateMessageStatus(messageId, MessageStatus.unconfirmed);
               unawaited(
-                store?.updateMessageStatus(messageId, MessageStatus.failed),
+                store?.updateMessageStatus(
+                  messageId,
+                  MessageStatus.unconfirmed,
+                ),
               );
             }
             _timeouts.remove(messageId);
@@ -2839,10 +2861,18 @@ class RadioController implements RadioLink {
           });
         }
       }
-    } on Object {
-      if (!_isCurrentSend(generation, messageId)) return;
-      model.updateMessageStatus(messageId, MessageStatus.failed);
-      await store?.updateMessageStatus(messageId, MessageStatus.failed);
+    } on Object catch (error) {
+      if (!_isCurrentSend(generation, messageId) ||
+          link != _linkGeneration ||
+          model.messageById(messageId)?.status == MessageStatus.acknowledged)
+        return;
+      final status = !submitted || error is ArgumentError
+          ? MessageStatus.localFailure
+          : error is MeshcoreProtocolException && error.errorCode != null
+          ? MessageStatus.rejected
+          : MessageStatus.unconfirmed;
+      model.updateMessageStatus(messageId, status);
+      await store?.updateMessageStatus(messageId, status);
     }
   }
 
