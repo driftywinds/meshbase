@@ -497,9 +497,6 @@ abstract final class MeshbaseRadius {
 const Clip kMenuClip = Clip.antiAlias;
 
 abstract final class MeshbaseTheme {
-  static const emojiFont = 'JoyPixels';
-  static const emojiFallback = [emojiFont];
-
   /// The dark theme. With no arguments this is pixel-for-pixel the original
   /// hand-tuned dark appearance (ADR-0002, preserved by ADR-0007).
   static ThemeData dark({MeshbaseAccent accent = MeshbaseAccent.green}) =>
@@ -606,7 +603,7 @@ abstract final class MeshbaseTheme {
         fontWeight: FontWeight.w600,
         letterSpacing: 0.6,
       ),
-    ).apply(fontFamily: 'Roboto', fontFamilyFallback: emojiFallback);
+    );
 
     const fieldRadius = BorderRadius.all(Radius.circular(MeshbaseRadius.lg));
 
@@ -617,7 +614,6 @@ abstract final class MeshbaseTheme {
       scaffoldBackgroundColor: p.ground,
       canvasColor: p.ground,
       textTheme: textTheme,
-      fontFamilyFallback: emojiFallback,
       appBarTheme: AppBarTheme(
         systemOverlayStyle:
             (p.brightness == Brightness.dark
@@ -638,8 +634,6 @@ abstract final class MeshbaseTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
           fontSize: 21,
           height: 1.25,
           fontWeight: FontWeight.w600,
@@ -664,8 +658,6 @@ abstract final class MeshbaseTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
           (Set<WidgetState> states) => TextStyle(
-            fontFamily: 'Roboto',
-            fontFamilyFallback: emojiFallback,
             fontSize: 12,
             height: 1.2,
             fontWeight: states.contains(WidgetState.selected)
@@ -684,15 +676,8 @@ abstract final class MeshbaseTheme {
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: p.outline,
         dividerHeight: 1,
-        labelStyle: const TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
+        labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
@@ -722,8 +707,6 @@ abstract final class MeshbaseTheme {
         iconColor: p.textSecondary,
         textColor: p.textPrimary,
         subtitleTextStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
           fontSize: 13,
           height: 1.3,
           color: p.textSecondary,
@@ -733,11 +716,7 @@ abstract final class MeshbaseTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surfaceRaised,
-        hintStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
-          color: p.textSecondary,
-        ),
+        hintStyle: TextStyle(color: p.textSecondary),
         // App display policy, not a radio limit: helper and error text wrap up
         // to six lines so range hints and validation messages are shown in
         // full at phone widths and large text scales instead of being
@@ -786,16 +765,12 @@ abstract final class MeshbaseTheme {
           borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.xl)),
         ),
         titleTextStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
           fontSize: 20,
           height: 1.3,
           fontWeight: FontWeight.w600,
           color: p.textPrimary,
         ),
         contentTextStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
           fontSize: 15,
           height: 1.4,
           color: p.textSecondary,
@@ -816,12 +791,7 @@ abstract final class MeshbaseTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: p.surfaceHigh,
-        contentTextStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
-          fontSize: 14,
-          color: p.textPrimary,
-        ),
+        contentTextStyle: TextStyle(fontSize: 14, color: p.textPrimary),
         actionTextColor: p.accent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(MeshbaseRadius.md)),
@@ -840,12 +810,7 @@ abstract final class MeshbaseTheme {
           ),
           side: BorderSide(color: p.outline),
         ),
-        textStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
-          fontSize: 15,
-          color: p.textPrimary,
-        ),
+        textStyle: TextStyle(fontSize: 15, color: p.textPrimary),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: p.accent,
@@ -859,12 +824,7 @@ abstract final class MeshbaseTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 48),
-          textStyle: const TextStyle(
-            fontFamily: 'Roboto',
-            fontFamilyFallback: emojiFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -872,22 +832,12 @@ abstract final class MeshbaseTheme {
           minimumSize: const Size(64, 48),
           foregroundColor: p.textPrimary,
           side: BorderSide(color: p.outlineStrong),
-          textStyle: const TextStyle(
-            fontFamily: 'Roboto',
-            fontFamilyFallback: emojiFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: const TextStyle(
-            fontFamily: 'Roboto',
-            fontFamilyFallback: emojiFallback,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -924,12 +874,7 @@ abstract final class MeshbaseTheme {
             Radius.circular(MeshbaseRadius.sm),
           ),
         ),
-        textStyle: TextStyle(
-          fontFamily: 'Roboto',
-          fontFamilyFallback: emojiFallback,
-          fontSize: 12,
-          color: p.textPrimary,
-        ),
+        textStyle: TextStyle(fontSize: 12, color: p.textPrimary),
       ),
     );
   }

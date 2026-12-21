@@ -31,7 +31,7 @@ void main() {
               messages: [
                 ChatMessageView(
                   id: 'id',
-                  text: 'Go #local',
+                  text: '30.807579, 76.730329',
                   isOutbound: false,
                   time: DateTime(2026),
                 ),
@@ -46,11 +46,26 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final numbers = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .where((rich) => rich.text.toPlainText().contains(RegExp('[0-9]')));
+      expect(numbers, isNotEmpty);
+      for (final rich in numbers) {
+        expect(rich.text.style?.fontFamily, isNot('JoyPixels'));
+        expect(
+          rich.text.style?.fontFamilyFallback ?? [],
+          isNot(contains('JoyPixels')),
+        );
+      }
       await tester.longPress(find.byKey(const ValueKey('message-body-id')));
       await tester.pumpAndSettle();
       expect(find.byTooltip(Strings.selectMessages), findsOneWidget);
       expect(find.byTooltip(Strings.quoteReply), findsOneWidget);
       expect(find.byTooltip(Strings.starMessage), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('👍')).style?.fontFamily,
+        'JoyPixels',
+      );
       final first = tester.getRect(find.byTooltip('React with 👍'));
       final last = tester.getRect(find.byTooltip('React with 🙏'));
       expect(first.height, greaterThanOrEqualTo(48));

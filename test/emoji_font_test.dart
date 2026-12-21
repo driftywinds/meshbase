@@ -19,7 +19,7 @@ void main() {
     );
   });
 
-  test('mixed text keeps ordinary digits and prefers JoyPixels for emoji', () {
+  test('ordinary text and chat digits never select the reaction font', () {
     for (final theme in [MeshbaseTheme.dark(), MeshbaseTheme.light()]) {
       for (final style in [
         theme.appBarTheme.titleTextStyle!,
@@ -31,8 +31,8 @@ void main() {
         for (final size in ChatTextSize.values)
           chatBubbleTextStyle(theme, size, color: theme.colorScheme.onSurface),
       ]) {
-        expect(style.fontFamily, 'Roboto');
-        expect(style.fontFamilyFallback?.first, 'JoyPixels');
+        expect(style.fontFamily, isNot('JoyPixels'));
+        expect(style.fontFamilyFallback ?? [], isNot(contains('JoyPixels')));
       }
     }
   });
