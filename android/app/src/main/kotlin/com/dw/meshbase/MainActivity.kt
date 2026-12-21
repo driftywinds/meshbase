@@ -11,6 +11,21 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var fieldResumed = false
+
+    override fun onResume() {
+        fieldResumed = true
+        super.onResume()
+    }
+
+    override fun onPause() {
+        // Release immediately even when Flutter is suspended or a platform
+        // message from the previous frame is still in flight.
+        fieldResumed = false
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }
+
     private var notificationChannel: MethodChannel? = null
     private var launchCommand: Map<String,String>? = null
     private fun captureCommand(intent: Intent?) {
@@ -55,6 +70,22 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         documentSave.register(flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.dw.meshbase/field"
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "keepScreenAwake") {
+                result.notImplemented()
+            } else {
+                val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                if (fieldResumed && call.arguments == true) {
+                    window.addFlags(flag)
+                } else {
+                    window.clearFlags(flag)
+                }
+                result.success(null)
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.dw.meshbase/link"
