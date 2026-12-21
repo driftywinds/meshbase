@@ -72,6 +72,7 @@ class _SavedMessagesState extends State<SavedMessages> {
                 builder: (context, _) {
                   final notes = widget.library.notes;
                   return ListView(
+                    padding: const EdgeInsets.only(top: MeshbaseSpace.md),
                     children: [
                       if (notes.isEmpty)
                         const Padding(
@@ -91,8 +92,11 @@ class _SavedMessagesState extends State<SavedMessages> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 SelectableText(entry.value),
+                                const SizedBox(height: MeshbaseSpace.sm),
                                 Wrap(
                                   alignment: WrapAlignment.end,
+                                  spacing: MeshbaseSpace.sm,
+                                  runSpacing: MeshbaseSpace.sm,
                                   children: [
                                     IconButton(
                                       icon: const Icon(Icons.delete_outline),
@@ -157,7 +161,9 @@ class _SavedMessagesState extends State<SavedMessages> {
                 },
               ),
             ),
+            const SizedBox(height: MeshbaseSpace.md),
             Row(
+              spacing: MeshbaseSpace.sm,
               children: [
                 Expanded(
                   child: TextField(
