@@ -82,3 +82,13 @@ brightness.
   default, and existing installs should not change appearance after upgrade.
 - *Free-form colour picker*: rejected; arbitrary colours cannot be tuned for
   contrast in both modes. The curated set is the supported surface.
+
+## Android appearance extension
+
+Dark and the six curated accents remain the defaults and fallback. Android
+12 and later can use the system accent seed to generate paired Material
+primary tones while retaining semantic surfaces. Recheck the seed on resume.
+Android 13 themed launchers can use the monochrome foreground layer.
+Edge-to-edge windows use contrasting system icons. Reduced motion skips
+animated chat navigation, send-control fades, theme changes and the subtle
+feedback used when switching themes or accents.
