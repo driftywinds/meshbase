@@ -320,10 +320,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               : _applySelectedPreset,
           child: const Text(Strings.onboardingApplyPresetAction),
         ),
-        const SizedBox(height: MeshbaseSpace.sm),
+        const SizedBox(height: MeshbaseSpace.md),
         Wrap(
-          spacing: MeshbaseSpace.sm,
-          runSpacing: MeshbaseSpace.xs,
+          spacing: MeshbaseSpace.md,
+          runSpacing: MeshbaseSpace.md,
           children: <Widget>[
             OutlinedButton(
               key: const ValueKey<String>('onboarding-keep-current'),
@@ -432,7 +432,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           onPressed: _busy ? null : _saveNodeName,
           child: const Text(Strings.onboardingSaveNameAction),
         ),
-        const SizedBox(height: MeshbaseSpace.sm),
+        const SizedBox(height: MeshbaseSpace.md),
         TextButton(
           key: const ValueKey<String>('onboarding-keep-name'),
           onPressed: _busy ? null : _keepCurrentName,
@@ -674,7 +674,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         if (_channelReadError != null ||
             _channelPlan?.status == PublicChannelPlanStatus.unknown)
           Padding(
-            padding: const EdgeInsets.only(bottom: MeshbaseSpace.sm),
+            padding: const EdgeInsets.only(bottom: MeshbaseSpace.md),
             child: OutlinedButton(
               key: const ValueKey<String>('onboarding-channel-check-again'),
               onPressed: _busy ? null : _checkChannelsAgain,
