@@ -7,6 +7,46 @@ import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chat_thread_page.dart';
 
 void main() {
+  testWidgets('reduced motion jumps to the latest message immediately', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: ChatThreadPage(
+              title: 'Ada',
+              threadKey: 'contact:a',
+              isChannel: false,
+              messages: [
+                for (var i = 0; i < 60; i++)
+                  ChatMessageView(
+                    id: '$i',
+                    text: 'Message $i',
+                    time: DateTime.now(),
+                    isOutbound: false,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final scroll = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    scroll.position.jumpTo(600);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(Strings.jumpToLatestTooltip));
+    expect(scroll.position.pixels, 0);
+  });
   testWidgets(
     'complete received parts collapse and expand without losing original text',
     (tester) async {
