@@ -61,6 +61,7 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.dw.meshbase/notify"
         ).apply {
+            ReplyReceiver.channel = this
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "sound" -> {
@@ -80,7 +81,8 @@ class MainActivity : FlutterActivity() {
                             threadKey,
                             call.argument<String>("title") ?: "Meshbase",
                             call.argument<String>("body") ?: "",
-                            call.argument<Boolean>("hidePreviews") ?: false
+                            call.argument<Boolean>("hidePreviews") ?: false,
+                            call.argument<String>("replyIdentity")
                         )
                         result.success(null)
                     }
@@ -173,6 +175,7 @@ class MainActivity : FlutterActivity() {
         if (isFinishing) {
             stopService(Intent(this, LinkService::class.java))
         }
+        if (ReplyReceiver.channel === notificationChannel) ReplyReceiver.channel = null
         super.onDestroy()
     }
 }

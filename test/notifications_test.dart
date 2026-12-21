@@ -70,6 +70,31 @@ void main() {
     expect(calls.single.arguments, {'threadKey': 'channel:0'});
   });
 
+  test('quick reply validates identity, privacy and single-frame budget before queueing', () async {
+    final model = AppModel();
+    final controller = RadioController(model);
+    await controller.attach(scriptedTransport());
+    addTearDown(() => controller.disconnect());
+    await controller.pauseOutbox(true);
+    const thread = 'contact:010203040506';
+    final identity = controller.replyIdentity(thread)!;
+    expect(await controller.quickReply(thread, 'old radio', 'hi'), isFalse);
+    expect(await controller.quickReply('channel:0', identity, 'hi'), isFalse);
+    expect(
+      await controller.quickReply(
+        thread,
+        identity,
+        'x' * (maxDirectTextBytes + 1),
+      ),
+      isFalse,
+    );
+    ChatNotifications.hidePreviews = true;
+    expect(await controller.quickReply(thread, identity, 'hi'), isFalse);
+    ChatNotifications.hidePreviews = false;
+    expect(await controller.quickReply(thread, identity, ' hi '), isTrue);
+    expect(controller.waiting.single.$2.text, 'hi');
+  });
+
   test('show and cancel use one method channel per conversation', () async {
     await ChatNotifications.show(
       threadKey: 'contact:abc',

@@ -58,6 +58,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <receiver android:name=".ReplyReceiver" android:exported="false" />
         <service
             android:name=".LinkService"
             android:exported="false"

@@ -14,6 +14,7 @@ abstract final class ChatNotifications {
   static final StreamController<String> _taps =
       StreamController<String>.broadcast();
   static bool _handlerInstalled = false;
+  static Future<bool> Function(String, String, String)? reply;
   static bool hidePreviews = false;
 
   /// Thread keys from notification taps: the app pushes the matching thread.
@@ -24,10 +25,25 @@ abstract final class ChatNotifications {
     if (_handlerInstalled) return;
     _handlerInstalled = true;
     channel.setMethodCallHandler((MethodCall call) async {
-      if (call.method != 'notificationTap') return;
+      if (call.method == 'reply') {
+        final args = call.arguments;
+        if (args is! Map ||
+            args['threadKey'] is! String ||
+            args['identity'] is! String ||
+            args['text'] is! String)
+          return false;
+        return await reply?.call(
+              args['threadKey'] as String,
+              args['identity'] as String,
+              args['text'] as String,
+            ) ??
+            false;
+      }
+      if (call.method != 'notificationTap') return null;
       final arguments = call.arguments as Map<Object?, Object?>?;
       final threadKey = arguments?['threadKey'] as String?;
       if (threadKey != null && !_taps.isClosed) _taps.add(threadKey);
+      return null;
     });
   }
 
@@ -47,6 +63,7 @@ abstract final class ChatNotifications {
     required String threadKey,
     required String title,
     required String body,
+    String? replyIdentity,
   }) async {
     // The app installs the handler at start-up. Before that (a bare
     // controller, a unit test) there is no messenger to talk to.
@@ -57,6 +74,8 @@ abstract final class ChatNotifications {
         'title': title,
         'body': body,
         'hidePreviews': hidePreviews,
+        if (!hidePreviews && replyIdentity != null)
+          'replyIdentity': replyIdentity,
       });
     } on MissingPluginException {
       // Tests, desktop or an install without the native shell.
