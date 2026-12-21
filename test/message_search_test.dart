@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -60,6 +61,72 @@ Widget _app({required AppStore store, required dynamic model}) => MaterialApp(
 
 void main() {
   sqfliteFfiInit();
+  for (final (width, scale) in [(360.0, 1.0), (360.0, 2.0), (800.0, 1.0)]) {
+    testWidgets(
+      'search title and four tools fit at $width dp and $scale scale',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 740);
+        addTearDown(tester.view.reset);
+        final model = testModel();
+        final store = await _memoryStore();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (c) => MediaQuery(
+                      data: MediaQuery.of(c)
+                          .copyWith(textScaler: TextScaler.linear(scale)),
+                      child: MessageSearchPage(
+                        model: model,
+                        controller: RadioController(model, store: store),
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final title = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(Strings.searchMessagesTitle),
+        );
+        expect(
+          tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+          isFalse,
+        );
+        expect(find.byType(BackButton), findsOneWidget);
+        for (final label in [
+          Strings.savedMessages,
+          Strings.searchDay,
+          Strings.searchChannelSender,
+          Strings.starredMessages,
+        ]) {
+          final action = find.byTooltip(label);
+          expect(action.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(action).overlaps(tester.getRect(title)),
+            isFalse,
+          );
+          if (width == 360)
+            expect(
+              tester.getTopLeft(action).dy,
+              greaterThanOrEqualTo(tester.getBottomLeft(title).dy),
+            );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('sender filter fits keyboard and scrolls its helper text', (
     tester,
   ) async {
