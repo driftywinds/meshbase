@@ -510,3 +510,7 @@ messages, queued or sending messages, drafts and direct chats are protected.
 An old message restored from a backup is subject to the same policy.
 Policies stay local to this installation, keyed by channel slot, name and
 hash. They are excluded from backups. The selection does not modify the radio.
+
+Open Channel info, tap Message retention and choose Keep forever (default),
+7, 30, 90 or 365 days. Choosing a chip only previews the policy. Tap Enable
+deletion to confirm. Turning it off stops future expiry.

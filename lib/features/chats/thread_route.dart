@@ -19,6 +19,7 @@ import '../connect/connect_page.dart' show ConnectPage;
 import '../contacts/contact_detail_page.dart';
 import '../contacts/contact_edit_page.dart';
 import '../contacts/node_tools.dart';
+import 'channel_retention.dart';
 import 'chat_thread_page.dart';
 import 'message_search_page.dart';
 import 'outbox_page.dart';
@@ -592,6 +593,10 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (controller?.store case final store?) ...[
+                  ChannelRetentionTile(store: store, channel: channel),
+                  const SizedBox(height: MeshbaseSpace.md),
+                ],
                 _InfoRow(label: Strings.slotLabel, value: channel.id),
                 _InfoRow(
                   label: Strings.channelHashLabel,
