@@ -91,6 +91,17 @@ void main() {
       expect(usa.pathHashBytes, isNull);
     });
 
+    test('India is an extra local suggestion without a path hash override', () {
+      final preset = const MeshbaseRadioPresetSource().presets.singleWhere(
+        (p) => p.id == 'india-meshbase',
+      );
+      expect(
+        [preset.freqKhz, preset.bwHz, preset.sf, preset.cr],
+        [867200, 62500, 7, 5],
+      );
+      expect(preset.pathHashMode, isNull);
+    });
+
     test('are behind an injectable source with no network dependency', () {
       final custom = _FakePresetSource(<RadioPreset>[
         const RadioPreset(

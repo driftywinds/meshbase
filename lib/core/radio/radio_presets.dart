@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// One offline radio starter preset.
 ///
-/// These are UI suggestions copied from the MeshCore docs snapshot, not
+/// These are suggestions from the MeshCore docs and local profiles, not
 /// firmware data and not a regulatory or network check.
 @immutable
 class RadioPreset {
@@ -37,6 +37,28 @@ class RadioPreset {
     final hash = pathHashBytes == null ? '' : ' · ${pathHashBytes}B path hash';
     return '$frequencyLabel · $bandwidthLabel · SF$sf · CR$cr$hash';
   }
+}
+
+/// Project profile requested for 867.200 MHz. See test/fixtures.dart
+/// (Heltec V3), docs/ble-verification.md and MeshCore docs/faq.md section
+/// 2.3 for narrow bandwidth, SF and CR. No path hash change.
+const indiaPreset = RadioPreset(
+  id: 'india-meshbase',
+  title: 'India (Meshbase)',
+  freqKhz: 867200,
+  bwHz: 62500,
+  sf: 7,
+  cr: 5,
+);
+
+/// Keep the upstream snapshot separate from project-specific suggestions.
+final class MeshbaseRadioPresetSource implements RadioPresetSource {
+  const MeshbaseRadioPresetSource();
+  @override
+  List<RadioPreset> get presets => const [
+    ...MeshcoreDocsRadioPresetSource.starterPresets,
+    indiaPreset,
+  ];
 }
 
 /// Injectable seam for the onboarding preset list. The shipped source is a
