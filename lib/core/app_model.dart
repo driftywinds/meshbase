@@ -436,6 +436,22 @@ class AppModel extends ChangeNotifier {
       List<ChatChannelView>.unmodifiable(_channels);
   List<ContactView> get contacts => List<ContactView>.unmodifiable(_contacts);
 
+  /// Local advert counts need neither sorting nor matching the contact book.
+  ({int nodes, int repeaters}) advertActivity(DateTime now) {
+    final end = now.millisecondsSinceEpoch ~/ 1000;
+    final start = end - const Duration(days: 1).inSeconds;
+    var nodes = 0, repeaters = 0;
+    for (final node in _heard) {
+      if (!node.appObserved ||
+          node.lastObservedAt <= start ||
+          node.lastObservedAt > end)
+        continue;
+      nodes++;
+      if (node.type == ContactType.repeater) repeaters++;
+    }
+    return (nodes: nodes, repeaters: repeaters);
+  }
+
   /// The heard-device history for the current radio, newest last-heard first.
   ///
   /// `saved` is derived live from the radio contact table rather than trusted

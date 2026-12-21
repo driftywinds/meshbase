@@ -5,7 +5,6 @@ import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
-import '../../core/heard_node.dart';
 import '../../core/mesh_insights.dart';
 import '../../core/radio/radio_controller.dart';
 import '../chats/outbox_page.dart';
@@ -282,24 +281,13 @@ class _InsightsPageState extends State<InsightsPage> {
     );
   }
 
-  List<HeardNode> _recentNodes(DateTime time) {
-    final clock = time.millisecondsSinceEpoch ~/ 1000;
-    return radio.model.heardNodes
-        .where(
-          (node) =>
-              node.appObserved &&
-              node.lastObservedAt <= clock &&
-              node.lastObservedAt > clock - const Duration(hours: 24).inSeconds,
-        )
-        .toList();
-  }
-
   Widget _summary(BuildContext context, MeshInsights data) {
     final time = DateTime.now();
     final connection = radio.model.connection;
     final reply = radioReplyAge(radio.session?.lastReply, time);
     final active =
-        data.receivedInLastDay(time) || _recentNodes(time).isNotEmpty;
+        data.receivedInLastDay(time) ||
+        radio.model.advertActivity(time).nodes > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -446,7 +434,7 @@ class _InsightsPageState extends State<InsightsPage> {
   Widget _health(BuildContext context) {
     final model = radio.model;
     final device = model.device;
-    final recent = _recentNodes(DateTime.now());
+    final recent = model.advertActivity(DateTime.now());
     final connected = model.connection == RadioConnection.connected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -454,12 +442,8 @@ class _InsightsPageState extends State<InsightsPage> {
         const SectionHeader('Advert observations · Last 24 hours'),
         MeshCard(
           children: [
-            ValueRow(label: 'Distinct nodes', value: '${recent.length}'),
-            ValueRow(
-              label: 'Repeaters',
-              value:
-                  '${recent.where((n) => n.type == ContactType.repeater).length}',
-            ),
+            ValueRow(label: 'Distinct nodes', value: '${recent.nodes}'),
+            ValueRow(label: 'Repeaters', value: '${recent.repeaters}'),
           ],
         ),
         const SectionHeader('Phone and radio'),
