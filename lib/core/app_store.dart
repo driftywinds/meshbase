@@ -20,6 +20,7 @@ import 'map_state.dart';
 import 'mesh_insights.dart';
 import 'message_time.dart';
 import 'onboarding.dart';
+import 'telemetry_monitor.dart';
 import 'theme_preference.dart';
 import 'toolbar_config.dart';
 import 'tuning_profile.dart';
@@ -36,6 +37,7 @@ class AppStore {
   late final directory = ContactDirectory(_db);
   late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
+  late final monitor = TelemetryMonitor(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
   /// test database.
@@ -331,8 +333,10 @@ class AppStore {
     int receivedMs,
     Uint8List payload,
   ) async {
+    final List<CayenneLppEntry> readings;
     try {
-      if (parseCayenneLpp(payload).isEmpty) return;
+      readings = parseCayenneLpp(payload);
+      if (readings.isEmpty) return;
     } on FormatException {
       // The live result sheet can still show the raw bytes.
       return;
@@ -351,6 +355,11 @@ class AppStore {
         await _retention(txn, radio, node),
       );
     });
+    try {
+      await monitor.receive(radio, node, receivedMs, readings);
+    } on Object {
+      // Notification failures must never invalidate a saved reading.
+    }
   }
 
   Future<List<TelemetrySample>> loadTelemetry(String radio, String node) async {
@@ -371,11 +380,18 @@ class AppStore {
   }
 
   Future<void> clearTelemetry(String radio, String node) async {
-    await _db.delete(
-      'telemetry',
-      where: 'radio=? AND node=?',
-      whereArgs: [radio, node],
-    );
+    await _db.transaction((txn) async {
+      await txn.delete(
+        'telemetry',
+        where: 'radio=? AND node=?',
+        whereArgs: [radio, node],
+      );
+      await txn.delete(
+        'meta',
+        where: 'key=?',
+        whereArgs: ['sensorRule:$radio:$node'],
+      );
+    });
   }
 
   static const String _heardTable = 'heard_nodes';
@@ -498,6 +514,7 @@ class AppStore {
       // already holds them. A different radio must never inherit them.
       await txn.delete(_heardTable);
       await txn.delete('telemetry');
+      await txn.delete('meta', where: "key LIKE 'sensorRule:%'");
       await txn.delete('meta', where: "key LIKE 'telemetryLimit:%'");
     });
     library.forget();

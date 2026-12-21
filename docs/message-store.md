@@ -485,3 +485,15 @@ CLI input can include credentials and stays in memory. Clearing history
 also clears the associated saved drafts. Switching radios archives these
 rows with their messages and removes them from the active database.
 A storage error leaves the current edit available in memory.
+
+### Telemetry alerts
+
+In telemetry history, Sensor alert sets one optional rule per radio and
+node in meta. A rule tracks a specific channel and measurement type. Enable
+sensor notifications in Settings → App → Notification rules. Thresholds
+are exclusive. A sample alerts when entering a new out-of-range state.
+Missing-data checks run at startup, on resume and every five minutes while
+the app runs. The interval starts at rule creation or the last matching
+receipt. A stale episode alerts once, subject to quiet hours and cooldown.
+No background scheduler or radio polling is involved. Clearing a node's
+history also removes the rule.
