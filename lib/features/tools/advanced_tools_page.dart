@@ -504,6 +504,8 @@ class _HexPromptDialogState extends State<_HexPromptDialog> {
     final bytes = clean.length ~/ 2;
     final countLabel = Strings.hexBytesCount(bytes);
     return AlertDialog(
+      scrollable: true,
+      actionsOverflowButtonSpacing: MeshbaseSpace.md,
       title: Text(widget.title),
       content: TextField(
         key: const ValueKey<String>('raw-hex-field'),

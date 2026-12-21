@@ -15,6 +15,8 @@ import 'radio_advert_menu.dart';
 Future<bool?> confirmRadioDisconnect(BuildContext context) => showDialog<bool>(
   context: context,
   builder: (BuildContext dialogContext) => AlertDialog(
+    scrollable: true,
+    actionsOverflowButtonSpacing: MeshbaseSpace.md,
     title: const Text(Strings.disconnectConfirmTitle),
     content: const Text(Strings.disconnectConfirmBody),
     actions: <Widget>[

@@ -69,6 +69,8 @@ class _MeshbaseAppState extends State<MeshbaseApp> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
+          actionsOverflowButtonSpacing: MeshbaseSpace.md,
           title: const Text('Exit Meshbase?'),
           content: const Text(
             'Exiting will stop the connection service and disconnect your radio.',

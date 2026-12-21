@@ -754,6 +754,11 @@ abstract final class MeshbaseTheme {
         selectionHandleColor: p.accent,
       ),
       dialogTheme: DialogThemeData(
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: MeshbaseSpace.gutter,
+          vertical: MeshbaseSpace.md,
+        ),
+        constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
         backgroundColor: p.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
