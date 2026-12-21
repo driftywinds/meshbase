@@ -21,6 +21,7 @@ import '../contacts/contact_detail_page.dart';
 import 'device_location_feedback.dart';
 import 'field_layers.dart';
 import 'field_trace.dart';
+import 'field_trail.dart';
 import 'map_declutter.dart';
 import 'map_filter_sheet.dart';
 import 'map_filters.dart';
@@ -29,6 +30,7 @@ import 'map_search.dart';
 import 'map_tiles.dart';
 import 'offline_region.dart';
 import 'region_page.dart';
+import 'trail_page.dart';
 
 /// The Maps destination: an OpenStreetMap base layer using Meshbase's dark
 /// theme and the map's reported-location state.
@@ -175,6 +177,7 @@ class _MapPageState extends State<MapPage> {
   final StreamController<void> _tileReset = StreamController<void>.broadcast();
   Map<FieldKind, List<FieldPin>> _layers = {};
   FieldTrace? _replay;
+  TrailSelection? _trail;
   String? _layerRadio;
   bool _tileError = false;
   bool _hasPendingTile = false;
@@ -2041,6 +2044,7 @@ class _MapPageState extends State<MapPage> {
                           _buildLabelMarker(label),
                       ],
                     ),
+                  if (_trail case final item?) trailLayer(context, item.trail),
                   if (visibleLayers.isNotEmpty)
                     fieldMarkers(context, visibleLayers),
                   if (widget.messagePoint case final point?)
@@ -2094,6 +2098,7 @@ class _MapPageState extends State<MapPage> {
                 _buildTileLoadingIndicator(),
               if (allMarkers.isEmpty &&
                   _region == null &&
+                  _trail == null &&
                   visibleLayers.isEmpty)
                 Positioned(
                   left: MeshbaseSpace.xl,
@@ -2145,8 +2150,9 @@ class _MapPageState extends State<MapPage> {
                   child: IconButton.filledTonal(
                     tooltip: 'Field layers',
                     icon: Badge.count(
-                      count: visibleLayers.length,
-                      isLabelVisible: visibleLayers.isNotEmpty,
+                      count: visibleLayers.length + (_trail == null ? 0 : 1),
+                      isLabelVisible:
+                          visibleLayers.isNotEmpty || _trail != null,
                       child: const Icon(Icons.layers_outlined),
                     ),
                     onPressed: () => showModalBottomSheet<void>(
@@ -2191,6 +2197,10 @@ class _MapPageState extends State<MapPage> {
                         camera: _mapController,
                         model: widget.model,
                         store: widget.controller?.store,
+                        trail: _trail,
+                        onTrail: (item) {
+                          if (mounted) setState(() => _trail = item);
+                        },
                         initial: visibleLayers,
                         onUpdate: (layers) {
                           if (mounted)

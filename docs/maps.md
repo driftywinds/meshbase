@@ -372,3 +372,17 @@ telemetry-driven location refresh, GPX export and in-app pin deep links.
 
 Out of scope: keyed tile providers, firmware/protocol changes, and new map tile
 styles beyond the light/dark behaviour in ADR-0007.
+
+## Local trails
+
+Open Map → Field layers → Trails. Recording requests foreground phone location
+only after consent and stops on app deactivation or leaving the recorder.
+Save or discard the in-memory draft. Saved trails remain in field_notes.db
+until deleted. Nothing is broadcast. Showing a trail pans the map, so live
+map providers may receive tile requests for that area.
+
+Import accepts UTF-8 GPX tracks, routes and waypoints within Web Mercator
+limits, with up to 2 MiB, 5,000 points and 256 segments. Export writes a
+GPX 1.1 track, preserving gaps, coordinates, available elevations and
+timezone-qualified times in UTC. Other metadata is discarded. Exported files
+contain sensitive location data and are independent of saved trails.

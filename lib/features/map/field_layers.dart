@@ -11,8 +11,10 @@ import '../../core/radio/radio_controller.dart';
 import 'coverage_heatmap.dart';
 import 'coverage_page.dart';
 import 'field_trace.dart';
+import 'field_trail.dart';
 import 'map_markers.dart';
 import 'terrain_page.dart';
+import 'trail_page.dart';
 
 typedef FieldPin = ({String label, LatLng point});
 
@@ -133,9 +135,13 @@ class FieldLayers extends StatefulWidget {
     this.events,
     this.coverageBackdrop,
     this.replay,
+    this.trail,
+    this.onTrail,
     required this.onUpdate,
     super.key,
   });
+  final TrailSelection? trail;
+  final ValueChanged<TrailSelection?>? onTrail;
   final MapController camera;
   final AppModel model;
   final AppStore? store;
@@ -152,6 +158,51 @@ class _FieldLayersState extends State<FieldLayers> {
   late final selected = {...widget.initial};
   String? error;
   bool busy = false;
+
+  late TrailSelection? trail = widget.trail;
+  Future<void> _trails() async {
+    setState(() => busy = true);
+    try {
+      final store = TrailStore(await FieldStore.open());
+      if (!mounted) return;
+      final close = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => TrailPage(
+            store: store,
+            selected: trail?.id,
+            onSelect: (item) {
+              if (!mounted) return;
+              setState(() => trail = item);
+              widget.onTrail?.call(item);
+              if (item != null) {
+                final points = item.trail.segments
+                    .expand((s) => s)
+                    .map((f) => f.point)
+                    .toList();
+                if (points.length == 1) {
+                  widget.camera.move(points.first, 15);
+                } else {
+                  widget.camera.fitCamera(
+                    CameraFit.coordinates(
+                      coordinates: points,
+                      padding: const EdgeInsets.all(60),
+                      maxZoom: 15,
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ),
+      );
+      if (close == true && mounted) Navigator.pop(context);
+    } on Object {
+      error = 'Could not open trails.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   final name = TextEditingController();
   @override
@@ -398,6 +449,19 @@ class _FieldLayersState extends State<FieldLayers> {
               ],
             ),
         ],
+        if (widget.onTrail != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timeline),
+            title: const Text('Trails'),
+            subtitle: Text(
+              trail == null
+                  ? 'Record, import or export GPX'
+                  : 'Showing ${trail!.trail.count} trail points',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: busy ? null : _trails,
+          ),
       ],
     ),
   );
