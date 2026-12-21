@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'app_model.dart';
+import 'backup_store.dart';
 import 'chat_library.dart';
 import 'chat_message.dart';
 import 'chat_text_size.dart';
@@ -36,6 +37,7 @@ class AppStore {
   late final directory = ContactDirectory(_db);
   late final profiles = RadioProfiles(_db);
   late final library = ChatLibrary(_db);
+  late final backups = BackupStore(_db);
 
   /// The on-disk database path, when opened by [open]. Null for an in-memory
   /// test database.
