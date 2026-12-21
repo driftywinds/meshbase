@@ -468,8 +468,10 @@ History retention is scoped by radio and node in meta. Reducing it confirms
 deletion and trims old rows transactionally. Compare readings charts up to
 three channels with independent vertical scales on the same timeline.
 Long intervals break the line according to the selected gap duration.
-CSV export copies all saved components (including GPS if present) to the
-clipboard only after a privacy warning.
+CSV export includes all saved components (including GPS if present).
+After a privacy warning, save a plain file with the Android document picker
+or copy to the clipboard. A cancelled picker writes nothing. The app does
+not retain URI access or request broad storage permissions.
 The responding six-byte prefix must identify one full key among current
 contacts and the connected radio. Unknown or ambiguous responses remain live
 only. Switching radios archives and clears this table with the rest of the
