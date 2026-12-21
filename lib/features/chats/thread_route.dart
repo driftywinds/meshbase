@@ -299,6 +299,15 @@ class _ThreadRouteState extends State<ThreadRoute> implements ThreadCoverAware {
             : maxDirectTextBytes;
         return ChatThreadPage(
           channels: widget.model.channels,
+          contactDestination: (
+            widget.model.device?.publicKeyHex,
+            contact?.publicKeyHex,
+            isChannel
+                ? widget.model
+                      .channelById(key.substring('channel:'.length))
+                      ?.hash
+                : null,
+          ),
           shareContacts: [
             if (widget.model.device case final d?)
               ContactView(

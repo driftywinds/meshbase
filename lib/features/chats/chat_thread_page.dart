@@ -41,6 +41,7 @@ class ChatThreadPage extends StatefulWidget {
   final List<ChatChannelView> channels;
   final ValueChanged<String>? openChannel;
   final List<ContactView> shareContacts;
+  final Object? contactDestination;
   final ValueChanged<LatLng>? previewLocation;
   const ChatThreadPage({
     required this.title,
@@ -62,6 +63,7 @@ class ChatThreadPage extends StatefulWidget {
     this.channels = const [],
     this.openChannel,
     this.shareContacts = const [],
+    this.contactDestination,
     this.previewLocation,
     this.onMenuSelected,
     this.onTitleTap,
@@ -1151,6 +1153,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 isCli: widget.isCli,
                 draftKey: widget.threadKey,
                 shareContacts: widget.shareContacts,
+                contactDestination: widget.contactDestination,
                 library: widget.library ?? ComposerDrafts.session,
                 onSend: _send,
                 maxBytes: widget.maxTextBytes ?? maxDirectTextBytes,
@@ -1525,6 +1528,7 @@ class _Composer extends StatefulWidget {
     required this.isCli,
     required this.draftKey,
     required this.shareContacts,
+    required this.contactDestination,
     required this.library,
     required this.onSend,
     required this.maxBytes,
@@ -1548,6 +1552,7 @@ class _Composer extends StatefulWidget {
   /// Draft key: the route's stable thread key, never its title.
   final String draftKey;
   final List<ContactView> shareContacts;
+  final Object? contactDestination;
 
   /// Returns true when the parent accepted the message.
   final FutureOr<bool> Function(List<String>) onSend;
@@ -1624,12 +1629,14 @@ class _ComposerState extends State<_Composer> {
     );
     if (!mounted || widget.draftKey != key || chosen == null) return;
     if (chosen == 'contact') {
+      final recipient = widget.contactDestination;
+      final destination = widget.title;
       final uri = await Navigator.push<String>(
         context,
         MaterialPageRoute(
           builder: (_) => ShareContactPicker(
             contacts: widget.shareContacts,
-            destination: widget.title,
+            destination: destination,
             budget: widget.maxBytes,
           ),
         ),
@@ -1637,6 +1644,8 @@ class _ComposerState extends State<_Composer> {
       if (uri != null &&
           mounted &&
           widget.draftKey == key &&
+          widget.contactDestination == recipient &&
+          widget.title == destination &&
           widget.shareContacts.any(
             (c) => contactLink(c, widget.maxBytes) == uri,
           )) {
