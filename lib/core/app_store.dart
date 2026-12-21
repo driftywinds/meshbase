@@ -86,6 +86,7 @@ class AppStore {
         'direction': 0,
         'received_at': receipt.millisecondsSinceEpoch ~/ 1000,
         'sent_at': m.time.millisecondsSinceEpoch ~/ 1000,
+        'wire_timestamp': m.wireTimestamp,
         'sender_name': m.senderName,
         'sender_prefix': m.senderPrefix,
         'txt_type': m.txtType,
