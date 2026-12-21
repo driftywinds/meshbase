@@ -11,7 +11,7 @@ import 'test_fonts.dart';
 
 void main() {
   setUpAll(loadRobotoForTests);
-  testWidgets('the byte count shares the composer row and expands on demand', (
+  testWidgets('one pill holds both actions above a compact expandable count', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -32,11 +32,25 @@ void main() {
     final send = find.byTooltip(Strings.sendTooltip);
     final initial = tester.getRect(field);
     expect(initial.height, lessThanOrEqualTo(56));
-    expect(tester.getCenter(counter).dy, closeTo(tester.getCenter(send).dy, 1));
-    expect(tester.getSize(counter).height, greaterThanOrEqualTo(48));
-    expect(tester.getSize(counter).width, greaterThanOrEqualTo(48));
+    final pill = tester.getRect(find.byKey(const ValueKey('composer-pill')));
+    expect(pill.height, closeTo(56, 1));
+    for (final action in [find.byTooltip(Strings.insertReply), send]) {
+      final rect = tester.getRect(action);
+      expect(rect.size, const Size.square(48));
+      expect(pill.contains(rect.center), isTrue);
+      expect(rect.center.dy, closeTo(pill.center.dy, 1));
+    }
+    final compact = tester.getRect(counter);
+    expect(compact.top, pill.bottom);
+    expect(compact.height, 24);
+    expect(compact.width, pill.width);
+    expect(
+      tester.getTopRight(find.text('0/157')).dx,
+      closeTo(pill.right - 8, 1),
+    );
     await tester.tap(counter);
     await tester.pumpAndSettle();
+    expect(tester.getSize(counter).height, greaterThan(compact.height));
     expect(
       tester.getTopLeft(counter).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(field).dy),
@@ -64,6 +78,7 @@ void main() {
     await tester.enterText(field, '');
     await tester.pumpAndSettle();
     expect(tester.getRect(field), initial);
+    expect(tester.getRect(counter), compact);
   });
   testWidgets(
     'large text on narrow screens keeps the byte count below the field',

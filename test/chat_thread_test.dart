@@ -125,7 +125,7 @@ void main() {
         'half-written',
       );
       expect(
-        find.text(Strings.messageByteCounter(12, maxDirectTextBytes)),
+        find.text(Strings.chatByteCounter(12, maxDirectTextBytes)),
         findsOneWidget,
       );
 
@@ -791,7 +791,7 @@ void main() {
         await tester.enterText(field, 'hello');
         await tester.pump();
         expect(
-          find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
+          find.text(Strings.chatByteCounter(5, maxDirectTextBytes)),
           findsOneWidget,
         );
         expect(
@@ -804,7 +804,7 @@ void main() {
 
         expect(
           find.text(
-            Strings.messageByteCounter(maxDirectTextBytes, maxDirectTextBytes),
+            Strings.chatByteCounter(maxDirectTextBytes, maxDirectTextBytes),
           ),
           findsOneWidget,
         );
@@ -888,7 +888,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'hello');
       await tester.pump();
       expect(
-        find.text(Strings.messageByteCounter(5, maxDirectTextBytes)),
+        find.text(Strings.chatByteCounter(5, maxDirectTextBytes)),
         findsOneWidget,
       );
       expect(
@@ -899,7 +899,11 @@ void main() {
       final counter = find.byKey(
         const ValueKey<String>('composer-byte-counter'),
       );
-      expect(tester.getSize(counter).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(counter).height, 24);
+      expect(
+        tester.getSize(counter).width,
+        tester.getSize(find.byKey(const ValueKey('composer-pill'))).width,
+      );
       await tester.tapAt(
         tester.getRect(counter).bottomCenter - const Offset(0, 2),
       );
@@ -937,7 +941,7 @@ void main() {
         expect(find.text('first contact'), findsNothing);
         // The byte budget readout stays visible for the empty draft.
         expect(
-          find.text(Strings.messageByteCounter(0, maxDirectTextBytes)),
+          find.text(Strings.chatByteCounter(0, maxDirectTextBytes)),
           findsOneWidget,
         );
       },

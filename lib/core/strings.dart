@@ -192,6 +192,7 @@ abstract final class Strings {
       'Long message split into $parts numbered parts. Each sends separately.';
   static String partBytesLeft(int left) => '$left B left in one message';
   static String messageByteCounter(int used, int max) => '$used / $max B';
+  static String chatByteCounter(int used, int max) => '$used/$max';
   static String messageByteCounterSemantics(int used, int max) =>
       '$used of $max bytes used';
   static String bytesLeftShorten(int left) => '$left B left — shorten to send';
