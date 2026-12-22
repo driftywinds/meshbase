@@ -210,8 +210,9 @@
   "partsHint": "Grouped by numbering and sender details. The original messages are still in the chat.",
   "messageInfoTimeLabel": "Time",
   "messageInfoStatusLabel": "Status",
-  "messageInfoAttemptLabel": "Attempt",
-  "messageInfoAttemptValue": "{count, plural, one{Sent once} other{Sent {count} times}}",
+  "messageInfoAttemptLabel": "Attempts",
+  "messageInfoNotSentYet": "Not sent yet",
+  "messageInfoAttemptValue": "{count, plural, one{Tried once} other{Tried {count} times}}",
   "@messageInfoAttemptValue": {
     "placeholders": {
       "count": {

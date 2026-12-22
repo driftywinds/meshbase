@@ -867,7 +867,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               // (packages/meshcore_protocol/lib/src/commands.dart:208).
               // AppModel.retryMessage increments it on every retry, so the
               // number of tries is the stored retry count plus one.
-              value: strings.messageInfoAttemptValue(message.attempt + 1),
+              value:
+                  message.attempt == 0 && message.status == MessageStatus.queued
+                  ? strings.messageInfoNotSentYet
+                  : strings.messageInfoAttemptValue(message.attempt + 1),
             ),
           if (widget.isChannel)
             if (message.isOutbound)
