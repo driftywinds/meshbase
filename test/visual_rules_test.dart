@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -100,6 +102,19 @@ void main() {
       greaterThanOrEqualTo(tester.getBottomLeft(find.text(label)).dy),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  test('colours come from the theme, never from a literal', () {
+    final literal = RegExp(r'\bColor\(0x|\bColor\.from|\bColors\.');
+    final offenders = <String>[
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            !file.path.endsWith('meshbase_theme.dart') &&
+            file.readAsStringSync().contains(literal))
+          file.path,
+    ];
+    expect(offenders, isEmpty, reason: 'See docs/style-sheet.md, section 3');
   });
 
   test('facts share one date, voltage and duration format', () {

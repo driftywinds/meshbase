@@ -31,6 +31,7 @@ almost none of your history survives there. Meshbase stores chat history, unread
 positions, drafts and preferences on the phone, so it is the system of record.
 It ships Dark (default), Light and System themes with six curated accents
 (green, blue, teal, amber, rose and violet). Screens follow the
+[style sheet](docs/style-sheet.md) and
 [design system](docs/design-system.md).
 
 ## Features
@@ -200,7 +201,8 @@ A missing keystore fails the release build.
 
 - [Protocol layer](docs/protocol.md) · [Message store](docs/message-store.md) ·
   [Chat thread](docs/chat-thread.md) · [Contact types](docs/contact-types.md)
-- [Design system](docs/design-system.md) · [Maps](docs/maps.md) ·
+- [Style sheet](docs/style-sheet.md) · [Design system](docs/design-system.md) ·
+  [Maps](docs/maps.md) ·
   [Onboarding](docs/onboarding.md) · [Signal info](docs/signal-info.md) ·
   [BLE verification playbook](docs/ble-verification.md)
 - ADRs: [protocol layer](docs/adr/0001-own-the-companion-protocol.md) ·

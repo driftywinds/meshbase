@@ -1,10 +1,10 @@
-import 'package:meshbase/core/chat_message.dart';
 
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';

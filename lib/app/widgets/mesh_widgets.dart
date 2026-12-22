@@ -273,19 +273,23 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader(
     this.title, {
     this.topPadding = MeshbaseSpace.xl,
+    this.gutter = true,
     super.key,
   });
 
   final String title;
   final double topPadding;
 
+  /// Set false inside a parent that already has the page gutter.
+  final bool gutter;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        MeshbaseSpace.gutter + MeshbaseSpace.xs,
+        (gutter ? MeshbaseSpace.gutter : 0) + MeshbaseSpace.xs,
         topPadding,
-        MeshbaseSpace.gutter,
+        gutter ? MeshbaseSpace.gutter : MeshbaseSpace.xs,
         MeshbaseSpace.sm,
       ),
       child: Semantics(

@@ -20,6 +20,13 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context. See `docs/agents/domain.md`.
 
+### Style sheet
+
+Read `docs/style-sheet.md` before adding or changing anything a user can see. It
+says how every element must look, read and behave. If an element is missing, add
+its rule in the same PR instead of inventing a look. Information density is
+intentional: never remove or hide radio or contact facts to simplify a screen.
+
 ## Hard constraints
 
 These are decisions already made. Do not "fix" them without an ADR that
