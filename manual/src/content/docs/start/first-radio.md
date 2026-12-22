@@ -9,13 +9,13 @@ Allow about ten minutes with your phone and a powered MeshCore companion radio. 
 
 ## Before you install
 
-- **Phone** — Meshbase 2.0.0 is for Android. You can explore the app without a radio, but a phone by itself cannot send LoRa messages.
+- **Phone** — Meshbase 2.0.2 is for Android. You can explore the app without a radio, but a phone by itself cannot send LoRa messages.
 - **Radio** — Use a board running **MeshCore companion firmware**. A repeater, room server or sensor is a node you can interact with through a companion. Check the firmware role before trying to pair. Meshbase uses companion firmware v1.19.0 (protocol code 14) as its reference. Older radios may offer fewer tools.
 - **Network** — For a first test, ask someone nearby to listen on an agreed channel. Ask for their frequency, bandwidth, spreading factor and coding rate. Use a compatible antenna and settings appropriate for your equipment and location.
 
 ## Install the Android app
 
-1. Open the [v2.0.0 release](https://github.com/driftywinds/meshbase/releases/tag/v2.0.0) on the phone and expand **Assets**. Most current phones use [arm64-v8a](https://github.com/driftywinds/meshbase/releases/download/v2.0.0/meshbase-2.0.0-arm64-v8a.apk). Choose **armeabi-v7a** for 32-bit ARM Android or **x86_64** for a compatible Intel or AMD Android environment. Check the device specification if unsure.
+1. Open the [v2.0.2 release](https://github.com/driftywinds/meshbase/releases/tag/v2.0.2) on the phone and expand **Assets**. Most current phones use [arm64-v8a](https://github.com/driftywinds/meshbase/releases/download/v2.0.2/meshbase-2.0.2-arm64-v8a.apk). Choose **armeabi-v7a** for 32-bit ARM Android or **x86_64** for a compatible Intel or AMD Android environment. Check the device specification if unsure.
 2. Download the matching **.apk**. The **.aab** is an app bundle for distribution. Source archives contain project files. **SHA256SUMS** lists checksums for verifying downloads.
 3. Open the APK from Downloads. If Android requires permission to install from this source, review the source and grant it to the browser or file manager you used. Select **Install**. You can turn that permission off again afterwards.
 4. Open Meshbase. Allow nearby device access for Bluetooth discovery when requested. Older Android versions may ask for location access to scan. Notification permission lets Meshbase alert you to incoming messages.

@@ -1,4 +1,4 @@
-# Meshbase 2.0.0 screenshot checklist
+# Meshbase 2.0.2 screenshot checklist
 
 Checked items have a published illustration in the guide. Some show a simpler state than the optional example described below. Start with **01, 02, 07 and 14** if you have safe examples. Send numbered PNGs or original-quality JPEGs, using 08a and 08b for multiple views. Skip unavailable or protected screens. There is no need to reset, unpair, change a working configuration, buy equipment or generate radio traffic for a screenshot.
 
