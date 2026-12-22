@@ -90,7 +90,7 @@ late ACKs when they can still be matched unambiguously.
 ### Everyday conversation tools
 
 - Persist drafts across restarts. Add pinning, archiving, mark unread,
-  starred messages, local Saved Messages and bulk selection.
+  starred messages, local Saved messages and bulk selection.
 - Add sender and date filters, in-thread search and jump to date.
 - Offer swipe-to-reply with readable quoted text and a byte-cost preview.
   Use interoperable reaction formats with a first-send airtime notice.

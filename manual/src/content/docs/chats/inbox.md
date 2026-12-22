@@ -4,7 +4,7 @@ description: "Send a direct message, find unread conversations and organize the 
 sidebar: { order: 1 }
 ---
 
-Open **Chats** to see the channels and conversations available for your radio. A channel reaches everyone listening with the same key. A direct message targets one contact.
+Open **Chats** to see the channels and conversations available for your radio. A channel reaches everyone listening with the same key. A direct message targets one contact. Each row puts the chat name, any favourite star and the time on the title line, with the latest message below.
 
 ![Chats list with redacted conversations grouped under Pinned, Channels and Direct messages](/screens/inbox.webp)
 
@@ -25,7 +25,7 @@ When the radio disconnects, chat messages can wait for reconnection. If a messag
 
 ## Work through unread chats
 
-Tap **Unread** above the list. Its number counts **conversations**, so three new messages from one person add one to the number. Archived matches expand in place. Pinned chats appear once.
+Tap **Unread** above the list. Its number counts **conversations**, so three new messages from one person add one to the number. When no conversation is waiting, the filter reads just **Unread** and stays available. Archived matches expand in place. Pinned chats appear once.
 
 Open a match to mark the conversation read. The unread divider shows where new messages began when you opened the chat. Use **Jump to unread** if you've scrolled away. **Unread messages above** means you need earlier history. Use **Load older messages** until you reach the divider. **Jump to latest** returns to the newest message.
 

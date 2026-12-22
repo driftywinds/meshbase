@@ -42,11 +42,11 @@ To enlarge the text inside bubbles, choose **Settings → App → Chat → Text 
 
 ## Customize every quick reply
 
-1. Open **Settings → App → Quick replies**.
+1. Open **Settings → App → Quick replies**, or in a chat tap **+** and choose **Edit** beside the **Quick replies** heading. Editing from the composer keeps your unsent draft, and the insertion sheet reopens with the updated replies.
 2. Edit any row, remove unwanted replies or choose **Add reply**. For example, save `At the meeting point. Waiting for your update.`
 3. Tap **Save replies**. Return to a chat, tap **+** and choose the reply to insert it at the cursor. Review before sending.
 
-Removing every row and saving hides quick replies. To get the original set back, choose **Restore defaults** and **Save replies**. These preferences apply across chats on the phone. For longer reusable notes, use [Saved Messages](/chats/search/).
+Removing every row and saving hides quick replies. To get the original set back, choose **Restore defaults** and **Save replies**. These preferences apply across chats on the phone. For longer reusable notes, use [Saved messages](/chats/search/).
 
 ## Share a point, contact or text
 

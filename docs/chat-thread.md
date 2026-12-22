@@ -37,11 +37,14 @@ bottom-anchored above the composer.
   shield-with-cross sits beside the claimed name, with a tooltip and
   screen-reader label saying it is not verified, and the app bar keeps the
   short `Unverified names` subtitle.
-- **Long press** — a bubble opens a compact info card with the message preview,
-  time, delivery state, attempt, sender context, reported RF metadata,
-  `Copy` and, for a failed send, `Retry sending`. The card is not a full
-  screen; a few long details scroll inside it while the actions stay fixed.
-  Long press works before or after a timestamp is revealed.
+- **Long press** — a bubble opens a compact info card that starts with the
+  reaction choices and the message preview. The action row (`Copy`,
+  `Reply with quote`, `Select messages`, `Star message`) stays pinned and is
+  always visible; the facts below the preview scroll. Outbound messages omit
+  the received-only SNR and incoming path rows. Received messages keep them,
+  including `Not reported`. The card also carries `Retry sending` for a failed
+  send. The card is not a full screen. Long press works before or after a
+  timestamp is revealed.
 - **Jump to latest** — a round button appears once the reader is scrolled more
   than 480 logical pixels above the newest message, and returns to the newest
   message when tapped.
@@ -70,10 +73,13 @@ bottom-anchored above the composer.
   composers also offer `@` mention autocomplete (see below).
 
 Tap the plus button in a direct or channel composer to insert a quick reply
-or a template from Saved Messages. In Settings → App → Quick replies you
-can edit, add, remove or restore every default. Save replies applies your
-list across chats on this phone. Quick replies are preferences and survive
-clearing chat history.
+or a template from Saved messages. The sheet has a **Quick replies** heading
+and an **Edit** button that opens the quick-reply editor; cancelling or saving
+returns to the composer with the unsent draft intact, and the sheet reopens
+with the updated replies. You can also open the editor from Settings → App →
+Quick replies to edit, add, remove or restore every default. Save replies
+applies your list across chats on this phone. Quick replies are preferences
+and survive clearing chat history.
 
 Choose coordinates opens the shared map
 picker, then previews the decimal degrees before insertion. Coordinates and
@@ -81,7 +87,7 @@ swipe-to-reply quotes are editable plain text. Nothing is sent automatically.
 Tap the byte counter for numbering overhead and optional space savings.
 
 Long-press a chat message to quote, copy, star or select messages. Bulk copy
-and save preserve conversation order. Saved Messages are private local notes
+and save preserve conversation order. Saved messages are private local notes
 accessible from Search or the composer. Clearing all history removes them.
 Complete received multipart sets can collapse inline and expand again. This
 is a temporary display choice, separate from the original messages.
@@ -238,24 +244,27 @@ reported** instead of a zero or a plausible default.
   matched an ACK for a direct send, and failed means no confirmation by the
   radio's timeout or a local failure. Channel and CLI status is only the local
   send state and never a recipient ACK; "Delivered" and "Read" are never used.
-- **Attempt** — the firmware attempt byte, incremented by retry.
+- **Attempt** — the total number of tries in words (`Sent once`,
+  `Sent 3 times`). The firmware attempt byte is zero-based and increments on
+  retry, so the card shows the stored value plus one.
 - **Sender context** — a channel message shows its claimed sender name exactly
   as received and labels it with the red claimed-sender shield (an unclaimed
   name is Not reported). An outbound channel message shows "You (this radio)".
   A direct thread shows `From <title>` or `To <title>`; a signed direct message
   also shows its four-byte claimed sender prefix and notes that no signature
   is exposed.
-- **Received SNR** — shown only when the received frame carried it (V3
-  contact/channel or channel-data), formatted in dB and labelled as measured by
-  this radio on the received frame. Legacy, sent and unknown values show Not
-  reported; nothing is derived from BLE RSSI or a contact summary.
-- **Incoming path metadata** — shown only for a valid encoded receive
-  `path_len` byte. The low six bits are the hop count and the top two bits
-  plus one are the hash size (`src/Packet.cpp:13-17`, `src/MeshCore.h:22` at
-  `companion-v1.19.0`). The value shows hops, hash size and the encoded byte;
-  this is metadata about the flooded packet, not the contact's outbound route
-  and not the path bytes (which the host frame does not carry). 0xFF from the
-  firmware means the packet arrived direct, so the card says Not reported.
+- **Received SNR** — shown only for a received message, when the received
+  frame carried it, formatted in dB and labelled as measured by this radio.
+  Legacy or missing received values show Not reported; outbound messages omit
+  the row. Nothing is derived from BLE RSSI or a contact summary.
+- **Incoming path metadata** — shown only on received messages for a valid
+  encoded receive path byte. The low six bits are the hop count and the top
+  two bits plus one are the hash size (`src/Packet.cpp:13-17`,
+  `src/MeshCore.h:22` at `companion-v1.19.0`). The value shows hops, hash size
+  and the encoded byte; this is metadata about the flooded packet, not the
+  contact's outbound route and not the path bytes (which the host frame does
+  not carry). The firmware's direct-route value is shown as `Direct route`;
+  outbound messages omit the row.
 - **ACK trip time** — radio-reported milliseconds from `SEND_CONFIRMED` only
   for a direct message whose ACK matched. It is never shown for queued, sent
   or failed messages, never for a channel or CLI message, and never inferred
@@ -308,9 +317,11 @@ reported** instead of a zero or a plausible default.
 
 The Chats and Contacts tabs expose the same overflow menu:
 
-- **Advert · Zero Hop** — `CMD_SEND_SELF_ADVERT` with no flood byte.
-- **Advert · Flood Routed** — `CMD_SEND_SELF_ADVERT` with the flood byte.
-- **Advert · To Clipboard** — copies the documented
+- **Advert to nearby radios** (subtitle `Zero hop`) — `CMD_SEND_SELF_ADVERT`
+  with no flood byte.
+- **Advert through the mesh** (subtitle `Flood`) — `CMD_SEND_SELF_ADVERT` with
+  the flood byte.
+- **Copy my contact link** — copies the documented
   `meshcore://contact/add?…` link for this radio; nothing is sent over the
   radio.
 
@@ -469,6 +480,8 @@ Hold a conversation or tap its avatar to pin or archive a thread, or leave an un
 reminder for an already-read chat. Opening it clears the reminder. Real
 unread counts and read positions stay independent. Expand Archived to
 restore a chat using the same menu. Long-press on a message for Star.
+Each chat row puts its title, favourite star and timestamp on the title line
+(the title wraps to two lines); the preview uses the full subtitle width.
 Search can display starred messages alone or filter by local calendar day
 and exact claimed channel sender name. Search in chat scopes results to the
 current conversation. Selecting a result opens the surrounding history.
@@ -530,8 +543,9 @@ prevent matching. No room, CLI or binary reaction sending.
 ## Unread inbox
 
 Tap Unread in Chats to show conversations with unread messages or a manual
-reminder. The number counts conversations. Archived matches expand in
-place and stay archived. Pinned conversations appear once.
+reminder. The number counts conversations; when none are waiting the filter
+reads just `Unread` and stays available. Archived matches expand in place and
+stay archived. Pinned conversations appear once.
 Opening a conversation uses its normal unread divider. Return to the filter
 to continue reading or use Show all chats after the last conversation.
 

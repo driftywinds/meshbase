@@ -4,7 +4,7 @@ description: "Search local history by date or sender, bookmark messages and keep
 sidebar: { order: 4 }
 ---
 
-Use a **star** to get back to the original message in its conversation. Use **Saved Messages** to keep a separate copy or write a reusable note on this phone.
+Use a **star** to get back to the original message in its conversation. Use **Saved messages** to keep a separate copy or write a reusable note on this phone.
 
 ## Find a message in context
 
@@ -33,8 +33,8 @@ If you get no results, clear the date and sender chips and turn off the star fil
 
 ## Reuse a private note
 
-Open **Chats → Search messages → Saved Messages**. Enter something like `Meeting point is the north gate beside the water tank.` in **Private note** and tap **Save on phone**. To reuse it, open the destination chat and tap **+ → Saved Messages**. Choose the note and insert it into your draft.
+Open **Chats → Search messages → Saved messages**. Enter something like `Meeting point is the north gate beside the water tank.` in **Private note** and tap **Save on phone**. To reuse it, open the destination chat and tap **+ → Saved messages**. Choose the note and insert it into your draft.
 
 :::caution
-A saved note is local. Clearing all chat history also deletes Saved Messages. A star protects a channel message from automatic expiry, but manually clearing the conversation removes its bookmarks. Keep important records elsewhere before clearing history.
+A saved note is local. Clearing all chat history also deletes Saved messages. A star protects a channel message from automatic expiry, but manually clearing the conversation removes its bookmarks. Keep important records elsewhere before clearing history.
 :::

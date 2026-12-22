@@ -14,7 +14,7 @@
   "searchChannelSender": "Channel sender name",
   "applySender": "Apply",
   "quoteReply": "Reply with quote",
-  "savedMessages": "Saved Messages",
+  "savedMessages": "Saved messages",
   "savedNotice": "Only on this phone. Clearing all chat history also removes saved messages.",
   "emptySaved": "Save a private note or reusable reply below.",
   "savedCopied": "Copied",
@@ -27,7 +27,7 @@
   "insertReply": "Insert quick reply or saved message",
   "templateTitle": "Quick replies",
   "templateHint": "These are the templates shown in chat. Saving replaces the list on this phone. Remove all to hide the replies.",
-  "templateNotice": "Customize quick replies in Settings → App → Quick replies.",
+  "editAction": "Edit",
   "templateSettingsHint": "Edit the templates in the chat menu.",
   "emptyTemplate": "Enter a reply or remove this row.",
   "addTemplate": "Add reply",
@@ -41,7 +41,7 @@
   "insertLocation": "Choose coordinates",
   "previewLocation": "Insert coordinates into draft?",
   "selectMessages": "Select messages",
-  "messagesSaved": "Added to Saved Messages",
+  "messagesSaved": "Added to Saved messages",
   "collapseParts": "Collapse numbered parts",
   "expandParts": "Show original parts",
   "compactSpacing": "Compact message spacing",
@@ -151,9 +151,11 @@
   "noParticipantsFound": "No participants found",
   "participantsClaimedNote": "Names are claimed by senders and not verified. Only messages seen on this device are listed.",
   "moreTooltip": "More",
-  "advertZeroHopOption": "Advert · Zero Hop",
-  "advertFloodRoutedOption": "Advert · Flood Routed",
-  "advertToClipboardOption": "Advert · To Clipboard",
+  "advertZeroHopOption": "Advert to nearby radios",
+  "advertZeroHopSubtitle": "Zero hop",
+  "advertFloodRoutedOption": "Advert through the mesh",
+  "advertFloodRoutedSubtitle": "Flood",
+  "advertToClipboardOption": "Copy my contact link",
   "advertQueuedZeroHop": "Queued with radio — zero-hop",
   "advertQueuedZeroHopBody": "The radio accepted the request into its outbound queue. Nearby reception is not confirmed.",
   "advertFloodScope": "default",
@@ -185,7 +187,7 @@
   "muteConversation": "Mute conversation",
   "unmuteConversation": "Unmute conversation",
   "channelNotificationsTitle": "Channel notifications",
-  "channelNotificationsNote": "Local only. Mentions only checks the message body after the claimed sender for @[your node name] or @your node name at a word boundary (case-insensitive). Names in channels are unauthenticated, so a match is spoofable and not proof you were addressed. Unread counts are unchanged.",
+  "channelNotificationsNote": "Local to this phone. @mentions match your node name in the message text. Unread counts are unchanged. Channel names are unverified, so a mention may not really be for you.",
   "notificationModeAll": "All messages",
   "notificationModeMentions": "Mentions only",
   "notificationModeMuted": "Muted",
@@ -209,39 +211,47 @@
   "messageInfoTimeLabel": "Time",
   "messageInfoStatusLabel": "Status",
   "messageInfoAttemptLabel": "Attempt",
+  "messageInfoAttemptValue": "{count, plural, one{Sent once} other{Sent {count} times}}",
+  "@messageInfoAttemptValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "messageInfoFromLabel": "From",
   "messageInfoToLabel": "To",
   "messageInfoClaimedSenderLabel": "Claimed sender",
   "messageInfoSenderLabel": "Sender",
   "messageInfoYou": "You (this radio)",
   "messageInfoSenderPrefixLabel": "Sender prefix",
-  "messageInfoClaimedSenderProvenance": "Claimed name in the channel text; not verified.",
-  "messageInfoClaimedSenderUnavailable": "No claimed name was present in the channel text.",
-  "messageInfoChannelOutboundProvenance": "Sent from this radio through the channel; channel messages have no recipient ACK.",
-  "messageInfoDirectProvenance": "Direct thread for this radio contact; no signature is displayed here.",
-  "messageInfoSenderPrefixProvenance": "Four-byte prefix carried by the signed plaintext; the host frame exposes no signature.",
+  "messageInfoClaimedSenderProvenance": "Name written in the channel text; not verified.",
+  "messageInfoClaimedSenderUnavailable": "No sender name in the channel text.",
+  "messageInfoChannelOutboundProvenance": "Sent from this radio to the channel. Channel messages have no recipient ACK.",
+  "messageInfoDirectProvenance": "Direct message for this radio contact. No signature is shown.",
+  "messageInfoSenderPrefixProvenance": "Four-byte sender prefix from the signed text. It is not proof of identity.",
   "messageInfoUnknownSender": "Unknown sender",
   "messageInfoUnknownRecipient": "Unresolved recipient",
-  "messageInfoFrameSenderProvenance": "Peer public-key prefix carried by the received frame. It is not a saved radio contact.",
-  "messageInfoFrameSenderMissing": "This message view has no received frame prefix available.",
-  "messageInfoUnresolvedRecipientProvenance": "No matching radio contact is present in this app. The recipient cannot be identified from the thread title.",
+  "messageInfoFrameSenderProvenance": "Key prefix from the received message. It is not a saved radio contact.",
+  "messageInfoFrameSenderMissing": "No sender prefix was recorded for this message.",
+  "messageInfoUnresolvedRecipientProvenance": "No matching contact on this phone. The recipient cannot be identified from the chat name.",
   "messageInfoSnrLabel": "Received SNR",
-  "messageInfoSnrProvenance": "Measured by this radio on the received V3 or channel-data frame.",
-  "messageInfoSnrUnavailable": "Only received V3 contact/channel messages and channel-data frames carry SNR; sent and legacy frames do not.",
+  "messageInfoSnrProvenance": "Measured by this radio.",
+  "messageInfoSnrUnavailable": "Only received messages report SNR; sent messages and older formats do not.",
   "messageInfoPathLabel": "Incoming path metadata",
-  "messageInfoPathProvenance": "Encoded receive path_len from the flooded packet; metadata only, not the path bytes.",
-  "messageInfoPathDirect": "Direct route (0xFF)",
-  "messageInfoPathDirectProvenance": "Receive path_len 0xFF: the radio reported a direct route; no flooded path metadata is present.",
-  "messageInfoPathUnavailable": "This legacy or non-V3 frame did not report incoming path metadata.",
+  "messageInfoPathProvenance": "Route metadata reported for this received message. It does not carry the path itself.",
+  "messageInfoPathDirect": "Direct route",
+  "messageInfoPathDirectProvenance": "The radio reported a direct route.",
+  "messageInfoPathUnavailable": "This message did not report route metadata.",
   "messageInfoAckTripLabel": "ACK trip time",
-  "messageInfoAckTripProvenance": "Reported by the radio in SEND_CONFIRMED for the matched direct ACK.",
-  "messageInfoAckTripUnavailable": "Only a direct acknowledged message with a matched radio ACK reports a trip time. Channels and CLI have no recipient ACK.",
+  "messageInfoAckTripProvenance": "Reported by the radio for the matched direct ACK.",
+  "messageInfoAckTripUnavailable": "Only an acknowledged direct message reports this. Channels and CLI commands have no recipient ACK.",
   "messageInfoStatusQueuedProvenance": "Waiting to send; the radio has not accepted it yet.",
   "messageInfoStatusSentProvenance": "Accepted by the radio; no direct ACK has matched yet.",
   "messageInfoStatusAcknowledgedProvenance": "The radio matched an ACK for this direct send; not a read receipt.",
-  "messageInfoStatusFailedProvenance": "No confirmation by the radio timeout or a local send failure.",
-  "messageInfoChannelStatusProvenance": "Local radio send state only; channel messages have no recipient ACK.",
-  "messageInfoCliStatusProvenance": "Local radio send state only; CLI commands have no recipient ACK.",
+  "messageInfoStatusFailedProvenance": "No confirmation before the radio timeout, or a local send failure.",
+  "messageInfoChannelStatusProvenance": "Send state from this radio only. Channel messages have no recipient ACK.",
+  "messageInfoCliStatusProvenance": "Send state from this radio only. CLI commands have no recipient ACK.",
   "messageInfoChannelNoAck": "Channel messages have no recipient ACK.",
   "messageInfoCliNoAck": "CLI commands have no recipient ACK.",
   "channelsSection": "Channels",
@@ -1203,7 +1213,7 @@
       }
     }
   },
-  "messagePath": "{hops, plural, one{1 hop} other{{hops} hops}} · {hashSize, plural, one{1-byte hash} other{{hashSize}-byte hashes}} · pathLength 0x{hex}",
+  "messagePath": "{hops, plural, one{1 hop} other{{hops} hops}} · {hashSize, plural, one{1-byte hash} other{{hashSize}-byte hashes}} · encoded 0x{hex}",
   "@messagePath": {
     "placeholders": {
       "hops": {
@@ -1880,6 +1890,25 @@
       }
     }
   },
+  "reactionsYouReacted": "You reacted {emoji}",
+  "@reactionsYouReacted": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "reactionsContactReacted": "{name} reacted {emoji}",
+  "@reactionsContactReacted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
   "telemetryMonitorBelow": "below {low}",
   "@telemetryMonitorBelow": {
     "placeholders": {
@@ -1958,6 +1987,7 @@
       }
     }
   },
+  "chatsUnreadNone": "Unread",
   "chatsAllCaughtUp": "All caught up",
   "chatsShowAllChats": "Show all chats",
   "chatsWaitingForACK": " · Waiting for ACK",
