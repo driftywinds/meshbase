@@ -147,6 +147,12 @@ Android assets are committed:
   SVG's own `#D5F0F9` background and `mipmap-*/ic_launcher_foreground.png`;
 - `values/colors.xml` holds that background colour.
 
+Themed icons (Android 13+) use `drawable/ic_launcher_monochrome.xml`, a vector of
+the path in `assets/meshbase-logo.svg`. Launchers tint this layer by its alpha
+alone, so it must stay the bare globe on transparency. Never point it at
+`ic_launcher_foreground`: that image has an opaque tile and renders as a solid
+block. If the logo path changes, copy it into this file too.
+
 After changing the icon SVG, regenerate with:
 
 ```powershell
