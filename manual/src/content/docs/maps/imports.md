@@ -16,8 +16,6 @@ Use a trusted source that permits offline storage. Keep its required attribution
 2. In **Save region**, check **Region name** and fill in **Map attribution**. Both fields are required. Use up to 60 characters for the name and 100 for the credit.
 3. Tap **Save**. Find the new region under **Saved on this phone** and tap it to show it on the map.
 
-![Save region dialog with fields for the region name and map attribution.](/screens/import.webp)
-
 *Give the region a recognizable name and include the credit required by the map provider.*
 
 ### Try a single example pin

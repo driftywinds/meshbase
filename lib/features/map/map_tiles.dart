@@ -16,7 +16,7 @@ const double kMapMinZoom = 2;
 const double kMapMaxZoom = 19;
 
 /// Zoom used when centring on a point of interest. It is the value the Map
-/// tab's "Center on your radio" and search-result actions already use.
+/// tab's "Center on radio location" and search-result actions already use.
 const double kMapCentredZoom = 14;
 
 /// The app-identifying User-Agent that OpenStreetMap's tile policy requires.

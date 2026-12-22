@@ -19,10 +19,6 @@ Live maps request tiles from OpenStreetMap. The built-in download sends the requ
 
 ## Adjust the area before downloading
 
-![Offline maps with Medium area and Standard (z13) selected, options expanded and center coordinates hidden.](/screens/offline.webp)
-
-*Check the estimated width again after changing the detail level.*
-
 Expand the current area and detail row. **Choose on live map** shows the download grid. Pan or tap to move the center, use **Use current location** for a phone fix, or select **Enter manually**, enter latitude and longitude and tap **Apply**. Check the grid, then tap **Use this center**.
 
 | Control | Choices | Effect |

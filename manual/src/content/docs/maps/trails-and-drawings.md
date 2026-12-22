@@ -21,8 +21,6 @@ For a short location check, even the first valid fix can be saved. A single poin
 
 ## Import a GPX track, route or waypoint
 
-![Trails screen with no saved trails and the Import GPX action available.](/screens/trails.webp)
-
 *Choose Import GPX to open a track without starting a recording.*
 
 1. Open **Map → Field layers → Trails → Import GPX** and select the file.

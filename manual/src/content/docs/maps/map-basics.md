@@ -21,8 +21,8 @@ The search looks through your contacts. To choose an area by coordinates for a d
 
 | Map element | What to do |
 | --- | --- |
-| **You** | This is the radio’s reported location. **Center on your radio** appears when the radio has a usable point. |
-| **Phone dot** | This appears after **Go to my location**. It is separate from the radio and is excluded from node counts. |
+| **You** | This is the radio’s reported location. **Center on radio location** appears when the radio has a usable point and uses a radio antenna icon. |
+| **Phone dot** | This appears after **Go to phone location**. It uses the location-target icon and is separate from the radio and excluded from node counts. |
 | Numbered cluster | Tap to zoom to the group. The number counts nodes, even when you see only one symbol. |
 | Overlapping stack | Tap to choose one of the nodes at that spot. Zooming farther cannot separate identical coordinates. |
 | Warning border or badge | Visible repeaters or room servers share a routing key prefix. Compare their full public keys in contact details before deciding which node a short hop identifier represents. |
@@ -46,7 +46,7 @@ Meshbase remembers the map view and filters between launches. If a familiar node
 
 ## Locate the phone without changing the radio
 
-Tap **Go to my location** near the lower right. Android may ask for permission. The map centers on a single phone fix. Request another fix after you move. If location services are off or permission was permanently denied, use **Settings** in the message to open the appropriate Android screen.
+Tap **Go to phone location** near the lower right. Android may ask for permission. The map centers on a single phone fix. Request another fix after you move. If location services are off or permission was permanently denied, use **Settings** in the message to open the appropriate Android screen.
 
 :::caution
 Centering on the phone does not change the position your radio advertises. **Settings → MeshCore → Radio settings → Location** is a separate operation. Confirming **Set location** there writes the chosen position to the radio. Check what you intend to share before doing that.

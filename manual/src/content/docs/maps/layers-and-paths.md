@@ -6,8 +6,6 @@ sidebar: { order: 4 }
 
 Open **Map → Field layers** using the stacked-layers button near the lower right. Close any open marker card first. Field layers work over live or downloaded maps. They are independent of [node filters](/maps/map-basics/).
 
-![Field layers panel with switches for choosing which locations appear on the map.](/screens/layers.webp)
-
 *Turn on Private waypoints to see your saved pins or add a new one.*
 
 ## Save a private waypoint at the map center
