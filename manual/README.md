@@ -1,6 +1,6 @@
 # Meshbase user manual
 
-This independent Astro Starlight site documents the Meshbase 2.0.0 Android app. [Start reading](src/content/docs/start/first-radio.md) or see the [screenshot checklist](SCREENSHOTS.md). The production site is generated from the Markdown guides, not from Flutter. No Android SDK is needed.
+This independent Astro Starlight site documents the Meshbase 2.0.2 Android app. [Start reading](src/content/docs/start/first-radio.md) or see the [screenshot checklist](SCREENSHOTS.md). The production site is generated from the Markdown guides, not from Flutter. No Android SDK is needed.
 
 ## Local development
 
