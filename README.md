@@ -89,13 +89,6 @@ It ships Dark (default), Light and System themes with six curated accents
 
 </details>
 
-### Emoji
-
-Meshbase bundles JoyPixels 11.0 © 2026 JoyPixels Inc. with permission for chat reaction icons only.
-The font is excluded from the source license. Check [JoyPixels licensing](https://joypixels.com/license)
-before redistributing it. Android controls the keyboard and system notifications.
-Messages use ordinary Unicode on the radio.
-
 ## Screenshots
 
 Screenshots of the app are coming soon.
