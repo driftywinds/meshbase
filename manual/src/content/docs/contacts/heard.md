@@ -4,16 +4,20 @@ description: "Interpret advert history, add an unsaved node and enable optional 
 sidebar: { order: 3 }
 ---
 
-Open **Contacts → Heard** to see which nodes your phone or radio has recorded. An **advert** is a node announcement. Seeing one tells you about an observation at a particular time. It doesn't establish whether the node is still online or within direct range.
+Open **Contacts → Heard** to see which nodes your phone or radio has recorded. The list shows adverts received while the app was connected, plus contacts saved on the radio; it is not a complete history. An **advert** is a node announcement. Seeing one tells you about an observation at a particular time. It doesn't establish whether the node is still online or within direct range.
 
 ## Check where an observation came from
 
 | Label | Meaning |
 | --- | --- |
-| **Heard by this app** | Meshbase received an advert event from the connected radio. The observation time comes from this phone. |
-| **Cached by radio** | A contact record on the radio supplied advert information. The timestamp may come from the sender's clock. |
-| **In radio contacts** | The key matches a current radio contact. You can open its usual contact tools. |
-| **Not in contacts** | A local observation exists, but the radio has no matching saved entry. |
+| **Heard live** | Meshbase accepted an advert event from the connected radio. The observation time comes from this phone. |
+| **Sender clock** | The radio contact's advert timestamp came from the sender. The age is measured from that timestamp, not from a live observation by this phone. |
+| **Recorded on this phone** | No advert timestamp was available, so the age is measured from when this phone first recorded the row. |
+| **Radio record** | A contact record on the radio supplied, or confirmed, the advert details. It can appear with or without a live observation. |
+| **On radio** | The key matches a current radio contact. You can open its usual contact tools. |
+| **Not on radio** | A local observation exists, but the radio has no matching saved contact entry. |
+
+Type, age, clock label, `Radio record` and `On radio` share one wrapping line on each row, for example `Repeater · 1h ago · Sender clock · Radio record · On radio`. An unsaved node's detail page calls the phone observation clock `Observed by this phone`.
 
 Open an unsaved entry to inspect its public key, times, type and advertised position when available. The contact route is outbound. It doesn't show which repeaters carried this advert to you.
 

@@ -105,13 +105,14 @@ different: it asks the radio to send that contact's stored advert zero-hop
   composer is replaced by a note otherwise. Repeaters and sensors never show
   it, including in an existing thread from the Chats list.
 - **Admin tools** for repeaters, sensors and room servers live in a separate
-  Admin section. When this link is not logged in to the node, the section holds
-  only `Log in`; status, CLI transcript, binary request, anonymous request and
-  `Log out` are hidden. After the radio pushes `LOGIN_SUCCESS` for the node the
-  section shows those tools with `Log out` instead of `Log in`. Non-admin
-  network tools (refresh, telemetry, trace, path discovery, advert path, share
-  and export) remain available while logged out. `Login` and `Logout` are never
-  shown together.
+  Admin section directly after the message/note at the top of the contact page
+  and before Node tools. When this link is not logged in to the node, the
+  section holds only `Log in`; status, CLI transcript, binary request,
+  anonymous request and `Log out` are hidden. After the radio pushes
+  `LOGIN_SUCCESS` for the node the section shows those tools with `Log out`
+  instead of `Log in`. Non-admin network tools (refresh, telemetry, trace, path
+  discovery, advert path, share and export) remain available while logged out
+  in Node tools below. `Login` and `Logout` are never shown together.
 - **Login** waits for the radio's asynchronous `LOGIN_SUCCESS`/`LOGIN_FAIL`
   push (`MyMesh.cpp:681-708`); the SENT reply only confirms the request went on
   the air. The dialog is a 15-character password field and a `Remember
@@ -160,22 +161,52 @@ different: it asks the radio to send that contact's stored advert zero-hop
 - The companion protocol's push layouts and transaction rules are recorded in
   `docs/protocol.md` and the capability catalogue.
 
+### Contact page layout
+
+The page opens with the avatar, name, type chip, favourite chip (when set),
+last-heard age and the contact's route (`ContactView.pathLabel`) beside the
+age, wrapping on narrow widths. Below that, in order:
+
+1. `Message` for chat contacts and logged-in room servers, or the existing note
+   for the other types; `Delivery insights` follows for a chat contact when the
+   store is available.
+2. `Admin` directly after the note for repeaters, room servers and sensors
+   (when a controller is present).
+3. `Node tools`.
+4. `Details`, with its rows in this order: Local name, Node name, Type, Last
+   heard, Connection, Position (only when advertised), Flags, Path bytes (only
+   when the path is known), Last modified (radio clock) and Public key.
+5. The danger actions: `Reset path`, then `Remove contact` last.
+
+Each Details row puts its label and value on one line when they fit and wraps
+the value below the label when they do not. Edit and copy buttons keep 48 dp
+touch targets; the captions on Path bytes, Flags and Position stay. The
+favourite chip uses `context.palette.favourite` on `surfaceRaised`. `Trace
+path` keeps `Icons.timeline`; `Advert path` uses `Icons.alt_route`, and
+`Request status` uses `Icons.monitor_heart_outlined` so it no longer shares
+`Icons.login` with `Log in`.
+
 ## Contacts list rows and swipe actions
 
 - Each row keeps its avatar, name, type chip, favourite star, location pin and
-  three-dot overflow. Its subtitle starts with a compact status:
+  three-dot overflow. The type chip, location pin and favourite star (which
+  uses `context.palette.favourite`) share the wrapping subtitle line with the
+  status fragments: they sit on the same line as the status when they fit and
+  move to the next run when they do not. Its status is:
   `Direct`, `Flood` or `Direct · N hops` from the contact's encoded
   `outPathLen` (`0xFF` means flood), then `heard 12m` / `heard 3h` from
   `lastAdvert` when a nonzero advert timestamp exists, then
   `last msg SNR +7.3 dB` only when available. The short heard age drops the
   trailing `ago` (`just now`, `Yesterday` and dates stay unchanged); the SNR
   is shown to one decimal.
-- The status is built from separate `Text` fragments in a `Wrap`, not one
-  `maxLines: 1` ellipsized line. At a 360 dp phone width or a large text scale
-  the SNR wraps to the next line (or inside its fragment) together with its
-  dB unit, so the full `last msg SNR +X dB` label stays visible; on a normal
-  phone the compact fragments fit in at most two short lines. The whole
-  status also carries one semantics label.
+- The status fragments are built as separate `Text` children of a `Wrap`
+  inside the subtitle `Wrap` that also holds the type chip, pin and star, not
+  one `maxLines: 1` ellipsized line. At a 360 dp phone width or a large text
+  scale the SNR wraps to the next line (or inside its fragment) together with
+  its dB unit, so the full `last msg SNR +X dB` label stays visible; the
+  status fragments still carry one semantics label. The SNR is never
+  ellipsized and an unavailable SNR is omitted rather than shown as a
+  placeholder.
 - The SNR comes from the newest **received** message in that contact's direct
   `contact:<id>` thread (`ChatMessageView.snr`, persisted since schema v8).
   Outbound sends are skipped. If the newest received message has no stored SNR
@@ -220,11 +251,24 @@ different: it asks the radio to send that contact's stored advert zero-hop
 
 - **Heard** sits beside **Share me** in the Contacts toolbar and opens the
   radio-scoped advert-observation history specified in
-  `docs/message-store.md` ("Heard devices"). Rows show the claimed name/type,
-  the last-heard age with its clock (Observed by this phone, Sender clock or
-  Recorded on this phone), the snapshot's contact route and advertised position (or
-  "Not recorded"/"Not advertised"), and chips for App-observed,
-  Radio-retained, In contacts/Not in contacts.
+  `docs/message-store.md` ("Heard devices"). Its scope banner reads "Shows
+  adverts received while the app was connected, plus contacts saved on the
+  radio; not a complete history." Rows show the claimed name/type, the
+  last-heard age with its clock, the snapshot's contact route and advertised
+  position (or "Not recorded"/"Not advertised"). The clock, data source and
+  contact membership share one metadata line instead of a separate chip row:
+  - `Heard live` — `appObserved`: this app accepted an advert push while
+    connected; the age uses the phone observation clock. (This replaces both
+    the old `Heard by this app` chip and the duplicate `Observed by this
+    phone` source label in the Heard list; the unsaved detail page still
+    labels that clock `Observed by this phone`.)
+  - `Sender clock` or `Recorded on this phone` — the age for a row not
+    observed live; distinct clock provenance, never merged into `Heard live`.
+  - `Radio record` — `radioRetained`: the details came from (or were confirmed
+    by) the radio's contact table. This is the data source, not contact
+    membership, so it is kept separately from `On radio`.
+  - `On radio` / `Not on radio` — `saved`: the node is (or is not) in the
+    radio's current contact table.
 - Radio-retained rows come from radio contacts with a nonzero advert
   timestamp; app-observed rows were accepted advert pushes while this app was
   connected. The radio does not queue advert pushes, so this is not a complete

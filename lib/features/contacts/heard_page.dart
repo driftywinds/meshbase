@@ -32,35 +32,49 @@ class HeardPage extends StatelessWidget {
       builder: (BuildContext context, Widget? _) {
         final nodes = model.heardNodes;
         final radio = model.device?.publicKeyHex ?? '';
-        return Scaffold(
-          appBar: actionAppBar(
-            context,
-            title: strings.heardTitle,
-            actions: <Widget>[
-              const ManualHelpButton(ManualTopic.heard),
-              if (controller?.store != null && NodeWatchlist.valid(radio))
-                IconButton(
-                  tooltip: strings.heardNodeWatchlist,
-                  icon: const Icon(Icons.visibility_outlined),
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => WatchlistPage(
-                        model: model,
-                        watchlist: controller!.store!.watchlist,
-                        radio: radio,
-                      ),
-                    ),
+        final actions = <Widget>[
+          const ManualHelpButton(ManualTopic.heard),
+          if (controller?.store != null && NodeWatchlist.valid(radio))
+            IconButton(
+              tooltip: strings.heardNodeWatchlist,
+              icon: const Icon(Icons.visibility_outlined),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => WatchlistPage(
+                    model: model,
+                    watchlist: controller!.store!.watchlist,
+                    radio: radio,
                   ),
                 ),
-              if (nodes.isNotEmpty)
-                IconButton(
-                  key: const ValueKey<String>('heard-clear'),
-                  tooltip: strings.heardClearAction,
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  onPressed: () => _confirmClear(context),
+              ),
+            ),
+          if (nodes.isNotEmpty)
+            IconButton(
+              key: const ValueKey<String>('heard-clear'),
+              tooltip: strings.heardClearAction,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: () => _confirmClear(context),
+            ),
+        ];
+        return Scaffold(
+          // The three actions share the title row when AdaptiveTitle can show
+          // the whole title beside them at the current text scale; otherwise
+          // the shared bar stacks the actions on their own row.
+          appBar:
+              _titleFitsBesideActions(
+                context,
+                strings.heardTitle,
+                actions.length,
+              )
+              ? AppBar(
+                  title: AdaptiveTitle(strings.heardTitle),
+                  actions: actions,
+                )
+              : actionAppBar(
+                  context,
+                  title: strings.heardTitle,
+                  actions: actions,
                 ),
-            ],
-          ),
           body: nodes.isEmpty
               ? EmptyState(
                   icon: Icons.hearing_disabled,
@@ -70,8 +84,7 @@ class HeardPage extends StatelessWidget {
               : Column(
                   children: <Widget>[
                     StatusBanner(
-                      text:
-                          '${strings.heardScopeCaveat}. ${strings.heardScopeNote}',
+                      text: strings.heardScopeNote,
                       icon: Icons.info_outline,
                     ),
                     Expanded(
@@ -182,6 +195,20 @@ class _HeardRow extends StatelessWidget {
     final secondary = theme.textTheme.bodySmall?.copyWith(
       color: context.palette.textSecondary,
     );
+    // One metadata line. appObserved already determines the phone-observation
+    // clock ("Observed by this phone"), so it is stated once as "Heard live";
+    // radioRetained (details source) and saved (radio contact membership) are
+    // separate facts and stay.
+    final facts = <String>[
+      node.typeLabel,
+      node.lastHeardAgeLabel,
+      if (node.appObserved)
+        strings.heardAppObserved
+      else
+        node.lastHeardSourceLabel,
+      if (node.radioRetained) strings.heardRadioRetained,
+      node.saved ? strings.heardInContacts : strings.heardNotInContacts,
+    ];
     return ListTile(
       key: ValueKey<String>('heard-row-${node.publicKeyHex}'),
       leading: MeshAvatar(seed: node.displayName, icon: _typeIcon),
@@ -195,43 +222,10 @@ class _HeardRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const SizedBox(height: 2),
-          Text(
-            '${node.typeLabel} · ${node.lastHeardAgeLabel} · '
-            '${node.lastHeardSourceLabel}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: secondary,
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: MeshbaseSpace.sm,
-            runSpacing: MeshbaseSpace.xs,
-            children: <Widget>[
-              if (node.appObserved)
-                MeshChip(
-                  label: strings.heardAppObserved,
-                  icon: Icons.hearing,
-                  color: context.palette.onAccentContainer,
-                  background: context.palette.accentContainer,
-                ),
-              if (node.radioRetained)
-                MeshChip(
-                  label: strings.heardRadioRetained,
-                  icon: Icons.contacts_outlined,
-                ),
-              MeshChip(
-                label: node.saved
-                    ? strings.heardInContacts
-                    : strings.heardNotInContacts,
-                icon: node.saved ? Icons.check : Icons.person_add_alt,
-              ),
-            ],
-          ),
+          Text(facts.join(' · '), softWrap: true, style: secondary),
           const SizedBox(height: 6),
           Text(
             strings.heardRouteLocation(node.routeLabel, node.locationLabel),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: secondary,
           ),
         ],
@@ -239,4 +233,66 @@ class _HeardRow extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+/// Whether [AdaptiveTitle] can show [label] beside [actionCount] 48 dp actions
+/// in the title row without falling back to its horizontal scroller.
+///
+/// Mirrors AdaptiveTitle's fit checks with the width AppBar leaves for the
+/// title and AppBar's clamped title text scaling. When this is false the page
+/// uses [actionAppBar], which moves the actions to their own row.
+bool _titleFitsBesideActions(
+  BuildContext context,
+  String label,
+  int actionCount,
+) {
+  final width =
+      MediaQuery.sizeOf(context).width -
+      MediaQuery.paddingOf(context).horizontal;
+  final leading = (Navigator.maybeOf(context)?.canPop() ?? false)
+      ? kToolbarHeight
+      : 0.0;
+  final trailing = actionCount * kMinInteractiveDimension;
+  final available =
+      width - leading - trailing - NavigationToolbar.kMiddleSpacing * 2;
+  if (available <= 0) return false;
+  final theme = Theme.of(context);
+  final base =
+      theme.appBarTheme.titleTextStyle ??
+      theme.textTheme.titleLarge ??
+      const TextStyle();
+  final overrides = TextStyle(
+    fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+    height: MediaQuery.maybeLineHeightScaleFactorOverrideOf(context),
+    letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+    wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+  );
+  // AppBar clamps the title's text scale to the same value.
+  final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34);
+  bool fits(TextStyle candidate, int lines) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: candidate.merge(overrides)),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: lines,
+    )..layout(maxWidth: available);
+    final ok =
+        !painter.didExceedMaxLines &&
+        painter.height <= 52 &&
+        painter.computeLineMetrics().every((line) => line.width <= available);
+    painter.dispose();
+    return ok;
+  }
+
+  final size = base.fontSize ?? 21;
+  final compact = base.copyWith(fontSize: size > 18 ? 18 : size, height: 1.15);
+  if (fits(base, 1)) return true;
+  if (fits(compact, 1)) return true;
+  if (fits(compact, 2)) return true;
+  if (size > 16) {
+    final wrapped = base.copyWith(fontSize: 16, height: 1.15);
+    if (fits(wrapped, 2)) return true;
+  }
+  return false;
 }

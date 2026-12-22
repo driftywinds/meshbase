@@ -116,3 +116,25 @@ Checked items have a published illustration in the guide. Some show a simpler st
 - [ ] **49 · Android launcher** — Hold the Meshbase icon to reveal shortcuts. Crop unrelated personal items. [Guide](src/content/docs/settings/android.md)
 
 - [x] **50 · Settings → MeshCore → Maintenance** — Only the menu of available actions. Do not open an identity, PIN or reset dialog. [Guide](src/content/docs/settings/maintenance.md)
+
+## Outdated after the 2026-12-22 UI review
+
+Recapture these published illustrations before the next release, keeping the
+existing captions and the [capture guidelines](#capture-guidelines).
+
+- **06 · Contacts** ([guide](src/content/docs/contacts/directory.md)) — Contact
+  list at a phone width: the type chip, location pin and favourite star now
+  share the wrapping status line, and the star uses the favourite colour. Use
+  mixed sample chat, repeater and sensor entries with the sort controls; hide
+  identifiers.
+- **21 · Contact → Node tools** ([guide](src/content/docs/contacts/tools.md)) —
+  A connected chat contact's page from the hero down: name, type, age and
+  route; Message; Delivery insights; Node tools; the compact Details rows; and
+  Reset path and Remove contact last. Use test nodes and do not transmit just
+  for the capture.
+- **31 · Repeater details** ([guide](src/content/docs/tools/remote-admin.md)) —
+  A repeater before login: the note is followed directly by the Admin card
+  (Log in), then Node tools and Details. Hide identifying information.
+- **43 · LoRa nearby scan** ([guide](src/content/docs/tools/nearby.md)) —
+  Existing results showing Answered scan and Recently heard with the shortened
+  one-sentence notes above each card.

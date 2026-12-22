@@ -256,12 +256,17 @@ not a complete snapshot; the UI's "Unknown node" display fallback is never
 written back as an identity.
 
 The "last heard" age uses only advert evidence. A row this app observed uses
-the phone observation time and is labelled "Observed by this phone". A
+the phone observation time and is labelled "Heard live" in the Heard list
+(the unsaved detail page still calls that clock "Observed by this phone"). A
 radio-retained row uses the sender's advert timestamp and is labelled "Sender
 clock"; when no advert timestamp exists it falls back to the phone record time
-("Recorded on this phone"). The radio's `lastmod` is a contact-table
-modification clock and changes on edits such as favourite or path updates, so
-it is stored for diagnostics but never treated as a last-heard time.
+("Recorded on this phone"). In the list, `radioRetained` is shown as
+"Radio record" (the details came from the radio contact record) and `saved`
+as "On radio" or "Not on radio" (current contact-table membership); all of
+these distinct facts share the row's metadata line. The radio's `lastmod` is a
+contact-table modification clock and changes on edits such as favourite or path
+updates, so it is stored for diagnostics but never treated as a last-heard
+time.
 
 There is **no automatic deletion or cap**: one row per radio + full public key
 remains until the user chooses **Clear heard devices** or switches radio.

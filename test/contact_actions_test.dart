@@ -2,12 +2,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/contacts/contact_detail_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'fixtures.dart';
 import 'menu_helpers.dart';
 
 Widget _app(Widget home) =>
@@ -63,10 +67,12 @@ void main() {
         contactId: '010203040506',
         controller: null,
       );
-      for (final row in tester.widgetList<RawValueRow>(
-        find.byType(RawValueRow),
+      for (final row in tester.widgetList<ContactFactRow>(
+        find.byType(ContactFactRow),
       )) {
-        if (row.label != strings.publicKeyLabel) {
+        if (row.label == strings.pathBytesLabel ||
+            row.label == strings.flagsLabel ||
+            row.label == strings.positionLabel) {
           expect(row.caption, isNotNull, reason: row.label);
         }
       }
@@ -256,6 +262,7 @@ void main() {
     expect(find.text(strings.binaryAction), findsNothing);
     expect(find.text(strings.anonAction), findsNothing);
     expect(find.text(strings.telemetryAction), findsOneWidget);
+    expect(find.byIcon(Icons.monitor_heart_outlined), findsNothing);
 
     // Remember the password on a successful login.
     await tester.tap(find.text(strings.loginAction));
@@ -292,6 +299,14 @@ void main() {
     expect(find.text(strings.cliTranscriptAction), findsOneWidget);
     expect(find.text(strings.binaryAction), findsOneWidget);
     expect(find.text(strings.anonAction), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, strings.statusAction),
+        matching: find.byIcon(Icons.monitor_heart_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.login), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
@@ -406,4 +421,235 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'contact detail leads with actions, keeps every fact, and puts danger last',
+    (tester) async {
+      _bigScreen(tester);
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      addTearDown(store.close);
+      final (controller, _) = (await tester.runAsync(
+        () => menuRadio(store: store),
+      ))!;
+      final model = controller.model;
+      const chatId = '010203040506';
+      expect(model.contactById(chatId)?.type, ContactType.chat);
+
+      double top(String label) => tester.getTopLeft(find.text(label)).dy;
+
+      // Chat: Message, Delivery insights, Node tools, Details, then danger.
+      await _pumpContact(
+        tester,
+        model: model,
+        contactId: chatId,
+        controller: controller,
+      );
+      expect(
+        top(strings.messageAction),
+        lessThan(top(strings.contactDetailDeliveryInsights)),
+      );
+      expect(
+        top(strings.contactDetailDeliveryInsights),
+        lessThan(top(strings.contactToolsSection)),
+      );
+      expect(
+        top(strings.contactToolsSection),
+        lessThan(top(strings.contactDetailsSection)),
+      );
+      expect(
+        top(strings.contactDetailsSection),
+        lessThan(top(strings.resetPathAction)),
+      );
+      expect(
+        top(strings.resetPathAction),
+        lessThan(top(strings.removeContactAction)),
+      );
+      expect(find.text(strings.adminSection), findsNothing);
+      // Trace path keeps the timeline glyph; Advert path has its own.
+      expect(find.byIcon(Icons.timeline), findsOneWidget);
+      expect(find.byIcon(Icons.alt_route), findsOneWidget);
+
+      // A repeater with every optional fact: Admin follows the note at once.
+      const repeaterId = 'aa11aa11aa11';
+      const pubKey =
+          'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11';
+      model.ensureContact(
+        ContactView(
+          id: repeaterId,
+          name: 'Full repeater',
+          type: ContactType.repeater,
+          publicKeyHex: pubKey,
+          lastAdvert: DateTime.now().subtract(const Duration(minutes: 12)),
+          flags: 0x11,
+          outPathLen: 0x02,
+          outPathHex: 'aa11',
+          lastmod: 1700000000,
+          latE6: 30788380,
+          lonE6: 76736760,
+          localName: 'Local label',
+        ),
+      );
+      await _pumpContact(
+        tester,
+        model: model,
+        contactId: repeaterId,
+        controller: controller,
+      );
+      expect(
+        top(strings.repeaterManagedNote),
+        lessThan(top(strings.adminSection)),
+      );
+      expect(
+        top(strings.adminSection),
+        lessThan(top(strings.contactToolsSection)),
+      );
+      expect(
+        top(strings.contactToolsSection),
+        lessThan(top(strings.contactDetailsSection)),
+      );
+      expect(
+        top(strings.contactDetailsSection),
+        lessThan(top(strings.resetPathAction)),
+      );
+      expect(
+        top(strings.resetPathAction),
+        lessThan(top(strings.removeContactAction)),
+      );
+      expect(find.text(strings.contactDetailDeliveryInsights), findsNothing);
+
+      expect(
+        tester
+            .widgetList<ContactFactRow>(find.byType(ContactFactRow))
+            .map((ContactFactRow row) => row.label),
+        <String>[
+          strings.localNameLabel,
+          strings.nodeNameLabel,
+          strings.contactType,
+          strings.lastHeardLabel,
+          strings.connectionLabel,
+          strings.positionLabel,
+          strings.flagsLabel,
+          strings.pathBytesLabel,
+          strings.lastModifiedLabel,
+          strings.publicKeyLabel,
+        ],
+      );
+
+      await tester.runAsync(() => controller.disconnect());
+    },
+  );
+
+  testWidgets(
+    'detail facts share a line when they fit, wrap when not, and keep 48dp actions',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 2600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final (controller, _) = await menuRadio();
+      final model = controller.model;
+      const id = '010203040506';
+      const pubKey =
+          '0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20';
+      model.putContact(
+        ContactView(
+          id: id,
+          name: 'Compact node',
+          type: ContactType.repeater,
+          publicKeyHex: pubKey,
+          lastAdvert: DateTime.now().subtract(const Duration(minutes: 12)),
+          flags: 0x11,
+          outPathLen: 0x02,
+          outPathHex: 'aa11',
+          lastmod: 1700000000,
+          latE6: 30788380,
+          lonE6: 76736760,
+          localName: 'Local label',
+        ),
+      );
+      await _pumpContact(
+        tester,
+        model: model,
+        contactId: id,
+        controller: controller,
+      );
+
+      // Fitting label and value share one line.
+      final typeRow = find.ancestor(
+        of: find.text(strings.contactType),
+        matching: find.byType(ContactFactRow),
+      );
+      final typeLabel = tester.getRect(
+        find.descendant(of: typeRow, matching: find.text(strings.contactType)),
+      );
+      final typeValue = tester.getRect(
+        find.descendant(of: typeRow, matching: find.text('Repeater')),
+      );
+      expect((typeLabel.center.dy - typeValue.center.dy).abs(), lessThan(3));
+
+      // The long public key wraps below its label instead of squeezing it.
+      final keyRow = find.ancestor(
+        of: find.text(strings.publicKeyLabel),
+        matching: find.byType(ContactFactRow),
+      );
+      final keyLabel = tester.getRect(
+        find.descendant(
+          of: keyRow,
+          matching: find.text(strings.publicKeyLabel),
+        ),
+      );
+      final keyValue = tester.getRect(find.text(groupedHexForDisplay(pubKey)));
+      expect(keyValue.top, greaterThanOrEqualTo(keyLabel.bottom));
+      expect(keyValue.left, lessThanOrEqualTo(keyLabel.left + 0.5));
+
+      // Two edit and four copy actions all keep a 48 dp touch target.
+      final actions = find.descendant(
+        of: find.byType(ContactFactRow),
+        matching: find.byType(IconButton),
+      );
+      expect(actions, findsNWidgets(6));
+      for (var i = 0; i < 6; i++) {
+        final size = tester.getSize(actions.at(i));
+        expect(size.width, greaterThanOrEqualTo(48), reason: 'action $i');
+        expect(size.height, greaterThanOrEqualTo(48), reason: 'action $i');
+      }
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() => controller.disconnect());
+    },
+  );
+
+  testWidgets(
+    'the favourite chip uses the favourite colour on a raised surface',
+    (tester) async {
+      _bigScreen(tester);
+      const palette = MeshbasePalette.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.light(),
+          home: ContactDetailPage(model: testModel(), contactId: 'anne'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final chip = tester.widget<MeshChip>(
+        find.widgetWithText(MeshChip, strings.favouriteLabel),
+      );
+      expect(chip.color, palette.favourite);
+      expect(chip.background, palette.surfaceRaised);
+      final star = tester.widget<Icon>(
+        find.descendant(
+          of: find.byType(MeshChip),
+          matching: find.byIcon(Icons.star),
+        ),
+      );
+      expect(star.color, palette.favourite);
+    },
+  );
 }
