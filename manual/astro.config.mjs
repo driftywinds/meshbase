@@ -1,18 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-
-const sections = [
-  ['Start here', 'start'],
-  ['Connect & tune', 'radio'],
-  ['Chats & channels', 'chats'],
-  ['Contacts & nodes', 'contacts'],
-  ['Maps & Field mode', 'maps'],
-  ['Telemetry', 'telemetry'],
-  ['Insights & troubleshooting', 'insights'],
-  ['Radio tools & administration', 'tools'],
-  ['App settings & data', 'settings'],
-  ['Reference', 'reference'],
-];
+import { sections } from './src/sections.mjs';
 
 export default defineConfig({
   site: process.env.SITE_URL || process.env.CF_PAGES_URL,
@@ -27,9 +15,16 @@ export default defineConfig({
         Search: './src/components/HeaderActions.astro',
         SiteTitle: './src/components/Brand.astro',
       },
-      customCss: ['./src/styles/guide.css'],
+      customCss: [
+        '@fontsource/ibm-plex-sans/400.css',
+        '@fontsource/ibm-plex-sans/400-italic.css',
+        '@fontsource/ibm-plex-sans/500.css',
+        '@fontsource/ibm-plex-sans/600.css',
+        '@fontsource/ibm-plex-mono/400.css',
+        './src/styles/guide.css',
+      ],
       social: [{ icon: 'github', label: 'Meshbase on GitHub', href: 'https://github.com/driftywinds/meshbase' }],
-      sidebar: sections.map(([label, directory]) => ({
+      sidebar: sections.map(({ label, directory }) => ({
         label, items: [{ autogenerate: { directory } }], collapsed: directory !== 'start',
       })),
     }),

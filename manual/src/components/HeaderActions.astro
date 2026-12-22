@@ -2,21 +2,30 @@
 import Search from '@astrojs/starlight/components/Search.astro';
 ---
 <Search />
-<a class="release" href="https://github.com/driftywinds/meshbase/releases/latest">Latest release</a>
+<a class="release" href="https://github.com/driftywinds/meshbase/releases/latest">
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2v8m0 0L4.75 6.75M8 10l3.25-3.25M2.75 12.5v.75c0 .41.34.75.75.75h9c.41 0 .75-.34.75-.75v-.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span>Latest release</span>
+</a>
 
 <style>
   .release {
     display: flex;
     align-items: center;
+    gap: .4rem;
     margin-inline-start: auto;
-    padding-inline-start: 1rem;
-    color: var(--sl-color-text-accent);
-    font-size: .94rem;
-    font-weight: 600;
-    text-underline-offset: .2em;
+    padding: .35rem .7rem;
+    border: 1px solid var(--mb-outline);
+    border-radius: .5rem;
+    color: var(--mb-text);
+    font-size: .875rem;
+    font-weight: 500;
+    text-decoration: none;
     white-space: nowrap;
   }
-  @media (max-width: 25rem) {
-    .release { padding-inline-start: .65rem; font-size: .85rem; }
+  .release svg { color: var(--mb-accent); flex-shrink: 0; }
+  .release:hover { border-color: var(--mb-outline-strong); background: var(--mb-raised); }
+  @media (max-width: 30rem) {
+    .release { padding: .4rem; }
+    .release span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 </style>

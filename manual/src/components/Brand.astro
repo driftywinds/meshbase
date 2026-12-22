@@ -1,11 +1,24 @@
 <a class="brand" href="/" aria-label="Meshbase manual home">
-  <img src="/meshbase.png" alt="" width="36" height="36" />
-  <span>Meshbase</span>
-  <small>Manual</small>
+  <img src="/meshbase.png" alt="" width="28" height="28" />
+  <span class="name">Meshbase</span>
+  <span class="kind">Manual</span>
 </a>
 <style>
-  .brand {display:flex;align-items:center;gap:.58rem;font-size:1.25rem;font-weight:730;letter-spacing:-.035em;text-decoration:none;color:var(--sl-color-white)}
-  small {font-weight:450;color:var(--sl-color-gray-2);font-size:.94rem;letter-spacing:0;border-left:1px solid var(--sl-color-gray-5);padding-left:.65rem}
-  @media(max-width:33rem){small{display:none}.brand{font-size:1.05rem}.brand img{width:29px;height:29px}}
-  @media(max-width:22rem){.brand span{display:none}}
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    text-decoration: none;
+    color: var(--mb-text);
+    white-space: nowrap;
+  }
+  .name { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.015em; }
+  .kind {
+    font-size: .9375rem;
+    color: var(--mb-text-2);
+    padding-inline-start: .6rem;
+    border-inline-start: 1px solid var(--mb-outline);
+  }
+  .brand:hover .kind { color: var(--mb-text); }
+  @media (max-width: 33rem) { .kind { display: none; } }
 </style>
