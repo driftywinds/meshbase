@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/notifications.dart';
 import '../../core/profile_link.dart';
 import '../../core/radio/radio_controller.dart';
@@ -221,7 +222,10 @@ class _ProfileImportPageState extends State<ProfileImportPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.profileTransferImportProfile)),
+      appBar: AppBar(
+        title: Text(strings.profileTransferImportProfile),
+        actions: const [ManualHelpButton(ManualTopic.profiles)],
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: widget.radio.model,

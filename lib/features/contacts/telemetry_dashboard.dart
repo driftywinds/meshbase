@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/app_store.dart';
 import '../../core/document_save.dart';
 import '../../core/strings.dart';
@@ -315,7 +316,12 @@ class _DashboardState extends State<SensorDashboard> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(widget.name, style: theme.titleLarge),
+            Row(
+              children: [
+                Expanded(child: Text(widget.name, style: theme.titleLarge)),
+                const ManualHelpButton(ManualTopic.compareExport),
+              ],
+            ),
             if (all.isEmpty)
               Text(strings.telemetryDashboardNoNumericSensorsInThisHistory)
             else ...[

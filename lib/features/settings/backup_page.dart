@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/backup_file.dart';
 import '../../core/backup_store.dart';
@@ -126,7 +127,10 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.backupBackupAndRestore)),
+      appBar: AppBar(
+        title: Text(strings.backupBackupAndRestore),
+        actions: const [ManualHelpButton(ManualTopic.backups)],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
         children: [

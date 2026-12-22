@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/strings.dart';
 import 'map_markers.dart';
 import 'terrain.dart';
@@ -208,7 +209,10 @@ class _TerrainPageState extends State<TerrainPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.fieldLayersTerrainProfile)),
+      appBar: AppBar(
+        title: Text(strings.fieldLayersTerrainProfile),
+        actions: const [ManualHelpButton(ManualTopic.terrain)],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),

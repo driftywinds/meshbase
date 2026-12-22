@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshbase/features/tools/stats_page.dart';
@@ -37,6 +38,10 @@ void main() {
       await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
       await tester.pumpAndSettle();
 
+      expect(
+        tester.widget<ManualHelpButton>(find.byType(ManualHelpButton)).topic,
+        ManualTopic.tuning,
+      );
       expect(find.textContaining('433.000 MHz'), findsOneWidget);
       expect(find.textContaining('rx 500, airtime 1500'), findsOneWidget);
       expect(find.textContaining('mask 31'), findsNothing);

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/shell/home_shell.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/heard_node.dart';
 import 'package:meshbase/core/location/device_location.dart';
@@ -75,6 +76,10 @@ void main() {
     (tester) async {
       radio.model.replaceContacts([]);
       await open(tester, narrow: true);
+      expect(
+        tester.widget<ManualHelpButton>(find.byType(ManualHelpButton)).topic,
+        ManualTopic.fieldMode,
+      );
       expect(tester.takeException(), isNull);
       expect(gps.calls, 0);
       expect(radio.reads, 0);

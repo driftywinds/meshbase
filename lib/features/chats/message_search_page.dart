@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
@@ -451,6 +452,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
     final storeMissing = widget.controller.store == null;
     final error = _error;
     final actions = <Widget>[
+      const ManualHelpButton(ManualTopic.search),
       if (widget.controller.store case final store?)
         IconButton(
           tooltip: strings.savedMessages,

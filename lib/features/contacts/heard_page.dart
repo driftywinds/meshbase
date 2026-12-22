@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
@@ -34,6 +35,7 @@ class HeardPage extends StatelessWidget {
           appBar: AppBar(
             title: Text(strings.heardTitle),
             actions: <Widget>[
+              const ManualHelpButton(ManualTopic.heard),
               if (controller?.store != null && NodeWatchlist.valid(radio))
                 IconButton(
                   tooltip: strings.heardNodeWatchlist,

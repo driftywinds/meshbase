@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/strings.dart';
 import '../settings/input_dialog.dart';
@@ -265,7 +266,10 @@ class _DrawingBrowserState extends State<DrawingBrowser> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.fieldDrawingDrawings)),
+      appBar: AppBar(
+        title: Text(strings.fieldDrawingDrawings),
+        actions: const [ManualHelpButton(ManualTopic.trails)],
+      ),
       body: SafeArea(
         child: FutureBuilder(
           future: items,

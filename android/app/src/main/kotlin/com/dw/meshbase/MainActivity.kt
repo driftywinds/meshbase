@@ -2,7 +2,9 @@ package com.dw.meshbase
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -70,6 +72,29 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         documentSave.register(flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.dw.meshbase/manual"
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+            } else {
+                val path = call.arguments as? String
+                if (path == null || !Regex("/([a-z-]+/[a-z-]+/)?").matches(path)) {
+                    result.success(false)
+                } else {
+                    val page = Uri.parse("https://meshbase.drifty.win" + path)
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, page))
+                        result.success(true)
+                    } catch (_: ActivityNotFoundException) {
+                        result.success(false)
+                    } catch (_: SecurityException) {
+                        result.success(false)
+                    }
+                }
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.dw.meshbase/field"

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/app/widgets/main_tab_toolbar.dart';
+import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/onboarding.dart';
@@ -299,6 +300,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(strings.onboardingRadioTitle), findsOneWidget);
+    expect(
+      tester.widget<ManualHelpButton>(find.byType(ManualHelpButton)).topic,
+      ManualTopic.firstRadio,
+    );
     expect(find.text(strings.onboardingPresetSnapshot), findsOneWidget);
     for (final title in <String>[
       'Australia (Narrow)',

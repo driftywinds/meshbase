@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../core/app_model.dart' show ChatChannelView, ContactView;
@@ -49,6 +50,7 @@ enum ThreadMenuAction {
   muteConversation(Icons.notifications_off_outlined),
   unmuteConversation(Icons.notifications_active_outlined),
   searchThread(Icons.search),
+  manual(Icons.help_outline),
   clearAllMessages(Icons.delete_sweep_outlined);
 
   const ThreadMenuAction(this.icon);
@@ -69,6 +71,7 @@ enum ThreadMenuAction {
     ThreadMenuAction.muteConversation => strings.muteConversation,
     ThreadMenuAction.unmuteConversation => strings.unmuteConversation,
     ThreadMenuAction.searchThread => strings.searchThread,
+    ThreadMenuAction.manual => strings.userManual,
     ThreadMenuAction.clearAllMessages => strings.clearAllMessages,
   };
 }
@@ -544,6 +547,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ThreadMenuAction.signedMessages,
             mute,
             if (widget.library != null) ThreadMenuAction.searchThread,
+            ThreadMenuAction.manual,
             ThreadMenuAction.clearAllMessages,
           ]
         : <ThreadMenuAction>[
@@ -553,6 +557,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ThreadMenuAction.resetOutgoingPath,
             ThreadMenuAction.pathHashSize,
             ThreadMenuAction.fixFloodMode,
+            ThreadMenuAction.manual,
           ];
   }
 
@@ -1204,7 +1209,20 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ),
                 MeshbasePopupMenuButton<ThreadMenuAction>(
                   tooltip: strings.moreTooltip,
-                  onSelected: widget.onMenuSelected,
+                  onSelected: (item) {
+                    if (item == ThreadMenuAction.manual) {
+                      openManual(
+                        context,
+                        widget.isChannel
+                            ? ManualTopic.channels
+                            : widget.isCli
+                            ? ManualTopic.console
+                            : ManualTopic.compose,
+                      );
+                      return;
+                    }
+                    widget.onMenuSelected?.call(item);
+                  },
                   itemBuilder: (BuildContext context) =>
                       <PopupMenuEntry<ThreadMenuAction>>[
                         for (final item in _menuItems) ...[

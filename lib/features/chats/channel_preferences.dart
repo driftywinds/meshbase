@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
 import '../../core/channel_notifications.dart';
@@ -25,7 +26,10 @@ class ChannelPreferences extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.channelSettings)),
+      appBar: AppBar(
+        title: Text(strings.channelSettings),
+        actions: const [ManualHelpButton(ManualTopic.channels)],
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: model,

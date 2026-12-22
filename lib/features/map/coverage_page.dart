@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -181,7 +182,10 @@ class _CoveragePageState extends State<CoveragePage>
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.coverageCoverageSessions)),
+      appBar: AppBar(
+        title: Text(strings.coverageCoverageSessions),
+        actions: const [ManualHelpButton(ManualTopic.coverage)],
+      ),
       body: SafeArea(
         child: FutureBuilder(
           future: sessions,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
@@ -206,6 +207,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
       },
       child: Scaffold(
         appBar: AppBar(
+          actions: const [ManualHelpButton(ManualTopic.filters)],
           leading: review
               ? BackButton(onPressed: () => setState(() => review = false))
               : null,

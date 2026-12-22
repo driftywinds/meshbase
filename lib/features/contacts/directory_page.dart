@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -250,7 +251,10 @@ class _DirectoryPageState extends State<DirectoryPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.directoryContactDirectory)),
+      appBar: AppBar(
+        title: Text(strings.directoryContactDirectory),
+        actions: const [ManualHelpButton(ManualTopic.directory)],
+      ),
       body: ListenableBuilder(
         listenable: model,
         builder: (context, _) {

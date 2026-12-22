@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -322,7 +323,12 @@ class _InsightsPageState extends State<InsightsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(strings.insightsMeshHealth),
+        Row(
+          children: [
+            Expanded(child: SectionHeader(strings.insightsMeshHealth)),
+            const ManualHelpButton(ManualTopic.health),
+          ],
+        ),
         MeshCard(
           children: [
             Padding(
@@ -450,6 +456,11 @@ class _InsightsPageState extends State<InsightsPage> {
             ),
             child: Text(strings.insightsReviewOutbox),
           ),
+        TextButton.icon(
+          onPressed: () => openManual(context, ManualTopic.troubleshooting),
+          icon: const Icon(Icons.open_in_new),
+          label: Text(strings.userManual),
+        ),
       ],
     );
   }

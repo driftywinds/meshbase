@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/manual_help.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
 import '../../core/radio/outbox_plan.dart';
@@ -138,7 +139,10 @@ class _OutboxPageState extends State<OutboxPage> {
             waiting.first.$1.startsWith('contact:') &&
             radio.waitingForAckSlot;
         return Scaffold(
-          appBar: AppBar(title: Text(strings.chatsOutbox)),
+          appBar: AppBar(
+            title: Text(strings.chatsOutbox),
+            actions: const [ManualHelpButton(ManualTopic.outbox)],
+          ),
           body: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             itemCount: entries.length + 1,

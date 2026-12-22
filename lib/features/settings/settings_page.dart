@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/theme/motion.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../app/widgets/secret_widgets.dart';
@@ -112,7 +113,16 @@ class _SettingsPageState extends State<SettingsPage>
       appBar: AppBar(
         title: Text(strings.tabSettings),
         actions: <Widget>[
-          MainTabToolbar(model: widget.model, controller: widget.controller),
+          ListenableBuilder(
+            listenable: _tabs,
+            builder: (context, _) => MainTabToolbar(
+              manualTopic: _tabs.index == 0
+                  ? ManualTopic.tuning
+                  : ManualTopic.appearance,
+              model: widget.model,
+              controller: widget.controller,
+            ),
+          ),
         ],
         bottom: TabBar(
           controller: _tabs,
@@ -775,6 +785,12 @@ class _AppTabState extends State<_AppTab> {
                   leading: const Icon(Icons.info_outline),
                   title: Text(strings.versionLabel),
                   subtitle: const Text(SettingsPage.appVersion),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.menu_book_outlined),
+                  title: Text(strings.userManual),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => openManual(context, ManualTopic.home),
                 ),
                 ListTile(
                   leading: const Icon(Icons.description_outlined),

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
@@ -61,7 +62,10 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
           color: context.palette.textSecondary,
         );
         return Scaffold(
-          appBar: AppBar(title: Text(node.displayName)),
+          appBar: AppBar(
+            title: Text(node.displayName),
+            actions: const [ManualHelpButton(ManualTopic.heard)],
+          ),
           body: ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: <Widget>[

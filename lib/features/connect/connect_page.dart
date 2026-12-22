@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/ble_transport.dart';
@@ -268,7 +269,10 @@ class _ConnectPageState extends State<ConnectPage> {
     final showEmpty =
         _found.isEmpty && _hasScanned && !_scanning && _error == null;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.connectRadio)),
+      appBar: AppBar(
+        title: Text(strings.connectRadio),
+        actions: const [ManualHelpButton(ManualTopic.bluetooth)],
+      ),
       body: SafeArea(
         child: Stack(
           children: <Widget>[

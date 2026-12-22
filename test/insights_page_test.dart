@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/mesh_insights.dart';
@@ -49,10 +50,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<ManualHelpButton>(find.byType(ManualHelpButton)).topic,
+      ManualTopic.health,
+    );
     expect(find.text('Review Outbox'), findsNothing);
     await tester.tap(find.text('Troubleshoot'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Check radio power'), findsOneWidget);
+    expect(find.text('User manual'), findsOneWidget);
     expect(find.textContaining('alert threshold'), findsNothing);
     expect(find.textContaining('duplicate a message'), findsOneWidget);
     expect(find.text('Review Outbox'), findsOneWidget);

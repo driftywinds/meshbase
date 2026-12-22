@@ -7,6 +7,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
     show ChannelInfo, hashtagChannelKey;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/channel_qr.dart';
@@ -344,6 +345,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
       appBar: AppBar(
         title: Text(strings.channelsTitle),
         actions: <Widget>[
+          const ManualHelpButton(ManualTopic.channels),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             tooltip: strings.scanChannelQr,

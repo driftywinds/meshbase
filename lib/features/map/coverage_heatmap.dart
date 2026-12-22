@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/strings.dart';
 
 typedef CoverageBackdrop = ({Widget layer, Widget credit}) Function();
@@ -148,7 +149,10 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
       ((signal - low) / (high - low)).clamp(0.0, 1.0),
     )!;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.coverageHeatmapCoverageHeatmap)),
+      appBar: AppBar(
+        title: Text(strings.coverageHeatmapCoverageHeatmap),
+        actions: const [ManualHelpButton(ManualTopic.coverage)],
+      ),
       body: SafeArea(
         child: FutureBuilder(
           future: first,

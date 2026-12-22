@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/features/contacts/telemetry_dashboard.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -39,6 +40,10 @@ void main() {
             ],
           ),
         ),
+      );
+      expect(
+        tester.widget<ManualHelpButton>(find.byType(ManualHelpButton)).topic,
+        ManualTopic.compareExport,
       );
       await tester.tap(find.text('Compare another node'));
       await tester.pumpAndSettle();

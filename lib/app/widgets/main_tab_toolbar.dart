@@ -8,6 +8,7 @@ import '../../features/connect/connect_page.dart';
 import '../../features/scan/lora_scan_page.dart';
 import '../../features/tools/signal_info.dart';
 import '../theme/meshbase_theme.dart';
+import 'manual_help.dart';
 import 'radio_advert_menu.dart';
 
 /// One disconnect confirmation for the toolbar and Settings: disconnecting
@@ -45,9 +46,11 @@ class MainTabToolbar extends StatelessWidget {
     required this.model,
     this.controller,
     this.leading = const [],
+    this.manualTopic = ManualTopic.home,
     super.key,
   });
   final List<Widget> leading;
+  final ManualTopic manualTopic;
 
   final AppModel model;
   final RadioController? controller;
@@ -64,7 +67,11 @@ class MainTabToolbar extends StatelessWidget {
             for (final button in [
               ...leading,
               for (final action in actions) _action(context, action),
-              RadioAdvertMenu(model: model, controller: controller),
+              RadioAdvertMenu(
+                manualTopic: manualTopic,
+                model: model,
+                controller: controller,
+              ),
             ])
               SizedBox(
                 width: MediaQuery.sizeOf(context).width < 360 ? 40 : 44,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart' show ChannelInfo;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
@@ -796,6 +797,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       appBar: AppBar(
         title: Text(strings.onboardingTitle),
         actions: <Widget>[
+          const ManualHelpButton(ManualTopic.firstRadio),
           TextButton(
             key: const ValueKey<String>('onboarding-skip'),
             onPressed: _busy ? null : _skip,
