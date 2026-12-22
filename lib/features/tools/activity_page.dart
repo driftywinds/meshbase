@@ -62,11 +62,9 @@ class _ActivityPageState extends State<ActivityPage> {
               body: strings.activityEmptyBody,
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(
-                MeshbaseSpace.gutter,
-                MeshbaseSpace.sm,
-                MeshbaseSpace.gutter,
-                MeshbaseSpace.xl,
+              padding: const EdgeInsets.only(
+                top: MeshbaseSpace.sm,
+                bottom: MeshbaseSpace.xl,
               ),
               children: <Widget>[
                 SectionHeader(strings.activityRecent),
@@ -97,7 +95,7 @@ class _ActivityRow extends StatelessWidget {
         '${time.second.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: MeshbaseSpace.lg,
+        horizontal: MeshbaseSpace.md,
         vertical: MeshbaseSpace.md,
       ),
       child: Row(

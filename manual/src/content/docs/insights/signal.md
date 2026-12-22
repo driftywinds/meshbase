@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Tap the signal bars in the main toolbar, or open **Meshbase Insights → Troubleshoot → Open Signal info** while connected. The sheet requests a fresh snapshot. Use the information controls beside each group to check where the reading came from. Tap refresh after moving the phone or after the packet you want to observe.
+Tap the signal bars in the main toolbar, or open **Meshbase Insights → Troubleshoot → Open Signal info** while connected. The sheet requests fresh BLE and RF readings; battery is from the last device-info read. Use the information controls beside each group to check where the reading came from. Tap refresh after moving the phone or after the packet you want to observe.
 
 ![Signal info showing BLE link strength, the radio’s last RSSI and SNR, noise floor and battery voltage.](/screens/signal.webp)
 
@@ -34,6 +34,6 @@ If Bluetooth is strong but reception varies, leave the phone beside the radio. C
 
 ## Battery
 
-The voltage is the last value reported for the **companion radio**. A reading of 3.85 V equals 3,850 mV. It does not give the phone battery level or hours remaining. For changes over time, open [Live radio trends](/insights/statistics/).
+The voltage comes from the last device-info read for the **companion radio**, not a live poll; a reading of 3.85 V equals 3,850 mV. It does not give the phone battery level or hours remaining. Statistics and [Live radio trends](/insights/statistics/) request a fresh battery reading separately.
 
 If the sheet loses its connection, reconnect before interpreting readings. Older firmware may report only some measurements. An absent figure should be treated as unknown.

@@ -147,7 +147,7 @@ the radio reports; the label for the last is `Acknowledged`, never "delivered".
 
 ### Delivery status display
 
-Settings → App → Chat has one persisted **Delivery status display** preference:
+Settings → App → Chats has one persisted **Delivery status display** preference:
 `Compact` (default) or `Descriptive`. It is stored in the SQLite `meta` table
 under `deliveryStatusDisplay`; a missing or unrecognised value loads as
 Compact. The controller loads it at restore and attach and saves changes
@@ -292,7 +292,7 @@ reported** instead of a zero or a plausible default.
 - **Region/flood scope** — shows the persisted default scope and offers the
   session-only overrides: use the default, send unscoped, or set a 16-byte
   session key (`CMD_SET_FLOOD_SCOPE_KEY`). The default itself is edited in
-  Settings → Radio settings.
+  Settings → MeshCore → Manage → Radio settings.
 - **Share my LoRa contact** — confirms, then posts the documented
   `meshcore://contact/add?…` link as a plain channel message (no advert). A
   valid contact link renders as a contact card; tapping a received card reveals
@@ -366,7 +366,7 @@ opens a separate **CLI transcript** (`cli:<contact id>` thread):
 
 ## Chat text size
 
-Settings → App → Chat offers four presets for the message body inside chat
+Settings → App → Chats offers four presets for the message body inside chat
 bubbles: Small, Default, Large and Extra large. They scale the theme's
 `bodyMedium` font size to 85%, 100%, 115% and 130% (12.75, 15, 17.25 and
 19.5 px in the shipped dark theme); Default keeps the existing 15 px body. The

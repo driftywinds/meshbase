@@ -38,16 +38,21 @@ void _bigScreen(WidgetTester tester) {
 
 /// Attaches a controller to the scripted handshake transport and layers the
 /// tool/stat responses on top of it.
-Future<(RadioController, FakeTransport)> _connected() async {
+Future<(RadioController, FakeTransport)> _connected({
+  int autoAddMask = 0x1F,
+  int autoAddHops = 3,
+  int rxDelay = 500,
+  int airtimeFactor = 1500,
+}) async {
   final controller = RadioController(AppModel());
   final transport = scriptedTransport();
   final base = transport.onSend!;
   transport.onSend = (Uint8List frame) {
     switch (frame[0]) {
       case Command.getAutoAddConfig:
-        transport.emit(<int>[0x19, 0x1F, 3]);
+        transport.emit(<int>[0x19, autoAddMask, autoAddHops]);
       case Command.getTuningParams:
-        transport.emit(<int>[0x17, ...le32(500), ...le32(1500)]);
+        transport.emit(<int>[0x17, ...le32(rxDelay), ...le32(airtimeFactor)]);
       case Command.getDefaultFloodScope:
         transport.emit(<int>[0x1C]);
       case Command.getAllowedRepeatFreq:
@@ -112,6 +117,15 @@ void main() {
       expect(trendSummary([4100]), (low: 4100, high: 4100, mean: 4100.0));
     },
   );
+  test(
+    'auto-add config uses the documented bit words and keeps raw unknowns',
+    () {
+      expect(autoAddConfigLabel(0, 0), 'None · 0 hops');
+      expect(autoAddConfigLabel(0x1F, 3), 'All types · 3 hops');
+      expect(autoAddConfigLabel(7, 2), 'Overwrite, chat, repeater · 2 hops');
+      expect(autoAddConfigLabel(0x20, 2), 'mask 32, 2 hops');
+    },
+  );
   group('radio settings and tools', () {
     testWidgets('the MeshCore tab lists the tools once a radio is connected', (
       tester,
@@ -142,7 +156,11 @@ void main() {
       await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('mask 31'), findsOneWidget);
+      expect(find.textContaining('All types · 3 hops'), findsOneWidget);
+      expect(
+        find.textContaining('RX delay 500, airtime factor 1500'),
+        findsOneWidget,
+      );
       expect(find.textContaining('433.000 MHz'), findsOneWidget);
 
       await tester.tap(find.text(strings.frequencyLabel));
@@ -170,6 +188,28 @@ void main() {
         ).encode(),
       );
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('radio settings spells out zero auto-add and tuning values', (
+      tester,
+    ) async {
+      _bigScreen(tester);
+      final (controller, _) = (await tester.runAsync(
+        () => _connected(
+          autoAddMask: 0,
+          autoAddHops: 0,
+          rxDelay: 0,
+          airtimeFactor: 1000,
+        ),
+      ))!;
+      await tester.pumpWidget(_app(RadioSettingsPage(controller: controller)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('None · 0 hops'), findsOneWidget);
+      expect(
+        find.textContaining('RX delay 0, airtime factor 1000'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('spreading factor takes one prompt and writes the new value', (
@@ -335,10 +375,13 @@ void main() {
       await tester.pumpWidget(_app(StatsPage(controller: controller)));
       await tester.pumpAndSettle();
 
-      expect(find.text('4100 mV'), findsOneWidget);
-      expect(find.text('3600s'), findsOneWidget);
+      expect(find.text('4.10 V'), findsOneWidget);
+      expect(find.text('1h 0m'), findsOneWidget);
       expect(find.text('-3.00 dB'), findsOneWidget);
       expect(find.text('77'), findsOneWidget);
+      expect(find.text(strings.batteryLiveStatsLabel), findsOneWidget);
+      expect(find.text('10s'), findsOneWidget);
+      expect(find.text('20s'), findsOneWidget);
     });
 
     testWidgets('radio trends are opt-in, serial and stop on leaving', (

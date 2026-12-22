@@ -92,12 +92,12 @@ void main() {
     await tester.pump();
     expect(find.text('Phone connected to radio'), findsOneWidget);
     expect(find.textContaining('No radio reply'), findsOneWidget);
-    expect(find.textContaining('The mesh may still be active'), findsOneWidget);
+    expect(find.textContaining('the mesh may still be active'), findsOneWidget);
     radio.model.setConnection(RadioConnection.disconnected);
     await tester.pump();
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.textContaining('Delivery predictions'), findsNothing);
-    expect(find.textContaining('A quiet history'), findsOneWidget);
+    expect(find.textContaining('a quiet history'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -148,7 +148,10 @@ void main() {
       expect(find.textContaining('8 of 10 eligible parts'), findsOneWidget);
       await tester.tap(find.text('How the estimate works'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Adding one success'), findsOneWidget);
+      expect(
+        find.textContaining('small samples pull toward 50%'),
+        findsOneWidget,
+      );
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(store.enabled, isFalse);

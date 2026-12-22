@@ -108,7 +108,7 @@ void main() {
       tester,
       _host(model: fixture.controller.model, controller: fixture.controller),
     );
-    expect(find.textContaining('Move the phone closer'), findsOneWidget);
+    expect(find.textContaining('move the phone closer'), findsOneWidget);
     await tester.runAsync(fixture.controller.disconnect);
   });
   testWidgets('the reusable action opens three labelled groups on a phone', (
@@ -145,7 +145,7 @@ void main() {
     );
     // BLE link: exact dBm and the qualitative bars.
     expect(find.text('-56 dBm'), findsOneWidget);
-    expect(find.textContaining('Move the phone closer'), findsNothing);
+    expect(find.textContaining('move the phone closer'), findsNothing);
     expect(find.text('Strong'), findsOneWidget);
     for (var bar = 1; bar <= 4; bar++) {
       expect(
@@ -180,6 +180,7 @@ void main() {
     // Radio battery: volts from the latest batteryMv, never a percentage.
     expect(find.text('4.15 V'), findsOneWidget);
     expect(find.text(strings.signalBatteryProvenance), findsOneWidget);
+    expect(find.textContaining('last device info read'), findsOneWidget);
     expect(find.text(strings.signalBatteryScope), findsNothing);
     expect(find.text(strings.signalBatteryFreshness), findsNothing);
     final batteryInfo = find.byKey(

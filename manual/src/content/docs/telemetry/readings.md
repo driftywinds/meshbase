@@ -16,7 +16,7 @@ Telemetry is a set of measurements a node reports, such as voltage, temperature 
 If the node only appears in **Contacts → Heard**, open its details and use **Add to contacts** when available. A received advert alone does not make the node eligible for the contact tools.
 
 :::tip
-For the battery voltage of your own companion radio, you can also use [Field mode](/maps/field-mode/). To see all the measurements the companion provides, use **Settings → MeshCore → Tools → Advanced tools → Self telemetry** while connected. **Telemetry history** in the same tools screen opens the companion’s own record.
+For the battery voltage of your own companion radio, you can also use [Field mode](/maps/field-mode/). To see all the measurements the companion provides, use **Settings → MeshCore → Diagnostics → Advanced tools → Self telemetry** while connected. **Telemetry history** in the same tools screen opens the companion’s own record.
 :::
 
 ## Follow one measurement over time

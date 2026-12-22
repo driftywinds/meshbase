@@ -294,18 +294,18 @@
   "sectionRadio": "Radio",
   "sectionBatteryStorage": "Battery & storage",
   "sectionNetwork": "Network",
+  "sectionNotifications": "Notifications",
   "sectionAppearance": "Appearance",
-  "sectionChat": "Chat",
+  "sectionChat": "Chats",
   "sectionToolbar": "Main tab toolbar",
   "toolbarTitle": "Toolbar icons",
-  "toolbarHint": "Optional icons shown beside the advert menu on Chats, Contacts, Map and Settings. The three-dot advert menu always stays and is not reorderable.",
-  "toolbarDefaultsHint": "Defaults: Bluetooth and Signal info on, LoRa scan off.",
+  "toolbarHint": "Choose the icons beside the advert menu.",
   "toolbarBluetoothLabel": "Bluetooth",
-  "toolbarBluetoothHint": "Connect or disconnect the radio",
+  "toolbarBluetoothHint": "Connect or disconnect",
   "toolbarSignalLabel": "Signal info",
-  "toolbarSignalHint": "BLE link, radio RF stats and battery",
+  "toolbarSignalHint": "BLE, radio RF and battery",
   "toolbarScanLabel": "LoRa scan",
-  "toolbarScanHint": "Scan nearby repeaters and sensors",
+  "toolbarScanHint": "Scan nearby nodes",
   "clearHistoryLabel": "Clear message history",
   "clearHistoryHint": "Delete all local messages and queued sends. Contacts, channels and settings stay.",
   "clearHistoryConfirmTitle": "Clear all message history?",
@@ -313,14 +313,13 @@
   "clearHistoryConfirmAction": "Clear history",
   "clearHistoryDone": "Message history cleared",
   "clearHistoryFailed": "Could not clear message history. Nothing was deleted.",
+  "sectionData": "Data",
   "sectionAbout": "About",
   "themeLabel": "Theme",
   "themeDark": "Dark",
   "themeLight": "Light",
   "themeSystem": "System",
-  "themeModeHint": "Dark is the default. System follows the phone.",
   "accentLabel": "Accent colour",
-  "accentHint": "Curated highlight colours tuned for both light and dark themes.",
   "accentGreen": "Green (default)",
   "accentBlue": "Blue",
   "accentTeal": "Teal",
@@ -336,7 +335,7 @@
   "chatTextSizeLarge": "Large",
   "chatTextSizeExtraLarge": "Extra large",
   "deliveryStatusDisplayLabel": "Delivery status display",
-  "deliveryStatusDisplayHint": "Compact keeps the current icons. Descriptive adds an explicit label and larger, distinct icons for every delivery state.",
+  "deliveryStatusDisplayHint": "Show delivery status as icons or words.",
   "deliveryStatusDisplayCompact": "Compact",
   "deliveryStatusDisplayDescriptive": "Descriptive",
   "versionLabel": "Version",
@@ -361,6 +360,8 @@
   "txPowerLabel": "TX power",
   "pathHashModeLabel": "Path hash mode",
   "batteryLabel": "Battery",
+  "batteryLastDeviceInfoLabel": "Battery · last device info",
+  "batteryLiveStatsLabel": "Battery · live stats",
   "storageLabel": "Storage",
   "channelSlotsLabel": "Channel slots",
   "contactCapLabel": "Contact cap",
@@ -418,7 +419,7 @@
   "connectRadioBody": "Pair a MeshCore companion radio over Bluetooth. Chats, contacts and history are kept on this phone.",
   "scanForRadios": "Scan for radios",
   "scanningForRadios": "Scanning…",
-  "advancedToolsNote": "These talk to the radio directly. Every input is checked against the firmware limits before anything is sent.",
+  "advancedToolsNote": "Direct radio commands are checked against firmware limits before sending.",
   "contactDetailsSection": "Details",
   "radiosNearby": "Radios nearby",
   "noRadiosFound": "No MeshCore radios found. Check the radio runs BLE companion firmware and is close to the phone (the Heltec V3 Bluetooth range is short).",
@@ -442,7 +443,8 @@
   "olderMessagesFailed": "Could not load older messages.",
   "retryOlderAction": "Retry",
   "unreadPreviewRetry": "Retry",
-  "sectionTools": "Tools",
+  "sectionManage": "Manage",
+  "sectionDiagnostics": "Diagnostics",
   "sectionMaintenance": "Maintenance",
   "sectionAdvanced": "Advanced",
   "radioSettingsTitle": "Radio settings",
@@ -712,7 +714,7 @@
   "sfRangeHint": "SF 5 to 12",
   "crRangeHint": "CR 5 to 8",
   "radioParamsWarningTitle": "Change radio parameters?",
-  "radioParamsWarningBody": "Changing frequency, bandwidth, spreading factor, coding rate or TX power can cut this radio off from the local mesh and the current network. Bluetooth stays connected. The firmware applies the new parameters immediately, without a reboot or flash. The accepted ranges are firmware bounds only, not regulatory or regional approval.",
+  "radioParamsWarningBody": "Changing radio parameters can cut this radio off from the local mesh and the current network. Bluetooth stays connected. Changes apply immediately without a reboot or flash. Ranges are firmware bounds only, not regulatory or regional approval.",
   "radioParamsWarningAction": "Apply parameters",
   "radioParamsUnconfirmed": "The radio did not confirm the new parameters. They may already be applied. Check the radio settings before trying again.",
   "locationRangeHint": "Latitude ±90, longitude ±180 degrees",
@@ -759,26 +761,26 @@
   "signalInfoTitle": "Signal info",
   "signalReading": "Reading BLE link and radio stats…",
   "signalNoRadioTitle": "No radio connected",
-  "signalNoRadioBody": "Connect a MeshCore radio over Bluetooth to read the phone-to-radio BLE link RSSI and the radio’s latest LoRa RF stats. Battery voltage is shown only while a radio is connected.",
+  "signalNoRadioBody": "Connect a MeshCore radio to read the BLE link RSSI, latest LoRa RF stats and last battery reading.",
   "signalBleSection": "Phone-to-radio connection",
   "signalBleRssiRow": "BLE link RSSI",
-  "signalBatteryProvenance": "Radio-reported · last device info",
+  "signalBatteryProvenance": "Radio-reported · last device info read",
   "signalBleRssiUnavailable": "BLE link RSSI unavailable",
   "signalRssiUnsupported": "This connection type does not report Bluetooth link RSSI.",
   "signalRssiDisconnected": "No live BLE reading: the radio is disconnected.",
   "signalRssiReadError": "The Bluetooth link RSSI could not be read. Refresh to try again.",
-  "signalBleScope": "Measures the Bluetooth connection between your phone and radio. LoRa signal readings appear separately.",
+  "signalBleScope": "Measures the Bluetooth link between your phone and radio; LoRa readings are separate.",
   "signalBleBarsNote": "Bars are a qualitative UI scale for this dBm reading, not a calibrated link-quality score.",
   "signalRfSection": "Radio latest LoRa RF stats",
   "signalRfUnavailable": "Radio RF stats unavailable",
   "signalRfReadError": "The radio did not return its RF stats. Refresh to try again.",
-  "signalRfScope": "Latest LoRa packet reported by the radio. Radio-wide only; not per contact or per hop.",
+  "signalRfScope": "Latest radio-wide LoRa packet; not per contact or per hop.",
   "signalBatterySection": "Radio battery",
   "signalBatteryRow": "Battery voltage",
   "signalBatteryUnavailableTitle": "Battery voltage unavailable",
   "signalBatteryUnavailable": "The radio has not reported a battery voltage yet.",
-  "signalBatteryScope": "Latest battery voltage reported by the radio, shown in volts. The radio reports no percentage.",
-  "signalBatteryFreshness": "Not a live reading: refreshed when the radio connects or its settings change.",
+  "signalBatteryScope": "Battery voltage from the last device info read, in volts; the radio reports no percentage.",
+  "signalBatteryFreshness": "Taken when device info was last read, not live.",
   "loraScanTitle": "LoRa nearby scan",
   "loraScanIntro": "Sends one zero-hop discovery request and listens for replies for 12 seconds. Only nodes that answer appear in Answered scan.",
   "loraScanStart": "Scan nearby",
@@ -1460,14 +1462,6 @@
       }
     }
   },
-  "statsSeconds": "{seconds}s",
-  "@statsSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "signalBleProvenance": "BLE only · read {time}",
   "@signalBleProvenance": {
     "placeholders": {
@@ -1797,7 +1791,7 @@
       }
     }
   },
-  "radioControllerRawDataSNRDBRSSIDBm": "Raw data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerRawDataSNRDBRSSIDBm": "Raw data · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerRawDataSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -1811,7 +1805,7 @@
       }
     }
   },
-  "radioControllerControlDataSNRDBRSSIDBm": "Control data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerControlDataSNRDBRSSIDBm": "Control data · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerControlDataSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -1825,7 +1819,7 @@
       }
     }
   },
-  "radioControllerLogRXSNRDBRSSIDBm": "Log RX SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerLogRXSNRDBRSSIDBm": "Log RX · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerLogRXSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -3610,6 +3604,24 @@
       }
     }
   },
+  "radioSettingsAutoAddNone": "None",
+  "radioSettingsAutoAddAll": "All types",
+  "radioSettingsAutoAddOverwrite": "overwrite",
+  "radioSettingsAutoAddChat": "chat",
+  "radioSettingsAutoAddRepeater": "repeater",
+  "radioSettingsAutoAddRoom": "room",
+  "radioSettingsAutoAddSensor": "sensor",
+  "radioSettingsAutoAddSummary": "{types} · {hops, plural, one{1 hop} other{{hops} hops}}",
+  "@radioSettingsAutoAddSummary": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      },
+      "hops": {
+        "type": "int"
+      }
+    }
+  },
   "radioSettingsManualAdd": "manual add {manualAddContacts}",
   "@radioSettingsManualAdd": {
     "placeholders": {
@@ -3618,7 +3630,7 @@
       }
     }
   },
-  "radioSettingsRxAirtime": "rx {tuning}, airtime {tuning2}",
+  "radioSettingsRxAirtime": "RX delay {tuning}, airtime factor {tuning2}",
   "@radioSettingsRxAirtime": {
     "placeholders": {
       "tuning": {
@@ -3672,12 +3684,10 @@
   "settingsCouldNotSaveAppearance": "Could not save appearance.",
   "settingsConnectYourRadioFirst": "Connect your radio first",
   "settingsEncryptedLocalFilesForThisRadio": "Encrypted local files for this radio",
-  "settingsComposer": "Composer",
   "settingsCouldNotSaveComposerSetting": "Could not save composer setting",
   "settingsOpenKeyboardInChats": "Open keyboard in chats",
-  "settingsFocusTheMessageFieldWhenYou": "Focus the message field when you open a conversation.",
   "settingsCapitalizeSentences": "Capitalize sentences",
-  "settingsAskYourKeyboardToCapitalizeNew": "Ask your keyboard to capitalize new sentences in chat.",
+  "settingsAskYourKeyboardToCapitalizeNew": "Depends on your keyboard.",
   "settingsSF": "SF{sf}",
   "@settingsSF": {
     "placeholders": {
@@ -3829,10 +3839,10 @@
       }
     }
   },
-  "insightsConditionsCanChangeDeliveryIsNever": "Conditions can change. Delivery is never guaranteed.",
+  "insightsConditionsCanChangeDeliveryIsNever": "Conditions can change, and delivery is never guaranteed.",
   "insightsHowTheEstimateWorks": "How the estimate works",
-  "insightsEachPartCountsSeparatelyOnlyAcknowledged": "Each part counts separately. Only acknowledged or unconfirmed parts with a recorded ACK request count. Retried parts are excluded. Frequent retries can make the estimate look too optimistic. A message can arrive even if its ACK is missing.",
-  "insightsWeEstimateACKLikelihoodFromObserved": "We estimate ACK likelihood from observed chat history. Adding one success and one miss pulls small samples toward 50%. This chat can include nodes with the same key prefix.",
+  "insightsEachPartCountsSeparatelyOnlyAcknowledged": "Only ACK-requested parts count separately; retries are excluded, so frequent retries can make the estimate too optimistic and a missing ACK does not mean loss.",
+  "insightsWeEstimateACKLikelihoodFromObserved": "We estimate from observed chat history; small samples pull toward 50%, and nodes can share a key prefix.",
   "insightsNeedsPartsSpanningAtLeastHours": "Needs {minimumParts} parts spanning at least {inHours} hours, with one in the last {inHours3} hours.",
   "@insightsNeedsPartsSpanningAtLeastHours": {
     "placeholders": {
@@ -3864,7 +3874,7 @@
     }
   },
   "insightsAcknowledgedShare": "Acknowledged share",
-  "insightsEachPartCountsOnceIncludingRetries": "Each part counts once, including retries. A missing acknowledgement does not prove a message was lost.",
+  "insightsEachPartCountsOnceIncludingRetries": "Each part counts once, including retries; a missing ACK does not prove a message was lost.",
   "insightsMedianRoundTripTimed": "Median round trip · {timed} timed",
   "@insightsMedianRoundTripTimed": {
     "placeholders": {
@@ -3894,7 +3904,7 @@
     }
   },
   "insightsStillQueued": "Still queued",
-  "insightsNoMatchingAcknowledgementsThisWeekCheck": "No matching acknowledgements this week. Check the saved route before retrying.",
+  "insightsNoMatchingAcknowledgementsThisWeekCheck": "No matching acknowledgements this week; check the saved route before retrying.",
   "insightsDeliveryPredictionsExperimental": "Delivery predictions · Experimental",
   "insightsEstimateAcknowledgementsLocallyForAllDirect": "Estimate acknowledgements locally for all direct chats.",
   "insightsLast7Days": "Last 7 days",
@@ -3912,8 +3922,8 @@
       }
     }
   },
-  "insightsNoMessagesRecordedThisWeekA": "No messages recorded this week. A quiet history can also mean the phone was disconnected.",
-  "insightsHistorySnapshotAtTimesUse": "History snapshot at {formatMessageTime}. Times use this phone’s clock. Clearing history removes the corresponding observations.",
+  "insightsNoMessagesRecordedThisWeekA": "No messages recorded this week; a quiet history can also mean the phone was disconnected.",
+  "insightsHistorySnapshotAtTimesUse": "History snapshot at {formatMessageTime} using this phone’s clock; clearing history removes its observations.",
   "@insightsHistorySnapshotAtTimesUse": {
     "placeholders": {
       "formatMessageTime": {
@@ -3935,8 +3945,8 @@
     }
   },
   "insightsIncomingMessagesOrAdvertsRecordedIn": "Incoming messages or adverts recorded in the last 24 hours.",
-  "insightsNoIncomingMessagesOrAdvertsRecorded": "No incoming messages or adverts recorded in 24 hours. The mesh may still be active.",
-  "insightsUnconfirmedDirectMessagePartsInThe": "Unconfirmed direct message parts in the last 7 days: {unconfirmed}. They may still have arrived.",
+  "insightsNoIncomingMessagesOrAdvertsRecorded": "No incoming messages or adverts recorded in 24 hours; the mesh may still be active.",
+  "insightsUnconfirmedDirectMessagePartsInThe": "Unconfirmed direct message parts in the last 7 days: {unconfirmed}; they may still have arrived.",
   "@insightsUnconfirmedDirectMessagePartsInThe": {
     "placeholders": {
       "unconfirmed": {
@@ -3946,9 +3956,9 @@
   },
   "insightsTroubleshoot": "Troubleshoot",
   "insightsWaitForTheConnectionToFinish": "Wait for the connection to finish before checking signal levels.",
-  "insightsCheckRadioPowerAndThePhone": "Check radio power and the phone connection. Reconnect before testing the mesh.",
-  "insightsCheckTheConnectionLogBelowIf": "Check the connection log below. If Signal info still gets no response, check power and reconnect.",
-  "insightsLastBatteryReadingMVIsAt": "Last battery reading {battery} mV is at or below the {threshold} mV alert threshold. Check the power supply and charge the radio if needed.",
+  "insightsCheckRadioPowerAndThePhone": "Check radio power and the phone connection, then reconnect before testing the mesh.",
+  "insightsCheckTheConnectionLogBelowIf": "Check the connection log; if Signal info still gets no response, check power and reconnect.",
+  "insightsLastBatteryReadingMVIsAt": "Last battery reading {battery} mV is at or below the {threshold} mV alert threshold; check power and charge if needed.",
   "@insightsLastBatteryReadingMVIsAt": {
     "placeholders": {
       "battery": {
@@ -3959,15 +3969,15 @@
       }
     }
   },
-  "insightsCheckTheAntennaAndCompareYour": "Check the antenna and compare your tuning profile with a nearby node. A quiet channel alone does not indicate a fault.",
-  "insightsCheckBluetoothStrengthIfUsingBluetooth": "Check Bluetooth strength if using Bluetooth. Compare the noise floor with your usual readings at this location. If higher, move away from nearby electronics and check again.",
+  "insightsCheckTheAntennaAndCompareYour": "Check the antenna and compare tuning with a nearby node; a quiet channel alone does not indicate a fault.",
+  "insightsCheckBluetoothStrengthIfUsingBluetooth": "Check Bluetooth strength and compare the noise floor with your usual readings away from nearby electronics.",
   "insightsOpenSignalInfo": "Open Signal info",
-  "insightsRadioContactSlotsAreFullReview": "Radio contact slots are full. Review saved contacts before archiving any.",
+  "insightsRadioContactSlotsAreFullReview": "Radio contact slots are full; review saved contacts before archiving any.",
   "insightsReviewContactDirectory": "Review contact directory",
-  "insightsCheckDeliveryDetailsBeforeRetryingA": "Check delivery details before retrying. A retry can duplicate a message. If the same contact repeatedly misses acknowledgements, review their saved path.",
-  "insightsTheQueueIsPausedReviewWaiting": "The queue is paused. Review waiting messages before resuming.",
+  "insightsCheckDeliveryDetailsBeforeRetryingA": "Check delivery details before retrying; a retry can duplicate a message, so review the saved path if acknowledgements keep missing.",
+  "insightsTheQueueIsPausedReviewWaiting": "The queue is paused; review waiting messages before resuming.",
   "insightsQueuedMessagesAreWaitingForA": "Queued messages are waiting for a radio connection.",
-  "insightsWaitingForAnAcknowledgementSlotCheck": "Waiting for an acknowledgement slot. Check earlier sends before retrying.",
+  "insightsWaitingForAnAcknowledgementSlotCheck": "Waiting for an acknowledgement slot; check earlier sends before retrying.",
   "insightsReviewQueueOrderExpiryAndProgress": "Review queue order, expiry and progress in Outbox.",
   "insightsReviewOutbox": "Review Outbox",
   "insightsAdvertObservationsLast24Hours": "Advert observations · Last 24 hours",
@@ -3977,7 +3987,7 @@
   "insightsLink": "Link",
   "insightsUSBSerial": "USB serial",
   "insightsTCPWiFi": "TCP / Wi-Fi",
-  "insightsLastBatteryReading": "Last battery reading",
+  "insightsLastBatteryReading": "Battery · last device info",
   "insightsContactSlotsUsed": "Contact slots used",
   "insightsOf2": "{length} of {contactCap}",
   "@insightsOf2": {
@@ -4000,13 +4010,13 @@
   "insightsCopyDiagnostics": "Copy diagnostics",
   "insightsProtocolCountsAndEventsOnly": "Protocol, counts and events only",
   "insightsDiagnosticsCopied": "Diagnostics copied",
-  "insightsContactStorageIsFullReviewInactive": "Contact storage is full. Review inactive contacts before adding another.",
-  "radioTrendsConnectionChangedReopenStatistics": "Connection changed. Reopen Statistics.",
+  "insightsContactStorageIsFullReviewInactive": "Contact storage is full; review inactive contacts before adding another.",
+  "radioTrendsConnectionChangedReopenStatistics": "Connection changed; reopen Statistics.",
   "radioTrendsStoppedWhenYouLeftThisScreen": "Stopped when you left this screen.",
   "radioTrendsStoppedWhenTheAppBecameInactive": "Stopped when the app became inactive.",
-  "radioTrendsNoReadingsAvailableCheckTheRadio": "No readings available. Check the radio and try again.",
+  "radioTrendsNoReadingsAvailableCheckTheRadio": "No readings available; check the radio and try again.",
   "radioTrendsLiveRadioTrends": "Live radio trends",
-  "radioTrendsSampleTheConnectedRadioAboutEvery": "Sample the connected radio about every 10 seconds while this screen is open. Only the last 120 readings stay in memory. Starting again clears them.",
+  "radioTrendsSampleTheConnectedRadioAboutEvery": "Samples about every 10 seconds while open; only the last 120 readings stay in memory, and starting again clears them.",
   "radioTrendsStopSampling": "Stop sampling",
   "radioTrendsStartSampling": "Start sampling",
   "radioTrendsStartNewSession": "Start new session",
@@ -4054,7 +4064,7 @@
       }
     }
   },
-  "signalInfoWeakBluetoothSignalMoveThePhone": "Weak Bluetooth signal. Move the phone closer to the radio and refresh. This reading only covers the phone link.",
+  "signalInfoWeakBluetoothSignalMoveThePhone": "Weak Bluetooth link; move the phone closer and refresh, as this reading only covers the phone link.",
   "signalInfoDBm2": "{lastRssi} dBm",
   "@signalInfoDBm2": {
     "placeholders": {
@@ -4080,14 +4090,6 @@
     }
   },
   "statsNoiseFloorAndBatteryVoltage": "Noise floor and battery voltage",
-  "statsMV": "{core} mV",
-  "@statsMV": {
-    "placeholders": {
-      "core": {
-        "type": "Object"
-      }
-    }
-  },
   "statsDBm": "{link} dBm",
   "@statsDBm": {
     "placeholders": {

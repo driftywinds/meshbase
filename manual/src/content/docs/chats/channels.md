@@ -4,7 +4,7 @@ description: "Manage radio slots, channel keys and QR codes, and check who appea
 sidebar: { order: 6 }
 ---
 
-Connect your radio and open **Settings → MeshCore → Tools → Channels**. Each configured channel uses a radio slot. If someone offers you a QR code, scanning it avoids typing the channel key.
+Connect your radio and open **Settings → MeshCore → Manage → Channels**. Each configured channel uses a radio slot. If someone offers you a QR code, scanning it avoids typing the channel key.
 
 ## Join by QR code
 

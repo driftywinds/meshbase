@@ -4,7 +4,7 @@ description: "Save a known configuration, try the India preset, share a profile 
 sidebar: { order: 4 }
 ---
 
-Open **Settings → MeshCore → Tools → Radio settings → Tuning profiles** with a radio connected. A profile contains **frequency, bandwidth, spreading factor, coding rate and client repeat**. Meshbase stores your profiles on this phone under the radio's full public key.
+Open **Settings → MeshCore → Manage → Radio settings → Tuning profiles** with a radio connected. A profile contains **frequency, bandwidth, spreading factor, coding rate and client repeat**. Meshbase stores your profiles on this phone under the radio's full public key.
 
 A tuning profile leaves TX power, path hash mode, timing parameters, identity, credentials, flood scope, contacts and channels alone. Use one to move between known networks. Keep a separate record of any other settings you change.
 

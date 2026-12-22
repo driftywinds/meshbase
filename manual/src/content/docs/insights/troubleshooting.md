@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Start with **Settings → MeshCore → Tools → Meshbase Insights → Troubleshoot**. The suggestions depend on what the phone has observed. Expanding the panel leaves your radio settings and queue unchanged.
+Start with **Settings → MeshCore → Diagnostics → Meshbase Insights → Troubleshoot**. The suggestions depend on what the phone has observed. Expanding the panel leaves your radio settings and queue unchanged.
 
 ![Expanded Troubleshoot panel with suggested checks and the Open Signal info action](/screens/troubleshoot.webp)
 

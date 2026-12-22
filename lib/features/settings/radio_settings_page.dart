@@ -56,6 +56,31 @@ Future<bool> confirmRadioParamsChange(BuildContext context) async {
   return confirmed ?? false;
 }
 
+/// Words for the auto-add bits documented by `autoAddHint`: bit0 overwrite,
+/// bit1 chat, bit2 repeater, bit3 room, bit4 sensor. Higher bits have no
+/// documented meaning here, so those masks keep their raw value.
+String autoAddConfigLabel(int configMask, int maxHops) {
+  if (configMask & ~0x1F != 0) {
+    return strings.radioSettingsMaskHops(configMask, maxHops);
+  }
+  final types = <String>[
+    if (configMask & 0x01 != 0) strings.radioSettingsAutoAddOverwrite,
+    if (configMask & 0x02 != 0) strings.radioSettingsAutoAddChat,
+    if (configMask & 0x04 != 0) strings.radioSettingsAutoAddRepeater,
+    if (configMask & 0x08 != 0) strings.radioSettingsAutoAddRoom,
+    if (configMask & 0x10 != 0) strings.radioSettingsAutoAddSensor,
+  ];
+  final typeLabel = switch (configMask) {
+    0 => strings.radioSettingsAutoAddNone,
+    0x1F => strings.radioSettingsAutoAddAll,
+    _ => _capitalizeFirst(types.join(', ')),
+  };
+  return strings.radioSettingsAutoAddSummary(typeLabel, maxHops);
+}
+
+String _capitalizeFirst(String value) =>
+    value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
+
 /// Edits the settings living on the radio: radio parameters, advert, network
 /// and tuning. Every value is read back from the radio after a write.
 class RadioSettingsPage extends StatefulWidget {
@@ -653,7 +678,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     strings.autoAddRow,
                     _autoAdd == null
                         ? '—'
-                        : strings.radioSettingsMaskHops(
+                        : autoAddConfigLabel(
                             _autoAdd!.configMask,
                             _autoAdd!.maxHops,
                           ),

@@ -381,7 +381,7 @@ support.
 ## Retention
 
 There is no automatic deletion. Per-thread clearing deletes the messages and
-persisted read mark of one `thread_key`; the App → Chat **Clear message history** action is a global,
+persisted read mark of one `thread_key`; the App → Chats **Clear message history** action is a global,
 explicitly confirmed deletion of all locally stored messages and `thread_state`
 read marks. It preserves contacts, channels, mutes, app preferences and other
 metadata, and cannot be undone. The controller also cancels pending send

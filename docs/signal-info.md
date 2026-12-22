@@ -7,7 +7,7 @@ separate measurements and never combines them into one “signal” verdict:
 | --- | --- | --- |
 | Phone-to-radio connection | exact dBm plus four qualitative bars | this phone's Bluetooth connection to the companion radio |
 | Radio latest LoRa RF stats | last RSSI, last SNR and noise floor | the radio's latest LoRa packet, radio-wide |
-| Radio battery | volts from the latest `batteryMv` | the companion radio; never a percentage |
+| Radio battery | volts from the last device-info reading | the companion radio; never a percentage |
 
 It is deliberately **not** in a main-tab app bar yet. The reusable action lives
 in `lib/features/tools/signal_info.dart`; the universal toolbar ticket (#121)
@@ -90,13 +90,15 @@ invent a timestamp from the radio (no radio clock is involved).
 
 ## Radio battery
 
-The battery row is `RadioDevice.batteryMv` from the app's latest device state,
+The battery row is `RadioDevice.batteryMv` from the last device-info read,
 rendered as volts (`mV / 1000`, two decimals through
 `RadioDevice.batteryLabel`; 4150 mV → `4.15 V`). That value is filled from
 `CMD_GET_BATTERY` at the handshake and refreshed by `RadioController.refreshSelf`
 after radio settings writes. It is not refetched by opening Signal Info, so it
-can be older than the RSSI/stats capture time. The card says it is not a live
-reading and when the app refreshes it. No percentage is computed or displayed.
+can be older than the RSSI/stats capture time. Statistics requests a fresh
+battery value through `CMD_GET_STATS` type 0 instead. The Signal Info card says
+the battery comes from the last device-info read and is not live. No percentage
+is computed or displayed.
 
 If the radio is connected but has no device/battery value, the battery group
 shows an unavailable notice and the other groups remain. If no radio is

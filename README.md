@@ -42,7 +42,7 @@ It ships Dark (default), Light and System themes with six curated accents
 | **Coordinate in the field** | Swipe to reply, use editable templates, share a public contact card or coordinates, and tap a location to preview it on the map. |
 | **Plan for lost coverage** | Save a map region, record waypoints and coverage, and compare observed paths. Keep contacts in a phone directory even when the radio is full. |
 | **Investigate a missing reply** | [Meshbase Insights](docs/insights.md) shows recent activity, connection drops and direct-message acknowledgement times. **Signal info** separates the Bluetooth link from the radio’s LoRa readings. |
-| **Make it yours** | Choose colours and chat text size. Reorder toolbar icons or import, preview and reset a font in **Settings → App → Chat → App font**. |
+| **Make it yours** | Choose colours and chat text size. Reorder toolbar icons or import, preview and reset a font in **Settings → App → Chats → App font**. |
 
 <details>
 <summary><strong>Chats, reactions and notifications</strong></summary>
@@ -73,7 +73,7 @@ It ships Dark (default), Light and System themes with six curated accents
 <details>
 <summary><strong>Radio setup and advanced tools</strong></summary>
 
-- Open **Settings → MeshCore → Statistics → Live radio trends** to graph the connected radio’s noise floor and battery voltage. Start sampling to collect readings about every 10 seconds. Sampling stops when you leave the screen or lose the connection. The last 120 readings stay in memory until you close the screen or start again.
+- Open **Settings → MeshCore → Diagnostics → Statistics → Live radio trends** to graph the connected radio’s noise floor and battery voltage. Start sampling to collect readings about every 10 seconds. Sampling stops when you leave the screen or lose the connection. The last 120 readings stay in memory until you close the screen or start again.
 - [Guided setup](docs/onboarding.md) lets you keep current settings, select a preset or tune manually. Skipping setup writes nothing. Meshbase can reconnect to a remembered Bluetooth radio and maintain the connection in the background.
 - Preview, share and import tuning profiles. Configure power, repeat, adverts, path hashes and flood scopes where supported. Share channels by QR code after screen-lock verification. Reviewing a QR region scope leaves radio-wide settings unchanged.
 - Inspect packet counters, radio activity and battery voltage. Manage repeaters, sensors and rooms through their admin consoles. The radio’s own CLI requires firmware code 14 or newer. [Advanced tools](docs/protocol.md) include binary requests, channel data, signing and raw packets.

@@ -4,7 +4,7 @@ description: "Set the companion name, clock and position, then choose how to ann
 sidebar: { order: 5 }
 ---
 
-Open **Settings → MeshCore → Tools → Radio settings** with your companion connected. Use **Device** to change what other people may see about this node. The clock is under **Radio** on this same page.
+Open **Settings → MeshCore → Manage → Radio settings** with your companion connected. Use **Device** to change what other people may see about this node. The clock is under **Radio** on this same page.
 
 ## Set the name
 

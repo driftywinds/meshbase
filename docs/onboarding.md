@@ -12,7 +12,7 @@ settled what can be said truthfully and which commands already exist.
    current` (no write), or `Custom…` (opens the normal Radio settings page and
    its network-change confirmation). The current radio-reported values are
    always visible so the user can compare after a write. `Apply preset` opens
-   the same network-cutoff confirmation as Settings → Radio (local mesh/current
+   the same network-cutoff confirmation as Settings → MeshCore → Manage → Radio settings (local mesh/current
    network risk, Bluetooth stays connected, firmware applies immediately
    without reboot/flash, firmware bounds are not regulatory approval); Cancel
    sends no `CMD_SET_RADIO_PARAMS` frame, Confirm sends it once.

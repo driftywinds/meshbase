@@ -1,6 +1,6 @@
 # Field mode
 
-Open **Settings → MeshCore → Tools → Field mode**. The dashboard uses large controls and strong contrast with your current theme. Close it with **×** or Android Back. **Keep screen awake** starts off and applies only while the dashboard is visible. It can increase battery use.
+Open **Settings → MeshCore → Manage → Field mode**. The dashboard uses large controls and strong contrast with your current theme. Close it with **×** or Android Back. **Keep screen awake** starts off and applies only while the dashboard is visible. It can increase battery use.
 
 - The connection reflects the phone’s link to the radio. **Refresh voltage** asks the connected companion for its battery reading. The first voltage is from the latest device info. Neither reading indicates remaining runtime.
 - **Mesh activity** shows the latest advert observed by this phone for the current radio. It cannot prove a node is still online. Open **Heard devices** to inspect the history.

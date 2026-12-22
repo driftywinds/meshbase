@@ -4,7 +4,7 @@ description: "Check the radio, take a phone location fix, save a private waypoin
 sidebar: { order: 8 }
 ---
 
-Open **Settings → MeshCore → Tools → Field mode**. The dashboard groups large, high-contrast controls for outdoor use. Opening it does not request a location, poll the radio or send a message. Tap **×** or use Android Back to leave.
+Open **Settings → MeshCore → Manage → Field mode**. The dashboard groups large, high-contrast controls for outdoor use. Opening it does not request a location, poll the radio or send a message. Tap **×** or use Android Back to leave.
 
 ![Field mode showing a Bluetooth connection, radio voltage, Keep screen awake and Get location](/screens/field.webp)
 
