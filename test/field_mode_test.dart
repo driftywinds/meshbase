@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/shell/home_shell.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/app/widgets/manual_help.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/core/app_model.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/heard_node.dart';
 import 'package:meshbase/core/location/device_location.dart';
 import 'package:meshbase/core/radio/radio_controller.dart';
@@ -289,6 +291,134 @@ void main() {
         FieldMapTool.waypoint,
       );
       expect(gps.calls, 0);
+    },
+  );
+
+  testWidgets('field mode orders facts in cards with 56 dp targets', (
+    tester,
+  ) async {
+    await open(tester);
+    const titles = <String>[
+      'Connection',
+      'Mesh activity',
+      'Phone location',
+      'Map tools',
+      'Favourites',
+      'Keep screen awake',
+    ];
+    var previous = double.negativeInfinity;
+    for (final title in titles) {
+      final finder = find.text(title);
+      expect(finder, findsOneWidget, reason: title);
+      final y = tester.getTopLeft(finder).dy;
+      expect(y, greaterThan(previous), reason: title);
+      previous = y;
+    }
+    expect(find.byType(MeshCard), findsNWidgets(6));
+    expect(find.byType(SectionHeader), findsNWidgets(5));
+    for (final key in <String>[
+      'field-mode-refresh',
+      'field-mode-heard',
+      'field-mode-locate',
+      'field-tool-offlineMaps',
+      'field-tool-waypoint',
+      'field-tool-trails',
+      'field-tool-coverage',
+    ]) {
+      final rect = tester.getRect(find.byKey(ValueKey<String>(key)));
+      expect(rect.height, greaterThanOrEqualTo(56), reason: key);
+    }
+    expect(
+      tester.getRect(find.byType(SwitchListTile)).height,
+      greaterThanOrEqualTo(56),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('map tools are a 2x2 grid of large tiles', (tester) async {
+    await open(tester);
+    Rect tool(String name) =>
+        tester.getRect(find.byKey(ValueKey<String>('field-tool-$name')));
+    final offline = tool('offlineMaps');
+    final waypoint = tool('waypoint');
+    final trails = tool('trails');
+    final coverage = tool('coverage');
+    expect(offline.top, waypoint.top);
+    expect(offline.left, lessThan(waypoint.left));
+    expect(trails.top, greaterThan(offline.bottom));
+    expect(trails.left, offline.left);
+    expect(coverage.left, waypoint.left);
+    expect(offline.height, greaterThanOrEqualTo(56));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('map tools fall back to one column at large text', (
+    tester,
+  ) async {
+    await open(tester, narrow: true);
+    Rect tool(String name) =>
+        tester.getRect(find.byKey(ValueKey<String>('field-tool-$name')));
+    final narrowOffline = tool('offlineMaps');
+    final narrowWaypoint = tool('waypoint');
+    final narrowTrails = tool('trails');
+    final narrowCoverage = tool('coverage');
+    for (final next in <Rect>[narrowWaypoint, narrowTrails, narrowCoverage]) {
+      expect(next.left, narrowOffline.left);
+    }
+    expect(narrowWaypoint.top, greaterThan(narrowOffline.bottom));
+    expect(narrowTrails.top, greaterThan(narrowWaypoint.bottom));
+    expect(narrowCoverage.top, greaterThan(narrowTrails.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'battery is a normal line, dates use the shared format and Get location is the only filled button',
+    (tester) async {
+      final fixTime = DateTime(2026, 12, 21, 15, 58);
+      gps.result = DeviceLocationFix(
+        12.34567,
+        -8.12345,
+        accuracyMeters: 5.2,
+        timestamp: fixTime,
+      );
+      await open(tester);
+      final battery = tester.widget<Text>(find.text('4.15 V'));
+      expect(battery.style?.fontSize, lessThanOrEqualTo(16));
+      expect(find.text('Radio battery · last device info'), findsOneWidget);
+      Finder filled() => find.byWidgetPredicate((w) => w is FilledButton);
+      Finder outlined() => find.byWidgetPredicate((w) => w is OutlinedButton);
+      expect(filled(), findsOneWidget);
+      expect(
+        find.ancestor(of: find.text('Get location'), matching: filled()),
+        findsOneWidget,
+      );
+
+      await tap(tester, 'Get location');
+      expect(find.text('Reported accuracy ±6 m'), findsOneWidget);
+      expect(find.text('Fix · ${formatDateTime(fixTime)}'), findsOneWidget);
+      expect(filled(), findsOneWidget);
+      expect(
+        find.ancestor(of: find.text('Update location'), matching: filled()),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Save private waypoint'),
+          matching: outlined(),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Save private waypoint'),
+          matching: filled(),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.ancestor(of: find.text('Share coordinates'), matching: outlined()),
+        findsOneWidget,
+      );
     },
   );
 }

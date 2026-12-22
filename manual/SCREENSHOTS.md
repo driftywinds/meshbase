@@ -27,7 +27,7 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [x] **08 · Map → Offline maps** — Expand Medium area · Standard to show the estimated area, tile count and detail choices. [Guide](src/content/docs/maps/offline-maps.md)
 
-- [x] **09 · Settings → MeshCore → Tools → Field mode** — Top of the dashboard, connection, voltage, Keep screen awake and Get location. Leave the fix cleared. [Guide](src/content/docs/maps/field-mode.md)
+- [ ] **09 · Settings → MeshCore → Tools → Field mode** — Top of the dashboard: Connection card, voltage line, Mesh activity and Get location. Leave the fix cleared. [Guide](src/content/docs/maps/field-mode.md)
 
 - [x] **10 · Tools → Meshbase Insights** — Mesh health and the first delivery summary with sample history. [Guide](src/content/docs/insights/health.md)
 
@@ -77,9 +77,9 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 ## Third batch · Field tools and diagnostics
 
-- [ ] **32 · Field mode → Phone location** — Show accuracy and Save private waypoint. Cover the coordinates completely or use a simulated fix. [Guide](src/content/docs/maps/field-mode.md)
+- [ ] **32 · Field mode → Phone location** — Show accuracy, fix time and Save private waypoint. Cover the coordinates completely or use a simulated fix. [Guide](src/content/docs/maps/field-mode.md)
 
-- [x] **33 · Offline maps → Save region** — Empty HTTPS link and Region name inputs with the buttons visible. [Guide](src/content/docs/maps/imports.md)
+- [x] **33 · Offline maps → Save region** — Empty HTTPS link and Region name inputs with the trimmed trusted-source helper and the buttons visible. [Guide](src/content/docs/maps/imports.md)
 
 - [x] **34 · Map → Field layers** — Layer controls or trace replay with a candidate and an unresolved hop. [Guide](src/content/docs/maps/layers-and-paths.md)
 
@@ -146,3 +146,17 @@ existing captions and the [capture guidelines](#capture-guidelines).
 - **43 · LoRa nearby scan** ([guide](src/content/docs/tools/nearby.md)) —
   Existing results showing Answered scan and Recently heard with the shortened
   one-sentence notes above each card.
+## Replacements after the map and field-mode restyle
+
+The Field mode illustrations (09 and 32) were removed because the screen changed
+completely. The others stay published and are only slightly dated. Recapture each in Meshbase dark with the default green accent
+at a phone-sized portrait viewport and sanitise it as above:
+
+- **08 · Offline maps** — Medium area · Standard (z13), options expanded and center hidden, with the trimmed download and detail copy.
+- **09 · Field mode → top** — Connection card (link, radio name, normal-size battery line with its reading age and Refresh voltage), Mesh activity, then Phone location with the filled Get location button. Leave the fix cleared and hide the radio name.
+- **32 · Field mode → Phone location** — After Get location: coordinates hidden, reported accuracy, fix time, outlined Save private waypoint and Share coordinates, and the filled Update location button.
+- **33 · Save region dialog** — Trimmed trusted-source helper, empty HTTPS link, Region name and Map attribution fields with the buttons visible.
+- **34 · Field layers** — Sheet with the new “Local snapshots. Toggle a layer off and on to refresh. Shared coordinates are unverified.” line and the switches visible.
+- **35 · Trails** — Empty Trails screen with the trimmed GPX import line, Record trail and Import GPX.
+- **38 · Terrain profile** — Trimmed estimate and elevation-tile copy, Start and End positions, antenna heights and Add HGT tile.
+- **Coverage sessions start** (on the [Coverage guide](src/content/docs/maps/coverage.md)) — Before the first recording: foreground-only intro, Start recording and No saved sessions.

@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/strings.dart';
+import 'package:meshbase/features/map/field_layers.dart';
 import 'package:meshbase/features/map/map_page.dart';
+import 'package:meshbase/features/map/offline_region.dart';
 
 import 'map_helpers.dart';
 
@@ -875,5 +877,245 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
     await tester.pumpAndSettle();
     expect(find.text('3 shown'), findsOneWidget);
+  });
+
+  testWidgets('map label pills hug short text and cap long text at 140 dp', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    final model = AppModel(
+      device: _selfDevice(),
+      contacts: <ContactView>[
+        _contact(
+          'long',
+          ContactType.chat,
+          latE6: 12010000,
+          lonE6: 77010000,
+          name: 'A long repeater name that is clearly wider than the You pill',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    controller.move(const LatLng(12.005, 77.005), 15);
+    await tester.pumpAndSettle();
+
+    Finder pill(String id) => find.descendant(
+      of: find.byKey(ValueKey<String>('map-label-$id')),
+      matching: find.byType(Container),
+    );
+    expect(pill('self'), findsOneWidget);
+    expect(pill('long'), findsOneWidget);
+    final shortWidth = tester.getSize(pill('self')).width;
+    final longWidth = tester.getSize(pill('long')).width;
+    expect(longWidth, 140);
+    expect(shortWidth, lessThan(80));
+    expect(longWidth - shortWidth, greaterThan(40));
+  });
+
+  testWidgets('legend count and contact summary keep a visible gap', (
+    tester,
+  ) async {
+    final controller = _controller();
+    final model = AppModel(
+      device: _selfDevice(),
+      contacts: <ContactView>[
+        _contact('chat', ContactType.chat, latE6: 1000000, lonE6: 1000000),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final shown = tester.getRect(find.text('2 shown'));
+    final detail = tester.getRect(find.text('1 contact · 1 self'));
+    expect((detail.center.dy - shown.center.dy).abs(), lessThan(4));
+    expect(detail.left - shown.right, greaterThanOrEqualTo(MeshbaseSpace.xs));
+  });
+
+  testWidgets(
+    'floating controls share one tile style and mark only active controls',
+    (tester) async {
+      _phone(tester);
+      final controller = _controller();
+      final model = AppModel(
+        device: _selfDevice(),
+        contacts: <ContactView>[
+          _contact('chat', ContactType.chat, latE6: 1000000, lonE6: 1000000),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          MapPage(
+            model: model,
+            tileProvider: FakeMapTileProvider(),
+            mapController: controller,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      const palette = MeshbasePalette.dark;
+      ButtonStyle styleOf(String key) =>
+          tester.widget<IconButton>(find.byKey(ValueKey<String>(key))).style!;
+      Color? foregroundOf(String key) =>
+          styleOf(key).foregroundColor!.resolve(<WidgetState>{});
+
+      const controls = <String>[
+        'map-filter-button',
+        'map-search-button',
+        'map-offline-button',
+        'map-layers-button',
+        'map-zoom-in',
+        'map-zoom-out',
+        'map-fit-markers',
+        'map-center-self',
+        'map-my-location',
+      ];
+      for (final key in controls) {
+        final finder = find.byKey(ValueKey<String>(key));
+        expect(finder, findsOneWidget, reason: key);
+        final style = styleOf(key);
+        expect(
+          style.backgroundColor!.resolve(<WidgetState>{}),
+          palette.surface,
+          reason: key,
+        );
+        expect(foregroundOf(key), palette.textPrimary, reason: key);
+        expect(style.elevation!.resolve(<WidgetState>{}), 4, reason: key);
+        final shape =
+            style.shape!.resolve(<WidgetState>{})! as RoundedRectangleBorder;
+        expect(
+          shape.borderRadius,
+          BorderRadius.circular(MeshbaseRadius.md),
+          reason: key,
+        );
+        expect(
+          style.fixedSize!.resolve(<WidgetState>{}),
+          const Size.square(MeshbaseTarget.minSize),
+          reason: key,
+        );
+        expect(
+          tester.getSize(finder),
+          const Size.square(MeshbaseTarget.minSize),
+          reason: key,
+        );
+      }
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('map-center-self')),
+          matching: find.byIcon(Icons.settings_input_antenna),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('map-center-self')),
+          matching: find.byIcon(Icons.my_location),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('map-my-location')),
+          matching: find.byIcon(Icons.my_location),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip(strings.mapCenterOnSelfTooltip), findsOneWidget);
+      expect(find.byTooltip(strings.mapGoToMyLocationTooltip), findsOneWidget);
+      expect(strings.mapCenterOnSelfTooltip.toLowerCase(), contains('radio'));
+      expect(strings.mapGoToMyLocationTooltip.toLowerCase(), contains('phone'));
+
+      await tester.tap(find.byKey(const ValueKey<String>('map-filter-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('map-filter-type-repeater')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('map-filters-close')));
+      await tester.pumpAndSettle();
+      expect(foregroundOf('map-filter-button'), palette.accent);
+
+      await tester.tap(find.byKey(const ValueKey<String>('map-search-button')));
+      await tester.pumpAndSettle();
+      expect(foregroundOf('map-search-button'), palette.accent);
+      await tester.tap(find.byKey(const ValueKey<String>('map-search-close')));
+      await tester.pumpAndSettle();
+      expect(foregroundOf('map-search-button'), palette.textPrimary);
+
+      await tester.tap(find.byKey(const ValueKey<String>('map-layers-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(
+          SwitchListTile,
+          strings.fieldLayersSharedCoordinates,
+        ),
+      );
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(FieldLayers))).pop();
+      await tester.pumpAndSettle();
+      expect(foregroundOf('map-layers-button'), palette.accent);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('map-layers-button')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('an offline region makes the offline control accent', (
+    tester,
+  ) async {
+    _phone(tester);
+    final controller = _controller();
+    final model = AppModel(device: _selfDevice());
+    await tester.pumpWidget(
+      _app(
+        MapPage(
+          model: model,
+          tileProvider: FakeMapTileProvider(),
+          mapController: controller,
+          region: (
+            data: const FieldRegion(<List<LatLng>>[
+              <LatLng>[LatLng(12, 77), LatLng(12.01, 77.01)],
+            ], <(LatLng, String)>[]),
+            info: (id: 1, name: 'Offline', credit: '© Test', bytes: 1),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey<String>('map-offline-button'));
+    expect(button, findsOneWidget);
+    final style = tester.widget<IconButton>(button).style!;
+    expect(
+      style.foregroundColor!.resolve(<WidgetState>{}),
+      MeshbasePalette.dark.accent,
+    );
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.byIcon(Icons.offline_pin_outlined),
+      ),
+      findsOneWidget,
+    );
   });
 }

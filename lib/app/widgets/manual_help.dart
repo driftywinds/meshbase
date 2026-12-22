@@ -39,9 +39,29 @@ enum ManualTopic {
 
 const _channel = MethodChannel('com.dw.meshbase/manual');
 
-Future<void> openManual(BuildContext context, ManualTopic topic) async {
+Future<void> openManual(BuildContext context, ManualTopic topic) => _openPage(
+  context,
+  method: 'open',
+  argument: topic.path,
+  link: Uri.https('meshbase.drifty.win', topic.path),
+);
+
+/// Opens the OpenStreetMap copyright page behind the map credit. The address is
+/// fixed on the Android side too, so no map position leaves the app with it.
+Future<void> openMapCopyright(BuildContext context) => _openPage(
+  context,
+  method: 'openMapCopyright',
+  link: Uri.parse(context.messages.mapCopyrightUrl),
+);
+
+Future<void> _openPage(
+  BuildContext context, {
+  required String method,
+  required Uri link,
+  String? argument,
+}) async {
   try {
-    if (await _channel.invokeMethod<bool>('open', topic.path) == true) return;
+    if (await _channel.invokeMethod<bool>(method, argument) == true) return;
   } on PlatformException {
     // Offer the same link for devices without an available browser.
   } on MissingPluginException {
@@ -54,11 +74,8 @@ Future<void> openManual(BuildContext context, ManualTopic topic) async {
       content: Text(labels.manualUnavailable),
       action: SnackBarAction(
         label: labels.manualCopyLink,
-        onPressed: () => Clipboard.setData(
-          ClipboardData(
-            text: Uri.https('meshbase.drifty.win', topic.path).toString(),
-          ),
-        ),
+        onPressed: () =>
+            Clipboard.setData(ClipboardData(text: link.toString())),
       ),
     ),
   );

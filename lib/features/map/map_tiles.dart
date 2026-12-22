@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/strings.dart';
 
 /// The OpenStreetMap tile layer shared by the Map tab and the location picker.
@@ -16,7 +17,7 @@ const double kMapMinZoom = 2;
 const double kMapMaxZoom = 19;
 
 /// Zoom used when centring on a point of interest. It is the value the Map
-/// tab's "Center on your radio" and search-result actions already use.
+/// tab's "Center on radio location" and search-result actions already use.
 const double kMapCentredZoom = 14;
 
 /// The app-identifying User-Agent that OpenStreetMap's tile policy requires.
@@ -98,31 +99,32 @@ Widget buildMapTileLayer(
 }
 
 /// The OpenStreetMap credit the tile policy asks for, placed bottom-right on
-/// the map. The Map tab and the location picker show the same credit.
-SimpleAttributionLayer buildMapAttribution(BuildContext context) {
-  final theme = Theme.of(context);
-  return SimpleAttributionLayer(
+/// the map: one line that stays visible and opens the copyright page. The Map
+/// tab and the location picker show the same credit.
+Widget buildMapAttribution(BuildContext context) {
+  final palette = context.palette;
+  return Align(
     alignment: Alignment.bottomRight,
-    backgroundColor: context.palette.surface,
-    foregroundColor: context.palette.textSecondary,
-    builder: (BuildContext context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Text(
-          strings.mapAttribution,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: context.palette.textSecondary,
+    child: Semantics(
+      link: true,
+      child: Material(
+        color: palette.surface,
+        child: InkWell(
+          key: const ValueKey<String>('map-attribution'),
+          onTap: () => openMapCopyright(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MeshbaseSpace.sm,
+              vertical: MeshbaseSpace.xs,
+            ),
+            child: Text(
+              context.messages.mapAttribution,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: palette.textSecondary),
+            ),
           ),
         ),
-        Text(
-          strings.mapCopyrightUrl,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: context.palette.textSecondary,
-            fontSize: 10,
-          ),
-        ),
-      ],
+      ),
     ),
   );
 }

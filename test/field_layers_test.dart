@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/core/app_store.dart';
 import 'package:meshbase/core/chat_message.dart';
+import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/map/field_layers.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -98,6 +99,16 @@ void main() {
       isEmpty,
     );
   });
+  test(
+    'layer sheet copy keeps the unverified caveat and the off/on refresh',
+    () {
+      final copy = strings.fieldLayersLocalSnapshotsToggleToRefreshShared
+          .toLowerCase();
+      expect(copy, contains('unverified'));
+      expect(copy, contains('off and on'));
+      expect(copy, contains('refresh'));
+    },
+  );
   test('map reads latest GPS sample without overwriting the advert', () async {
     final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
     await AppStore.createSchema(db);

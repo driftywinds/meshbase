@@ -6,14 +6,12 @@ sidebar: { order: 8 }
 
 Open **Settings → MeshCore → Tools → Field mode**. The dashboard groups large, high-contrast controls for outdoor use. Opening it does not request a location, poll the radio or send a message. Tap **×** or use Android Back to leave.
 
-![Field mode showing a Bluetooth connection, radio voltage, Keep screen awake and Get location](/screens/field.webp)
-
-*Use Get location when you need a fix. Opening Field mode alone leaves your position private.*
+The cards run in field order: **Connection**, **Mesh activity**, **Phone location**, **Map tools**, **Favourites**, then **Keep screen awake**. Every action has a large tap target. **Get location** is the only filled button. Opening Field mode alone leaves your position private.
 
 ## Check the radio and mesh
 
-- The top panel shows the phone’s connection to the companion. A connected phone can still be out of range of other nodes.
-- The initial battery voltage comes from the last device information. Tap **Refresh voltage** while connected to request a new reading. Check the displayed time. Voltage alone cannot tell you how many hours of battery life remain.
+- The **Connection** card shows the phone’s link to the companion. A connected phone can still be out of range of other nodes.
+- The battery line shows the voltage with its reading time, or last device info for the initial reading. Tap **Refresh voltage** while connected to request a new reading. Voltage alone cannot tell you how many hours of battery life remain.
 - **Mesh activity** shows the latest advert observed by this phone for the current radio. Tap **Heard devices** to inspect the history. A stored advert does not establish that a node is still online.
 - **Favourites** opens starred contacts. A chat contact opens a conversation. Other types open their contact details.
 
@@ -26,9 +24,7 @@ Open **Settings → MeshCore → Tools → Field mode**. The dashboard groups la
 3. Tap **Save private waypoint** once. Look for **Saved on this phone** and the timestamped label. This stores the displayed point in the phone’s local waypoint library.
 4. Tap **Private waypoints** under **Map tools** to open the list on the map. Use [Browse private waypoints](/maps/layers-and-paths/) to focus or remove the pin.
 
-![Phone location with the coordinates hidden, reported accuracy and Save private waypoint](/screens/phone-fix.webp)
-
-For example, save your starting point before leaving a vehicle. Later, open the saved waypoint and compare it with **Go to my location** on the map. The two points can help you orient yourself. Meshbase does not calculate a return route.
+For example, save your starting point before leaving a vehicle. Later, open the saved waypoint and compare it with **Go to phone location** on the map. The two points can help you orient yourself. Meshbase does not calculate a return route.
 
 :::tip
 **Clear location** removes the displayed fix. Backgrounding the app or closing the dashboard also clears it. A waypoint you explicitly saved remains on this phone across radio changes until you delete it. Positions outside the supported map area cannot become waypoints.
@@ -47,6 +43,6 @@ A channel can expose a position to multiple people. An unsent draft can remain o
 
 ## Continue on the map
 
-The **Map tools** buttons leave Field mode and open the selected tool on the Map tab. Choose [Offline maps](/maps/offline-maps/), [Private waypoints](/maps/layers-and-paths/), [Trails](/maps/trails-and-drawings/) or [Coverage](/maps/coverage/). Trails and coverage require a separate recording action. Select a downloaded background in advance if you want to avoid live map requests.
+The **Map tools** buttons form a 2x2 grid at normal text sizes and one column at large text sizes. They leave Field mode and open the selected tool on the Map tab. Choose [Offline maps](/maps/offline-maps/), [Private waypoints](/maps/layers-and-paths/), [Trails](/maps/trails-and-drawings/) or [Coverage](/maps/coverage/). Trails and coverage require a separate recording action. Select a downloaded background in advance if you want to avoid live map requests.
 
 If **Get location** fails, check Android’s location switch and Meshbase’s foreground location permission. A disconnected radio does not prevent a phone fix or local waypoint save.

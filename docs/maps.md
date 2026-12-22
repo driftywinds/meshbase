@@ -22,7 +22,7 @@ The implementation source of truth is `lib/features/map/`.
 - **Permissions**: `android/app/src/main/AndroidManifest.xml` declares
   `android.permission.INTERNET` for tile requests. `ACCESS_FINE_LOCATION` and
   `ACCESS_COARSE_LOCATION` are foreground-only for the phone's own position
-  (Map → Go to my location and the Radio settings location picker); there is
+  (Map → Go to phone location and the Radio settings location picker); there is
   no background location permission. Only an explicit user tap asks the OS
   for permission.
 - **Tile errors**: failed tiles show a non-blocking banner with a Retry action
@@ -179,9 +179,10 @@ spatial spread/peek behaviour and never hides coincident contacts.
   `pathHashMode` changes) recompute it.
 - **Labels**: a separate `MarkerLayer` after the marker layer holds
   `IgnorePointer` + `ExcludeSemantics` markers keyed `map-label-<id>` /
-  `map-label-self`: 140x26, `Alignment.topCenter`, translated up 20px, one line
-  with ellipsis, and only theme palette tokens (normal `surface` /
-  `textPrimary` / `outline`; overlap `warningContainer` / `warning`). Normal
+  `map-label-self`: a pill that hugs its text, capped at the 140x26 marker
+  size, `Alignment.topCenter`, translated up 20px, one line with ellipsis, and
+  only theme palette tokens (normal `surface` / `textPrimary` / `outline`;
+  overlap `warningContainer` / `warning`). Normal
   contact labels and the self label `You` appear only at **raw** camera zoom
   `>= 14` (`_labelZoomThreshold`), independent of the half-step bucket. A
   visible selected contact's label is unconditional when that contact is drawn
@@ -217,16 +218,18 @@ spatial spread/peek behaviour and never hides coincident contacts.
 ## Controls, legend and filters
 
 - **Control rail** (lower-left, while markers are visible and no marker card is
-  open): zoom in, zoom out, fit visible markers, and Center on your radio when
-  a plausible self location exists. Zoom stays within the tile layer's 2–19
+  open): zoom in, zoom out, fit visible markers, and Center on radio location
+  (`Icons.settings_input_antenna`) when a plausible self location exists. Zoom
+  stays within the tile layer's 2–19
   range. Fit uses the same camera rules as the initial camera over the
   currently visible markers (fallback `(0, 0)`, zoom 2 when filters hide all
   markers; single point zoom 12; multiple points `CameraFit.coordinates`,
   72 px padding, max zoom 16). Center-on-self uses zoom 14 or keeps a closer
   zoom. Adapted from MeshCore Open's map control rail (`map_screen.dart` at
   89c1fb8).
-- **Go to my location** (lower-right, above the attribution, while no marker
-  card is open): asks the phone, not the radio, for its position through
+- **Go to phone location** (lower-right, above the attribution, while no marker
+  card is open): uses `Icons.my_location`, distinct from the rail's radio icon,
+  and asks the phone, not the radio, for its position through
   `DeviceLocationService`. While waiting the control shows a progress
   indicator and is disabled. A fix moves the camera to
   `max(current zoom, 14)` — 14 is Center-on-self's street-level zoom — and
@@ -237,6 +240,12 @@ spatial spread/peek behaviour and never hides coincident contacts.
   denied offers Settings that opens app settings, while disabled location
   services offer Settings that opens location settings — both through the
   service.
+- **Floating controls** — search, filters, offline maps, field layers and the
+  zoom rail use one shared tile style: `surface` background, `textPrimary`
+  icon, `MeshbaseRadius.md`, the same elevation and 48 dp targets. The accent
+  is used only while a control is active: filters applied, layers on (any
+  visible layer, trail or drawing), an offline region selected, or search open.
+  Resting actions stay `textPrimary`.
 - **Radio location picker**: Radio settings → Location replaces typed
   coordinates with a full-screen map using the same tile layer, dark filter
   and attribution. The map centre, shown by a fixed crosshair, is the chosen
@@ -252,7 +261,9 @@ spatial spread/peek behaviour and never hides coincident contacts.
 - **Legend** (upper-left, non-interactive): shows total shown, contact count
   and self count, plus a per-type legend count for each visible kind (chat,
   repeater, room server, sensor, unknown fallback, self). Counts update live
-  when markers or filters change.
+  when markers or filters change. The count and contact/self summary are
+  separate `Wrap` children with spacing so they never touch; the per-type
+  counts stay on the second `Wrap` line.
 - **Filter button** (upper-right, badge shows the active filter count) opens a
   bottom sheet with:
   - node-type chips for chat, repeater, room server and sensor; the unknown

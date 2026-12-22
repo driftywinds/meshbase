@@ -69,6 +69,15 @@ class MainActivity : FlutterActivity() {
         pendingThreadKey = intent?.getStringExtra("threadKey")
     }
 
+    private fun openPage(address: String): Boolean = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         documentSave.register(flutterEngine.dartExecutor.binaryMessenger)
@@ -76,23 +85,19 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.dw.meshbase/manual"
         ).setMethodCallHandler { call, result ->
-            if (call.method != "open") {
-                result.notImplemented()
-            } else {
-                val path = call.arguments as? String
-                if (path == null || !Regex("/([a-z-]+/[a-z-]+/)?").matches(path)) {
-                    result.success(false)
-                } else {
-                    val page = Uri.parse("https://meshbase.drifty.win" + path)
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, page))
-                        result.success(true)
-                    } catch (_: ActivityNotFoundException) {
+            when (call.method) {
+                "open" -> {
+                    val path = call.arguments as? String
+                    if (path == null || !Regex("/([a-z-]+/[a-z-]+/)?").matches(path)) {
                         result.success(false)
-                    } catch (_: SecurityException) {
-                        result.success(false)
+                    } else {
+                        result.success(openPage("https://meshbase.drifty.win" + path))
                     }
                 }
+                // Fixed address: the caller cannot choose where this goes.
+                "openMapCopyright" ->
+                    result.success(openPage("https://www.openstreetmap.org/copyright"))
+                else -> result.notImplemented()
             }
         }
         MethodChannel(
