@@ -39,7 +39,8 @@ After deployment check a deep link like `/insights/health/`, search for “waypo
 
 ## Editing and screenshots
 
-- Guides live in `src/content/docs/<chapter>/<slug>.md`. Include a unique title, a brief description and a numerical `sidebar.order`. The homepage lists the guides in each chapter. If adding a chapter update both `astro.config.mjs` and `src/components/GuideHome.astro`.
+- Guides live in `src/content/docs/<chapter>/<slug>.md`. Include a unique title, a brief description and a numerical `sidebar.order`. The homepage lists the guides in each chapter. To add a chapter, add it to `src/sections.mjs`; the sidebar and homepage contents both read that list.
 - Keep routes stable. Link with root-relative paths ending in a slash. Verify labels and workflows against the released Android UI and its tests.
+- Colours in `src/styles/guide.css` mirror the app palette in `lib/app/theme/meshbase_theme.dart`. Change a token there, not a raw colour in a component, and keep it in step when the app palette changes. Text uses self-hosted IBM Plex Sans and Mono from `@fontsource`.
 - Use the [capture list](SCREENSHOTS.md) to track missing images. Place only approved assets in `public/screens/` and embed a Markdown image such as `![Description](/screens/example.webp)` in the matching guide near the step it explains. Write alternative text that describes the relevant state. Keep the instructions complete without the image. Review both themes and small phones.
-- The header, favicon and map illustration reuse `public/meshbase.png`, copied from Android’s `mipmap-xxxhdpi/ic_launcher_round.png`. Refresh it when branding changes. The version label is in `src/components/GuideHome.astro`. Update version-specific install links and the package version with stable releases.
+- The header, favicon and homepage reuse `public/meshbase.png`, copied from Android’s `mipmap-xxxhdpi/ic_launcher_round.png`. Refresh it when branding changes. The version label is in `src/components/GuideHome.astro`. Update version-specific install links and the package version with stable releases.

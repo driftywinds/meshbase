@@ -1,40 +1,265 @@
+/*
+  Meshbase manual theme.
+  The --mb-* tokens mirror MeshbasePalette.dark / .light in
+  lib/app/theme/meshbase_theme.dart, so the manual looks like the app it documents.
+  Everything below reads tokens; add a colour here before using it anywhere else.
+*/
+
 :root {
-  --sl-color-accent-low: #153e32;
-  --sl-color-accent: #28a571;
-  --sl-color-accent-high: #92ebba;
-  --sl-color-bg: #101617;
-  --sl-color-bg-nav: #141c1d;
-  --sl-color-bg-sidebar: #11191a;
-  --sl-color-text: #d2dedd;
-  --sl-color-hairline: #303e3e;
-  --sl-content-width: 49rem;
-  --sl-font: system-ui, sans-serif;
-  --guide-panel: #162122;
-  --guide-line: #354746;
+  --mb-ground: #0e0f11;
+  --mb-surface: #16181b;
+  --mb-raised: #212429;
+  --mb-outline: #2a2d32;
+  --mb-outline-strong: #565b62;
+  --mb-text: #f2f3f5;
+  --mb-text-body: #c9cdd2;
+  --mb-text-2: #9aa0a6;
+  --mb-accent: #6fd08c;
+  --mb-accent-container: #1b3a28;
+  --mb-on-accent-container: #a9e8bd;
+  --mb-on-accent: #0e0f11;
+  --mb-warning: #e3b341;
+  --mb-warning-container: #3a2f12;
+  --mb-on-warning-container: #f3d48a;
+  --mb-danger: #e5615f;
+  --mb-danger-container: #4a1f1e;
+  --mb-on-danger-container: #ffb4b1;
+
+  --sl-color-white: var(--mb-text);
+  --sl-color-gray-1: #e3e5e8;
+  --sl-color-gray-2: var(--mb-text-body);
+  --sl-color-gray-3: var(--mb-text-2);
+  --sl-color-gray-4: #6b7178;
+  --sl-color-gray-5: #34383e;
+  --sl-color-gray-6: var(--mb-surface);
+  --sl-color-black: var(--mb-ground);
+
+  --sl-color-accent-low: var(--mb-accent-container);
+  --sl-color-accent: var(--mb-accent);
+  --sl-color-accent-high: var(--mb-on-accent-container);
+  --sl-color-text-accent: var(--mb-accent);
+  --sl-color-text-invert: var(--mb-on-accent);
+
+  --sl-color-bg: var(--mb-ground);
+  --sl-color-bg-nav: var(--mb-ground);
+  --sl-color-bg-sidebar: var(--mb-ground);
+  --sl-color-bg-inline-code: var(--mb-raised);
+  --sl-color-hairline: var(--mb-outline);
+  --sl-color-hairline-light: var(--mb-outline);
+  --sl-color-hairline-shade: var(--mb-outline);
+  --sl-color-backdrop-overlay: rgb(14 15 17 / .72);
+
+  --sl-font: 'IBM Plex Sans';
+  --sl-font-mono: 'IBM Plex Mono';
+  --sl-line-height: 1.7;
+  --sl-line-height-headings: 1.2;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1.0625rem;
+  --sl-content-width: 46rem;
 }
-:root[data-theme=light] {
-  --sl-color-accent-low: #d6f6e5;
-  --sl-color-accent: #097047;
-  --sl-color-accent-high: #095539;
-  --sl-color-bg: #ffffff;
-  --sl-color-bg-nav: #f8fbfa;
-  --sl-color-bg-sidebar: #f6faf8;
-  --sl-color-text: #30423f;
-  --sl-color-hairline: #dce6e3;
-  --guide-panel: #f5f9f7;
-  --guide-line: #cfdfd9;
+
+:root[data-theme='light'] {
+  --mb-ground: #f6f7f9;
+  --mb-surface: #ffffff;
+  --mb-raised: #edf0f4;
+  --mb-outline: #d9dee5;
+  --mb-outline-strong: #7c8794;
+  --mb-text: #15181c;
+  --mb-text-body: #2f353c;
+  --mb-text-2: #58626e;
+  --mb-accent: #1b7a46;
+  --mb-accent-container: #d9f3e2;
+  --mb-on-accent-container: #0b4a2b;
+  --mb-on-accent: #ffffff;
+  --mb-warning: #6b4e00;
+  --mb-warning-container: #fff4d6;
+  --mb-on-warning-container: #4d3800;
+  --mb-danger: #b3261e;
+  --mb-danger-container: #fce0dd;
+  --mb-on-danger-container: #6b120c;
+
+  --sl-color-gray-1: #262a30;
+  --sl-color-gray-4: #8a939e;
+  --sl-color-gray-5: var(--mb-outline);
+  --sl-color-gray-6: var(--mb-raised);
+  --sl-color-gray-7: var(--mb-ground);
+  --sl-color-black: var(--mb-surface);
+  --sl-color-bg: var(--mb-surface);
+  --sl-color-bg-nav: var(--mb-surface);
+  --sl-color-bg-sidebar: var(--mb-surface);
+  --sl-color-backdrop-overlay: rgb(21 24 28 / .4);
 }
-:root:not([data-has-sidebar]) { --sl-content-width: 73rem; }
-h1, h2, h3 {letter-spacing: -.027em; text-wrap: balance}
-.sl-markdown-content {line-height:1.76;overflow-wrap:anywhere}
-.sl-markdown-content :is(th,td) {padding:.7em .85em;vertical-align:top}
-.sl-markdown-content th {background:var(--guide-panel);color:var(--sl-color-white)}
-.sl-markdown-content img {border-radius:1rem;max-width:min(100%,24rem);margin-inline:auto}
-.sl-markdown-content p:has(> img[src*="/screens/"]) {margin-block:1.75rem .6rem;break-inside:avoid;break-after:avoid}
+
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h1: 2.375rem;
+    --sl-text-h2: 1.625rem;
+    --sl-text-h3: 1.25rem;
+    --sl-text-h4: 1.0625rem;
+  }
+}
+
+:root:not([data-has-sidebar]) { --sl-content-width: 72rem; }
+
+/* Header and navigation */
+
+.header { border-bottom-color: var(--mb-outline); }
+
+.sidebar-content .large {
+  font-size: .9375rem;
+  font-weight: 600;
+  letter-spacing: -.005em;
+}
+.sidebar-content a {
+  border-radius: .375rem;
+  color: var(--mb-text-2);
+}
+.sidebar-content a:hover { color: var(--mb-text); }
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  font-weight: 500;
+  color: var(--mb-on-accent-container);
+  background-color: var(--mb-accent-container);
+}
+
+starlight-toc a[aria-current='true'] { color: var(--mb-accent); font-weight: 500; }
+
+/* Headings */
+
+.content-panel h1,
+.sl-markdown-content :is(h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.content-panel h1 { letter-spacing: -.025em; }
+.sl-markdown-content h2 { margin-top: 2.75rem; }
+.sl-markdown-content h3 { margin-top: 2rem; }
+.sl-markdown-content :is(h2, h3) + * { margin-top: .75rem; }
+
+/* Body copy */
+
+.sl-markdown-content { overflow-wrap: break-word; }
+.sl-markdown-content strong { color: var(--mb-text); font-weight: 600; }
+.sl-markdown-content li + li { margin-top: .4em; }
+.sl-markdown-content :is(ol, ul) { padding-inline-start: 1.4rem; }
+.sl-markdown-content ol > li::marker { color: var(--mb-text-2); font-variant-numeric: tabular-nums; }
+.sl-markdown-content ul > li::marker { color: var(--mb-outline-strong); }
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: .22em;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover { text-decoration-color: currentColor; }
+
+.sl-markdown-content code:not(pre code) {
+  border: 1px solid var(--mb-outline);
+  border-radius: .3rem;
+  padding: .1em .35em;
+  font-size: .875em;
+}
+
+/* Tables */
+
+.sl-markdown-content table {
+  font-size: .9375rem;
+  line-height: 1.55;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--mb-outline);
+  border-radius: .5rem;
+}
+.sl-markdown-content :is(th, td) {
+  padding: .65em .9em;
+  vertical-align: top;
+  border-bottom: 1px solid var(--mb-outline);
+}
+.sl-markdown-content tr:last-child td { border-bottom: 0; }
+.sl-markdown-content th {
+  background: var(--mb-raised);
+  color: var(--mb-text);
+  font-weight: 600;
+  font-size: .875rem;
+  text-align: start;
+}
+.sl-markdown-content th:first-child { border-start-start-radius: .5rem; }
+.sl-markdown-content th:last-child { border-start-end-radius: .5rem; }
+.sl-markdown-content td:first-child { color: var(--mb-text); font-weight: 500; }
+
+/* Asides: tip uses the app accent, caution its warning colour */
+
+.starlight-aside {
+  border: 1px solid var(--sl-color-asides-border);
+  border-inline-start-width: 3px;
+  border-radius: .5rem;
+  padding: .9rem 1.1rem;
+  color: var(--mb-text-body);
+}
+.starlight-aside__title { font-size: 1rem; }
+.starlight-aside__icon { font-size: 1.15em; }
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--mb-on-accent-container);
+  --sl-color-asides-border: color-mix(in srgb, var(--mb-accent) 45%, transparent);
+  background-color: color-mix(in srgb, var(--mb-accent-container) 55%, transparent);
+}
+.starlight-aside--note {
+  --sl-color-asides-text-accent: var(--mb-text);
+  --sl-color-asides-border: var(--mb-outline-strong);
+  background-color: var(--mb-raised);
+}
+.starlight-aside--caution {
+  --sl-color-asides-text-accent: var(--mb-on-warning-container);
+  --sl-color-asides-border: color-mix(in srgb, var(--mb-warning) 50%, transparent);
+  background-color: color-mix(in srgb, var(--mb-warning-container) 60%, transparent);
+}
+.starlight-aside--danger {
+  --sl-color-asides-text-accent: var(--mb-on-danger-container);
+  --sl-color-asides-border: color-mix(in srgb, var(--mb-danger) 50%, transparent);
+  background-color: color-mix(in srgb, var(--mb-danger-container) 60%, transparent);
+}
+:root[data-theme='light'] .starlight-aside--tip { --sl-color-asides-border: color-mix(in srgb, var(--mb-accent) 35%, transparent); }
+:root[data-theme='light'] .starlight-aside--caution { --sl-color-asides-border: color-mix(in srgb, var(--mb-warning) 35%, transparent); }
+
+/* Screenshots: portrait app captures, framed like the phone screen they came from */
+
+.sl-markdown-content img {
+  max-width: min(100%, 22rem);
+  margin-inline: auto;
+  border: 1px solid var(--mb-outline);
+  border-radius: .875rem;
+  background: var(--mb-ground);
+}
+.sl-markdown-content p:has(> img[src*="/screens/"]) {
+  margin-block: 2rem .5rem;
+  break-inside: avoid;
+  break-after: avoid;
+}
 .sl-markdown-content p:has(> img[src*="/screens/"]) + p:has(> em:only-child) {
-  max-width:30rem;margin:0 auto 1.75rem;text-align:center;font-size:.92rem;line-height:1.5;
+  max-width: 28rem;
+  margin: 0 auto 2rem;
+  text-align: center;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--mb-text-2);
 }
-.sl-markdown-content li + li {margin-top:.5em}
-.sl-markdown-content a {text-underline-offset:.2em}
-:focus-visible {outline-offset:4px}
-@media print { .sl-markdown-content :is(h2,h3) {break-after:avoid} }
+.sl-markdown-content p:has(> img[src*="/screens/"]) + p > em:only-child { font-style: normal; }
+
+/* Footer pagination */
+
+.pagination-links a {
+  border-color: var(--mb-outline);
+  border-radius: .5rem;
+  box-shadow: none;
+}
+.pagination-links a:hover { border-color: var(--mb-outline-strong); }
+.pagination-links .link-title { color: var(--mb-text); font-size: 1.0625rem; font-weight: 500; }
+
+:focus-visible { outline: 2px solid var(--mb-accent); outline-offset: 3px; }
+::selection { background: var(--mb-accent-container); color: var(--mb-on-accent-container); }
+
+@media print { .sl-markdown-content :is(h2, h3) { break-after: avoid; } }
