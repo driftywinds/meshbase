@@ -24,9 +24,17 @@ class AdaptiveTitle extends StatelessWidget {
         height: 1.15,
       );
 
+      // Text applies these accessibility preferences at paint time. Use
+      // the same metrics when deciding whether a line fits.
+      final overrides = TextStyle(
+        fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+        height: MediaQuery.maybeLineHeightScaleFactorOverrideOf(context),
+        letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+        wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+      );
       bool fits(TextStyle candidate, int lines) {
         final painter = TextPainter(
-          text: TextSpan(text: label, style: candidate),
+          text: TextSpan(text: label, style: candidate.merge(overrides)),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
           locale: Localizations.maybeLocaleOf(context),

@@ -25,6 +25,8 @@ void main() {
             data: MediaQueryData(
               size: Size(width, 720),
               textScaler: TextScaler.linear(scale),
+              boldText: scale > 1,
+              letterSpacingOverride: scale > 1 ? 1 : null,
             ),
             child: Builder(
               builder: (context) => Scaffold(
