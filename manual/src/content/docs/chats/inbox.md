@@ -17,7 +17,7 @@ Open **Chats** to see the channels and conversations available for your radio. A
 3. Type a short message such as `At the north gate` and tap the send arrow. The **+** inside the message field opens [replies and sharing tools](/chats/compose/).
 4. Look at the status on your outgoing bubble. **Sent to radio** means the companion accepted your message. Only direct messages can get a recipient acknowledgement.
 
-If the contact picker is empty, [add a chat contact](/contacts/add/) first. Repeaters and sensors have different controls. To join a channel, use [Settings → MeshCore → Tools → Channels](/chats/channels/).
+If the contact picker is empty, [add a chat contact](/contacts/add/) first. Repeaters and sensors have different controls. To join a channel, use [Settings → MeshCore → Manage → Channels](/chats/channels/).
 
 :::caution
 When the radio disconnects, chat messages can wait for reconnection. If a message will be misleading later, set an expiry or cancel it in [Outbox](/chats/outbox/).

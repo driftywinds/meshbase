@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Go to **Settings → MeshCore → Tools → Meshbase Insights**. The first card is **Mesh health**. Use it when you need to answer “Did the link fail, or has nobody transmitted?” Reading the summary uses information the phone already has.
+Go to **Settings → MeshCore → Diagnostics → Meshbase Insights**. The first card is **Mesh health**. Use it when you need to answer “Did the link fail, or has nobody transmitted?” Reading the summary uses information the phone already has.
 
 ![Mesh health showing 29 of 29 direct-message parts acknowledged](/screens/health.webp)
 

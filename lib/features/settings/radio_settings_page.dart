@@ -56,6 +56,46 @@ Future<bool> confirmRadioParamsChange(BuildContext context) async {
   return confirmed ?? false;
 }
 
+/// Says what the auto-add setting makes the radio do.
+///
+/// Firmware v1.19.0: `MyMesh::shouldAutoAddContactType` adds every type while
+/// manual add is off and reads the type bits only when it is on. The bits are
+/// `AUTO_ADD_*` (0x01 overwrite oldest, 0x02 chat, 0x04 repeater, 0x08 room,
+/// 0x10 sensor). `BaseChatMesh.cpp:167` defines the hop value: 0 is no limit,
+/// 1 is direct only and N is up to N-1 hops. Masks with other bits stay raw.
+String autoAddConfigLabel(
+  int configMask,
+  int maxHops, {
+  required bool manualAdd,
+}) {
+  if (configMask & ~0x1F != 0) {
+    return strings.radioSettingsMaskHops(configMask, maxHops);
+  }
+  final types = <String>[
+    if (configMask & 0x02 != 0) strings.radioSettingsAutoAddChat,
+    if (configMask & 0x04 != 0) strings.radioSettingsAutoAddRepeater,
+    if (configMask & 0x08 != 0) strings.radioSettingsAutoAddRoom,
+    if (configMask & 0x10 != 0) strings.radioSettingsAutoAddSensor,
+  ];
+  return <String>[
+    if (!manualAdd || types.length == 4)
+      strings.radioSettingsAutoAddAll
+    else if (types.isEmpty)
+      strings.radioSettingsAutoAddNone
+    else
+      _capitalizeFirst(types.join(', ')),
+    if (configMask & 0x01 != 0) strings.radioSettingsAutoAddOverwrite,
+    switch (maxHops) {
+      0 => strings.radioSettingsAutoAddNoLimit,
+      1 => strings.radioSettingsAutoAddDirect,
+      _ => strings.radioSettingsAutoAddUpTo(maxHops - 1),
+    },
+  ].join(' · ');
+}
+
+String _capitalizeFirst(String value) =>
+    value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
+
 /// Edits the settings living on the radio: radio parameters, advert, network
 /// and tuning. Every value is read back from the radio after a write.
 class RadioSettingsPage extends StatefulWidget {
@@ -653,9 +693,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                     strings.autoAddRow,
                     _autoAdd == null
                         ? '—'
-                        : strings.radioSettingsMaskHops(
+                        : autoAddConfigLabel(
                             _autoAdd!.configMask,
                             _autoAdd!.maxHops,
+                            manualAdd: device.manualAddContacts,
                           ),
                     () => _editAutoAdd(),
                     enabled: device.supports(14),

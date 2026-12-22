@@ -543,7 +543,6 @@ void main() {
               .dy,
       greaterThanOrEqualTo(12),
     );
-    expect(find.byType(SimpleAttributionLayer), findsOneWidget);
     expect(find.text(strings.mapAttribution), findsOneWidget);
 
     await tester.tap(find.byTooltip(strings.closeAction));

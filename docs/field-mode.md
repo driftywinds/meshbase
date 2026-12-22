@@ -1,6 +1,6 @@
 # Field mode
 
-Open **Settings → MeshCore → Tools → Field mode**. The dashboard uses the shared cards, section headings and text styles with your current theme. Every action is at least 56 dp tall. Close it with **×** or Android Back.
+Open **Settings → MeshCore → Manage → Field mode**. The dashboard uses the shared cards, section headings and text styles with your current theme. Every action is at least 56 dp tall. Close it with **×** or Android Back.
 
 Sections run in field order:
 

@@ -38,7 +38,7 @@ A mention is ordinary channel text. Everyone with access to the channel can read
 
 In **Settings → App**, enable **Open keyboard in chats** to focus the field when entering a conversation. Turn it off if you usually open chats to read. **Capitalize sentences** asks your keyboard to capitalize the first letter of new sentences.
 
-To enlarge the text inside bubbles, choose **Settings → App → Chat → Text size** and select **Small**, **Default**, **Large** or **Extra large**. This changes message text independently of the rest of the app.
+To enlarge the text inside bubbles, choose **Settings → App → Chats → Text size** and select **Small**, **Default**, **Large** or **Extra large**. This changes message text independently of the rest of the app.
 
 ## Customize every quick reply
 

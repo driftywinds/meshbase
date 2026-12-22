@@ -4,7 +4,7 @@ description: "Control flood forwarding, route hash width and which heard nodes t
 sidebar: { order: 6 }
 ---
 
-Connect the companion and open **Settings → MeshCore → Tools → Radio settings → Network**. Note the current values before editing them. A dash can mean that the radio supplied no value. If you expected a saved setting, refresh the connection before replacing it.
+Connect the companion and open **Settings → MeshCore → Manage → Radio settings → Network**. Note the current values before editing them. A dash can mean that the radio supplied no value. If you expected a saved setting, refresh the connection before replacing it.
 
 ## Choose a flood scope
 
@@ -38,7 +38,7 @@ Longer hashes take more packet space but reduce the likelihood of different repe
 
 ## Auto-add config
 
-On firmware code 14 or higher, open **Auto-add config**. Enter two decimal integers separated by a comma. The first selects behaviours using a mask from 0 to 255. The second sets maximum hops from 0 to 64.
+On firmware code 14 or higher, open **Auto-add config**. The row says in words what the radio will do. Enter two decimal integers separated by a comma in the editor: the first selects behaviours using a mask from 0 to 255 and the second is a hop value from 0 to 64. `0` means no limit, `1` means direct only and a higher value allows up to one hop fewer than the number.
 
 | Add this value | Behaviour selected |
 | --- | --- |
@@ -48,7 +48,7 @@ On firmware code 14 or higher, open **Auto-add config**. Enter two decimal integ
 | 8 | Add room servers |
 | 16 | Add sensors |
 
-For example, `6,2` combines chat nodes and repeaters with a two-hop limit and leaves overwrite off. Check **Other parameters** for manual contact addition if expected nodes never appear. Check [Radio activity](/tools/nearby/) for a full contact list or overwrite notice.
+For example, `6,2` combines chat nodes and repeaters up to one hop away and leaves overwrite off. With **Manual add** on, the row shows **Chat, repeater · up to 1 hop**. While **Manual add** is off under **Other parameters**, the radio ignores the type choices and adds every type. Check [Radio activity](/tools/nearby/) for a full contact list or overwrite notice.
 
 :::caution
 Enabling overwrite can displace a radio contact when slots fill. Review **Contacts → Archive** and your radio's available slots before enabling it.

@@ -116,7 +116,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: MeshbaseTheme.dark(),
-        home: Scaffold(body: Builder(builder: buildMapAttribution)),
+        home: const Scaffold(body: Builder(builder: buildMapAttribution)),
       ),
     );
     await tester.tap(find.text(strings.mapAttribution));

@@ -24,9 +24,9 @@ The three-dot advert menu on the main tabs lets you announce your node. Opening 
 
 ## Choose the right settings tab
 
-**MeshCore** contains the connected device, radio settings, channels, tools and maintenance. A setting can be unavailable because the radio is disconnected or its firmware lacks support. Check the device name before applying a change. One radio is active at a time.
+**MeshCore** starts with the connected device and **Manage** controls, then shows radio facts, **Diagnostics** tools and **Maintenance**. A setting can be unavailable because the radio is disconnected or its firmware lacks support. Check the device name before applying a change. One radio is active at a time.
 
-**App** contains appearance, message filters, notification rules, text size, font, composer preferences, toolbar and backup controls. These affect the phone. Changing a contact’s private label or the app’s colour will not update the name others see over the air.
+**App** groups **Notifications**, **Appearance**, **Chats**, **Main tab toolbar**, **Data** and **About** controls. These affect the phone. Changing a contact’s private label or the app’s colour will not update the name others see over the air.
 
 ## Distinguish three kinds of connection
 

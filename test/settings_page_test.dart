@@ -232,6 +232,122 @@ void main() {
       expect(find.text(strings.versionLabel), findsOneWidget);
       expect(find.text(SettingsPage.appVersion), findsOneWidget);
       expect(find.text(strings.licencesLabel), findsOneWidget);
+      expect(find.text(strings.alertRulesNotificationRules), findsNothing);
+      expect(find.text(strings.channelPreferencesMessageFilters), findsNothing);
+      expect(find.text(strings.settingsOpenKeyboardInChats), findsNothing);
+      expect(find.text(strings.backupBackupAndRestore), findsNothing);
+      expect(find.text(strings.templateTitle), findsNothing);
+    });
+
+    testWidgets('the App tab groups rows under the intended section order', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = await databaseFactoryFfiNoIsolate.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(
+          version: AppStore.schemaVersion,
+          onCreate: (Database db, int version) => AppStore.createSchema(db),
+        ),
+      );
+      final store = AppStore(db);
+      final model = testModel();
+      final controller = RadioController(model, store: store);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: SettingsPage(model: model, controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(strings.appTab));
+      await tester.pumpAndSettle();
+
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      final headers = <String>[
+        strings.sectionNotifications,
+        strings.sectionAppearance,
+        strings.sectionChat,
+        strings.sectionToolbar,
+        strings.sectionData,
+        strings.sectionAbout,
+      ];
+      expect(find.byType(MeshLogo), findsOneWidget);
+      expect(top(strings.appName), lessThan(top(headers.first)));
+      for (var i = 0; i < headers.length; i++) {
+        expect(find.text(headers[i]), findsOneWidget, reason: headers[i]);
+        if (i > 0) {
+          expect(top(headers[i]), greaterThan(top(headers[i - 1])));
+        }
+      }
+
+      void expectInSection(String section, List<String> rows) {
+        final start = top(section);
+        final end = headers.indexOf(section) + 1 < headers.length
+            ? top(headers[headers.indexOf(section) + 1])
+            : double.infinity;
+        double? previous;
+        for (final row in rows) {
+          expect(find.text(row), findsOneWidget, reason: row);
+          final y = top(row);
+          expect(y, greaterThan(start), reason: row);
+          expect(y, lessThan(end), reason: row);
+          if (previous != null) {
+            expect(y, greaterThan(previous), reason: row);
+          }
+          previous = y;
+        }
+      }
+
+      expectInSection(strings.sectionNotifications, <String>[
+        strings.alertRulesNotificationRules,
+        strings.hidePreviewsLabel,
+      ]);
+      expectInSection(strings.sectionAppearance, <String>[
+        strings.themeLabel,
+        strings.accentLabel,
+        strings.appFontTileAppFont,
+      ]);
+      expectInSection(strings.sectionChat, <String>[
+        strings.channelPreferencesMessageFilters,
+        strings.deliveryStatusDisplayLabel,
+        strings.chatTextSizeLabel,
+        strings.settingsOpenKeyboardInChats,
+        strings.settingsCapitalizeSentences,
+        strings.templateTitle,
+      ]);
+      expectInSection(strings.sectionData, <String>[
+        strings.backupBackupAndRestore,
+        strings.clearHistoryLabel,
+      ]);
+      expectInSection(strings.sectionAbout, <String>[
+        strings.versionLabel,
+        strings.userManual,
+        strings.licencesLabel,
+      ]);
+
+      final clearTile = tester.widget<ListTile>(
+        find.byKey(const ValueKey<String>('clear-history-setting')),
+      );
+      expect(clearTile.iconColor, MeshbasePalette.dark.danger);
+      expect(clearTile.textColor, MeshbasePalette.dark.danger);
+      final themeCard = find.ancestor(
+        of: find.text(strings.themeLabel),
+        matching: find.byType(MeshCard),
+      );
+      expect(themeCard, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(strings.themeLabel)).dx,
+        MeshbaseSpace.gutter + MeshbaseSpace.lg,
+      );
+      for (final divider in tester.widgetList<Divider>(find.byType(Divider))) {
+        expect(divider.indent, MeshbaseSpace.lg);
+        expect(divider.endIndent, MeshbaseSpace.lg);
+      }
+      await store.close();
     });
 
     testWidgets('the App tab persists each chat text size preset', (
@@ -501,6 +617,124 @@ void main() {
       _expectConnectedCardFits(tester, context: 'tablet');
       expect(find.text(strings.connectRadio), findsNothing);
     });
+
+    testWidgets(
+      'MeshCore puts Manage after the connection card and splits Diagnostics',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 3200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final model = testModel();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MeshbaseTheme.dark(),
+            home: SettingsPage(
+              model: model,
+              controller: RadioController(model),
+              openFieldMode: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.meshCoreTab));
+        await tester.pumpAndSettle();
+
+        double top(String text) => tester.getTopLeft(find.text(text)).dy;
+        double sectionTop(String title) => tester
+            .getTopLeft(
+              find.descendant(
+                of: find.byType(SectionHeader),
+                matching: find.text(title),
+              ),
+            )
+            .dy;
+        final connectedCard = tester.getTopLeft(
+          find.byKey(const ValueKey<String>('connected-card-content')),
+        );
+        expect(connectedCard.dy, lessThan(sectionTop(strings.sectionManage)));
+        expect(
+          sectionTop(strings.sectionManage),
+          lessThan(sectionTop(strings.sectionDevice)),
+        );
+        expect(
+          top(strings.radioSettingsTitle),
+          greaterThan(sectionTop(strings.sectionManage)),
+        );
+        expect(
+          top(strings.channelsTitle),
+          greaterThan(top(strings.radioSettingsTitle)),
+        );
+        expect(
+          top(strings.settingsFieldMode),
+          greaterThan(top(strings.channelsTitle)),
+        );
+        expect(
+          top(strings.settingsFieldMode),
+          lessThan(sectionTop(strings.sectionDevice)),
+        );
+        expect(
+          sectionTop(strings.sectionDevice),
+          lessThan(sectionTop(strings.sectionRadio)),
+        );
+        expect(
+          sectionTop(strings.sectionRadio),
+          lessThan(sectionTop(strings.sectionBatteryStorage)),
+        );
+        expect(
+          sectionTop(strings.sectionBatteryStorage),
+          lessThan(sectionTop(strings.sectionNetwork)),
+        );
+        expect(
+          sectionTop(strings.sectionNetwork),
+          lessThan(sectionTop(strings.sectionDiagnostics)),
+        );
+        expect(
+          sectionTop(strings.sectionDiagnostics),
+          lessThan(sectionTop(strings.sectionMaintenance)),
+        );
+
+        final diagnostics = <String>[
+          strings.settingsMeshbaseInsights,
+          strings.statsTitle,
+          strings.activityTitle,
+          strings.cliConsoleTitle,
+          strings.customVarsTitle,
+          strings.advancedToolsTitle,
+        ];
+        double? previous;
+        for (final row in diagnostics) {
+          expect(find.text(row), findsOneWidget, reason: row);
+          final y = top(row);
+          expect(
+            y,
+            greaterThan(sectionTop(strings.sectionDiagnostics)),
+            reason: row,
+          );
+          expect(
+            y,
+            lessThan(sectionTop(strings.sectionMaintenance)),
+            reason: row,
+          );
+          if (previous != null) expect(y, greaterThan(previous), reason: row);
+          previous = y;
+        }
+
+        expect(
+          top(strings.factoryResetRow),
+          greaterThan(top(strings.rebootRow)),
+        );
+        final factoryReset = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, strings.factoryResetRow),
+        );
+        expect(factoryReset.iconColor, MeshbasePalette.dark.danger);
+        expect(factoryReset.textColor, MeshbasePalette.dark.danger);
+
+        expect(find.text(strings.radioSettingsTitle), findsOneWidget);
+        expect(find.text(strings.connectionLabel), findsOneWidget);
+        expect(find.text(strings.batteryLastDeviceInfoLabel), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'the connected heading is shown in full at a 360dp phone width',

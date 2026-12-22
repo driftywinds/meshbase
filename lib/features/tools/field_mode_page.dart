@@ -247,7 +247,13 @@ class _FieldModePageState extends State<FieldModePage>
             icon: Icon(icon, size: 22),
             label: Text(label),
           );
-    return _padded(button);
+    return _padded(
+      button,
+      padding: const EdgeInsets.symmetric(
+        horizontal: MeshbaseSpace.lg,
+        vertical: MeshbaseSpace.md,
+      ),
+    );
   }
 
   Widget _connection() {

@@ -390,7 +390,11 @@ class MeshCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
+        ),
       ),
     );
   }

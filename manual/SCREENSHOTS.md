@@ -27,19 +27,19 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [x] **08 · Map → Offline maps** — Expand Medium area · Standard to show the estimated area, tile count and detail choices. [Guide](src/content/docs/maps/offline-maps.md)
 
-- [ ] **09 · Settings → MeshCore → Tools → Field mode** — Top of the dashboard: Connection card, voltage line, Mesh activity and Get location. Leave the fix cleared. [Guide](src/content/docs/maps/field-mode.md)
+- [ ] **09 · Settings → MeshCore → Manage → Field mode** — Top of the dashboard: Connection card, voltage line, Mesh activity and Get location. Leave the fix cleared. [Guide](src/content/docs/maps/field-mode.md)
 
-- [x] **10 · Tools → Meshbase Insights** — Mesh health and the first delivery summary with sample history. [Guide](src/content/docs/insights/health.md)
+- [x] **10 · Settings → MeshCore → Diagnostics → Meshbase Insights** — Mesh health and the first delivery summary with sample history. [Guide](src/content/docs/insights/health.md)
 
 - [x] **11 · Meshbase Insights → Troubleshoot** — Expand the guidance with a quiet history or waiting test message and show the suggested action. [Guide](src/content/docs/insights/troubleshooting.md)
 
 - [x] **12 · Signal info** — Bluetooth strength, latest LoRa readings and voltage from a connected companion. [Guide](src/content/docs/insights/signal.md)
 
-- [x] **13 · Settings → MeshCore → Tools → Radio settings** — Show frequency, bandwidth, SF and coding rate. Hide node identifiers. [Guide](src/content/docs/radio/tuning.md)
+- [x] **13 · Settings → MeshCore → Manage → Radio settings** — Show frequency, bandwidth, SF and coding rate. Hide node identifiers. [Guide](src/content/docs/radio/tuning.md)
 
 - [ ] **14 · Sensor → Telemetry history** — A selected measurement and a chart with several samples. Remove locations. [Guide](src/content/docs/telemetry/readings.md)
 
-- [x] **15 · Settings → App → Chat** — Text size, delivery display and App font, with the restore icon if available. [Guide](src/content/docs/settings/appearance.md)
+- [ ] **15 · Settings → App → Chats** — Text size, delivery display and App font, with the restore icon if available. [Guide](src/content/docs/settings/appearance.md)
 
 - [x] **16 · Settings → App → Backup and restore** — Section choices and both buttons, before opening a file or passphrase prompt. [Guide](src/content/docs/settings/backups.md)
 
@@ -95,7 +95,7 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [ ] **40 · Sensor alert** — Thresholds and a missing-reading interval before saving. [Guide](src/content/docs/telemetry/alerts.md)
 
-- [x] **41 · Statistics → Live radio trends** — At least three samples, with the noise and voltage summaries. [Guide](src/content/docs/insights/statistics.md)
+- [ ] **41 · Statistics → Live radio trends** — At least three samples, with the noise and voltage summaries. [Guide](src/content/docs/insights/statistics.md)
 
 - [x] **42 · Contact → Delivery insights** — Experimental prediction and How the estimate works. Insufficient history is fine. [Guide](src/content/docs/insights/delivery.md)
 
@@ -107,28 +107,28 @@ Checked items have a published illustration in the guide. Some show a simpler st
 
 - [ ] **45 · Custom variables** — List of variable names. Cover all sensitive values. [Guide](src/content/docs/tools/console.md)
 
-- [x] **46 · Advanced tools** — The menu before any payload entry, signing or sending. [Guide](src/content/docs/tools/packets.md)
+- [ ] **46 · Advanced tools** — The menu before any payload entry, signing or sending. [Guide](src/content/docs/tools/packets.md)
 
 - [x] **47 · Settings → App → Notification rules** — Quiet hours and cooldown controls with sample times. [Guide](src/content/docs/settings/notifications.md)
 
-- [x] **48 · Settings → App → Main tab toolbar** — Enabled icons and drag handles. [Guide](src/content/docs/settings/appearance.md)
+- [ ] **48 · Settings → App → Main tab toolbar** — Enabled icons and drag handles. [Guide](src/content/docs/settings/appearance.md)
 
 - [ ] **49 · Android launcher** — Hold the Meshbase icon to reveal shortcuts. Crop unrelated personal items. [Guide](src/content/docs/settings/android.md)
 
 - [x] **50 · Settings → MeshCore → Maintenance** — Only the menu of available actions. Do not open an identity, PIN or reset dialog. [Guide](src/content/docs/settings/maintenance.md)
 
-## Outdated after the 2026-12-22 Chats UI review
+## Recapture after the 2026-12-22 UI review
 
-These published captures show the earlier layout. Recapture them (sanitised, same states) when a device build is available:
+These screens changed. Published captures still show the earlier layout. Recapture them with the same states and the [capture guidelines](#capture-guidelines).
+
+### Chats
 
 - **03 · Chats home** (`chats/inbox.md`, `inbox.webp`) — chat rows with the timestamp on the title line, the favourite star beside the name and the tightened section spacing.
 - **22 · Chats → Unread** (`chats/inbox.md`, `unread.webp`) — the filtered list with the updated row layout and section spacing.
 - **23 · Chat insertion menu** (`chats/compose.md`, `insert.webp`) — the **Quick replies** heading and **Edit** button in place of the old settings sentence.
 - **24 · Incoming message** (`chats/reactions.md`, `reactions.webp`) — the long-press sheet with reactions and preview first, pinned actions, then the shortened facts.
-## Outdated after the 2026-12-22 UI review
 
-Recapture these published illustrations before the next release, keeping the
-existing captions and the [capture guidelines](#capture-guidelines).
+### Contacts and nearby scan
 
 - **06 · Contacts** ([guide](src/content/docs/contacts/directory.md)) — Contact
   list at a phone width: the type chip, location pin and favourite star now
@@ -146,11 +146,10 @@ existing captions and the [capture guidelines](#capture-guidelines).
 - **43 · LoRa nearby scan** ([guide](src/content/docs/tools/nearby.md)) —
   Existing results showing Answered scan and Recently heard with the shortened
   one-sentence notes above each card.
-## Replacements after the map and field-mode restyle
 
-The Field mode illustrations (09 and 32) were removed because the screen changed
-completely. The others stay published and are only slightly dated. Recapture each in Meshbase dark with the default green accent
-at a phone-sized portrait viewport and sanitise it as above:
+### Map and Field mode
+
+The Field mode illustrations (09 and 32) were removed because that screen changed completely.
 
 - **08 · Offline maps** — Medium area · Standard (z13), options expanded and center hidden, with the trimmed download and detail copy.
 - **09 · Field mode → top** — Connection card (link, radio name, normal-size battery line with its reading age and Refresh voltage), Mesh activity, then Phone location with the filled Get location button. Leave the fix cleared and hide the radio name.
@@ -160,3 +159,16 @@ at a phone-sized portrait viewport and sanitise it as above:
 - **35 · Trails** — Empty Trails screen with the trimmed GPX import line, Record trail and Import GPX.
 - **38 · Terrain profile** — Trimmed estimate and elevation-tile copy, Start and End positions, antenna heights and Add HGT tile.
 - **Coverage sessions start** (on the [Coverage guide](src/content/docs/maps/coverage.md)) — Before the first recording: foreground-only intro, Start recording and No saved sessions.
+
+### Settings and diagnostics
+
+- [ ] **51 · Settings → App** — Top of the App tab: logo, Notifications, Appearance (Theme, Accent, App font) and Chats (Message filters, Delivery status display, Text size, Open keyboard, Capitalize sentences, Quick replies). Replaces 15.
+- [ ] **52 · Settings → App → Main tab toolbar** — Updated rows with short hints and normal-size menu icons, showing checkboxes, drag handles and menus. Replaces 48.
+- [ ] **53 · Settings → MeshCore** — Connection card, then Manage, Device, Radio, Battery & storage, Network, Diagnostics and Maintenance. Show the battery row labelled as the last device-info reading. Hide identifiers.
+- [ ] **54 · Settings → MeshCore → Diagnostics → Statistics** — Battery in volts, uptime and TX/RX airtime as durations, with every packet counter. No existing item.
+- [ ] **55 · Signal info** — Three groups with the updated battery provenance ("last device info read") and shortened caveats. Replaces 12.
+- [ ] **56 · Settings → MeshCore → Diagnostics → Meshbase Insights** — Mesh health and first delivery summary with the shortened explanations. Replaces 10.
+- [ ] **57 · Meshbase Insights → Troubleshoot** — Expanded guidance with the shortened one-sentence suggestions. Replaces 11.
+- [ ] **58 · Settings → MeshCore → Diagnostics → Advanced tools** — The updated one-sentence banner and menu before any payload entry. Replaces 46.
+- [ ] **59 · Statistics → Live radio trends** — At least three samples with the shortened intro and memory-only caveat. Replaces 41.
+- [ ] **60 · Settings → MeshCore → Manage → Radio settings** — Network Auto-add row in words (for example `Chat, repeater · up to 1 hop`) and Advanced Tuning parameters row with `RX delay` and `airtime factor` labels. Hide identifiers. Supplements 13.

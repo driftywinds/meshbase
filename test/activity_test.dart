@@ -10,6 +10,7 @@ import 'package:meshcore_protocol/testing.dart';
 
 import 'radio_controller_test.dart'
     show contactFrame, scriptedTransport, selfInfoFrame;
+import 'test_fonts.dart';
 
 Future<(RadioController, FakeTransport)> _connected() async {
   final controller = RadioController(AppModel());
@@ -19,6 +20,11 @@ Future<(RadioController, FakeTransport)> _connected() async {
 }
 
 void main() {
+  setUpAll(() async {
+    await loadRobotoForTests();
+    await loadMonospaceForTests();
+  });
+
   test('pushes append to the activity log and emit typed events', () async {
     final (controller, transport) = await _connected();
     final advert = controller.events.firstWhere(
@@ -102,6 +108,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(strings.activityEmpty), findsOneWidget);
   });
+
+  testWidgets(
+    'a log RX entry uses one gutter and fits compactly on two lines at 360dp',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final (controller, transport) = await _connected();
+      transport.emit(<int>[
+        PushCode.logRxData,
+        0xF4, // -12 / 4 = -3.00 dB
+        0xBE, // -66 dBm
+        ...List<int>.filled(12, 0),
+      ]);
+      await tester.pump();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MeshbaseTheme.dark(),
+          home: ActivityPage(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final label = controller.activity.last.label;
+      final time = controller.activity.last.time;
+      final stamp =
+          '${time.hour.toString().padLeft(2, '0')}:'
+          '${time.minute.toString().padLeft(2, '0')}:'
+          '${time.second.toString().padLeft(2, '0')}';
+      expect(
+        tester.getTopLeft(find.text(stamp)).dx,
+        MeshbaseSpace.gutter + MeshbaseSpace.md,
+      );
+      expect(label, contains('Log RX'));
+      expect(label, contains('12 B'));
+      expect(label, contains('-3.00 dB'));
+      expect(label, contains('-66 dBm'));
+      expect(find.text(label), findsOneWidget);
+      final editable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      final lines = editable
+          .getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: label.length),
+          )
+          .map((box) => box.top)
+          .toSet()
+          .length;
+      expect(lines, 2);
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(controller.disconnect);
+    },
+  );
 
   test('self info names the board maximum TX power', () async {
     final transport = scriptedTransport();

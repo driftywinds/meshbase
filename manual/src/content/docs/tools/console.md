@@ -4,7 +4,7 @@ description: "Run a command on the connected companion or edit a firmware-provid
 sidebar: { order: 3 }
 ---
 
-Open **Settings → MeshCore → Tools**. Both tools here operate on the companion connected to this phone. To manage a repeater, sensor or room server over the mesh, use its [remote CLI transcript](/tools/remote-admin/#send-an-authorised-command).
+Open **Settings → MeshCore → Diagnostics**. Both tools here operate on the companion connected to this phone. To manage a repeater, sensor or room server over the mesh, use its [remote CLI transcript](/tools/remote-admin/#send-an-authorised-command).
 
 ## CLI console
 

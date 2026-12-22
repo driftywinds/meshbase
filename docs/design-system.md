@@ -59,8 +59,9 @@ heard age.
 - **Avatars are tonal**, never grey: the same node or channel looks the same in
   the chat list, the contact list, a thread and its detail page.
 - **Chat and contact rows** give the name the full title line, wrapping to two
-  lines when needed. Timestamps, ages, type chips and status icons sit in the
-  subtitle; only the unread badge or overflow action stays in the trailing slot.
+  lines when needed. A chat row puts its time at the end of the title line. Contact
+  ages, type chips and status icons sit in the subtitle, and only the unread badge
+  or overflow action stays in the trailing slot.
 - **Contact rows** keep route, short heard age and, only when reported,
   `last msg SNR +X dB` in compact wrapping fragments; an unavailable SNR is
   omitted, never shown as a placeholder, and the SNR is never ellipsized at
@@ -127,8 +128,8 @@ it.
   drag handle; unchecked rows stay in the pool below them. The three-dot menu
   is not listed. The four main tabs rebuild reactively from
   `AppModel.toolbarConfig`.
-- The group uses the normal `SectionHeader`, `MeshCard`, `ListTile`,
-  `Checkbox` and theme tokens, and fits a 360 dp phone width.
+- The group uses the normal `SectionHeader`, `MeshCard`, `Checkbox` and theme
+  tokens, and fits a 360 dp phone width.
 
 ## Logo and app icon
 

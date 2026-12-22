@@ -1013,6 +1013,7 @@ class ContactFactRow extends StatelessWidget {
       fontFamily: monospace ? 'monospace' : null,
       fontSize: monospace ? 13 : null,
     );
+    final hasAction = trailing != null || (copy != null && copy.isNotEmpty);
     final valueText = copy != null
         ? Semantics(
             label: '$label: $display',
@@ -1021,10 +1022,10 @@ class ContactFactRow extends StatelessWidget {
           )
         : Text(display, style: valueStyle);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         MeshbaseSpace.lg,
         MeshbaseSpace.xs,
-        MeshbaseSpace.xs,
+        hasAction ? MeshbaseSpace.xs : MeshbaseSpace.lg,
         MeshbaseSpace.xs,
       ),
       child: Row(
@@ -1034,7 +1035,7 @@ class ContactFactRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: MeshbaseSpace.xs),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Wrap(
                     spacing: MeshbaseSpace.md,

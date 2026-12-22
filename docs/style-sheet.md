@@ -70,6 +70,10 @@ the theme file. Check dark and light.
 
 ## 4. Type
 
+The theme names one font family everywhere: Roboto, or the font the user
+imported. A new component theme with a `TextStyle` must pass `fontFamily: font`,
+or that text falls back to the phone maker's font.
+
 Use `Theme.of(context).textTheme`. Never set a literal `fontSize`, except in
 terminal views and the unread badge.
 

@@ -148,7 +148,7 @@ void main() {
       expect(find.textContaining('8 of 10 eligible parts'), findsOneWidget);
       await tester.tap(find.text('How the estimate works'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Adding one success'), findsOneWidget);
+      expect(find.textContaining('pulled toward 50%'), findsOneWidget);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(store.enabled, isFalse);

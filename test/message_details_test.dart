@@ -859,7 +859,7 @@ void main() {
 
         await tester.longPress(find.text('second try'));
         await tester.pumpAndSettle();
-        expect(find.text('Sent 2 times'), findsOneWidget);
+        expect(find.text('Tried 2 times'), findsOneWidget);
         expect(find.text(strings.messageInfoSnrLabel), findsNothing);
         expect(find.text(strings.messageInfoPathLabel), findsNothing);
       },

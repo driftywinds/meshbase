@@ -104,6 +104,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('every component uses the chosen font', () {
+    for (final (font, expected) in <(String?, String)>[
+      (null, 'Roboto'),
+      ('Custom', 'Custom'),
+    ]) {
+      final theme = MeshbaseTheme.dark(font: font);
+      final styles = <TextStyle?>[
+        theme.textTheme.bodyMedium,
+        theme.appBarTheme.titleTextStyle,
+        theme.listTileTheme.titleTextStyle,
+        theme.listTileTheme.subtitleTextStyle,
+        theme.tabBarTheme.labelStyle,
+        theme.tabBarTheme.unselectedLabelStyle,
+        theme.navigationBarTheme.labelTextStyle?.resolve(<WidgetState>{}),
+        theme.filledButtonTheme.style?.textStyle?.resolve(<WidgetState>{}),
+        theme.outlinedButtonTheme.style?.textStyle?.resolve(<WidgetState>{}),
+        theme.textButtonTheme.style?.textStyle?.resolve(<WidgetState>{}),
+      ];
+      for (final style in styles) {
+        expect(style?.fontFamily, expected);
+      }
+    }
+  });
+
+  testWidgets('short card content starts at the leading edge', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: const Scaffold(body: MeshCard(children: <Widget>[Text('Hi')])),
+      ),
+    );
+    expect(tester.getTopLeft(find.text('Hi')).dx, MeshbaseSpace.gutter);
+  });
+
   test('colours come from the theme, never from a literal', () {
     final literal = RegExp(r'\bColor\(0x|\bColor\.from|\bColors\.');
     final offenders = <String>[

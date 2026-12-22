@@ -4,6 +4,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart';
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
+import '../../core/chat_message.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import 'radio_trends_page.dart';
@@ -108,12 +109,12 @@ class _StatsPageState extends State<StatsPage> {
                   MeshCard(
                     children: <Widget>[
                       _row(
-                        strings.batteryLabel,
-                        strings.statsMV(_core!.batteryMv),
+                        strings.batteryLiveStatsLabel,
+                        formatVolts(_core!.batteryMv),
                       ),
                       _row(
                         strings.uptimeRow,
-                        strings.statsSeconds(_core!.uptimeSeconds),
+                        formatDuration(Duration(seconds: _core!.uptimeSeconds)),
                       ),
                       _row(strings.errFlagsRow, '${_core!.errFlags}'),
                       _row(
@@ -142,11 +143,11 @@ class _StatsPageState extends State<StatsPage> {
                       ),
                       _row(
                         strings.txAirRow,
-                        strings.statsSeconds(_link!.txAirSeconds),
+                        formatDuration(Duration(seconds: _link!.txAirSeconds)),
                       ),
                       _row(
                         strings.rxAirRow,
-                        strings.statsSeconds(_link!.rxAirSeconds),
+                        formatDuration(Duration(seconds: _link!.rxAirSeconds)),
                       ),
                     ],
                   ),
