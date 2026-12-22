@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
@@ -145,7 +146,7 @@ class _ContactQrPageState extends State<ContactQrPage>
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.contactQrTitle),
+        title: AdaptiveTitle(strings.contactQrTitle),
         bottom: TabBar(
           controller: _tabs,
           tabs: <Widget>[

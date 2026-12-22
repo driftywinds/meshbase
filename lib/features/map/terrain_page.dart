@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/strings.dart';
 import 'map_markers.dart';
@@ -210,7 +211,7 @@ class _TerrainPageState extends State<TerrainPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.fieldLayersTerrainProfile),
+        title: AdaptiveTitle(strings.fieldLayersTerrainProfile),
         actions: const [ManualHelpButton(ManualTopic.terrain)],
       ),
       body: SafeArea(

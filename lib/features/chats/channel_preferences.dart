@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/app_model.dart';
 import '../../core/app_store.dart';
@@ -27,7 +28,7 @@ class ChannelPreferences extends StatelessWidget {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.channelSettings),
+        title: AdaptiveTitle(strings.channelSettings),
         actions: const [ManualHelpButton(ManualTopic.channels)],
       ),
       body: SafeArea(

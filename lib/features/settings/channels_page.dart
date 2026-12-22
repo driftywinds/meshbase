@@ -7,6 +7,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
     show ChannelInfo, hashtagChannelKey;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -69,7 +70,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
             }
 
             return Scaffold(
-              appBar: AppBar(title: Text(strings.scanChannelQr)),
+              appBar: AppBar(title: AdaptiveTitle(strings.scanChannelQr)),
               body: SafeArea(
                 child:
                     widget.scannerBuilder?.call(page, detected) ??
@@ -342,8 +343,9 @@ class _ChannelsPageState extends State<ChannelsPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.channelsTitle),
+      appBar: actionAppBar(
+        context,
+        title: strings.channelsTitle,
         actions: <Widget>[
           const ManualHelpButton(ManualTopic.channels),
           IconButton(

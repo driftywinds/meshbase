@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -201,7 +202,7 @@ class TraceBrowser extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.fieldLayersObservedPaths)),
+      appBar: AppBar(title: AdaptiveTitle(strings.fieldLayersObservedPaths)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

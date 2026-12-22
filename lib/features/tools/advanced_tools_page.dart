@@ -5,6 +5,7 @@ import 'package:meshcore_protocol/meshcore_protocol.dart'
     show Commands, Frame, maxFrameSize, parseCayenneLpp;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
 import '../../core/error_text.dart';
@@ -42,7 +43,7 @@ class AdvancedToolsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.advancedToolsTitle)),
+      appBar: AppBar(title: AdaptiveTitle(strings.advancedToolsTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
         children: <Widget>[

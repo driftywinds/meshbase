@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart' show MeshAvatar;
 import 'package:meshbase/core/app_model.dart'
     show AppModel, ContactView, RadioConnection;
 import 'package:meshbase/core/chat_library.dart';
@@ -28,6 +30,54 @@ String _draft(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
 void main() {
+  testWidgets('long thread names and paths stay readable and tappable at 2x', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const name = 'Hilltop emergency communications repeater';
+    const path = 'Path: Ridge via northern relay station';
+    var opens = 0;
+    await tester.pumpWidget(
+      _app(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 820),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: ChatThreadPage(
+            threadKey: 'contact:hilltop',
+            title: name,
+            subtitle: path,
+            isChannel: false,
+            onTitleTap: () => opens++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final bar = tester.getRect(find.byType(AppBar));
+    for (final label in [name, path]) {
+      final text = find.text(label);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        isFalse,
+      );
+      final bounds = tester.getRect(text);
+      expect(bounds.top, greaterThanOrEqualTo(bar.top));
+      expect(bounds.bottom, lessThanOrEqualTo(bar.bottom));
+    }
+    expect(
+      tester.getBottomLeft(find.text(name)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text(path)).dy),
+    );
+    await tester.tap(find.byType(MeshAvatar));
+    await tester.tapAt(tester.getTopLeft(find.text(name)) + const Offset(8, 8));
+    expect(opens, 2);
+  });
+
   testWidgets('composer keyboard preferences apply only in chats', (
     tester,
   ) async {

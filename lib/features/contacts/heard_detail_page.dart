@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
@@ -63,7 +64,7 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
         );
         return Scaffold(
           appBar: AppBar(
-            title: Text(node.displayName),
+            title: AdaptiveTitle(node.displayName),
             actions: const [ManualHelpButton(ManualTopic.heard)],
           ),
           body: ListView(

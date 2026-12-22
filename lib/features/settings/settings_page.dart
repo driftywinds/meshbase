@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/theme/motion.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -111,7 +112,7 @@ class _SettingsPageState extends State<SettingsPage>
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.tabSettings),
+        title: AdaptiveTitle(strings.tabSettings),
         actions: <Widget>[
           ListenableBuilder(
             listenable: _tabs,

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
@@ -349,7 +350,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AdaptiveTitle(
           widget.areaPicker != null
               ? strings.locationPickerChooseMapCenter
               : strings.locationPickerTitle,

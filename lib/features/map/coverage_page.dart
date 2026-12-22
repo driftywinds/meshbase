@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/location/device_location.dart';
 import '../../core/radio/radio_controller.dart';
@@ -183,7 +184,7 @@ class _CoveragePageState extends State<CoveragePage>
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.coverageCoverageSessions),
+        title: AdaptiveTitle(strings.coverageCoverageSessions),
         actions: const [ManualHelpButton(ManualTopic.coverage)],
       ),
       body: SafeArea(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -62,7 +63,7 @@ class LoraScanPage extends StatelessWidget {
         ? model
         : Listenable.merge(<Listenable>[model, session]);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.loraScanTitle)),
+      appBar: AppBar(title: AdaptiveTitle(strings.loraScanTitle)),
       body: ListenableBuilder(
         listenable: listenable,
         builder: (BuildContext context, Widget? _) => _LoraScanBody(

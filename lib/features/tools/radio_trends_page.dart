@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
@@ -142,7 +143,7 @@ class _RadioTrendsPageState extends State<RadioTrendsPage>
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.radioTrendsLiveRadioTrends)),
+      appBar: AppBar(title: AdaptiveTitle(strings.radioTrendsLiveRadioTrends)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),

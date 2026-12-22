@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -91,7 +92,7 @@ class _ContactsPageState extends State<ContactsPage> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(strings.tabContacts),
+            title: AdaptiveTitle(strings.tabContacts),
             actions: <Widget>[
               MainTabToolbar(
                 manualTopic: ManualTopic.add,

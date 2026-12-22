@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/strings.dart';
 
@@ -150,7 +151,7 @@ class _CoverageHeatmapState extends State<CoverageHeatmap> {
     )!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.coverageHeatmapCoverageHeatmap),
+        title: AdaptiveTitle(strings.coverageHeatmapCoverageHeatmap),
         actions: const [ManualHelpButton(ManualTopic.coverage)],
       ),
       body: SafeArea(

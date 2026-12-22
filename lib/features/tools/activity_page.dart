@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -41,7 +42,7 @@ class _ActivityPageState extends State<ActivityPage> {
     final entries = widget.controller.activity;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.activityTitle),
+        title: AdaptiveTitle(strings.activityTitle),
         actions: <Widget>[
           TextButton(
             onPressed: entries.isEmpty

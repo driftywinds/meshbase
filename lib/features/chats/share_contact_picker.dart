@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/app_model.dart';
 import '../../core/contact_qr.dart';
 import '../../core/strings.dart';
@@ -58,7 +59,7 @@ class _ShareContactPickerState extends State<ShareContactPicker> {
         )
         .toList();
     return Scaffold(
-      appBar: AppBar(title: Text(strings.shareContactAction)),
+      appBar: AppBar(title: AdaptiveTitle(strings.shareContactAction)),
       body: SafeArea(
         child: Column(
           children: [

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
@@ -72,7 +73,7 @@ class _CustomVarsPageState extends State<CustomVarsPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.customVarsTitle),
+        title: AdaptiveTitle(strings.customVarsTitle),
         actions: <Widget>[
           IconButton(
             tooltip: strings.refreshAction,

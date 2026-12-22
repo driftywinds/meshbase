@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/app_store.dart';
 import '../../core/document_save.dart';
@@ -296,8 +297,9 @@ class _DashboardState extends State<SensorDashboard> {
           ..sort();
     final theme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.telemetryDashboardCompareReadings),
+      appBar: actionAppBar(
+        context,
+        title: strings.telemetryDashboardCompareReadings,
         actions: [
           IconButton(
             tooltip: strings.telemetryDashboardCopyCSV2,
