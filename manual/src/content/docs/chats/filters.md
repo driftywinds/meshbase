@@ -48,6 +48,8 @@ The review list keeps only the latest 200 matches across conversations. Older en
 3. Tap **Enable deletion**. At the next app launch or radio sync, Meshbase deletes messages older than the selected period using the phone's receipt time.
 4. To stop future deletions, choose **Keep forever** and **Turn off**. Keeping everything is the default.
 
+![30 days selected in Message retention before enabling deletion](/screens/retention-preview.webp)
+
 Unread, hidden and restored messages can expire. Starred messages, queued or sending messages, drafts and direct chats are protected from this channel cleanup. Star important instructions before enabling deletion.
 
 Retention stays on this installation and is excluded from backups. Turning it off cannot recover expired history. **Clear all messages** in a conversation is a separate, immediate deletion after confirmation.

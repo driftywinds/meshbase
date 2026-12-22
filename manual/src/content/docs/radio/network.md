@@ -18,6 +18,8 @@ Open **Session flood scope**. The **Flood scope** dialog shows the default name 
 - **Send unscoped** selects unscoped flooding for this session.
 - **Set session key** accepts a 16-byte key written as 32 hexadecimal digits.
 
+![Flood scope choices for using the default, sending unscoped or setting a session key](/screens/flood-scope.webp)
+
 These actions set a preference for subsequent traffic. They don't send a test message. After a temporary test, choose **Use default scope**. Check your selection again after reconnecting.
 
 ### For future sessions

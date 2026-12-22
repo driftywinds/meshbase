@@ -26,6 +26,8 @@ Open **Settings → MeshCore → Tools → Field mode**. The dashboard groups la
 3. Tap **Save private waypoint** once. Look for **Saved on this phone** and the timestamped label. This stores the displayed point in the phone’s local waypoint library.
 4. Tap **Private waypoints** under **Map tools** to open the list on the map. Use [Browse private waypoints](/maps/layers-and-paths/) to focus or remove the pin.
 
+![Phone location with the coordinates hidden, reported accuracy and Save private waypoint](/screens/phone-fix.webp)
+
 For example, save your starting point before leaving a vehicle. Later, open the saved waypoint and compare it with **Go to my location** on the map. The two points can help you orient yourself. Meshbase does not calculate a return route.
 
 :::tip

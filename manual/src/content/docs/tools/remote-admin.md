@@ -32,6 +32,8 @@ A repeater or sensor can appear under Chats because it has a command history. It
 
 Select **Admin → Request status**. The **Response** dialog shows printable text when possible and hexadecimal bytes otherwise. The format depends on the remote firmware.
 
+![Admin actions after login including Request status, CLI transcript and Log out](/screens/admin-actions.webp)
+
 After reconnecting, Meshbase asks the companion which remote sessions still exist. A restored session does not report the permissions granted by the remote node. If you can open a room but posts receive no response, check posting permission with its operator. Guest access can allow login without posting. Command access can also require a separate administrator role.
 
 ## Send an authorised command

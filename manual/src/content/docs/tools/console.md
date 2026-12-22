@@ -25,6 +25,8 @@ The console passes the command to the connected radio. A configuration change ma
 3. Enter only the new value. Meshbase supplies the variable name and separator. Tap **Save**.
 4. The list reloads from the radio. Check that the row now shows the intended value. To undo an edit, open the same row, restore the old value and verify again.
 
+![Custom variables when the connected radio reports none](/screens/custom-variables.webp)
+
 **The radio reports no custom variables** means the companion returned no editable entries. This screen edits existing rows only. If the list fails to load, restore the connection and refresh before assuming a variable is absent.
 
 For the local companion's own sensors, open **Advanced tools → Self telemetry**. Use **Telemetry history** there to review [saved readings](/telemetry/readings/) for this radio.

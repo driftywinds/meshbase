@@ -12,6 +12,8 @@ Open **Settings → MeshCore → Tools → Radio settings** with your companion 
 2. Enter the name you want the radio to advertise and tap **Save**. Keep it within 31 UTF-8 bytes. Plain English letters take one byte each, while many other characters use several.
 3. Check the name in the device summary. To announce the change now, send one advert.
 
+![Radio settings showing Node name, Location and the two advert actions. Private values hidden](/screens/node-adverts.webp)
+
 A name can be shared by several nodes. Compare the public key when confirming whose advert you received. Editing a remote contact on your phone does not rename that person's radio.
 
 ## Set a fixed position

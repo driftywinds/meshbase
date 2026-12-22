@@ -22,6 +22,8 @@ This switch controls notifications for all sensor rules. The next step defines w
 4. Choose **No stale alert** or a **No reading for** interval of 1, 6, 12, 24, 48 or 168 hours. You can leave both numeric limits blank for a stale-only rule.
 5. Tap **Save**. Saving starts the stale timer. The next matching reading evaluates the limits.
 
+![Sensor alert editor with voltage thresholds and the stale reading selector before saving](/screens/sensor-alert.webp)
+
 :::tip
 For a temperature probe, set **Alert below** to **5**, **Alert above** to **30** and **No reading for 6 h**. The first reading of 31 °C can trigger an alert. Another reading of 32 °C stays on the same side and does not repeat it. A reading of 30 °C is back within range. A later 31 °C can trigger a new alert, subject to your notification rules.
 :::

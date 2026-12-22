@@ -13,6 +13,8 @@ Use **Map → Field layers → Coverage session** to answer “Where did this ra
 3. Wait for GPS updates and watch the sample count. Meshbase records a sample when the companion supplies an incoming packet log and the phone has a valid location fix no more than 30 seconds old.
 4. Tap **Stop recording**, then **Save … samples on phone**. The button shows your count. Choose **Discard** to drop the unsaved measurements.
 
+![Coverage sessions before the first recording, with Start recording and no saved sessions](/screens/coverage-start.webp)
+
 Recording stops when the app leaves the foreground, updates stop or the session reaches **500 samples**. Leaving the page discards unsaved points. Save the current session before starting another.
 
 The log stores phone position, reported accuracy, fix time, reception time, received signal strength (RSSI) and signal-to-noise ratio (SNR). It omits packet contents. The recorder does not transmit probe packets.

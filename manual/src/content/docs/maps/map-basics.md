@@ -13,6 +13,8 @@ Open **Map** in the main navigation. Meshbase draws your radio and saved contact
 3. Check the type, position, age and path information on the card. Tap **Center** to zoom to the point or **Copy** to copy the displayed latitude and longitude.
 4. Use **Details** to inspect the contact. **Open chat** opens the conversation or command transcript for the node type. Close the card to bring back the map controls.
 
+![Selected chat marker card with Open chat, Details, Center and Copy. Name and position hidden](/screens/node-card.webp)
+
 The search looks through your contacts. To choose an area by coordinates for a download, use the [offline map picker](/maps/offline-maps/).
 
 ## Understand the markers

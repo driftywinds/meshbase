@@ -8,6 +8,8 @@ Both manual connections are **Experimental**. Use a companion that exposes the m
 
 Open **Settings → MeshCore → Connect radio**. If you are already connected, disconnect first. Finish or cancel any Bluetooth scan. The two experimental buttons appear below **Scan for radios** when the radio is disconnected and no connection is in progress.
 
+![Connect radio with the experimental TCP and USB choices below Scan for radios](/screens/manual-links.webp)
+
 :::caution
 A successful manual connection replaces the remembered Bluetooth link. Neither manual transport starts the Bluetooth foreground service or reconnects automatically. If the cable comes out or the network changes, reconnect manually. To restore Bluetooth reconnect, [scan for and connect to the Bluetooth radio again](/radio/bluetooth/).
 :::
