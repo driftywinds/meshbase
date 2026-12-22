@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -2042,7 +2043,11 @@ class MapPageState extends State<MapPage> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
-          MainTabToolbar(model: widget.model, controller: widget.controller),
+          MainTabToolbar(
+            manualTopic: ManualTopic.map,
+            model: widget.model,
+            controller: widget.controller,
+          ),
         ],
       ),
       body: ListenableBuilder(

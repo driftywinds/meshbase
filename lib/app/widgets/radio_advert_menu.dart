@@ -7,17 +7,24 @@ import '../../core/error_text.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
 import '../theme/meshbase_theme.dart';
+import 'manual_help.dart';
 import 'meshbase_popup_menu_button.dart';
 
-enum RadioAdvertAction { zeroHop, flood, clipboard }
+enum RadioAdvertAction { zeroHop, flood, clipboard, manual }
 
 /// Top-bar advert actions shared by the four main tabs through the main-tab
 /// toolbar. The menu is always present and is never part of the
 /// configurable icon pool.
 class RadioAdvertMenu extends StatelessWidget {
-  const RadioAdvertMenu({required this.model, this.controller, super.key});
+  const RadioAdvertMenu({
+    required this.model,
+    required this.manualTopic,
+    this.controller,
+    super.key,
+  });
 
   final AppModel model;
+  final ManualTopic manualTopic;
   final RadioController? controller;
 
   @override
@@ -50,11 +57,23 @@ class RadioAdvertMenu extends StatelessWidget {
                 label: strings.advertToClipboardOption,
               ),
             ),
+            const PopupMenuDivider(),
+            PopupMenuItem<RadioAdvertAction>(
+              value: RadioAdvertAction.manual,
+              child: _MenuRow(
+                icon: Icons.help_outline,
+                label: strings.userManual,
+              ),
+            ),
           ],
     );
   }
 
   Future<void> _run(BuildContext context, RadioAdvertAction action) async {
+    if (action == RadioAdvertAction.manual) {
+      await openManual(context, manualTopic);
+      return;
+    }
     if (action == RadioAdvertAction.clipboard) {
       await _copyContact(context);
       return;

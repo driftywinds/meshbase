@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/unread_count_badge.dart';
 import '../../core/app_model.dart';
@@ -94,6 +95,7 @@ class _ChatsPageState extends State<ChatsPage> {
             ),
             actions: [
               MainTabToolbar(
+                manualTopic: ManualTopic.inbox,
                 model: model,
                 controller: controller,
                 leading: [

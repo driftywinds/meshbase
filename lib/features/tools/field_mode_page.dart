@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../core/app_model.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
@@ -433,6 +434,7 @@ class _FieldModePageState extends State<FieldModePage>
       child: Scaffold(
         appBar: AppBar(
           title: Text(strings.settingsFieldMode),
+          actions: const [ManualHelpButton(ManualTopic.fieldMode)],
           leading: IconButton(
             tooltip: strings.fieldModeExitFieldMode,
             icon: const Icon(Icons.close),

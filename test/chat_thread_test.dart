@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
@@ -1433,6 +1434,43 @@ void main() {
         expect(retried, <String>['failed', 'failed']);
       },
     );
+
+    testWidgets('thread help opens only the guide for its thread type', (
+      tester,
+    ) async {
+      const channel = MethodChannel('com.dw.meshbase/manual');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final paths = <Object?>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        paths.add(call.arguments);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      for (final (type, path) in [
+        ('contact', '/chats/compose/'),
+        ('channel', '/chats/channels/'),
+        ('cli', '/tools/console/'),
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              threadKey: '$type:private',
+              title: 'Private name',
+              isChannel: type == 'channel',
+              isCli: type == 'cli',
+              onMenuSelected: (_) =>
+                  fail('Help must not trigger a radio action'),
+            ),
+          ),
+        );
+        await tester.tap(find.byTooltip(strings.moreTooltip));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(strings.userManual));
+        await tester.pumpAndSettle();
+        expect(paths.single, path);
+        paths.clear();
+      }
+    });
 
     testWidgets('the overflow menu offers the right actions per thread kind', (
       tester,

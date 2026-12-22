@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/document_save.dart';
 import '../../core/location/device_location.dart';
@@ -303,7 +304,10 @@ class _TrailPageState extends State<TrailPage> with WidgetsBindingObserver {
         if (!didPop) _finish(strings.trailSaveOrDiscardYourTrailBefore);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(strings.fieldLayersTrails)),
+        appBar: AppBar(
+          title: Text(strings.fieldLayersTrails),
+          actions: const [ManualHelpButton(ManualTopic.trails)],
+        ),
         body: SafeArea(
           child: AbsorbPointer(
             absorbing: busy,

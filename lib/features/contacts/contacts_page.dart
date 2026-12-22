@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
+import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
 import '../../core/app_model.dart';
@@ -93,6 +94,7 @@ class _ContactsPageState extends State<ContactsPage> {
             title: Text(strings.tabContacts),
             actions: <Widget>[
               MainTabToolbar(
+                manualTopic: ManualTopic.add,
                 model: widget.model,
                 controller: widget.controller,
               ),

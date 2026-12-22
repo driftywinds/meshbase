@@ -135,6 +135,7 @@ Future<void> _expectAdvertMenu(
       strings.advertZeroHopOption,
       strings.advertFloodRoutedOption,
       strings.advertToClipboardOption,
+      strings.userManual,
     ],
   );
 }
@@ -188,6 +189,7 @@ void main() {
             strings.shareMyContact,
             strings.signedMessages,
             strings.muteConversation,
+            strings.userManual,
             strings.clearAllMessages,
           ],
         );
