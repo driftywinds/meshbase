@@ -4,7 +4,7 @@ description: "Choose the right actions for chat nodes, room servers, repeaters a
 sidebar: { order: 5 }
 ---
 
-Tap a row in **Contacts** to open its details. Check **Type** first. A missing Message button can be normal even with a healthy radio connection.
+Tap a row in **Contacts** to open its details. The top shows the name, type chip, last-heard age and route. After the **Message** button (or a note explaining why chat is unavailable), the page puts **Delivery insights** for chat contacts, **Admin** for repeaters, room servers and sensors, then **Node tools** and **Details**. **Reset path** and **Remove contact** are last. A missing Message button can be normal even with a healthy radio connection; the type chip and **Details → Type** show why.
 
 | Type | Start here |
 | --- | --- |
@@ -41,6 +41,6 @@ For a quiet sensor, first check the connection and [outbound route](/contacts/pa
 
 ## Manage a node you operate
 
-On a repeater, room server or sensor, choose **Admin → Log in**. After a successful login, **Request status**, **CLI transcript** on supported firmware, and **Log out** become available. A successful room login doesn't guarantee administrator rights. See [Remote administration](/tools/remote-admin/) before issuing commands.
+On a repeater, room server or sensor, the **Admin** card sits directly below the top message or note. Choose **Admin → Log in**. After a successful login, **Request status**, **CLI transcript** on supported firmware, and **Log out** become available. A successful room login doesn't guarantee administrator rights. See [Remote administration](/tools/remote-admin/) before issuing commands.
 
 **Binary request** and **Anonymous request** are for specific node applications with a known request format. See [Packet tools](/tools/packets/) for that workflow. They aren't needed for a normal message or telemetry reading.

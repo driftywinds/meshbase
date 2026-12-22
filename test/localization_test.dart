@@ -51,8 +51,8 @@ void main() {
       en.messageInfoPathValue(1, 2, 65),
       '1 hop · 2-byte hashes · encoded 0x41',
     );
-    expect(en.messageInfoAttemptValue(1), 'Sent once');
-    expect(en.messageInfoAttemptValue(3), 'Sent 3 times');
+    expect(en.messageInfoAttemptValue(1), 'Tried once');
+    expect(en.messageInfoAttemptValue(3), 'Tried 3 times');
     expect(en.chatsUnreadNone, 'Unread');
     expect(en.reactionsYouReacted('👍'), 'You reacted 👍');
     expect(en.reactionsContactReacted('Ada', '👍'), 'Ada reacted 👍');

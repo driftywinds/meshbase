@@ -851,7 +851,7 @@ void main() {
 
         await tester.longPress(find.text('first try'));
         await tester.pumpAndSettle();
-        expect(find.text('Sent once'), findsOneWidget);
+        expect(find.text('Tried once'), findsOneWidget);
         expect(find.text(strings.messageInfoSnrLabel), findsNothing);
         expect(find.text(strings.messageInfoPathLabel), findsNothing);
         await tester.tapAt(const Offset(10, 10));

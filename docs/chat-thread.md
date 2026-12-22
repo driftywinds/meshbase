@@ -244,8 +244,8 @@ reported** instead of a zero or a plausible default.
   matched an ACK for a direct send, and failed means no confirmation by the
   radio's timeout or a local failure. Channel and CLI status is only the local
   send state and never a recipient ACK; "Delivered" and "Read" are never used.
-- **Attempt** — the total number of tries in words (`Sent once`,
-  `Sent 3 times`). The firmware attempt byte is zero-based and increments on
+- **Attempt** — the total number of tries in words (`Tried once`,
+  `Tried 3 times`). The firmware attempt byte is zero-based and increments on
   retry, so the card shows the stored value plus one.
 - **Sender context** — a channel message shows its claimed sender name exactly
   as received and labels it with the red claimed-sender shield (an unclaimed

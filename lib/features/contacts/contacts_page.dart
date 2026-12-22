@@ -612,9 +612,13 @@ class _ContactRow extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // Type chip, location pin and favourite star share the status Wrap,
+        // so they sit on the same line as the status fragments when they fit
+        // and wrap to the next run when they do not.
+        subtitle: Wrap(
+          spacing: MeshbaseSpace.sm,
+          runSpacing: MeshbaseSpace.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             _ContactStatusLine(
               key: ValueKey<String>('contact-status-${contact.id}'),
@@ -625,30 +629,16 @@ class _ContactRow extends StatelessWidget {
             ),
             if (contact.type == ContactType.repeater ||
                 contact.type == ContactType.roomServer ||
-                contact.type == ContactType.sensor ||
-                hasPlace ||
-                contact.favourite)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Wrap(
-                  spacing: MeshbaseSpace.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    if (contact.type == ContactType.repeater ||
-                        contact.type == ContactType.roomServer ||
-                        contact.type == ContactType.sensor)
-                      MeshChip(label: contact.typeLabel),
-                    if (hasPlace)
-                      Icon(
-                        Icons.place_outlined,
-                        size: 16,
-                        color: palette.textSecondary,
-                      ),
-                    if (contact.favourite)
-                      Icon(Icons.star, size: 16, color: palette.accent),
-                  ],
-                ),
+                contact.type == ContactType.sensor)
+              MeshChip(label: contact.typeLabel),
+            if (hasPlace)
+              Icon(
+                Icons.place_outlined,
+                size: 16,
+                color: palette.textSecondary,
               ),
+            if (contact.favourite)
+              Icon(Icons.star, size: 16, color: palette.favourite),
           ],
         ),
         trailing: MeshbasePopupMenuButton<_RowAction>(

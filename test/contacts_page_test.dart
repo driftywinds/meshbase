@@ -446,6 +446,52 @@ void main() {
       expect(find.text('heard 40m'), findsOneWidget);
     });
 
+    testWidgets(
+      'row status, type chip, pin and star share the line when they fit',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 1200);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final model = AppModel(
+          contacts: <ContactView>[
+            ContactView(
+              id: 'all-inline',
+              name: 'All inline',
+              type: ContactType.repeater,
+              publicKeyHex: List<String>.filled(64, 'e').join(),
+              lastAdvert: DateTime.now().subtract(const Duration(minutes: 12)),
+              outPathLen: 0x04,
+              latE6: 223572,
+              lonE6: 11416923,
+              flags: 0x01,
+            ),
+          ],
+        );
+        await tester.pumpWidget(_app(model));
+        await tester.pumpAndSettle();
+
+        final status = find.byKey(
+          const ValueKey<String>('contact-status-all-inline'),
+        );
+        final statusRect = tester.getRect(status);
+        final parts = <Finder>[
+          find.text('Repeater'),
+          find.byIcon(Icons.place_outlined),
+          find.byIcon(Icons.star),
+        ];
+        for (final part in parts) {
+          final rect = tester.getRect(part);
+          // Same run: the vertical spans of the status fragments, chip and
+          // icons overlap instead of the chip getting a row of its own below.
+          expect(rect.top, lessThan(statusRect.bottom));
+          expect(rect.bottom, greaterThan(statusRect.top));
+          expect(rect.center.dy, closeTo(statusRect.center.dy, 4));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     test('the last msg SNR label carries dB and an explicit sign', () {
       expect(strings.lastMsgSnr(7.25), 'last msg SNR +7.3 dB');
       expect(strings.lastMsgSnr(0), 'last msg SNR +0.0 dB');
@@ -635,8 +681,13 @@ void main() {
 
         final status = tester.widget<Text>(find.text('heard 12m'));
         expect(status.style?.color, palette.textSecondary);
-        final star = tester.widget<Icon>(find.byIcon(Icons.star).first);
-        expect(star.color, palette.accent);
+        final star = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.byIcon(Icons.star),
+          ),
+        );
+        expect(star.color, palette.favourite);
 
         // Partially swipe a non-chat row to expose its unavailable-message
         // background; its colour must come from the active light palette.
@@ -1033,7 +1084,8 @@ void main() {
       await tester.pump();
 
       expect(model.contactById('mc-c')?.pathDirect, isFalse);
-      expect(find.text(strings.pathUnknown), findsOneWidget);
+      // The hero route and the Details Connection row both show the flood path.
+      expect(find.text(strings.pathUnknown), findsNWidgets(2));
     });
 
     testWidgets('removing a contact asks first and then removes it', (

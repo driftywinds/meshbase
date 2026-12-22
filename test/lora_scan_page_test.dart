@@ -144,6 +144,31 @@ ContactView _contact({
 );
 
 void main() {
+  test(
+    'scan explanations are one short sentence each and keep the caveats',
+    () {
+      final notes = <String>[
+        strings.loraScanIntro,
+        strings.loraScanAnsweredNote,
+        strings.loraScanRecentlyHeardNote,
+      ];
+      for (final note in notes) {
+        expect(RegExp(r'[.!?](\s|$)').allMatches(note).length, 1, reason: note);
+        expect(note.length, lessThanOrEqualTo(120), reason: note);
+      }
+      expect(strings.loraScanIntro, contains('12 seconds'));
+      expect(strings.loraScanIntro, contains('only answering nodes'));
+      expect(strings.loraScanIntro, contains('Answered'));
+      expect(strings.loraScanAnsweredNote, contains('Local SNR'));
+      expect(strings.loraScanAnsweredNote, contains('remote SNR'));
+      expect(strings.loraScanAnsweredNote, contains('answerer'));
+      expect(
+        strings.loraScanRecentlyHeardNote,
+        contains('not necessarily answer'),
+      );
+    },
+  );
+
   testWidgets(
     'disconnected: explains the offline state, disables scan and lists advert-heard contacts honestly',
     (WidgetTester tester) async {
@@ -168,7 +193,9 @@ void main() {
 
       expect(find.text(strings.loraScanTitle), findsOneWidget);
       expect(find.text(strings.loraScanDisconnected), findsOneWidget);
+      expect(find.text(strings.loraScanIntro), findsOneWidget);
       expect(find.text(strings.loraScanAnsweredTitle), findsOneWidget);
+      expect(find.text(strings.loraScanAnsweredNote), findsOneWidget);
       expect(find.text(strings.loraScanAnsweredIdle), findsOneWidget);
       expect(find.text(strings.loraScanRecentlyHeardTitle), findsOneWidget);
       expect(find.text(strings.loraScanRecentlyHeardNote), findsOneWidget);
