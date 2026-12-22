@@ -73,13 +73,26 @@ void main() {
       expect(
         xml,
         contains(
-          '<monochrome android:drawable="@mipmap/ic_launcher_foreground"',
+          '<monochrome android:drawable="@drawable/ic_launcher_monochrome"',
         ),
       );
       expect(xml, contains('<background'));
       expect(xml, contains('<foreground'));
     }
   });
+
+  test('the themed launcher layer is the bare logo, not the icon tile', () {
+    // Launchers tint this layer by alpha alone. An opaque tile behind the
+    // globe turns the whole icon into one solid block.
+    final layer = File(
+      'android/app/src/main/res/drawable/ic_launcher_monochrome.xml',
+    ).readAsStringSync();
+    final logo = File('assets/meshbase-logo.svg').readAsStringSync();
+    final path = RegExp(' d="([^"]+)"').firstMatch(logo)!.group(1)!;
+    expect(RegExp('<path').allMatches(layer), hasLength(1));
+    expect(layer, contains('android:pathData="$path"'));
+  });
+
   test(
     'wallpaper accents keep semantic surfaces, retain contrast and are opt in',
     () async {
