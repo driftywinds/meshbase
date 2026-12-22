@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/chat_library.dart';
 import '../../core/strings.dart';
 
@@ -47,7 +48,7 @@ class _QuickRepliesPageState extends State<QuickRepliesPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.templateTitle)),
+      appBar: AppBar(title: AdaptiveTitle(strings.templateTitle)),
       body: SafeArea(
         child: Form(
           key: _form,

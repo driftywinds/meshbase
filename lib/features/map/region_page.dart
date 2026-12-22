@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_alert_dialog.dart';
 import '../../core/location/device_location.dart';
@@ -282,7 +283,7 @@ class _RegionPageState extends State<RegionPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.mapOfflineMaps),
+        title: AdaptiveTitle(strings.mapOfflineMaps),
         actions: const [ManualHelpButton(ManualTopic.offline)],
       ),
       body: SafeArea(

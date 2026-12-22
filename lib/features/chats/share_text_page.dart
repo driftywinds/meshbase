@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/app_model.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -26,7 +27,7 @@ class ShareTextPage extends StatelessWidget {
         ];
         final library = radio.store?.library ?? ComposerDrafts.session;
         return Scaffold(
-          appBar: AppBar(title: Text(strings.shareTextShareText)),
+          appBar: AppBar(title: AdaptiveTitle(strings.shareTextShareText)),
           body: ListView.builder(
             itemCount: keys.length + 1,
             itemBuilder: (context, index) {

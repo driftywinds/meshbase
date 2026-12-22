@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -371,13 +372,7 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
                     size: MeshbaseSpace.xxl,
                   ),
                   const SizedBox(width: MeshbaseSpace.md),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  Expanded(child: AdaptiveTitle(title)),
                 ],
               ),
             ),
@@ -500,16 +495,11 @@ class _MessageSearchPageState extends State<MessageSearchPage> {
         width < 96 + actions.length * 48 + 10 * scaledTitle;
     return Scaffold(
       appBar: AppBar(
-        title: widget.thread == null
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(strings.searchMessagesTitle, maxLines: 1),
-              )
-            : Text(
-                widget.model.displayTitleFor(widget.thread!),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+        title: AdaptiveTitle(
+          widget.thread == null
+              ? strings.searchMessagesTitle
+              : widget.model.displayTitleFor(widget.thread!),
+        ),
         actions: stacked ? null : actions,
         bottom: stacked
             ? PreferredSize(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../core/app_model.dart';
 import '../../core/chat_message.dart';
@@ -140,7 +141,7 @@ class _OutboxPageState extends State<OutboxPage> {
             radio.waitingForAckSlot;
         return Scaffold(
           appBar: AppBar(
-            title: Text(strings.chatsOutbox),
+            title: AdaptiveTitle(strings.chatsOutbox),
             actions: const [ManualHelpButton(ManualTopic.outbox)],
           ),
           body: ListView.builder(

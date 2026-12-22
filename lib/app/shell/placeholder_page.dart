@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/adaptive_title.dart';
 import '../widgets/mesh_widgets.dart';
 
 /// A screen that states plainly what is not here yet.
@@ -23,7 +24,7 @@ class PlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: AdaptiveTitle(title)),
       body: EmptyState(icon: icon, title: headline, body: body),
     );
   }

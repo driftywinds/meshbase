@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
@@ -74,8 +75,9 @@ class ContactDetailPage extends StatelessWidget {
         ];
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(contact.name),
+          appBar: actionAppBar(
+            context,
+            title: contact.name,
             actions: <Widget>[
               const ManualHelpButton(ManualTopic.tools),
               if (controller != null)

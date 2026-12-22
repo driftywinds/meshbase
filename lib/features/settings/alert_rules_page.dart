@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/app_model.dart';
 import '../../core/notifications.dart';
 import '../../core/notifications/alert_rules.dart';
@@ -77,7 +78,7 @@ class _AlertRulesPageState extends State<AlertRulesPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.alertRulesNotificationRules),
+        title: AdaptiveTitle(strings.alertRulesNotificationRules),
         actions: [
           TextButton(
             onPressed: saving ? null : _save,

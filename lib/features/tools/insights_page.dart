@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -150,8 +151,9 @@ class _InsightsPageState extends State<InsightsPage> {
     final strings = context.messages;
     final contact = widget.contact;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(contact?.name ?? strings.settingsMeshbaseInsights),
+      appBar: actionAppBar(
+        context,
+        title: contact?.name ?? strings.settingsMeshbaseInsights,
         actions: [
           SignalInfoAction(model: radio.model, controller: radio),
           IconButton(

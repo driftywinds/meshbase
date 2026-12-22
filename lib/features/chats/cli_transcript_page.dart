@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart' show maxTextLength;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/terminal_widgets.dart';
 import '../../core/app_model.dart';
@@ -112,12 +113,10 @@ class _CliTranscriptPageState extends State<CliTranscriptPage> {
           backgroundColor: context.palette.terminal,
           appBar: AppBar(
             backgroundColor: context.palette.terminal,
-            title: Text(
+            title: AdaptiveTitle(
               contact == null
                   ? strings.cliConsoleTitle
                   : '${contact.displayName} · ${strings.cliPageTitle}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             actions: <Widget>[
               if (widget.controller != null && connected && contact != null)

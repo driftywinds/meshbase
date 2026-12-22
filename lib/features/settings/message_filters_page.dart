@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -134,7 +135,9 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
                 )
                 .toList();
             return Scaffold(
-              appBar: AppBar(title: Text(strings.messageFiltersBlockContact)),
+              appBar: AppBar(
+                title: AdaptiveTitle(strings.messageFiltersBlockContact),
+              ),
               body: Column(
                 children: [
                   Padding(
@@ -211,7 +214,7 @@ class _MessageFiltersPageState extends State<MessageFiltersPage> {
           leading: review
               ? BackButton(onPressed: () => setState(() => review = false))
               : null,
-          title: Text(
+          title: AdaptiveTitle(
             review
                 ? strings.messageFiltersHiddenMessages
                 : strings.channelPreferencesMessageFilters,

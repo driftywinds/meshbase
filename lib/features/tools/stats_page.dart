@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -71,7 +72,7 @@ class _StatsPageState extends State<StatsPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.statsTitle),
+        title: AdaptiveTitle(strings.statsTitle),
         actions: <Widget>[
           IconButton(
             tooltip: strings.refreshAction,

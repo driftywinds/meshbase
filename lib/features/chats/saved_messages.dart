@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/chat_library.dart';
 import '../../core/strings.dart';
 
@@ -55,7 +56,7 @@ class _SavedMessagesState extends State<SavedMessages> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.savedMessages)),
+      appBar: AppBar(title: AdaptiveTitle(strings.savedMessages)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: MeshbaseSpace.gutter),

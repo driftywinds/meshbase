@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -2037,11 +2038,7 @@ class MapPageState extends State<MapPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _region?.info.name ?? strings.tabMap,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: AdaptiveTitle(_region?.info.name ?? strings.tabMap),
         actions: <Widget>[
           MainTabToolbar(
             manualTopic: ManualTopic.map,

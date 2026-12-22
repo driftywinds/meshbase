@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
 import '../../core/error_text.dart';
@@ -207,7 +208,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
     final strings = context.messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AdaptiveTitle(
           _isEdit ? strings.editContactAction : strings.addContactTitle,
         ),
       ),

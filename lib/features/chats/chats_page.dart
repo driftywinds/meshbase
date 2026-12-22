@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/main_tab_toolbar.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
@@ -89,10 +90,7 @@ class _ChatsPageState extends State<ChatsPage> {
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 12,
-            title: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(strings.tabChats),
-            ),
+            title: AdaptiveTitle(strings.tabChats),
             actions: [
               MainTabToolbar(
                 manualTopic: ManualTopic.inbox,

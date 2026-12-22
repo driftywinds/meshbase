@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
@@ -32,8 +33,9 @@ class HeardPage extends StatelessWidget {
         final nodes = model.heardNodes;
         final radio = model.device?.publicKeyHex ?? '';
         return Scaffold(
-          appBar: AppBar(
-            title: Text(strings.heardTitle),
+          appBar: actionAppBar(
+            context,
+            title: strings.heardTitle,
             actions: <Widget>[
               const ManualHelpButton(ManualTopic.heard),
               if (controller?.store != null && NodeWatchlist.valid(radio))

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/widgets/adaptive_title.dart';
 import '../../core/app_model.dart';
 import '../../core/node_watchlist.dart';
 import '../../core/strings.dart';
@@ -82,7 +83,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.heardNodeWatchlist)),
+      appBar: AppBar(title: AdaptiveTitle(strings.heardNodeWatchlist)),
       body: ListenableBuilder(
         listenable: widget.model,
         builder: (context, _) {

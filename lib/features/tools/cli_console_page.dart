@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart' show maxTextLength;
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/terminal_widgets.dart';
 import '../../core/radio/radio_controller.dart';
 import '../../core/strings.dart';
@@ -76,7 +77,7 @@ class _CliConsolePageState extends State<CliConsolePage> {
       backgroundColor: context.palette.terminal,
       appBar: AppBar(
         backgroundColor: context.palette.terminal,
-        title: Text(strings.cliConsoleTitle),
+        title: AdaptiveTitle(strings.cliConsoleTitle),
       ),
       body: Column(
         children: <Widget>[

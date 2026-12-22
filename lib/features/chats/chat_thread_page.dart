@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/meshbase_popup_menu_button.dart';
@@ -1132,6 +1133,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     final theme = Theme.of(context);
+    // Keep the compact toolbar for ordinary text. At large scales reserve
+    // room for both lines independently, including the path or warning.
+    final media = MediaQuery.of(context);
+    final titleStyle = theme.textTheme.titleMedium!;
+    final subtitleStyle = theme.textTheme.bodySmall!;
+    double lineHeight(TextStyle style) =>
+        (media.textScaler.scale(style.fontSize ?? 16) * (style.height ?? 1.3))
+            .ceilToDouble() +
+        2;
+    final subtitleHeight = widget.subtitle == null
+        ? 0.0
+        : lineHeight(subtitleStyle);
+    final titleHeight = math.max(52.0 - subtitleHeight, lineHeight(titleStyle));
     final titleRow = Row(
       children: <Widget>[
         MeshAvatar(
@@ -1146,18 +1160,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              AdaptiveTitle(
                 widget.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
+                availableHeight: titleHeight,
+                style: titleStyle,
               ),
               if (widget.subtitle != null)
-                Text(
+                AdaptiveTitle(
                   widget.subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
+                  availableHeight: subtitleHeight,
+                  style: subtitleStyle,
                 ),
             ],
           ),
@@ -1183,7 +1195,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 icon: const Icon(Icons.close),
                 onPressed: () => setState(_selected.clear),
               ),
-              title: Text(strings.selectedCount(_selected.length)),
+              title: AdaptiveTitle(strings.selectedCount(_selected.length)),
               actions: [
                 IconButton(
                   tooltip: strings.copyAction,
@@ -1199,7 +1211,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             )
           : AppBar(
               titleSpacing: 0,
-              title: title,
+              toolbarHeight: titleHeight + subtitleHeight + 4,
+              title: MediaQuery(data: media, child: title),
               actions: <Widget>[
                 if (widget.isChannel)
                   IconButton(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
 
 import '../../app/theme/meshbase_theme.dart';
+import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_store.dart';
 import '../../core/error_text.dart';
@@ -135,8 +136,9 @@ class _TelemetryHistoryPageState extends State<TelemetryHistoryPage> {
   Widget build(BuildContext context) {
     final strings = context.messages;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.telemetryHistory),
+      appBar: actionAppBar(
+        context,
+        title: strings.telemetryHistory,
         actions: [
           IconButton(
             tooltip: strings.telemetryHistoryHistoryRetention,
