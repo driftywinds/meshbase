@@ -138,7 +138,7 @@ void main() {
         ),
         (
           strings.codingRateLabel,
-          '6/5',
+          '4/6',
           device.freqKhz,
           device.bwHz,
           device.sf,
@@ -354,5 +354,18 @@ void main() {
     expect(strings.radioParamsUnconfirmed, contains('may already be applied'));
     expect(strings.radioParamsUnconfirmed, isNot(contains('rolled back')));
     expect(strings.radioParamsUnconfirmed, isNot(contains('Try again')));
+  });
+
+  test('the radio warning stays short and keeps all four safety facts', () {
+    final body = strings.radioParamsWarningBody;
+    expect(body.length, lessThan(330));
+    expect(body, contains('local mesh'));
+    expect(body, contains('current network'));
+    expect(body, contains('Bluetooth stays connected'));
+    expect(body, contains('immediately'));
+    expect(body, contains('reboot'));
+    expect(body, contains('flash'));
+    expect(body, contains('firmware bounds'));
+    expect(body, contains('not regulatory or regional approval'));
   });
 }

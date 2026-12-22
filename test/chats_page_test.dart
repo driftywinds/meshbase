@@ -44,11 +44,39 @@ void main() {
     );
     double gap(String label) =>
         tester.getTopLeft(find.text(label)).dy - filter.bottom;
-    expect(gap(strings.channelsSection), inInclusiveRange(4, 8));
+    expect(
+      gap(strings.channelsSection),
+      inInclusiveRange(MeshbaseSpace.sm, MeshbaseSpace.md),
+    );
     await library.togglePin('contact:anne');
     await tester.pumpAndSettle();
-    expect(gap(strings.pinnedChats), inInclusiveRange(4, 8));
+    expect(
+      gap(strings.pinnedChats),
+      inInclusiveRange(MeshbaseSpace.sm, MeshbaseSpace.md),
+    );
     expect(gap(strings.channelsSection), greaterThan(48));
+    final pinnedRow = find.ancestor(
+      of: find.text('Anne'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      tester.getTopLeft(find.text(strings.channelsSection)).dy -
+          tester.getBottomLeft(pinnedRow).dy,
+      lessThanOrEqualTo(MeshbaseSpace.lg),
+    );
+  });
+
+  testWidgets('the Unread filter stays available without a zero count', (
+    tester,
+  ) async {
+    final model = testModel()..markRead('channel:ops');
+    await tester.pumpWidget(_app(model));
+    expect(find.byType(FilterChip), findsOneWidget);
+    expect(find.text('Unread'), findsOneWidget);
+    expect(find.text('Unread (0)'), findsNothing);
+    await tester.tap(find.text('Unread'));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.chatsAllCaughtUp), findsOneWidget);
   });
 
   testWidgets('returning from last unread chat offers all chats', (
@@ -182,6 +210,155 @@ void main() {
       expect(find.text('You: loud and clear from here'), findsOneWidget);
       // The unread badge on Ops.
       expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets('reaction previews name the reactor and never guess identity', (
+      tester,
+    ) async {
+      final model = testModel();
+      final now = DateTime.now();
+      model.addMessage(
+        'contact:anne',
+        ChatMessageView(
+          id: 'own-reaction',
+          text: '👍\nabcdefgh',
+          isOutbound: true,
+          time: now,
+        ),
+      );
+      await tester.pumpWidget(_app(model));
+      expect(find.text('You reacted 👍'), findsOneWidget);
+
+      model.addMessage(
+        'contact:mc-c',
+        ChatMessageView(
+          id: 'inbound-reaction',
+          text: '😂\n12345678',
+          isOutbound: false,
+          time: now.add(const Duration(seconds: 1)),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('MC C reacted 😂'), findsOneWidget);
+
+      model.addMessage(
+        'channel:public',
+        ChatMessageView(
+          id: 'channel-reaction',
+          text: '@[anne]😂\nabcdefgh',
+          isOutbound: false,
+          senderName: 'falroth',
+          time: now.add(const Duration(seconds: 2)),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('falroth: Reacted 😂'), findsOneWidget);
+
+      model.addMessage(
+        'channel:public',
+        ChatMessageView(
+          id: 'own-channel-reaction',
+          text: '@[falroth]👍\nabcdefgh',
+          isOutbound: true,
+          time: now.add(const Duration(seconds: 3)),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('You reacted 👍'), findsNWidgets(2));
+
+      model.addMessage(
+        'contact:ghost',
+        ChatMessageView(
+          id: 'ghost-reaction',
+          text: '👍\nabcdefgh',
+          isOutbound: false,
+          time: now.add(const Duration(seconds: 4)),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Reacted 👍'), findsOneWidget);
+      expect(find.text('Unknown node reacted 👍'), findsNothing);
+    });
+
+    testWidgets(
+      'timestamp shares the title line and the preview spans the subtitle',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final model = testModel();
+        final now = DateTime.now();
+        const longPreview =
+            'a preview long enough to be ellipsized only when it can use the whole subtitle width';
+        model.addMessage(
+          'contact:anne',
+          ChatMessageView(
+            id: 'layout',
+            text: longPreview,
+            isOutbound: false,
+            time: now,
+          ),
+        );
+        await tester.pumpWidget(_app(model));
+
+        final row = find.ancestor(
+          of: find.text('Anne'),
+          matching: find.byType(ListTile),
+        );
+        final title = find.descendant(of: row, matching: find.text('Anne'));
+        final time = find.descendant(
+          of: row,
+          matching: find.text(formatListTimestamp(now)),
+        );
+        final titleRect = tester.getRect(title);
+        final timeRect = tester.getRect(time);
+        expect(timeRect.top, closeTo(titleRect.top, 1));
+        expect(
+          tester.getRect(row).right - timeRect.right,
+          closeTo(MeshbaseSpace.gutter, 1),
+        );
+        final star = find.descendant(
+          of: row,
+          matching: find.byIcon(Icons.star),
+        );
+        expect(star, findsOneWidget);
+        expect(tester.widget<Icon>(star).color, MeshbasePalette.dark.favourite);
+        final preview = find.descendant(
+          of: row,
+          matching: find.text(longPreview),
+        );
+        expect(tester.getRect(preview).right, greaterThan(timeRect.left));
+      },
+    );
+
+    testWidgets('a long title wraps on two lines beside the timestamp', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final model = testModel();
+      model.putContact(
+        model.contactById('anne')!.copyWith(name: 'Anne Long Station'),
+      );
+      await tester.pumpWidget(_app(model));
+
+      final title = find.text('Anne Long Station');
+      expect(title, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(title);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(title).height,
+        greaterThan(tester.getSize(find.text('MC C')).height),
+      );
+      final time = find.text(
+        formatListTimestamp(model.messagesFor('contact:anne').last.time),
+      );
+      expect(tester.getRect(time).top, closeTo(tester.getRect(title).top, 1));
     });
 
     testWidgets('an empty chat list offers one clear action', (tester) async {

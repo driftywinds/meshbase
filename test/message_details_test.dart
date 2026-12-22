@@ -538,7 +538,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text(strings.copyAction), findsOneWidget);
-        expect(find.text(strings.messageInfoPathLabel), findsOneWidget);
+        // Outbound messages have no received SNR or incoming path metadata.
+        expect(find.text(strings.messageInfoSnrLabel), findsNothing);
+        expect(find.text(strings.messageInfoPathLabel), findsNothing);
+        expect(find.text(strings.messageInfoAttemptLabel), findsOneWidget);
+        expect(find.text(strings.messageInfoAttemptValue(3)), findsOneWidget);
       },
     );
 
@@ -659,7 +663,7 @@ void main() {
         expect(find.text('321 ms'), findsOneWidget);
         expect(find.text(strings.messageInfoAckTripProvenance), findsOneWidget);
         expect(find.text(strings.messageInfoAckTripUnavailable), findsNothing);
-        expect(find.text('2'), findsOneWidget);
+        expect(find.text(strings.messageInfoAttemptValue(3)), findsOneWidget);
         expect(find.text('To'), findsOneWidget);
         expect(find.text('Delivered'), findsNothing);
         expect(find.text('Read'), findsNothing);
@@ -809,6 +813,103 @@ void main() {
       expect(find.text(strings.messageInfoCliStatusProvenance), findsOneWidget);
       expect(find.text('Delivered'), findsNothing);
       expect(find.text('Read'), findsNothing);
+    });
+
+    testWidgets(
+      'outbound details omit received-only metadata and count attempts in words',
+      (tester) async {
+        final time = _todayAt(15, 30);
+        await tester.pumpWidget(
+          _app(
+            ChatThreadPage(
+              threadKey: 'contact:drifty',
+              title: 'drifty',
+              isChannel: false,
+              contactExists: true,
+              messages: <ChatMessageView>[
+                ChatMessageView(
+                  id: 'first-try',
+                  text: 'first try',
+                  isOutbound: true,
+                  status: MessageStatus.sent,
+                  time: time,
+                  attempt: 0,
+                ),
+                ChatMessageView(
+                  id: 'second-try',
+                  text: 'second try',
+                  isOutbound: true,
+                  status: MessageStatus.sent,
+                  time: time.add(const Duration(minutes: 1)),
+                  attempt: 1,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.longPress(find.text('first try'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tried once'), findsOneWidget);
+        expect(find.text(strings.messageInfoSnrLabel), findsNothing);
+        expect(find.text(strings.messageInfoPathLabel), findsNothing);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        await tester.longPress(find.text('second try'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tried 2 times'), findsOneWidget);
+        expect(find.text(strings.messageInfoSnrLabel), findsNothing);
+        expect(find.text(strings.messageInfoPathLabel), findsNothing);
+      },
+    );
+
+    test('provenance captions are plain and keep their honesty caveats', () {
+      final captions = <String>[
+        strings.messageInfoClaimedSenderProvenance,
+        strings.messageInfoChannelOutboundProvenance,
+        strings.messageInfoDirectProvenance,
+        strings.messageInfoSenderPrefixProvenance,
+        strings.messageInfoFrameSenderProvenance,
+        strings.messageInfoSnrProvenance,
+        strings.messageInfoSnrUnavailable,
+        strings.messageInfoPathProvenance,
+        strings.messageInfoPathDirect,
+        strings.messageInfoPathDirectProvenance,
+        strings.messageInfoPathUnavailable,
+        strings.messageInfoAckTripProvenance,
+        strings.messageInfoAckTripUnavailable,
+        strings.messageInfoStatusAcknowledgedProvenance,
+        strings.messageInfoChannelStatusProvenance,
+        strings.messageInfoCliStatusProvenance,
+      ].join(' ');
+      for (final term in <String>[
+        'path_len',
+        'V3',
+        'SEND_CONFIRMED',
+        '0xFF',
+        'host frame',
+      ]) {
+        expect(captions, isNot(contains(term)), reason: term);
+      }
+      expect(
+        strings.messageInfoStatusAcknowledgedProvenance,
+        contains('not a read receipt'),
+      );
+      expect(
+        deliveryStatusSemantics(MessageStatus.acknowledged),
+        contains('not a read receipt'),
+      );
+      expect(
+        strings.messageInfoSenderPrefixProvenance,
+        contains('not proof of identity'),
+      );
+      expect(
+        strings.messageInfoClaimedSenderProvenance,
+        contains('not verified'),
+      );
+      expect(strings.messageInfoSnrProvenance, contains('this radio'));
     });
   });
 }

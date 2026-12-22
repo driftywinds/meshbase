@@ -34,3 +34,26 @@ Future<void> loadRobotoForTests() async {
   }
   await loader.load();
 }
+
+/// Registers the same Roboto files as the app's generic `monospace` family
+/// for layout tests that need real monospace advances on the test runner.
+Future<void> loadMonospaceForTests() async {
+  final FontLoader loader = FontLoader('monospace');
+  for (final String name in <String>[
+    'roboto-regular.ttf',
+    'roboto-medium.ttf',
+    'roboto-bold.ttf',
+  ]) {
+    final File file = File('${Directory.current.path}/test/fonts/$name');
+    if (!file.existsSync()) {
+      throw StateError(
+        'Vendored Roboto test font not found at ${file.path}; run the test '
+        'from the package root.',
+      );
+    }
+    loader.addFont(
+      Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+    );
+  }
+  await loader.load();
+}

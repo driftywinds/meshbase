@@ -286,8 +286,7 @@ class _LocationPickerPageState extends State<LocationPickerPage>
                       ? '${strings.locationRow} · ${strings.locationNotAdvertised}'
                       : strings.locationRow,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: context.palette.accent,
-                    letterSpacing: 0.6,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: MeshbaseSpace.xs),

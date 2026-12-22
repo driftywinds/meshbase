@@ -43,8 +43,11 @@ void main() {
         ManualTopic.tuning,
       );
       expect(find.textContaining('433.000 MHz'), findsOneWidget);
-      expect(find.textContaining('rx 500, airtime 1500'), findsOneWidget);
-      expect(find.textContaining('mask 31'), findsNothing);
+      expect(
+        find.textContaining('RX delay 500, airtime factor 1500'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('All types'), findsNothing);
       expect(find.textContaining(strings.loadFailed), findsNothing);
     },
   );
@@ -65,7 +68,7 @@ void main() {
     await tester.pumpWidget(_app(StatsPage(controller: controller)));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('4100 mV'), findsOneWidget);
+    expect(find.textContaining('4.10 V'), findsOneWidget);
     expect(find.text(strings.notAvailableOnFirmware), findsOneWidget);
     expect(find.text(strings.loadFailed), findsNothing);
   });

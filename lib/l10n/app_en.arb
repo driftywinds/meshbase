@@ -14,7 +14,7 @@
   "searchChannelSender": "Channel sender name",
   "applySender": "Apply",
   "quoteReply": "Reply with quote",
-  "savedMessages": "Saved Messages",
+  "savedMessages": "Saved messages",
   "savedNotice": "Only on this phone. Clearing all chat history also removes saved messages.",
   "emptySaved": "Save a private note or reusable reply below.",
   "savedCopied": "Copied",
@@ -27,7 +27,7 @@
   "insertReply": "Insert quick reply or saved message",
   "templateTitle": "Quick replies",
   "templateHint": "These are the templates shown in chat. Saving replaces the list on this phone. Remove all to hide the replies.",
-  "templateNotice": "Customize quick replies in Settings → App → Quick replies.",
+  "editAction": "Edit",
   "templateSettingsHint": "Edit the templates in the chat menu.",
   "emptyTemplate": "Enter a reply or remove this row.",
   "addTemplate": "Add reply",
@@ -41,7 +41,7 @@
   "insertLocation": "Choose coordinates",
   "previewLocation": "Insert coordinates into draft?",
   "selectMessages": "Select messages",
-  "messagesSaved": "Added to Saved Messages",
+  "messagesSaved": "Added to Saved messages",
   "collapseParts": "Collapse numbered parts",
   "expandParts": "Show original parts",
   "compactSpacing": "Compact message spacing",
@@ -98,8 +98,8 @@
   "mapZoomInTooltip": "Zoom in",
   "mapZoomOutTooltip": "Zoom out",
   "mapFitMarkersTooltip": "Fit plotted nodes",
-  "mapCenterOnSelfTooltip": "Center on your radio",
-  "mapGoToMyLocationTooltip": "Go to my location",
+  "mapCenterOnSelfTooltip": "Center on radio location",
+  "mapGoToMyLocationTooltip": "Go to phone location",
   "mapPhoneLocationSemantics": "Your location (phone)",
   "mapChatLabel": "Chat",
   "mapRepeaterLabel": "Repeater",
@@ -151,16 +151,18 @@
   "noParticipantsFound": "No participants found",
   "participantsClaimedNote": "Names are claimed by senders and not verified. Only messages seen on this device are listed.",
   "moreTooltip": "More",
-  "advertZeroHopOption": "Advert · Zero Hop",
-  "advertFloodRoutedOption": "Advert · Flood Routed",
-  "advertToClipboardOption": "Advert · To Clipboard",
+  "advertZeroHopOption": "Advert to nearby radios",
+  "advertZeroHopSubtitle": "Zero hop",
+  "advertFloodRoutedOption": "Advert through the mesh",
+  "advertFloodRoutedSubtitle": "Flood",
+  "advertToClipboardOption": "Copy my contact link",
   "advertQueuedZeroHop": "Queued with radio — zero-hop",
   "advertQueuedZeroHopBody": "The radio accepted the request into its outbound queue. Nearby reception is not confirmed.",
   "advertFloodScope": "default",
   "advertQueuedFloodBody": "The radio accepted the request into its outbound queue. Scope controls which repeaters forward the advert; reception is not confirmed.",
   "advertActionsTooltip": "Adverts and help",
   "userManual": "User manual",
-  "manualUnavailable": "Could not open the manual. Copy the link to open it in a browser.",
+  "manualUnavailable": "Could not open the page. Copy the link to open it in a browser.",
   "manualCopyLink": "Copy link",
   "clipboardSuccessTitle": "Success",
   "clipboardSuccessBody": "Copied to Clipboard",
@@ -185,7 +187,7 @@
   "muteConversation": "Mute conversation",
   "unmuteConversation": "Unmute conversation",
   "channelNotificationsTitle": "Channel notifications",
-  "channelNotificationsNote": "Local only. Mentions only checks the message body after the claimed sender for @[your node name] or @your node name at a word boundary (case-insensitive). Names in channels are unauthenticated, so a match is spoofable and not proof you were addressed. Unread counts are unchanged.",
+  "channelNotificationsNote": "Local to this phone. @mentions match your node name in the message text. Unread counts are unchanged. Channel names are unverified, so a mention may not really be for you.",
   "notificationModeAll": "All messages",
   "notificationModeMentions": "Mentions only",
   "notificationModeMuted": "Muted",
@@ -208,40 +210,49 @@
   "partsHint": "Grouped by numbering and sender details. The original messages are still in the chat.",
   "messageInfoTimeLabel": "Time",
   "messageInfoStatusLabel": "Status",
-  "messageInfoAttemptLabel": "Attempt",
+  "messageInfoAttemptLabel": "Attempts",
+  "messageInfoNotSentYet": "Not sent yet",
+  "messageInfoAttemptValue": "{count, plural, one{Tried once} other{Tried {count} times}}",
+  "@messageInfoAttemptValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "messageInfoFromLabel": "From",
   "messageInfoToLabel": "To",
   "messageInfoClaimedSenderLabel": "Claimed sender",
   "messageInfoSenderLabel": "Sender",
   "messageInfoYou": "You (this radio)",
   "messageInfoSenderPrefixLabel": "Sender prefix",
-  "messageInfoClaimedSenderProvenance": "Claimed name in the channel text; not verified.",
-  "messageInfoClaimedSenderUnavailable": "No claimed name was present in the channel text.",
-  "messageInfoChannelOutboundProvenance": "Sent from this radio through the channel; channel messages have no recipient ACK.",
-  "messageInfoDirectProvenance": "Direct thread for this radio contact; no signature is displayed here.",
-  "messageInfoSenderPrefixProvenance": "Four-byte prefix carried by the signed plaintext; the host frame exposes no signature.",
+  "messageInfoClaimedSenderProvenance": "Name written in the channel text; not verified.",
+  "messageInfoClaimedSenderUnavailable": "No sender name in the channel text.",
+  "messageInfoChannelOutboundProvenance": "Sent from this radio to the channel. Channel messages have no recipient ACK.",
+  "messageInfoDirectProvenance": "Direct message for this radio contact. No signature is shown.",
+  "messageInfoSenderPrefixProvenance": "Four-byte sender prefix from the signed text. It is not proof of identity.",
   "messageInfoUnknownSender": "Unknown sender",
   "messageInfoUnknownRecipient": "Unresolved recipient",
-  "messageInfoFrameSenderProvenance": "Peer public-key prefix carried by the received frame. It is not a saved radio contact.",
-  "messageInfoFrameSenderMissing": "This message view has no received frame prefix available.",
-  "messageInfoUnresolvedRecipientProvenance": "No matching radio contact is present in this app. The recipient cannot be identified from the thread title.",
+  "messageInfoFrameSenderProvenance": "Key prefix from the received message. It is not a saved radio contact.",
+  "messageInfoFrameSenderMissing": "No sender prefix was recorded for this message.",
+  "messageInfoUnresolvedRecipientProvenance": "No matching contact on this phone. The recipient cannot be identified from the chat name.",
   "messageInfoSnrLabel": "Received SNR",
-  "messageInfoSnrProvenance": "Measured by this radio on the received V3 or channel-data frame.",
-  "messageInfoSnrUnavailable": "Only received V3 contact/channel messages and channel-data frames carry SNR; sent and legacy frames do not.",
+  "messageInfoSnrProvenance": "Measured by this radio.",
+  "messageInfoSnrUnavailable": "Only received messages report SNR; sent messages and older formats do not.",
   "messageInfoPathLabel": "Incoming path metadata",
-  "messageInfoPathProvenance": "Encoded receive path_len from the flooded packet; metadata only, not the path bytes.",
-  "messageInfoPathDirect": "Direct route (0xFF)",
-  "messageInfoPathDirectProvenance": "Receive path_len 0xFF: the radio reported a direct route; no flooded path metadata is present.",
-  "messageInfoPathUnavailable": "This legacy or non-V3 frame did not report incoming path metadata.",
+  "messageInfoPathProvenance": "Route metadata reported for this received message. It does not carry the path itself.",
+  "messageInfoPathDirect": "Direct route",
+  "messageInfoPathDirectProvenance": "The radio reported a direct route.",
+  "messageInfoPathUnavailable": "This message did not report route metadata.",
   "messageInfoAckTripLabel": "ACK trip time",
-  "messageInfoAckTripProvenance": "Reported by the radio in SEND_CONFIRMED for the matched direct ACK.",
-  "messageInfoAckTripUnavailable": "Only a direct acknowledged message with a matched radio ACK reports a trip time. Channels and CLI have no recipient ACK.",
+  "messageInfoAckTripProvenance": "Reported by the radio for the matched direct ACK.",
+  "messageInfoAckTripUnavailable": "Only an acknowledged direct message reports this. Channels and CLI commands have no recipient ACK.",
   "messageInfoStatusQueuedProvenance": "Waiting to send; the radio has not accepted it yet.",
   "messageInfoStatusSentProvenance": "Accepted by the radio; no direct ACK has matched yet.",
   "messageInfoStatusAcknowledgedProvenance": "The radio matched an ACK for this direct send; not a read receipt.",
-  "messageInfoStatusFailedProvenance": "No confirmation by the radio timeout or a local send failure.",
-  "messageInfoChannelStatusProvenance": "Local radio send state only; channel messages have no recipient ACK.",
-  "messageInfoCliStatusProvenance": "Local radio send state only; CLI commands have no recipient ACK.",
+  "messageInfoStatusFailedProvenance": "No confirmation before the radio timeout, or a local send failure.",
+  "messageInfoChannelStatusProvenance": "Send state from this radio only. Channel messages have no recipient ACK.",
+  "messageInfoCliStatusProvenance": "Send state from this radio only. CLI commands have no recipient ACK.",
   "messageInfoChannelNoAck": "Channel messages have no recipient ACK.",
   "messageInfoCliNoAck": "CLI commands have no recipient ACK.",
   "channelsSection": "Channels",
@@ -294,18 +305,18 @@
   "sectionRadio": "Radio",
   "sectionBatteryStorage": "Battery & storage",
   "sectionNetwork": "Network",
+  "sectionNotifications": "Notifications",
   "sectionAppearance": "Appearance",
-  "sectionChat": "Chat",
+  "sectionChat": "Chats",
   "sectionToolbar": "Main tab toolbar",
   "toolbarTitle": "Toolbar icons",
-  "toolbarHint": "Optional icons shown beside the advert menu on Chats, Contacts, Map and Settings. The three-dot advert menu always stays and is not reorderable.",
-  "toolbarDefaultsHint": "Defaults: Bluetooth and Signal info on, LoRa scan off.",
+  "toolbarHint": "Choose the icons beside the advert menu.",
   "toolbarBluetoothLabel": "Bluetooth",
-  "toolbarBluetoothHint": "Connect or disconnect the radio",
+  "toolbarBluetoothHint": "Connect or disconnect",
   "toolbarSignalLabel": "Signal info",
-  "toolbarSignalHint": "BLE link, radio RF stats and battery",
+  "toolbarSignalHint": "BLE, radio RF and battery",
   "toolbarScanLabel": "LoRa scan",
-  "toolbarScanHint": "Scan nearby repeaters and sensors",
+  "toolbarScanHint": "Scan nearby nodes",
   "clearHistoryLabel": "Clear message history",
   "clearHistoryHint": "Delete all local messages and queued sends. Contacts, channels and settings stay.",
   "clearHistoryConfirmTitle": "Clear all message history?",
@@ -313,14 +324,13 @@
   "clearHistoryConfirmAction": "Clear history",
   "clearHistoryDone": "Message history cleared",
   "clearHistoryFailed": "Could not clear message history. Nothing was deleted.",
+  "sectionData": "Data",
   "sectionAbout": "About",
   "themeLabel": "Theme",
   "themeDark": "Dark",
   "themeLight": "Light",
   "themeSystem": "System",
-  "themeModeHint": "Dark is the default. System follows the phone.",
   "accentLabel": "Accent colour",
-  "accentHint": "Curated highlight colours tuned for both light and dark themes.",
   "accentGreen": "Green (default)",
   "accentBlue": "Blue",
   "accentTeal": "Teal",
@@ -336,7 +346,7 @@
   "chatTextSizeLarge": "Large",
   "chatTextSizeExtraLarge": "Extra large",
   "deliveryStatusDisplayLabel": "Delivery status display",
-  "deliveryStatusDisplayHint": "Compact keeps the current icons. Descriptive adds an explicit label and larger, distinct icons for every delivery state.",
+  "deliveryStatusDisplayHint": "Show delivery status as icons or words.",
   "deliveryStatusDisplayCompact": "Compact",
   "deliveryStatusDisplayDescriptive": "Descriptive",
   "versionLabel": "Version",
@@ -361,6 +371,8 @@
   "txPowerLabel": "TX power",
   "pathHashModeLabel": "Path hash mode",
   "batteryLabel": "Battery",
+  "batteryLastDeviceInfoLabel": "Battery · last device info",
+  "batteryLiveStatsLabel": "Battery · live stats",
   "storageLabel": "Storage",
   "channelSlotsLabel": "Channel slots",
   "contactCapLabel": "Contact cap",
@@ -418,7 +430,7 @@
   "connectRadioBody": "Pair a MeshCore companion radio over Bluetooth. Chats, contacts and history are kept on this phone.",
   "scanForRadios": "Scan for radios",
   "scanningForRadios": "Scanning…",
-  "advancedToolsNote": "These talk to the radio directly. Every input is checked against the firmware limits before anything is sent.",
+  "advancedToolsNote": "Direct radio commands are checked against firmware limits before sending.",
   "contactDetailsSection": "Details",
   "radiosNearby": "Radios nearby",
   "noRadiosFound": "No MeshCore radios found. Check the radio runs BLE companion firmware and is close to the phone (the Heltec V3 Bluetooth range is short).",
@@ -442,7 +454,8 @@
   "olderMessagesFailed": "Could not load older messages.",
   "retryOlderAction": "Retry",
   "unreadPreviewRetry": "Retry",
-  "sectionTools": "Tools",
+  "sectionManage": "Manage",
+  "sectionDiagnostics": "Diagnostics",
   "sectionMaintenance": "Maintenance",
   "sectionAdvanced": "Advanced",
   "radioSettingsTitle": "Radio settings",
@@ -480,7 +493,7 @@
   "floodScopeNotReported": "Not reported",
   "floodScopeHint": "Name,16-byte key in hex (empty clears)",
   "autoAddRow": "Auto-add config",
-  "autoAddHint": "Mask (bit0 overwrite, bit1 chat, bit2 repeater, bit3 room, bit4 sensor), max hops",
+  "autoAddHint": "Mask (bit0 overwrite, bit1 chat, bit2 repeater, bit3 room, bit4 sensor), hop value (0 no limit, 1 direct only, N up to N−1 hops)",
   "otherParamsRow": "Other parameters",
   "otherParamsHint": "manual add (0/1), telemetry mode, advert location policy, multi-acks",
   "tuningRow": "Tuning parameters",
@@ -712,7 +725,7 @@
   "sfRangeHint": "SF 5 to 12",
   "crRangeHint": "CR 5 to 8",
   "radioParamsWarningTitle": "Change radio parameters?",
-  "radioParamsWarningBody": "Changing frequency, bandwidth, spreading factor, coding rate or TX power can cut this radio off from the local mesh and the current network. Bluetooth stays connected. The firmware applies the new parameters immediately, without a reboot or flash. The accepted ranges are firmware bounds only, not regulatory or regional approval.",
+  "radioParamsWarningBody": "Changing radio parameters can cut this radio off from the local mesh and the current network. Bluetooth stays connected. Changes apply immediately without a reboot or flash. Ranges are firmware bounds only, not regulatory or regional approval.",
   "radioParamsWarningAction": "Apply parameters",
   "radioParamsUnconfirmed": "The radio did not confirm the new parameters. They may already be applied. Check the radio settings before trying again.",
   "locationRangeHint": "Latitude ±90, longitude ±180 degrees",
@@ -759,28 +772,28 @@
   "signalInfoTitle": "Signal info",
   "signalReading": "Reading BLE link and radio stats…",
   "signalNoRadioTitle": "No radio connected",
-  "signalNoRadioBody": "Connect a MeshCore radio over Bluetooth to read the phone-to-radio BLE link RSSI and the radio’s latest LoRa RF stats. Battery voltage is shown only while a radio is connected.",
+  "signalNoRadioBody": "Connect a MeshCore radio to read the BLE link RSSI, latest LoRa RF stats and last battery reading.",
   "signalBleSection": "Phone-to-radio connection",
   "signalBleRssiRow": "BLE link RSSI",
-  "signalBatteryProvenance": "Radio-reported · last device info",
+  "signalBatteryProvenance": "Radio-reported · last device info read",
   "signalBleRssiUnavailable": "BLE link RSSI unavailable",
   "signalRssiUnsupported": "This connection type does not report Bluetooth link RSSI.",
   "signalRssiDisconnected": "No live BLE reading: the radio is disconnected.",
   "signalRssiReadError": "The Bluetooth link RSSI could not be read. Refresh to try again.",
-  "signalBleScope": "Measures the Bluetooth connection between your phone and radio. LoRa signal readings appear separately.",
+  "signalBleScope": "Bluetooth link between your phone and radio. LoRa readings are separate.",
   "signalBleBarsNote": "Bars are a qualitative UI scale for this dBm reading, not a calibrated link-quality score.",
   "signalRfSection": "Radio latest LoRa RF stats",
   "signalRfUnavailable": "Radio RF stats unavailable",
   "signalRfReadError": "The radio did not return its RF stats. Refresh to try again.",
-  "signalRfScope": "Latest LoRa packet reported by the radio. Radio-wide only; not per contact or per hop.",
+  "signalRfScope": "Latest LoRa packet, radio-wide. Not per contact or per hop.",
   "signalBatterySection": "Radio battery",
   "signalBatteryRow": "Battery voltage",
   "signalBatteryUnavailableTitle": "Battery voltage unavailable",
   "signalBatteryUnavailable": "The radio has not reported a battery voltage yet.",
-  "signalBatteryScope": "Latest battery voltage reported by the radio, shown in volts. The radio reports no percentage.",
-  "signalBatteryFreshness": "Not a live reading: refreshed when the radio connects or its settings change.",
+  "signalBatteryScope": "Battery voltage from the last device info read. The radio reports no percentage.",
+  "signalBatteryFreshness": "Taken when device info was last read, not live.",
   "loraScanTitle": "LoRa nearby scan",
-  "loraScanIntro": "Sends one zero-hop discovery request and listens for replies for 12 seconds. Only nodes that answer appear in Answered scan.",
+  "loraScanIntro": "Sends one zero-hop request and listens 12 seconds for replies; only answering nodes are listed under Answered.",
   "loraScanStart": "Scan nearby",
   "loraScanAgain": "Scan again",
   "loraScanCancel": "Cancel scan",
@@ -794,14 +807,14 @@
   "loraScanInterrupted": "Scan stopped: the radio disconnected.",
   "loraScanFailed": "The scan could not start. Try again.",
   "loraScanAnsweredTitle": "Answered scan",
-  "loraScanAnsweredNote": "Repeaters, room servers and sensors that answered this request. Local SNR is measured by this radio; remote SNR is the answerer's reported SNR for the request.",
+  "loraScanAnsweredNote": "Local SNR is measured by this radio; remote SNR is reported by the answerer.",
   "loraScanAnsweredIdle": "Start a scan to see which nearby nodes answer.",
   "loraScanAnsweredWaiting": "Waiting for answers…",
   "loraScanAnsweredCancelled": "No answers were received before the scan was cancelled.",
   "loraScanAnsweredFailed": "No answers were received for this scan.",
   "loraScanAnsweredEmpty": "No repeaters or sensors answered this scan.",
   "loraScanRecentlyHeardTitle": "Recently heard",
-  "loraScanRecentlyHeardNote": "Saved contacts and their last advert. These nodes did not necessarily answer this scan.",
+  "loraScanRecentlyHeardNote": "Saved contacts and their last advert; these nodes did not necessarily answer this scan.",
   "loraScanRecentlyHeardEmpty": "No saved contact has a recorded advert yet.",
   "loraScanUnknownNode": "Unknown node",
   "loraScanAddContactTooltip": "Add contact",
@@ -810,7 +823,7 @@
   "loraScanDirectPath": "Reply path: direct (0 hops)",
   "heardAction": "Heard",
   "heardTitle": "Heard devices",
-  "heardScopeNote": "Adverts accepted while this app is connected, plus contacts the radio retained. The radio does not queue advert pushes, so this is not a complete reception history.",
+  "heardScopeNote": "Shows adverts received while the app was connected, plus contacts saved on the radio; not a complete history.",
   "heardEmptyTitle": "No heard devices yet",
   "heardEmptyBody": "Adverts accepted while this app is connected to a radio appear here, along with radio contacts that carry an advert timestamp. The radio does not queue advert pushes, so earlier adverts are not recovered.",
   "heardClearAction": "Clear heard devices",
@@ -818,13 +831,12 @@
   "heardClearConfirmBody": "This deletes the heard-device history stored on this phone for this radio. Contacts, messages and settings stay. Radio-retained contacts reappear the next time the radio’s contacts are synced. This cannot be undone.",
   "heardClearConfirmAction": "Clear heard",
   "heardClearDone": "Heard devices cleared",
-  "heardAppObserved": "Heard by this app",
-  "heardRadioRetained": "Cached by radio",
-  "heardInContacts": "In radio contacts",
-  "heardNotInContacts": "Not in contacts",
+  "heardAppObserved": "Heard live",
+  "heardRadioRetained": "Radio record",
+  "heardInContacts": "On radio",
+  "heardNotInContacts": "Not on radio",
   "heardObservedByPhone": "Observed by this phone",
   "heardSenderClock": "Sender clock",
-  "heardScopeCaveat": "Not a complete reception history",
   "heardRecordedOnPhone": "Recorded on this phone",
   "heardNotRecorded": "Not recorded",
   "heardNotAdvertised": "Not advertised",
@@ -1203,7 +1215,7 @@
       }
     }
   },
-  "messagePath": "{hops, plural, one{1 hop} other{{hops} hops}} · {hashSize, plural, one{1-byte hash} other{{hashSize}-byte hashes}} · pathLength 0x{hex}",
+  "messagePath": "{hops, plural, one{1 hop} other{{hops} hops}} · {hashSize, plural, one{1-byte hash} other{{hashSize}-byte hashes}} · encoded 0x{hex}",
   "@messagePath": {
     "placeholders": {
       "hops": {
@@ -1456,14 +1468,6 @@
         "type": "int"
       },
       "hashSize": {
-        "type": "int"
-      }
-    }
-  },
-  "statsSeconds": "{seconds}s",
-  "@statsSeconds": {
-    "placeholders": {
-      "seconds": {
         "type": "int"
       }
     }
@@ -1797,7 +1801,7 @@
       }
     }
   },
-  "radioControllerRawDataSNRDBRSSIDBm": "Raw data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerRawDataSNRDBRSSIDBm": "Raw data · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerRawDataSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -1811,7 +1815,7 @@
       }
     }
   },
-  "radioControllerControlDataSNRDBRSSIDBm": "Control data SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerControlDataSNRDBRSSIDBm": "Control data · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerControlDataSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -1825,7 +1829,7 @@
       }
     }
   },
-  "radioControllerLogRXSNRDBRSSIDBm": "Log RX SNR {snr} dB, RSSI {rssi} dBm ({length} bytes)",
+  "radioControllerLogRXSNRDBRSSIDBm": "Log RX · {length} B\nSNR {snr} dB · RSSI {rssi} dBm",
   "@radioControllerLogRXSNRDBRSSIDBm": {
     "placeholders": {
       "snr": {
@@ -1875,6 +1879,25 @@
   "reactionsReacted": "Reacted {emoji}",
   "@reactionsReacted": {
     "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "reactionsYouReacted": "You reacted {emoji}",
+  "@reactionsYouReacted": {
+    "placeholders": {
+      "emoji": {
+        "type": "Object"
+      }
+    }
+  },
+  "reactionsContactReacted": "{name} reacted {emoji}",
+  "@reactionsContactReacted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "emoji": {
         "type": "Object"
       }
@@ -1958,6 +1981,7 @@
       }
     }
   },
+  "chatsUnreadNone": "Unread",
   "chatsAllCaughtUp": "All caught up",
   "chatsShowAllChats": "Show all chats",
   "chatsWaitingForACK": " · Waiting for ACK",
@@ -2695,7 +2719,7 @@
   "coverageCouldNotUpdateSavedCoverage": "Could not update saved coverage.",
   "coverageCoverageSessions": "Coverage sessions",
   "coverageSessionStorageUnavailable": "Session storage unavailable.",
-  "coverageKeepThisPageOpenToMatch": "Keep this page open to match received radio packet logs with recent phone GPS fixes. Records time, accuracy, signal and phone position only. Up to 500 samples. Leaving discards unsaved points.",
+  "coverageKeepThisPageOpenToMatch": "Foreground only. Matches radio packet logs with GPS fixes and saves time, accuracy, signal and position, up to 500 samples. Leaving discards unsaved points.",
   "coverageRecordingSamples": "Recording · {length} samples",
   "@coverageRecordingSamples": {
     "placeholders": {
@@ -2861,7 +2885,7 @@
   },
   "fieldLayersLayerUnavailableCheckLocalStorageAnd": "Layer unavailable. Check local storage and radio details.",
   "fieldLayersFieldLayers": "Field layers",
-  "fieldLayersLocalSnapshotsToggleToRefreshShared": "Local snapshots. Toggle to refresh. Shared coordinates come from loaded messages and are unverified.",
+  "fieldLayersLocalSnapshotsToggleToRefreshShared": "Local snapshots. Toggle a layer off and on to refresh. Shared coordinates are unverified.",
   "fieldLayersTerrainProfile": "Terrain profile",
   "fieldLayersExperimentalEstimateLineOfSight": "Experimental · Estimate line of sight",
   "fieldLayersPoints": "{selected} points",
@@ -2964,7 +2988,7 @@
   "fieldTracePreviousHop": "Previous hop",
   "fieldTraceCenterOnCandidate": "Center on candidate",
   "fieldTraceNextHop": "Next hop",
-  "fieldTraceCompareUpTo30RecentTrace": "Compare up to 30 recent trace replies. Expand two traces to compare hops. Positions use current contacts matching a hash and may be wrong. Unknown or ambiguous hops stay off the map.",
+  "fieldTraceCompareUpTo30RecentTrace": "Up to 30 recent trace replies. Expand two to compare hops. Positions are hash-matched to current contacts and may be wrong; ambiguous hops stay off the map.",
   "fieldTraceRunTracePathFromAContact": "Run Trace path from a contact with a configured route to see a reply here.",
   "fieldTraceHops": "{name} · {length} hops",
   "@fieldTraceHops": {
@@ -3078,7 +3102,7 @@
   "quickRegionInvalidMapSource": "Invalid map source.",
   "quickRegionEmptyArea": "Empty area.",
   "quickRegionNoMappedRoadsRiversOrPlaces": "No mapped roads, rivers or places here.",
-  "rasterRegionChooseAFlatRasterMBTilesFile": "Choose a flat raster MBTiles file with 256 or 512 pixel PNG or JPEG tiles.",
+  "rasterRegionChooseAFlatRasterMBTilesFile": "Choose a flat raster MBTiles file with 256 or 512 px PNG or JPEG tiles.",
   "rasterRegionChooseAnMBTilesFileUpTo": "Choose an MBTiles file up to 128 MiB.",
   "rasterRegionUseASmallerArchiveWithUp": "Use a smaller archive with up to 10,000 tiles.",
   "rasterRegionProvideANameAndAttribution": "Provide a name and attribution.",
@@ -3093,10 +3117,10 @@
   "regionDownloadUseADirectHTTPSLink": "Use a direct HTTPS link.",
   "regionDownloadCouldNotDownloadCheckTheDirect": "Could not download. Check the direct HTTPS link.",
   "regionMapDataTooLargeTryLess": "Map data too large. Try less detail or a different center.",
-  "regionCouldNotSaveThisAreaCheck": "Could not save this area. Check your connection and storage, or try another map center.",
-  "regionDownloadFailedCheckYourConnectionAnd": "Download failed. Check your connection and direct HTTPS link. Maximum size is 8 MiB.",
-  "regionCouldNotOpenOrSaveThis": "Could not open or save this region. Check the file and storage, then try again.",
-  "regionCouldNotImportThisMapCheck": "Could not import this map. Check the file format and available storage.",
+  "regionCouldNotSaveThisAreaCheck": "Could not save this area. Check connection and storage, or try another map center.",
+  "regionDownloadFailedCheckYourConnectionAnd": "Download failed. Check your connection and direct HTTPS link; maximum 8 MiB.",
+  "regionCouldNotOpenOrSaveThis": "Could not open or save this region. Check the file and storage.",
+  "regionCouldNotImportThisMapCheck": "Could not import this map. Check the file format and storage.",
   "regionDeleteOfflineMap": "Delete offline map?",
   "regionRemoveFromMeshbaseOn": "Remove “{name}” from Meshbase on this phone?",
   "@regionRemoveFromMeshbaseOn": {
@@ -3109,11 +3133,11 @@
   "regionOfflineMapsUnavailableReopenToRetry": "Offline maps unavailable. Reopen to retry.",
   "regionLive": "Live",
   "regionDownloaded": "Downloaded",
-  "regionUsingASavedMapLiveSends": "Using a saved map. Live sends map requests to OpenStreetMap.",
+  "regionUsingASavedMapLiveSends": "Using a saved map. Live requests go to OpenStreetMap.",
   "regionDownloadAnAreaToUseThe": "Download an area to use the map offline.",
-  "regionDownloadedOpensYourNewestAreaChoose": "Downloaded opens your newest area. Choose any saved map below.",
+  "regionDownloadedOpensYourNewestAreaChoose": "Downloaded opens your newest area. Choose a saved map below.",
   "regionDownloadArea": "Download area",
-  "regionDownloadsShareTileCoordinatesWithOpenFreeMap": "Downloads share tile coordinates with OpenFreeMap. The live picker uses OpenStreetMap.",
+  "regionDownloadsShareTileCoordinatesWithOpenFreeMap": "Downloads request tiles from OpenFreeMap. The live picker uses OpenStreetMap.",
   "regionAreaZ": "{label} area · {label2} (z{zoom})",
   "@regionAreaZ": {
     "placeholders": {
@@ -3131,7 +3155,7 @@
   "regionChooseOnLiveMap": "Choose on live map",
   "regionAreaSize": "Area size",
   "regionMapDetail": "Map detail",
-  "regionMoreDetailCoversASmallerArea": "More detail covers a smaller area. Detailed includes available buildings and named places. Dense areas may omit smaller features.",
+  "regionMoreDetailCoversASmallerArea": "More detail covers a smaller area. Detailed adds available buildings and named places; dense areas may omit features.",
   "regionDownloadThisArea": "Download this area",
   "regionCancelDownloadKiB": "Cancel download · {value} KiB",
   "@regionCancelDownloadKiB": {
@@ -3153,7 +3177,7 @@
       }
     }
   },
-  "regionSaveAnAreaBeforeHeadingOut": "Save an area before heading out. Open a saved region to replace live tiles with its points, lines and polygon outlines.",
+  "regionSaveAnAreaBeforeHeadingOut": "Save an area before heading out. Open it to replace live tiles with its points, lines and outlines.",
   "regionKiB": "{credit} · {value} KiB",
   "@regionKiB": {
     "placeholders": {
@@ -3174,11 +3198,11 @@
       }
     }
   },
-  "regionGeoJSONFeatureCollectionsUpTo8": "GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use. Include the required attribution.",
+  "regionGeoJSONFeatureCollectionsUpTo8": "GeoJSON feature collections up to 8 MiB. Only save data licensed for offline use; include its attribution.",
   "regionImportFromLink": "Import from link",
   "regionImportGeoJSON": "Import GeoJSON",
   "regionImportMBTiles": "Import MBTiles",
-  "regionFlatRasterMBTilesPNGOr": "Flat raster MBTiles · PNG or JPEG · 256 or 512 px. Up to 128 MiB and 10,000 tiles. Use trusted files only.",
+  "regionFlatRasterMBTilesPNGOr": "Flat raster MBTiles · PNG or JPEG · 256 or 512 px. Up to 128 MiB and 10,000 tiles. Trusted files only.",
   "regionCancelImportOfTiles": "Cancel import · {received} of {total} tiles",
   "@regionCancelImportOfTiles": {
     "placeholders": {
@@ -3192,7 +3216,7 @@
   },
   "regionRequired": "Required",
   "regionSaveRegion": "Save region",
-  "regionUseATrustedGeoJSONSourceThat": "Use a trusted GeoJSON source that permits offline use. Meshbase won’t save the link.",
+  "regionUseATrustedGeoJSONSourceThat": "Use a trusted GeoJSON source that permits offline use. The link is not saved.",
   "regionHTTPSLink": "HTTPS link",
   "regionEnterADirectHTTPSLink": "Enter a direct HTTPS link",
   "regionRegionName": "Region name",
@@ -3238,10 +3262,10 @@
   },
   "terrainAntennaAboveGround": "Antenna above ground",
   "terrainExperimental": "Experimental",
-  "terrainEstimateGeometricLineOfSightOffline": "Estimate geometric line of sight offline. Terrain, antenna heights and reported positions may be inaccurate. This is not a radio measurement.",
+  "terrainEstimateGeometricLineOfSightOffline": "Offline geometric line-of-sight estimate. Terrain, antenna heights and positions may be inaccurate. Not a radio measurement.",
   "terrainTapAPinIconToUse": "Tap a pin icon to use a known node, or enter coordinates.",
   "terrainElevationTiles": "Elevation tiles",
-  "terrainAddUpToFourUnzippedSRTM": "Add up to four unzipped SRTM .hgt files covering the entire path. Tiles stay in memory until you leave.",
+  "terrainAddUpToFourUnzippedSRTM": "Add up to four unzipped SRTM .hgt files covering the path. Tiles stay in memory until you leave.",
   "terrainRemove": "Remove {name}",
   "@terrainRemove": {
     "placeholders": {
@@ -3288,13 +3312,13 @@
     }
   },
   "terrainLineSightPathDot": "Line · sight path    Dot · lowest clearance",
-  "terrainEstimateOnlyIncludesEarthCurvatureExcludes": "Estimate only. Includes Earth curvature. Excludes refraction, Fresnel clearance and obstacles missing from the elevation grid.",
+  "terrainEstimateOnlyIncludesEarthCurvatureExcludes": "Estimate only. Covers Earth curvature; excludes refraction, Fresnel clearance and obstacles missing from the grid.",
   "trailRecordingStoppedWhenYouLeftThe": "Recording stopped when you left the app.",
   "trailCouldNotReadOrSaveThis": "Could not read or save this trail. Check storage and GPX format.",
   "trailRecordPhoneLocation": "Record phone location?",
-  "trailOnlyWhileThisScreenStaysOpen": "Only while this screen stays open in the foreground. Up to 5,000 positions with times and available elevation. Save locally or discard. Nothing is sent to the radio.",
+  "trailOnlyWhileThisScreenStaysOpen": "Foreground only. Up to 5,000 positions with times and available elevation. Save or discard. Nothing is sent to the radio.",
   "trailRecord": "Record",
-  "trailNoForegroundLocationCheckAppPermissions": "No foreground location. Check app permissions and phone location.",
+  "trailNoForegroundLocationCheckAppPermissions": "No foreground location. Check permissions and phone location.",
   "trailPhonePositionOutsideTheMapArea": "Phone position outside the map area.",
   "trailTrailFullSaveOrDiscardTo": "Trail full. Save or discard to continue.",
   "trailPhoneLocationUnavailable": "Phone location unavailable.",
@@ -3310,7 +3334,7 @@
   },
   "trailEnter1To60Characters": "Enter 1 to 60 characters",
   "trailExportGPX": "Export GPX?",
-  "trailTheFileContainsPreciseLocationsAnd": "The file contains precise locations and any recorded timestamps and elevation. Only share with people you trust.",
+  "trailTheFileContainsPreciseLocationsAnd": "The file contains precise locations, timestamps and elevation. Only share with people you trust.",
   "trailChooseFile": "Choose file",
   "trailGPXSaved": "GPX saved",
   "trailDeleteTrail": "Delete trail?",
@@ -3334,7 +3358,7 @@
   "trailDiscardRecording": "Discard recording?",
   "trailUnsavedLocationsWillBeLost": "Unsaved locations will be lost.",
   "trailDiscardTrail": "Discard trail",
-  "trailImportGPXUpTo2MiB": "Import GPX up to 2 MiB, 5,000 points and 256 segments. Each route or waypoint counts as one segment. Trails stay on this phone until exported.",
+  "trailImportGPXUpTo2MiB": "Import GPX: up to 2 MiB, 5,000 points, 256 segments (a route or waypoint is one segment). Trails stay on this phone until exported.",
   "trailRecordTrail": "Record trail",
   "trailImportGPX": "Import GPX",
   "trailNoSavedTrails": "No saved trails",
@@ -3599,7 +3623,7 @@
       }
     }
   },
-  "radioSettingsMaskHops": "mask {autoAdd}, {autoAdd2} hops",
+  "radioSettingsMaskHops": "mask {autoAdd}, hop value {autoAdd2}",
   "@radioSettingsMaskHops": {
     "placeholders": {
       "autoAdd": {
@@ -3607,6 +3631,23 @@
       },
       "autoAdd2": {
         "type": "Object"
+      }
+    }
+  },
+  "radioSettingsAutoAddNone": "None",
+  "radioSettingsAutoAddAll": "All types",
+  "radioSettingsAutoAddOverwrite": "overwrite oldest",
+  "radioSettingsAutoAddChat": "chat",
+  "radioSettingsAutoAddRepeater": "repeater",
+  "radioSettingsAutoAddRoom": "room",
+  "radioSettingsAutoAddSensor": "sensor",
+  "radioSettingsAutoAddNoLimit": "no hop limit",
+  "radioSettingsAutoAddDirect": "direct only",
+  "radioSettingsAutoAddUpTo": "{hops, plural, one{up to 1 hop} other{up to {hops} hops}}",
+  "@radioSettingsAutoAddUpTo": {
+    "placeholders": {
+      "hops": {
+        "type": "int"
       }
     }
   },
@@ -3618,7 +3659,7 @@
       }
     }
   },
-  "radioSettingsRxAirtime": "rx {tuning}, airtime {tuning2}",
+  "radioSettingsRxAirtime": "RX delay {tuning}, airtime factor {tuning2}",
   "@radioSettingsRxAirtime": {
     "placeholders": {
       "tuning": {
@@ -3672,12 +3713,10 @@
   "settingsCouldNotSaveAppearance": "Could not save appearance.",
   "settingsConnectYourRadioFirst": "Connect your radio first",
   "settingsEncryptedLocalFilesForThisRadio": "Encrypted local files for this radio",
-  "settingsComposer": "Composer",
   "settingsCouldNotSaveComposerSetting": "Could not save composer setting",
   "settingsOpenKeyboardInChats": "Open keyboard in chats",
-  "settingsFocusTheMessageFieldWhenYou": "Focus the message field when you open a conversation.",
   "settingsCapitalizeSentences": "Capitalize sentences",
-  "settingsAskYourKeyboardToCapitalizeNew": "Ask your keyboard to capitalize new sentences in chat.",
+  "settingsAskYourKeyboardToCapitalizeNew": "Depends on your keyboard.",
   "settingsSF": "SF{sf}",
   "@settingsSF": {
     "placeholders": {
@@ -3831,8 +3870,8 @@
   },
   "insightsConditionsCanChangeDeliveryIsNever": "Conditions can change. Delivery is never guaranteed.",
   "insightsHowTheEstimateWorks": "How the estimate works",
-  "insightsEachPartCountsSeparatelyOnlyAcknowledged": "Each part counts separately. Only acknowledged or unconfirmed parts with a recorded ACK request count. Retried parts are excluded. Frequent retries can make the estimate look too optimistic. A message can arrive even if its ACK is missing.",
-  "insightsWeEstimateACKLikelihoodFromObserved": "We estimate ACK likelihood from observed chat history. Adding one success and one miss pulls small samples toward 50%. This chat can include nodes with the same key prefix.",
+  "insightsEachPartCountsSeparatelyOnlyAcknowledged": "Counts each part with a recorded ACK request. Retried parts are excluded, so the estimate can look too optimistic. A message can arrive even if its ACK is missing.",
+  "insightsWeEstimateACKLikelihoodFromObserved": "Estimated from observed chat history. Small samples are pulled toward 50%. This chat can include nodes with the same key prefix.",
   "insightsNeedsPartsSpanningAtLeastHours": "Needs {minimumParts} parts spanning at least {inHours} hours, with one in the last {inHours3} hours.",
   "@insightsNeedsPartsSpanningAtLeastHours": {
     "placeholders": {
@@ -3977,7 +4016,7 @@
   "insightsLink": "Link",
   "insightsUSBSerial": "USB serial",
   "insightsTCPWiFi": "TCP / Wi-Fi",
-  "insightsLastBatteryReading": "Last battery reading",
+  "insightsLastBatteryReading": "Battery · last device info",
   "insightsContactSlotsUsed": "Contact slots used",
   "insightsOf2": "{length} of {contactCap}",
   "@insightsOf2": {
@@ -4006,7 +4045,7 @@
   "radioTrendsStoppedWhenTheAppBecameInactive": "Stopped when the app became inactive.",
   "radioTrendsNoReadingsAvailableCheckTheRadio": "No readings available. Check the radio and try again.",
   "radioTrendsLiveRadioTrends": "Live radio trends",
-  "radioTrendsSampleTheConnectedRadioAboutEvery": "Sample the connected radio about every 10 seconds while this screen is open. Only the last 120 readings stay in memory. Starting again clears them.",
+  "radioTrendsSampleTheConnectedRadioAboutEvery": "Samples about every 10 seconds while this screen is open. Keeps the last 120 readings in memory. Starting again clears them.",
   "radioTrendsStopSampling": "Stop sampling",
   "radioTrendsStartSampling": "Start sampling",
   "radioTrendsStartNewSession": "Start new session",
@@ -4080,14 +4119,6 @@
     }
   },
   "statsNoiseFloorAndBatteryVoltage": "Noise floor and battery voltage",
-  "statsMV": "{core} mV",
-  "@statsMV": {
-    "placeholders": {
-      "core": {
-        "type": "Object"
-      }
-    }
-  },
   "statsDBm": "{link} dBm",
   "@statsDBm": {
     "placeholders": {
@@ -4259,6 +4290,24 @@
         "type": "String"
       },
       "year": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{count}s",
+  "@durationSeconds": {
+    "description": "Compact duration in seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationDays": "{count}d",
+  "@durationDays": {
+    "description": "Compact duration in days.",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

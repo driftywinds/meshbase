@@ -4,7 +4,7 @@ description: "Compare the local network settings, edit frequency and modulation,
 sidebar: { order: 3 }
 ---
 
-Open **Settings → MeshCore**. The **Radio** section shows a summary. To edit values, connect the radio and scroll to **Tools → Radio settings**. The controls apply to the companion attached to this phone.
+Open **Settings → MeshCore**. The **Radio** section shows a summary. To edit values, connect the radio and open **Manage → Radio settings**. The controls apply to the companion attached to this phone.
 
 :::tip[Save a way back]
 Before changing anything, tap **Tuning profiles → Save current tuning**. Give it a recognisable name such as *Home before trip*. Record TX power and path hash mode separately. See [profiles and presets](/radio/profiles/) for exactly what a profile restores.
@@ -23,7 +23,7 @@ Ask someone on the intended mesh for their frequency, bandwidth, spreading facto
 | **Frequency** | Decimal MHz from 150.000 through 2500.000. Meshbase rounds to the nearest kHz. |
 | **Bandwidth** | Decimal kHz from 7 through 500. A profile showing 62500 Hz corresponds to `62.5` here. |
 | **Spreading factor** | Integer 5–12. Enter `7` for SF7. |
-| **Coding rate** | Integer 5–8. The editor also accepts the displayed form, for example `7/5` for a value of 7. |
+| **Coding rate** | Shown as `4/5` to `4/8`. The editor accepts that form or just the last number, 5–8. |
 | **TX power** | Whole dBm from −9 to the maximum reported by the board. If the maximum is unavailable, check the board before setting power. |
 
 These are input limits. They do not establish which settings work on your hardware or on a particular network.
@@ -47,4 +47,4 @@ On firmware code 9 or newer, **Client repeat** controls repeating on this compan
 
 ## Advanced timing controls
 
-**Advanced → Tuning parameters** edits a different pair of values from the tuning profiles. The field expects `RX delay,airtime factor` in milli-units. The first number accepts 0–20000 and the second accepts 0–9000. Record both existing numbers first. Enter both again even when changing just one. Save and check the values read back from the radio. If the row shows a dash, reconnect and read it again before editing.
+The **Tuning parameters** row under **Advanced** shows `RX delay` and `airtime factor`; the editor still expects `RX delay,airtime factor` in milli-units. The first number accepts 0–20000 and the second accepts 0–9000. Record both existing numbers first. Enter both again even when changing just one. Save and check the values read back from the radio. If the row shows a dash, reconnect and read it again before editing.

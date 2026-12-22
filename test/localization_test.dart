@@ -49,8 +49,13 @@ void main() {
     expect(en.unreadMessages(0), '0 unread messages');
     expect(
       en.messageInfoPathValue(1, 2, 65),
-      '1 hop · 2-byte hashes · pathLength 0x41',
+      '1 hop · 2-byte hashes · encoded 0x41',
     );
+    expect(en.messageInfoAttemptValue(1), 'Tried once');
+    expect(en.messageInfoAttemptValue(3), 'Tried 3 times');
+    expect(en.chatsUnreadNone, 'Unread');
+    expect(en.reactionsYouReacted('👍'), 'You reacted 👍');
+    expect(en.reactionsContactReacted('Ada', '👍'), 'Ada reacted 👍');
     expect(en.connectedTo(r'{test} $1'), r'Connected to {test} $1');
   });
 
@@ -71,11 +76,11 @@ void main() {
       );
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
-      expect(find.text('Saved Messages'), findsOneWidget);
+      expect(find.text('Saved messages'), findsOneWidget);
       await tester.pumpWidget(app(overrideTitle: true));
       await tester.pumpAndSettle();
       expect(find.text('Test catalog title'), findsOneWidget);
-      expect(find.text('Saved Messages'), findsNothing);
+      expect(find.text('Saved messages'), findsNothing);
     },
   );
 }

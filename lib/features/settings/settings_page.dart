@@ -391,6 +391,47 @@ class _AppTabState extends State<_AppTab> {
     }
   }
 
+  Future<void> _updateComposer(Future<void> result) async {
+    try {
+      await result;
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.settingsCouldNotSaveComposerSetting)),
+      );
+    }
+  }
+
+  /// A labelled chip group with the same horizontal inset as a ListTile row.
+  Widget _chipGroup({
+    required String title,
+    String? hint,
+    required Widget child,
+  }) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: MeshbaseSpace.lg,
+        vertical: MeshbaseSpace.lg,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(title, style: theme.textTheme.titleSmall),
+            if (hint != null) ...[
+              const SizedBox(height: MeshbaseSpace.xs),
+              Text(hint, style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: MeshbaseSpace.sm),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = context.messages;
@@ -398,6 +439,211 @@ class _AppTabState extends State<_AppTab> {
       listenable: widget.model,
       builder: (BuildContext context, Widget? _) {
         final canClear = widget.controller != null;
+        final store = widget.controller?.store;
+        final library = store?.library;
+        final notificationRows = <Widget>[
+          if (widget.controller case final radio?)
+            ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: Text(strings.alertRulesNotificationRules),
+              subtitle: Text(
+                strings.settingsQuietHoursPrioritiesAndRadioAlerts,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AlertRulesPage(radio: radio),
+                ),
+              ),
+            ),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_off_outlined),
+            title: Text(strings.hidePreviewsLabel),
+            subtitle: Text(strings.hidePreviewsHint),
+            value: _hidePreviews,
+            onChanged: _setHidePreviews,
+          ),
+        ];
+        final appearanceRows = <Widget>[
+          _chipGroup(
+            title: strings.themeLabel,
+            child: Wrap(
+              spacing: MeshbaseSpace.sm,
+              runSpacing: MeshbaseSpace.xs,
+              children: <Widget>[
+                for (final mode in AppThemeMode.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('theme-mode-${mode.storageKey}'),
+                    label: Text(_themeModeLabel(mode)),
+                    selected: widget.model.themeMode == mode,
+                    onSelected: (_) => _setThemeMode(mode),
+                  ),
+              ],
+            ),
+          ),
+          _chipGroup(
+            title: strings.accentLabel,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (widget.model.accentSeed != null)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(strings.settingsUseAndroidColours),
+                    subtitle: Text(
+                      strings.settingsFollowYourMaterialYouPalette,
+                    ),
+                    value: widget.model.systemAccent,
+                    onChanged: (value) async {
+                      try {
+                        await store?.saveSystemAccent(value);
+                        if (mounted) widget.model.setSystemAccent(value);
+                      } on Object {
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                strings.settingsCouldNotSaveAppearance,
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                if (!widget.model.systemAccent ||
+                    widget.model.accentSeed == null) ...[
+                  if (widget.model.accentSeed != null)
+                    const SizedBox(height: MeshbaseSpace.sm),
+                  Wrap(
+                    spacing: MeshbaseSpace.sm,
+                    runSpacing: MeshbaseSpace.sm,
+                    children: <Widget>[
+                      for (final accent in MeshbaseAccent.values)
+                        _accentSwatch(context, accent),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          AppFontTile(widget.model),
+        ];
+        final chatRows = <Widget>[
+          if (store != null)
+            ListTile(
+              leading: const Icon(Icons.filter_alt_outlined),
+              title: Text(strings.channelPreferencesMessageFilters),
+              subtitle: Text(strings.settingsBlockedSendersSpamRulesAndHidden),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MessageFiltersPage(store: store, model: widget.model),
+                ),
+              ),
+            ),
+          _chipGroup(
+            title: strings.deliveryStatusDisplayLabel,
+            hint: strings.deliveryStatusDisplayHint,
+            child: Wrap(
+              spacing: MeshbaseSpace.sm,
+              runSpacing: MeshbaseSpace.xs,
+              children: <Widget>[
+                for (final display in DeliveryStatusDisplay.values)
+                  ChoiceChip(
+                    key: ValueKey<String>(
+                      'delivery-status-display-${display.storageKey}',
+                    ),
+                    label: Text(_deliveryStatusDisplayLabel(display)),
+                    selected: widget.model.deliveryStatusDisplay == display,
+                    onSelected: (_) => _setDeliveryStatusDisplay(display),
+                  ),
+              ],
+            ),
+          ),
+          _chipGroup(
+            title: strings.chatTextSizeLabel,
+            hint: strings.chatTextSizeHint,
+            child: Wrap(
+              spacing: MeshbaseSpace.sm,
+              runSpacing: MeshbaseSpace.xs,
+              children: <Widget>[
+                for (final size in ChatTextSize.values)
+                  ChoiceChip(
+                    key: ValueKey<String>('chat-text-size-${size.storageKey}'),
+                    label: Text(_chatTextSizeLabel(size)),
+                    selected: widget.model.chatTextSize == size,
+                    onSelected: (_) => _setChatTextSize(size),
+                  ),
+              ],
+            ),
+          ),
+          if (library != null)
+            ListenableBuilder(
+              listenable: library,
+              builder: (context, _) => SwitchListTile(
+                title: Text(strings.settingsOpenKeyboardInChats),
+                value: library.focusComposer,
+                onChanged: (v) => _updateComposer(library.setFocusComposer(v)),
+              ),
+            ),
+          if (library != null)
+            ListenableBuilder(
+              listenable: library,
+              builder: (context, _) => SwitchListTile(
+                title: Text(strings.settingsCapitalizeSentences),
+                subtitle: Text(strings.settingsAskYourKeyboardToCapitalizeNew),
+                value: library.capitalize,
+                onChanged: (v) => _updateComposer(library.setCapitalize(v)),
+              ),
+            ),
+          if (library != null)
+            ListTile(
+              leading: const Icon(Icons.short_text),
+              title: Text(strings.templateTitle),
+              subtitle: Text(strings.templateSettingsHint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => QuickRepliesPage(library: library),
+                ),
+              ),
+            ),
+        ];
+        final dataRows = <Widget>[
+          if (store != null)
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: Text(strings.backupBackupAndRestore),
+              subtitle: Text(
+                widget.model.device == null
+                    ? strings.settingsConnectYourRadioFirst
+                    : strings.settingsEncryptedLocalFilesForThisRadio,
+              ),
+              enabled: widget.model.device != null,
+              onTap: widget.model.device == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BackupPage(
+                          owner: widget.model.device!.publicKeyHex,
+                          backups: store.backups,
+                        ),
+                      ),
+                    ),
+            ),
+          ListTile(
+            key: const ValueKey<String>('clear-history-setting'),
+            enabled: canClear,
+            iconColor: context.palette.danger,
+            textColor: context.palette.danger,
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: Text(strings.clearHistoryLabel),
+            subtitle: Text(strings.clearHistoryHint),
+            onTap: canClear ? _confirmClearHistory : null,
+          ),
+        ];
         return ListView(
           padding: const EdgeInsets.only(bottom: MeshbaseSpace.xxl),
           children: <Widget>[
@@ -431,262 +677,39 @@ class _AppTabState extends State<_AppTab> {
                 ],
               ),
             ),
-            SectionHeader(strings.sectionAppearance),
-            MeshCard(
-              children: <Widget>[
-                if (widget.controller case final radio?)
-                  ListTile(
-                    leading: const Icon(Icons.notifications_active_outlined),
-                    title: Text(strings.alertRulesNotificationRules),
-                    subtitle: Text(
-                      strings.settingsQuietHoursPrioritiesAndRadioAlerts,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => AlertRulesPage(radio: radio),
-                      ),
-                    ),
-                  ),
-                if (widget.controller?.store case final store?)
-                  ListTile(
-                    leading: const Icon(Icons.filter_alt_outlined),
-                    title: Text(strings.channelPreferencesMessageFilters),
-                    subtitle: Text(
-                      strings.settingsBlockedSendersSpamRulesAndHidden,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MessageFiltersPage(
-                          store: store,
-                          model: widget.model,
-                        ),
-                      ),
-                    ),
-                  ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.notifications_off_outlined),
-                  title: Text(strings.hidePreviewsLabel),
-                  subtitle: Text(strings.hidePreviewsHint),
-                  value: _hidePreviews,
-                  onChanged: _setHidePreviews,
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        strings.themeLabel,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        strings.themeModeHint,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.sm),
-                      Wrap(
-                        spacing: MeshbaseSpace.sm,
-                        runSpacing: MeshbaseSpace.xs,
-                        children: <Widget>[
-                          for (final mode in AppThemeMode.values)
-                            ChoiceChip(
-                              key: ValueKey<String>(
-                                'theme-mode-${mode.storageKey}',
-                              ),
-                              label: Text(_themeModeLabel(mode)),
-                              selected: widget.model.themeMode == mode,
-                              onSelected: (_) => _setThemeMode(mode),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: MeshbaseSpace.lg),
-                      Text(
-                        strings.accentLabel,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      if (widget.model.accentSeed != null)
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(strings.settingsUseAndroidColours),
-                          subtitle: Text(
-                            strings.settingsFollowYourMaterialYouPalette,
-                          ),
-                          value: widget.model.systemAccent,
-                          onChanged: (value) async {
-                            try {
-                              await widget.controller?.store?.saveSystemAccent(
-                                value,
-                              );
-                              if (mounted) widget.model.setSystemAccent(value);
-                            } on Object {
-                              if (mounted)
-                                ScaffoldMessenger.of(this.context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      strings.settingsCouldNotSaveAppearance,
-                                    ),
-                                  ),
-                                );
-                            }
-                          },
-                        ),
-                      if (!widget.model.systemAccent ||
-                          widget.model.accentSeed == null) ...[
-                        Text(
-                          strings.accentHint,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: MeshbaseSpace.sm),
-                        Wrap(
-                          spacing: MeshbaseSpace.sm,
-                          runSpacing: MeshbaseSpace.sm,
-                          children: <Widget>[
-                            for (final accent in MeshbaseAccent.values)
-                              _accentSwatch(context, accent),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SectionHeader(strings.sectionChat),
-            MeshCard(
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        strings.deliveryStatusDisplayLabel,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        strings.deliveryStatusDisplayHint,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.sm),
-                      Wrap(
-                        spacing: MeshbaseSpace.sm,
-                        runSpacing: MeshbaseSpace.xs,
-                        children: <Widget>[
-                          for (final display in DeliveryStatusDisplay.values)
-                            ChoiceChip(
-                              key: ValueKey<String>(
-                                'delivery-status-display-${display.storageKey}',
-                              ),
-                              label: Text(_deliveryStatusDisplayLabel(display)),
-                              selected:
-                                  widget.model.deliveryStatusDisplay == display,
-                              onSelected: (_) =>
-                                  _setDeliveryStatusDisplay(display),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: context.palette.outline),
-                Padding(
-                  padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        strings.chatTextSizeLabel,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        strings.chatTextSizeHint,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.sm),
-                      Wrap(
-                        spacing: MeshbaseSpace.sm,
-                        runSpacing: MeshbaseSpace.xs,
-                        children: <Widget>[
-                          for (final size in ChatTextSize.values)
-                            ChoiceChip(
-                              key: ValueKey<String>(
-                                'chat-text-size-${size.storageKey}',
-                              ),
-                              label: Text(_chatTextSizeLabel(size)),
-                              selected: widget.model.chatTextSize == size,
-                              onSelected: (_) => _setChatTextSize(size),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: context.palette.outline),
-                AppFontTile(widget.model),
-                Divider(height: 1, color: context.palette.outline),
-                if (widget.controller?.store != null)
-                  ListTile(
-                    leading: const Icon(Icons.backup_outlined),
-                    title: Text(strings.backupBackupAndRestore),
-                    subtitle: Text(
-                      widget.model.device == null
-                          ? strings.settingsConnectYourRadioFirst
-                          : strings.settingsEncryptedLocalFilesForThisRadio,
-                    ),
-                    enabled: widget.model.device != null,
-                    onTap: widget.model.device == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => BackupPage(
-                                owner: widget.model.device!.publicKeyHex,
-                                backups: widget.controller!.store!.backups,
-                              ),
-                            ),
-                          ),
-                  ),
-                if (widget.controller?.store != null)
-                  Divider(height: 1, color: context.palette.outline),
-                ListTile(
-                  key: const ValueKey<String>('clear-history-setting'),
-                  enabled: canClear,
-                  leading: const Icon(Icons.delete_sweep_outlined),
-                  title: Text(strings.clearHistoryLabel),
-                  subtitle: Text(strings.clearHistoryHint),
-                  onTap: canClear ? _confirmClearHistory : null,
-                ),
-              ],
-            ),
+            if (notificationRows.isNotEmpty) ...[
+              SectionHeader(strings.sectionNotifications),
+              MeshCard(children: notificationRows),
+            ],
+            if (appearanceRows.isNotEmpty) ...[
+              SectionHeader(strings.sectionAppearance),
+              MeshCard(children: appearanceRows),
+            ],
+            if (chatRows.isNotEmpty) ...[
+              SectionHeader(strings.sectionChat),
+              MeshCard(children: chatRows),
+            ],
             SectionHeader(strings.sectionToolbar),
             MeshCard(
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.all(MeshbaseSpace.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        strings.toolbarTitle,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        strings.toolbarHint,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: MeshbaseSpace.xs),
-                      Text(
-                        strings.toolbarDefaultsHint,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: context.palette.textSecondary),
-                      ),
-                    ],
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          strings.toolbarTitle,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: MeshbaseSpace.xs),
+                        Text(
+                          strings.toolbarHint,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 ReorderableListView(
@@ -718,66 +741,9 @@ class _AppTabState extends State<_AppTab> {
                 ),
               ],
             ),
-            if (widget.controller?.store?.library case final library?) ...[
-              SectionHeader(strings.settingsComposer),
-              MeshCard(
-                children: <Widget>[
-                  ListenableBuilder(
-                    listenable: library,
-                    builder: (context, _) {
-                      Future<void> update(Future<void> result) async {
-                        try {
-                          await result;
-                        } on Object {
-                          if (context.mounted)
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  strings.settingsCouldNotSaveComposerSetting,
-                                ),
-                              ),
-                            );
-                        }
-                      }
-
-                      return Column(
-                        children: [
-                          SwitchListTile(
-                            title: Text(strings.settingsOpenKeyboardInChats),
-                            subtitle: Text(
-                              strings.settingsFocusTheMessageFieldWhenYou,
-                            ),
-                            value: library.focusComposer,
-                            onChanged: (v) =>
-                                update(library.setFocusComposer(v)),
-                          ),
-                          Divider(height: 1, color: context.palette.outline),
-                          SwitchListTile(
-                            title: Text(strings.settingsCapitalizeSentences),
-                            subtitle: Text(
-                              strings.settingsAskYourKeyboardToCapitalizeNew,
-                            ),
-                            value: library.capitalize,
-                            onChanged: (v) => update(library.setCapitalize(v)),
-                          ),
-                          Divider(height: 1, color: context.palette.outline),
-                        ],
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.short_text),
-                    title: Text(strings.templateTitle),
-                    subtitle: Text(strings.templateSettingsHint),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => QuickRepliesPage(library: library),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            if (dataRows.isNotEmpty) ...[
+              SectionHeader(strings.sectionData),
+              MeshCard(children: dataRows),
             ],
             SectionHeader(strings.sectionAbout),
             MeshCard(
@@ -854,6 +820,7 @@ class _ToolbarIconRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.messages;
+    final theme = Theme.of(context);
     final moveUp = selected && index > 0;
     final moveDown = selected && index < selectedCount - 1;
     void move(int delta) => onMove(index + delta);
@@ -861,7 +828,7 @@ class _ToolbarIconRow extends StatelessWidget {
       key: ValueKey<String>('toolbar-move-${action.name}'),
       tooltip: strings.moreTooltip,
       padding: EdgeInsets.zero,
-      iconSize: MeshbaseTarget.minSize,
+      iconSize: 20,
       onSelected: move,
       itemBuilder: (BuildContext menuContext) => <PopupMenuEntry<int>>[
         if (moveDown)
@@ -883,41 +850,64 @@ class _ToolbarIconRow extends StatelessWidget {
         if (moveDown)
           CustomSemanticsAction(label: strings.moveDownAction): () => move(1),
       },
-      child: ListTile(
+      child: InkWell(
         onTap: () => onChanged(action, !selected),
-        leading: Checkbox(
-          key: ValueKey<String>('toolbar-toggle-${action.name}'),
-          value: selected,
-          onChanged: (bool? value) => onChanged(action, value ?? false),
-        ),
-        title: Row(
-          children: <Widget>[
-            Icon(icon, size: 20, color: context.palette.textSecondary),
-            const SizedBox(width: MeshbaseSpace.sm),
-            Expanded(child: Text(label)),
-          ],
-        ),
-        subtitle: Text(hint),
-        trailing: selected
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: SizedBox.square(
-                      dimension: MeshbaseTarget.minSize,
-                      child: Icon(
-                        Icons.drag_handle,
-                        key: ValueKey<String>('toolbar-handle-${action.name}'),
-                        semanticLabel: strings.toolbarReorderHint,
-                        color: Theme.of(context).colorScheme.primary,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MeshbaseSpace.xs),
+          child: Row(
+            children: <Widget>[
+              SizedBox.square(
+                dimension: MeshbaseTarget.minSize,
+                child: Checkbox(
+                  key: ValueKey<String>('toolbar-toggle-${action.name}'),
+                  value: selected,
+                  onChanged: (bool? value) => onChanged(action, value ?? false),
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Icon(
+                          icon,
+                          size: 20,
+                          color: context.palette.textSecondary,
+                        ),
+                        const SizedBox(width: MeshbaseSpace.sm),
+                        Expanded(child: Text(label)),
+                      ],
+                    ),
+                    const SizedBox(height: MeshbaseSpace.xs),
+                    Text(
+                      hint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.palette.textSecondary,
                       ),
                     ),
+                  ],
+                ),
+              ),
+              if (selected) ...<Widget>[
+                ReorderableDragStartListener(
+                  index: index,
+                  child: SizedBox.square(
+                    dimension: MeshbaseTarget.minSize,
+                    child: Icon(
+                      Icons.drag_handle,
+                      key: ValueKey<String>('toolbar-handle-${action.name}'),
+                      semanticLabel: strings.toolbarReorderHint,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
-                  menu,
-                ],
-              )
-            : null,
+                ),
+                SizedBox.square(dimension: MeshbaseTarget.minSize, child: menu),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1063,6 +1053,40 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                 ],
               ),
+            if (controller != null) ...<Widget>[
+              SectionHeader(strings.sectionManage),
+              MeshCard(
+                children: <Widget>[
+                  _ActionTile(
+                    icon: Icons.tune,
+                    title: strings.radioSettingsTitle,
+                    enabled: connected,
+                    onTap: () => _push(
+                      context,
+                      RadioSettingsPage(
+                        controller: controller!,
+                        deviceLocation: deviceLocation,
+                        mapTileProvider: mapTileProvider,
+                      ),
+                    ),
+                  ),
+                  _ActionTile(
+                    icon: Icons.forum_outlined,
+                    title: strings.channelsTitle,
+                    enabled: connected,
+                    onTap: () =>
+                        _push(context, ChannelsPage(controller: controller!)),
+                  ),
+                  if (openFieldMode case final open?)
+                    _ActionTile(
+                      icon: Icons.explore_outlined,
+                      title: strings.settingsFieldMode,
+                      enabled: true,
+                      onTap: open,
+                    ),
+                ],
+              ),
+            ],
             if (device != null) ...<Widget>[
               SectionHeader(strings.sectionDevice),
               MeshCard(
@@ -1108,7 +1132,7 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                   ValueRow(
                     label: strings.codingRateLabel,
-                    value: '${device.cr}/5',
+                    value: device.codingRateLabel,
                   ),
                   ValueRow(
                     label: strings.txPowerLabel,
@@ -1124,7 +1148,7 @@ class _MeshCoreTab extends StatelessWidget {
               MeshCard(
                 children: <Widget>[
                   ValueRow(
-                    label: strings.batteryLabel,
+                    label: strings.batteryLastDeviceInfoLabel,
                     value: device.batteryLabel,
                   ),
                   ValueRow(
@@ -1148,42 +1172,15 @@ class _MeshCoreTab extends StatelessWidget {
               ),
             ],
             if (controller != null) ...<Widget>[
-              SectionHeader(strings.sectionTools),
+              SectionHeader(strings.sectionDiagnostics),
               MeshCard(
                 children: <Widget>[
-                  if (openFieldMode case final open?)
-                    _ActionTile(
-                      icon: Icons.explore_outlined,
-                      title: strings.settingsFieldMode,
-                      enabled: true,
-                      onTap: open,
-                    ),
                   _ActionTile(
                     icon: Icons.monitor_heart_outlined,
                     title: strings.settingsMeshbaseInsights,
                     enabled: true,
                     onTap: () =>
                         _push(context, InsightsPage(radio: controller!)),
-                  ),
-                  _ActionTile(
-                    icon: Icons.tune,
-                    title: strings.radioSettingsTitle,
-                    enabled: connected,
-                    onTap: () => _push(
-                      context,
-                      RadioSettingsPage(
-                        controller: controller!,
-                        deviceLocation: deviceLocation,
-                        mapTileProvider: mapTileProvider,
-                      ),
-                    ),
-                  ),
-                  _ActionTile(
-                    icon: Icons.terminal,
-                    title: strings.cliConsoleTitle,
-                    enabled: connected && (device?.supports(14) ?? false),
-                    onTap: () =>
-                        _push(context, CliConsolePage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.insights,
@@ -1193,18 +1190,25 @@ class _MeshCoreTab extends StatelessWidget {
                         _push(context, StatsPage(controller: controller!)),
                   ),
                   _ActionTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: strings.activityTitle,
+                    enabled: true,
+                    onTap: () =>
+                        _push(context, ActivityPage(controller: controller!)),
+                  ),
+                  _ActionTile(
+                    icon: Icons.terminal,
+                    title: strings.cliConsoleTitle,
+                    enabled: connected && (device?.supports(14) ?? false),
+                    onTap: () =>
+                        _push(context, CliConsolePage(controller: controller!)),
+                  ),
+                  _ActionTile(
                     icon: Icons.settings_input_component,
                     title: strings.customVarsTitle,
                     enabled: connected,
                     onTap: () =>
                         _push(context, CustomVarsPage(controller: controller!)),
-                  ),
-                  _ActionTile(
-                    icon: Icons.forum_outlined,
-                    title: strings.channelsTitle,
-                    enabled: connected,
-                    onTap: () =>
-                        _push(context, ChannelsPage(controller: controller!)),
                   ),
                   _ActionTile(
                     icon: Icons.build_outlined,
@@ -1214,13 +1218,6 @@ class _MeshCoreTab extends StatelessWidget {
                       context,
                       AdvancedToolsPage(controller: controller!),
                     ),
-                  ),
-                  _ActionTile(
-                    icon: Icons.receipt_long_outlined,
-                    title: strings.activityTitle,
-                    enabled: true,
-                    onTap: () =>
-                        _push(context, ActivityPage(controller: controller!)),
                   ),
                 ],
               ),

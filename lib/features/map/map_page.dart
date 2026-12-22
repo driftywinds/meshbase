@@ -1067,7 +1067,6 @@ class MapPageState extends State<MapPage> {
                     ),
                   ],
                 ),
-                alignment: Alignment.center,
                 child: Text(
                   label.text,
                   maxLines: 1,
@@ -1589,13 +1588,15 @@ class MapPageState extends State<MapPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Wrap(
+                      spacing: MeshbaseSpace.xs,
+                      runSpacing: MeshbaseSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Icon(
                           Icons.layers_outlined,
                           size: 16,
                           color: context.palette.accent,
                         ),
-                        const SizedBox(width: MeshbaseSpace.xs),
                         MergeSemantics(
                           child: Text(
                             strings.mapVisibleCount(visibleMarkers.length),
@@ -1664,10 +1665,11 @@ class MapPageState extends State<MapPage> {
     return Positioned(
       top: top,
       right: MeshbaseSpace.md,
-      child: IconButton.filledTonal(
-        key: const ValueKey<String>('map-filter-button'),
+      child: _MapControlButton(
+        buttonKey: const ValueKey<String>('map-filter-button'),
         tooltip: strings.mapFiltersTooltip,
         onPressed: () => _showFilterSheet(context),
+        active: activeCount > 0,
         icon: Badge.count(
           count: activeCount,
           isLabelVisible: activeCount > 0,
@@ -1736,9 +1738,11 @@ class MapPageState extends State<MapPage> {
                         color: context.palette.accent,
                       ),
                       const SizedBox(width: MeshbaseSpace.xs),
-                      Text(
-                        strings.mapTileLoading,
-                        style: theme.textTheme.bodySmall,
+                      Flexible(
+                        child: Text(
+                          strings.mapTileLoading,
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ),
                     ],
                   ),
@@ -1755,10 +1759,11 @@ class MapPageState extends State<MapPage> {
     return Positioned(
       top: top,
       right: 64,
-      child: IconButton.filledTonal(
-        key: const ValueKey<String>('map-search-button'),
+      child: _MapControlButton(
+        buttonKey: const ValueKey<String>('map-search-button'),
         tooltip: strings.mapSearchTooltip,
         onPressed: _toggleSearch,
+        active: _searchOpen,
         icon: const Icon(Icons.search),
       ),
     );
@@ -1915,42 +1920,36 @@ class MapPageState extends State<MapPage> {
     return Positioned(
       left: MeshbaseSpace.md,
       bottom: 52,
-      child: Material(
-        color: context.palette.surface,
-        elevation: 4,
-        shadowColor: context.palette.shadow,
-        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            IconButton(
-              key: const ValueKey<String>('map-zoom-in'),
-              tooltip: strings.mapZoomInTooltip,
-              icon: const Icon(Icons.add),
-              onPressed: () => _zoomBy(1),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: MeshbaseSpace.xs,
+        children: <Widget>[
+          _MapControlButton(
+            buttonKey: const ValueKey<String>('map-zoom-in'),
+            tooltip: strings.mapZoomInTooltip,
+            icon: const Icon(Icons.add),
+            onPressed: () => _zoomBy(1),
+          ),
+          _MapControlButton(
+            buttonKey: const ValueKey<String>('map-zoom-out'),
+            tooltip: strings.mapZoomOutTooltip,
+            icon: const Icon(Icons.remove),
+            onPressed: () => _zoomBy(-1),
+          ),
+          _MapControlButton(
+            buttonKey: const ValueKey<String>('map-fit-markers'),
+            tooltip: strings.mapFitMarkersTooltip,
+            icon: const Icon(Icons.crop_free),
+            onPressed: _fitVisibleMarkers,
+          ),
+          if (selfMarker != null)
+            _MapControlButton(
+              buttonKey: const ValueKey<String>('map-center-self'),
+              tooltip: strings.mapCenterOnSelfTooltip,
+              icon: const Icon(Icons.settings_input_antenna),
+              onPressed: () => _centerOnSelf(selfMarker),
             ),
-            IconButton(
-              key: const ValueKey<String>('map-zoom-out'),
-              tooltip: strings.mapZoomOutTooltip,
-              icon: const Icon(Icons.remove),
-              onPressed: () => _zoomBy(-1),
-            ),
-            IconButton(
-              key: const ValueKey<String>('map-fit-markers'),
-              tooltip: strings.mapFitMarkersTooltip,
-              icon: const Icon(Icons.crop_free),
-              onPressed: _fitVisibleMarkers,
-            ),
-            if (selfMarker != null)
-              IconButton(
-                key: const ValueKey<String>('map-center-self'),
-                tooltip: strings.mapCenterOnSelfTooltip,
-                icon: Icon(Icons.my_location, color: context.palette.accent),
-                onPressed: () => _centerOnSelf(selfMarker),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -1959,30 +1958,23 @@ class MapPageState extends State<MapPage> {
     return Positioned(
       right: MeshbaseSpace.md,
       bottom: 52,
-      child: Material(
-        color: context.palette.surface,
-        elevation: 4,
-        shadowColor: context.palette.shadow,
-        borderRadius: BorderRadius.circular(MeshbaseRadius.md),
-        clipBehavior: Clip.antiAlias,
-        child: Semantics(
-          container: true,
-          button: true,
-          enabled: !_locatingPhone,
-          label: strings.mapGoToMyLocationTooltip,
-          child: ExcludeSemantics(
-            child: IconButton(
-              key: const ValueKey<String>('map-my-location'),
-              tooltip: strings.mapGoToMyLocationTooltip,
-              onPressed: _locatingPhone ? null : _goToMyLocation,
-              icon: _locatingPhone
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.my_location),
-            ),
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: !_locatingPhone,
+        label: strings.mapGoToMyLocationTooltip,
+        child: ExcludeSemantics(
+          child: _MapControlButton(
+            buttonKey: const ValueKey<String>('map-my-location'),
+            tooltip: strings.mapGoToMyLocationTooltip,
+            onPressed: _locatingPhone ? null : _goToMyLocation,
+            icon: _locatingPhone
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
           ),
         ),
       ),
@@ -2072,6 +2064,10 @@ class MapPageState extends State<MapPage> {
               : <FieldKind, List<FieldPin>>{};
           final replay = _layerRadio == identity ? _replay : null;
           final topOffset = _tileError ? 76.0 : MeshbaseSpace.md;
+          final layersActive =
+              visibleLayers.isNotEmpty ||
+              _trail != null ||
+              _drawings.isNotEmpty;
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -2261,33 +2257,34 @@ class MapPageState extends State<MapPage> {
                   Positioned(
                     right: MeshbaseSpace.md,
                     bottom: 106,
-                    child: IconButton.filledTonal(
+                    child: _MapControlButton(
+                      buttonKey: const ValueKey<String>('map-layers-button'),
                       tooltip: strings.fieldLayersFieldLayers,
+                      active: layersActive,
+                      onPressed: () => _openLayers(),
                       icon: Badge.count(
                         count:
                             visibleLayers.length +
                             (_trail == null ? 0 : 1) +
                             _drawings.length,
-                        isLabelVisible:
-                            visibleLayers.isNotEmpty ||
-                            _trail != null ||
-                            _drawings.isNotEmpty,
+                        isLabelVisible: layersActive,
                         child: const Icon(Icons.layers_outlined),
                       ),
-                      onPressed: () => _openLayers(),
                     ),
                   ),
                 Positioned(
                   right: MeshbaseSpace.md,
                   top: topOffset + 52,
-                  child: IconButton.filledTonal(
+                  child: _MapControlButton(
+                    buttonKey: const ValueKey<String>('map-offline-button'),
                     tooltip: strings.mapOfflineMaps,
+                    active: _region != null,
+                    onPressed: _readingSource ? null : _manageMaps,
                     icon: Icon(
                       _region == null
                           ? Icons.file_download_outlined
                           : Icons.offline_pin_outlined,
                     ),
-                    onPressed: _readingSource ? null : _manageMaps,
                   ),
                 ),
                 _buildSearchButton(context, topOffset),
@@ -2460,6 +2457,51 @@ class _MapInfoLine extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One style for every control that floats over the map: a surface tile with
+/// a text-coloured icon, the same elevation and a 48 dp target. [active]
+/// spends the accent on a control that is switched on (filters, layers,
+/// offline map, open search), never on a resting action.
+class _MapControlButton extends StatelessWidget {
+  const _MapControlButton({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final Key buttonKey;
+  final String tooltip;
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return IconButton(
+      key: buttonKey,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: icon,
+      style: IconButton.styleFrom(
+        backgroundColor: palette.surface,
+        disabledBackgroundColor: palette.surface,
+        foregroundColor: active ? palette.accent : palette.textPrimary,
+        disabledForegroundColor: palette.textSecondary,
+        elevation: 4,
+        shadowColor: palette.shadow,
+        fixedSize: const Size.square(MeshbaseTarget.minSize),
+        minimumSize: const Size.square(MeshbaseTarget.minSize),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MeshbaseRadius.md),
+        ),
       ),
     );
   }

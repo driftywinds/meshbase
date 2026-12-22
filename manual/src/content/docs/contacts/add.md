@@ -29,7 +29,7 @@ A short key shown in a list or message is insufficient. Ask for the full key or 
 
 | Goal | Action and result |
 | --- | --- |
-| Give someone your details without a radio transmission | Show **Contacts → Share me** or choose **Advert · To Clipboard** from the main tab's three-dot menu to copy your contact link. |
+| Give someone your details without a radio transmission | Show **Contacts → Share me** or choose **Copy my contact link** from the main tab's three-dot menu to copy your contact link. |
 | Introduce yourself to a channel | Open the channel and choose **More → Share my LoRa contact**. Confirm to post your contact link to the channel. |
 | Introduce a saved contact to a particular conversation | In the chat, tap **+ → Share contact**. Find the contact, verify its radio name, key and destination, then confirm the separate card. |
 | Broadcast a saved contact's advert nearby | Open the contact and choose **Node tools → Share contact**. The radio transmits a zero-hop advert for that contact. |

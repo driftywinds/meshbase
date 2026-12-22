@@ -281,7 +281,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
                     if (value != null) setState(() => _type = value);
                   },
           ),
-          _FormLabel(strings.contactFlagsSection),
+          SectionHeader(strings.contactFlagsSection, gutter: false),
           MeshCard(
             margin: EdgeInsets.zero,
             children: <Widget>[
@@ -322,7 +322,7 @@ class _ContactEditPageState extends State<ContactEditPage> {
               ),
             ],
           ),
-          _FormLabel(strings.pathSection),
+          SectionHeader(strings.pathSection, gutter: false),
           MeshCard(
             margin: EdgeInsets.zero,
             children: <Widget>[
@@ -394,30 +394,6 @@ class _ContactEditPageState extends State<ContactEditPage> {
                 : Text(strings.saveAction),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A section label inside a padded form, in the accent colour.
-class _FormLabel extends StatelessWidget {
-  const _FormLabel(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MeshbaseSpace.xs,
-        MeshbaseSpace.xl,
-        MeshbaseSpace.xs,
-        MeshbaseSpace.sm,
-      ),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
       ),
     );
   }

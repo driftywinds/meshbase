@@ -267,24 +267,29 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// A list section heading in the accent colour.
+/// A quiet list section heading. The accent is reserved for actions, selection
+/// and connection state, so headings use the secondary text colour.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(
     this.title, {
     this.topPadding = MeshbaseSpace.xl,
+    this.gutter = true,
     super.key,
   });
 
   final String title;
   final double topPadding;
 
+  /// Set false inside a parent that already has the page gutter.
+  final bool gutter;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        MeshbaseSpace.gutter + MeshbaseSpace.xs,
+        (gutter ? MeshbaseSpace.gutter : 0) + MeshbaseSpace.xs,
         topPadding,
-        MeshbaseSpace.gutter,
+        gutter ? MeshbaseSpace.gutter : MeshbaseSpace.xs,
         MeshbaseSpace.sm,
       ),
       child: Semantics(
@@ -292,7 +297,7 @@ class SectionHeader extends StatelessWidget {
         child: Text(
           title,
           style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: context.palette.accent, letterSpacing: 0.6),
+              ?.copyWith(color: context.palette.textSecondary),
         ),
       ),
     );
@@ -342,8 +347,8 @@ class MeshChip extends StatelessWidget {
   }
 }
 
-/// A grouped container for related rows: a raised surface with rounded
-/// corners and hairlines between the rows. Rows keep their own ink, because the
+/// A grouped container for related rows: a borderless raised surface with
+/// rounded corners and hairlines between the rows. Rows keep their own ink, because the
 /// card is a [Material] rather than a painted box.
 class MeshCard extends StatelessWidget {
   const MeshCard({
@@ -381,20 +386,24 @@ class MeshCard extends StatelessWidget {
       padding: margin,
       child: Material(
         color: context.palette.surface,
-        // A hairline keeps the card edge visible on the near-black ground.
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(MeshbaseRadius.lg),
-          side: BorderSide(color: context.palette.outline),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
+        ),
       ),
     );
   }
 }
 
 /// A label with its value at the trailing edge. [monospace] suits keys, paths
-/// and hex. Long values wrap below the label instead of squeezing it.
+/// and hex. Long values wrap below the label instead of squeezing it. Read-only
+/// rows are compact so a fact list stays dense; tappable rows keep the full
+/// touch target.
 class ValueRow extends StatelessWidget {
   const ValueRow({
     required this.label,
@@ -402,6 +411,8 @@ class ValueRow extends StatelessWidget {
     this.monospace = false,
     this.dense = false,
     this.onTap,
+    this.enabled = true,
+    this.showChevron,
     super.key,
   });
 
@@ -410,16 +421,23 @@ class ValueRow extends StatelessWidget {
   final bool monospace;
   final bool dense;
   final VoidCallback? onTap;
+  final bool enabled;
+
+  /// Defaults to showing the chevron only when [onTap] is set. Pass true for a
+  /// row that normally opens something but is unavailable right now.
+  final bool? showChevron;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tappable = showChevron ?? onTap != null;
     return ListTile(
       dense: dense,
+      enabled: enabled,
       onTap: onTap,
-      trailing: onTap == null
-          ? null
-          : const Icon(Icons.chevron_right, size: 20),
+      minTileHeight: tappable ? MeshbaseTarget.minSize : 40,
+      minVerticalPadding: tappable ? null : 6,
+      trailing: tappable ? const Icon(Icons.chevron_right, size: 20) : null,
       title: Wrap(
         spacing: MeshbaseSpace.md,
         runSpacing: MeshbaseSpace.xs,
@@ -427,14 +445,16 @@ class ValueRow extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(label),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: context.palette.textSecondary,
-              fontFamily: monospace ? 'monospace' : null,
-              fontSize: monospace ? 13 : null,
+          if (value.isNotEmpty)
+            Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                color: context.palette.textSecondary,
+                fontFamily: monospace ? 'monospace' : null,
+                fontSize: monospace ? 13 : null,
+              ),
             ),
-          ),
         ],
       ),
     );

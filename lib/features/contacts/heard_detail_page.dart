@@ -7,6 +7,7 @@ import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../app/widgets/result_sheet.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/heard_node.dart';
 import '../../core/radio/radio_controller.dart';
@@ -158,22 +159,22 @@ class _HeardDetailPageState extends State<HeardDetailPage> {
                     label: strings.heardAdvertTimeLabel,
                     value: node.advertTime == null
                         ? '—'
-                        : _formatDateTime(node.advertTime!),
+                        : formatDateTime(node.advertTime!),
                   ),
                   _InfoRow(
                     label: strings.heardLastmodLabel,
                     value: node.lastmodTime == null
                         ? '—'
-                        : _formatDateTime(node.lastmodTime!),
+                        : formatDateTime(node.lastmodTime!),
                   ),
                   _InfoRow(
                     label: strings.heardFirstRecordedLabel,
-                    value: _formatDateTime(node.firstObservedTime),
+                    value: formatDateTime(node.firstObservedTime),
                   ),
                   _InfoRow(
                     label: strings.heardLastObservedLabel,
                     value: node.appObserved
-                        ? _formatDateTime(node.lastObservedTime)
+                        ? formatDateTime(node.lastObservedTime)
                         : strings.heardNeverObserved,
                   ),
                   RawValueRow(
@@ -382,10 +383,4 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatDateTime(DateTime time) {
-  String two(int value) => value.toString().padLeft(2, '0');
-  return '${time.year}-${two(time.month)}-${two(time.day)} '
-      '${two(time.hour)}:${two(time.minute)}';
 }

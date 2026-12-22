@@ -265,6 +265,34 @@ String formatListTimestamp(DateTime time, {DateTime? now}) {
       : strings.chatDateWithYear(base, time.year);
 }
 
+/// A full date and time for a fact row: `21 Dec, 15:58`, with the year when it
+/// is not the current one and seconds only where a clock is being checked.
+String formatDateTime(DateTime time, {DateTime? now, bool seconds = false}) {
+  final base = strings.chatShortDate(time.day, _months[time.month - 1]);
+  final date = time.year == (now ?? DateTime.now()).year
+      ? base
+      : strings.chatDateWithYear(base, time.year);
+  final suffix = seconds ? ':${time.second.toString().padLeft(2, '0')}' : '';
+  return '$date, ${formatMessageTime(time)}$suffix';
+}
+
+/// A battery reading in volts, `4.03 V`, wherever one is shown.
+String formatVolts(int millivolts) =>
+    '${(millivolts / 1000).toStringAsFixed(2)} V';
+
+/// How long something has run: `45s`, `12m`, `7h 41m`, `3d 4h`.
+String formatDuration(Duration duration) {
+  if (duration.inMinutes < 1)
+    return strings.durationSeconds(duration.inSeconds);
+  if (duration.inHours < 1) return strings.compactMinutes(duration.inMinutes);
+  if (duration.inDays < 1) {
+    return '${strings.compactHours(duration.inHours)} '
+        '${strings.compactMinutes(duration.inMinutes % 60)}';
+  }
+  return '${strings.durationDays(duration.inDays)} '
+      '${strings.compactHours(duration.inHours % 24)}';
+}
+
 /// How long ago [time] was, for a node row: `just now`, `12m ago`, `3h ago`,
 /// `Yesterday`, then the date as in [formatListTimestamp].
 String formatAge(DateTime time, {DateTime? now}) {

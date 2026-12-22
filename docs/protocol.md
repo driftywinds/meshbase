@@ -165,7 +165,9 @@ metadata, never the path bytes. On receive 0xFF means the packet arrived via a
 direct route; otherwise the packet was flooded and the byte is the encoded
 `pkt->path_len` (`docs/companion_protocol.md`, "Path Length semantics differ
 between send and receive"). The controller stores a valid non-0xFF encoded
-byte and leaves null otherwise; the info card renders null as Not reported.
+byte and leaves null otherwise; the info card renders null as Not reported on
+received messages and omits the received-only SNR and path rows for outbound
+messages.
 
 SNR is measured by this radio on the received frame only: V3 contact/channel
 frames and channel-data frames carry it, legacy frames and sent messages do

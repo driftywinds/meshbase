@@ -1,6 +1,6 @@
 # Meshbase Insights
 
-Open Settings → MeshCore → Tools → Meshbase Insights or tap Delivery
+Open Settings → MeshCore → Diagnostics → Meshbase Insights or tap Delivery
 insights on a chat contact. Refresh updates the history snapshot.
 
 **Mesh health** appears at the top of the main Insights page. It separates

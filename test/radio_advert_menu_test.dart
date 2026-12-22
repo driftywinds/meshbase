@@ -72,7 +72,9 @@ void main() {
 
     await _openTopBarMenu(tester);
     expect(find.text(strings.advertZeroHopOption), findsOneWidget);
+    expect(find.text(strings.advertZeroHopSubtitle), findsOneWidget);
     expect(find.text(strings.advertFloodRoutedOption), findsOneWidget);
+    expect(find.text(strings.advertFloodRoutedSubtitle), findsOneWidget);
     expect(find.text(strings.advertToClipboardOption), findsOneWidget);
     expect(find.byTooltip(strings.moreTooltip), findsNothing);
 
@@ -122,7 +124,9 @@ void main() {
 
     await _openTopBarMenu(tester);
     expect(find.text(strings.advertZeroHopOption), findsOneWidget);
+    expect(find.text(strings.advertZeroHopSubtitle), findsOneWidget);
     expect(find.text(strings.advertFloodRoutedOption), findsOneWidget);
+    expect(find.text(strings.advertFloodRoutedSubtitle), findsOneWidget);
     expect(find.text(strings.advertToClipboardOption), findsOneWidget);
   });
 }

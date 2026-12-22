@@ -21,7 +21,7 @@ A repeater or sensor can appear under Chats because it has a command history. It
 
 ## Log in
 
-1. In the contact details, scroll to **Admin → Log in**. While logged out, this is the only action in **Admin**.
+1. In the contact details, choose **Admin → Log in**. For a repeater, room server or sensor the **Admin** card is directly below the message or note, above **Node tools**. While logged out, this is the only action in **Admin**.
 2. Enter the remote node password supplied by its operator. It must fit within 15 characters and 15 UTF-8 bytes. The companion's Bluetooth pairing PIN serves a different purpose.
 3. Decide whether to enable **Remember password** on this phone and submit the dialog.
 4. Wait for **Logged in** or **Login failed**. A send confirmation alone means the request left the companion. The remote node must answer before the other actions appear.

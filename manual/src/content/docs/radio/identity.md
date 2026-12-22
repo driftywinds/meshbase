@@ -4,7 +4,7 @@ description: "Set the companion name, clock and position, then choose how to ann
 sidebar: { order: 5 }
 ---
 
-Open **Settings → MeshCore → Tools → Radio settings** with your companion connected. Use **Device** to change what other people may see about this node. The clock is under **Radio** on this same page.
+Open **Settings → MeshCore → Manage → Radio settings** with your companion connected. Use **Device** to change what other people may see about this node. The clock is under **Radio** on this same page.
 
 ## Set the name
 
@@ -39,8 +39,8 @@ An advert announces the radio's identity to other nodes. Use the **Advert action
 
 | Toolbar action | Radio settings equivalent | When to use it |
 | --- | --- | --- |
-| **Advert · Zero Hop** | **Send advert (zero-hop)** | An operator within direct radio range wants to add you. |
-| **Advert · Flood Routed** | **Send advert (flood)** | You need eligible repeaters to forward the announcement. Check the [flood scope](/radio/network/) first. |
-| **Advert · To Clipboard** | — | Copy your contact link to share through another app without a radio transmission. |
+| **Advert to nearby radios** (**Zero hop**) | **Send advert (zero-hop)** | An operator within direct radio range wants to add you. |
+| **Advert through the mesh** (**Flood**) | **Send advert (flood)** | You need eligible repeaters to forward the announcement. Check the [flood scope](/radio/network/) first. |
+| **Copy my contact link** | — | Copy your contact link to share through another app without a radio transmission. |
 
 **Queued with radio** confirms local acceptance. For a direct test, have the other operator open **Contacts → Heard** while connected, then send one zero-hop advert. Check the name, key and reception time together. A missing entry can also mean that their phone was disconnected or the radio did not retain the contact.

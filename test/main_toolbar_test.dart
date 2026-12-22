@@ -1,5 +1,4 @@
-import 'package:flutter/semantics.dart'
-    show CustomSemanticsAction, SemanticsAction, SemanticsOwner;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/shell/home_shell.dart';
@@ -702,7 +701,6 @@ void main() {
       expect(find.text(strings.sectionToolbar), findsOneWidget);
       expect(find.text(strings.toolbarTitle), findsOneWidget);
       expect(find.text(strings.toolbarHint), findsOneWidget);
-      expect(find.text(strings.toolbarDefaultsHint), findsOneWidget);
       for (final String label in <String>[
         strings.toolbarBluetoothLabel,
         strings.toolbarSignalLabel,
@@ -1199,12 +1197,54 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(strings.sectionToolbar), findsOneWidget);
       expect(find.text(strings.toolbarHint), findsOneWidget);
-      expect(find.text(strings.toolbarDefaultsHint), findsOneWidget);
       expect(find.byType(Checkbox), findsNWidgets(3));
       for (final action in ToolbarAction.values) {
         expect(find.byKey(_toggleKey(action)), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'toolbar rows keep short hints and a normal-size menu icon at 360 dp',
+      (tester) async {
+        final model = testModel();
+        model.setToolbarConfig(
+          const ToolbarConfig(<ToolbarAction>[..._allActions]),
+        );
+        await _openAppSettings(tester, model, size: const Size(360, 1600));
+        String hint(ToolbarAction action) => switch (action) {
+          ToolbarAction.bluetooth => strings.toolbarBluetoothHint,
+          ToolbarAction.signalInfo => strings.toolbarSignalHint,
+          ToolbarAction.loraScan => strings.toolbarScanHint,
+        };
+        for (final action in ToolbarAction.values) {
+          final menu = find.byKey(_moveKey(action));
+          await tester.ensureVisible(menu);
+          await tester.pumpAndSettle();
+          final menuIcon = find.descendant(
+            of: menu,
+            matching: find.byType(Icon),
+          );
+          expect(
+            tester.getSize(menuIcon),
+            const Size(20, 20),
+            reason: action.name,
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(hint(action)),
+          );
+          final text = paragraph.text.toPlainText();
+          final lines = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: text.length),
+              )
+              .map((box) => box.top)
+              .toSet()
+              .length;
+          expect(lines, lessThanOrEqualTo(2), reason: action.name);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }

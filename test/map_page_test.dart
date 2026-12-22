@@ -102,9 +102,14 @@ void main() {
     expect(layer.maxZoom, 19);
     expect(layer.tileProvider, same(tiles));
     expect(tiles.requests, greaterThan(0));
-    expect(find.byType(SimpleAttributionLayer), findsOneWidget);
     expect(find.text(strings.mapAttribution), findsOneWidget);
-    expect(find.text(strings.mapCopyrightUrl), findsOneWidget);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey<String>('map-attribution')))
+          .height,
+      lessThan(32),
+      reason: 'the credit stays one line so it covers as little as possible',
+    );
     expect(
       find.ancestor(
         of: find.byType(TileLayer),
@@ -538,7 +543,6 @@ void main() {
               .dy,
       greaterThanOrEqualTo(12),
     );
-    expect(find.byType(SimpleAttributionLayer), findsOneWidget);
     expect(find.text(strings.mapAttribution), findsOneWidget);
 
     await tester.tap(find.byTooltip(strings.closeAction));

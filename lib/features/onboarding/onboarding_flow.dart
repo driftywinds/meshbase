@@ -287,7 +287,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               label: strings.spreadingFactorLabel,
               value: 'SF${device.sf}',
             ),
-            ValueRow(label: strings.codingRateLabel, value: '${device.cr}/5'),
+            ValueRow(
+              label: strings.codingRateLabel,
+              value: device.codingRateLabel,
+            ),
             ValueRow(
               label: strings.pathHashModeLabel,
               value: strings.onboardingFlowByte(device.pathHashMode + 1),
@@ -738,7 +741,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               label: strings.spreadingFactorLabel,
               value: 'SF${device.sf}',
             ),
-            ValueRow(label: strings.codingRateLabel, value: '${device.cr}/5'),
+            ValueRow(
+              label: strings.codingRateLabel,
+              value: device.codingRateLabel,
+            ),
           ],
         ),
         const SizedBox(height: MeshbaseSpace.lg),

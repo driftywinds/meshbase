@@ -104,8 +104,14 @@ class RadioDevice {
       strings.appModelMHz((freqKhz / 1000).toStringAsFixed(3));
   String get bandwidthLabel =>
       strings.appModelKHz((bwHz / 1000).toStringAsFixed(1));
+
+  /// The radio reports the LoRa coding rate as its denominator: the firmware
+  /// accepts 5..8 (`MyMesh.cpp` CMD_SET_RADIO_PARAMS, v1.19.0) and hands it to
+  /// RadioLib, whose `setCodingRate` documents `cr` as the "LoRa coding rate
+  /// denominator" (`src/modules/SX126x/SX126x.h`). So 5 reads 4/5.
+  String get codingRateLabel => '4/$cr';
   String get storageLabel => strings.appModelKB(storageUsedKb, storageTotalKb);
-  String get batteryLabel => '${(batteryMv / 1000).toStringAsFixed(2)} V';
+  String get batteryLabel => formatVolts(batteryMv);
 }
 
 @immutable

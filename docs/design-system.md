@@ -4,7 +4,8 @@ Meshbase ships Dark (default), Light and System themes plus six curated accent
 colours ([ADR-0007](adr/0007-theme-modes-and-accent-colours.md), superseding
 ADR-0002). Screens never write a raw colour, radius or gap: they read a
 semantic token from `context.palette`, or use one of the shared widgets below.
-The chat thread has its own page, [chat-thread.md](chat-thread.md).
+The chat thread has its own page, [chat-thread.md](chat-thread.md). The rules for
+every kind of element are in [style-sheet.md](style-sheet.md); read it first.
 
 ## Tokens — `lib/app/theme/meshbase_theme.dart`
 
@@ -15,6 +16,7 @@ The chat thread has its own page, [chat-thread.md](chat-thread.md).
 | | `accent`, `accentContainer`, `onAccentContainer`, `onAccent` | Selection, primary actions, connection state; `onAccent` is the content drawn on the accent fill |
 | | `danger`, `dangerContainer`, `onDangerContainer`, `onDanger`, `warning`, `warningContainer` | Failures and destructive rows, unverified or cautionary notes |
 | | `ownBubble`, `onOwnBubble`, `onOwnBubbleMuted` | Outbound message bubbles and their text/metadata |
+| | `favourite` | Favourite stars, kept apart from the accent |
 | | `mapChat`, `mapRepeater`, `mapRoomServer`, `mapSensor`, `shadow` | Map marker fills and floating-control shadows |
 | `context.palette.toneFor(seed)` / `MeshbaseTone` | eight tonal pairs per brightness | Stable avatar and claimed-name colour for a node, channel or sender |
 | `MeshbaseSpace` | `xs 4` `sm 8` `md 12` `lg 16` `xl 24` `xxl 32`, `gutter 16` | Every gap and page padding |
@@ -36,9 +38,9 @@ on-system in either brightness.
 | `EmptyState(icon, title, body?, action?)` | Empty, not-yet and nothing-found. |
 | `LoadFailure(error, onRetry)` | A radio read that failed, with `Refresh`. |
 | `LoadingView` | A centred spinner while the radio is read. |
-| `SectionHeader(title)` | Accent section label. Has the page gutter built in. |
-| `MeshCard(children, margin, dividers)` | Grouped rows on `surface` with hairlines. A `Material`, so rows keep their ink. |
-| `ValueRow(label, value, monospace, onTap)` | Values wrap below their labels when needed. Tappable rows show a chevron. `monospace` for keys, paths and hex. |
+| `SectionHeader(title)` | Quiet grey section label. Has the page gutter built in. |
+| `MeshCard(children, margin, dividers)` | Grouped rows on borderless `surface` with hairlines. A `Material`, so rows keep their ink. |
+| `ValueRow(label, value, monospace, onTap)` | Values wrap below their labels when needed. Read-only rows are compact (40 dp); tappable rows are 48 dp and show a chevron. `monospace` for keys, paths and hex. |
 | `MeshChip(label, icon, color, background)` | A small tonal label: node type, favourite. |
 | `StatusDot(color)` | A filled dot beside a name. |
 
@@ -57,8 +59,9 @@ heard age.
 - **Avatars are tonal**, never grey: the same node or channel looks the same in
   the chat list, the contact list, a thread and its detail page.
 - **Chat and contact rows** give the name the full title line, wrapping to two
-  lines when needed. Timestamps, ages, type chips and status icons sit in the
-  subtitle; only the unread badge or overflow action stays in the trailing slot.
+  lines when needed. A chat row puts its time at the end of the title line. Contact
+  ages, type chips and status icons sit in the subtitle, and only the unread badge
+  or overflow action stays in the trailing slot.
 - **Contact rows** keep route, short heard age and, only when reported,
   `last msg SNR +X dB` in compact wrapping fragments; an unavailable SNR is
   omitted, never shown as a placeholder, and the SNR is never ellipsized at
@@ -69,7 +72,7 @@ heard age.
   bare `Text` in a coloured box.
 - **Console text** (CLI, transcripts, keys, paths) is monospace on `surface`.
 - **Forms** keep their field order; groups of switches live in a zero-margin
-  `MeshCard` under an accent label.
+  `MeshCard` under a `SectionHeader`.
 - **Honesty rules still apply** (AGENTS.md): nothing in the UI claims a signal,
   accuracy, delivery or identity the protocol does not carry. `Heard 12m ago`
   is derived from the advert timestamp the radio reported, nothing more.
@@ -125,8 +128,8 @@ it.
   drag handle; unchecked rows stay in the pool below them. The three-dot menu
   is not listed. The four main tabs rebuild reactively from
   `AppModel.toolbarConfig`.
-- The group uses the normal `SectionHeader`, `MeshCard`, `ListTile`,
-  `Checkbox` and theme tokens, and fits a 360 dp phone width.
+- The group uses the normal `SectionHeader`, `MeshCard`, `Checkbox` and theme
+  tokens, and fits a 360 dp phone width.
 
 ## Logo and app icon
 
@@ -168,7 +171,7 @@ LoRa scan icon in the universal main-tab toolbar calls it.
   connecting, device info unavailable, firmware below code 8
   (`Nearby scan needs a radio with firmware code 8 or newer.`) and a failed
   send (`StatusBanner` danger). A failed or empty scan still offers scan again.
-- **Answered scan** is the accent `SectionHeader` with a note explaining the
+- **Answered scan** is a `SectionHeader` with a note explaining the
   two SNRs. It shows only live tagged replies: type, RSSI, local SNR (this
   radio), remote SNR (reported by the answerer) and reply path. A known
   contact gives the name and opens its normal contact detail; a known contact
@@ -228,7 +231,7 @@ logged or put in the database.
 sheet ([signal-info.md](signal-info.md)); the optional Signal info icon in the
 universal main-tab toolbar uses it. The sheet has a compact title row with
 Refresh and Close,
-scrolls within a height-capped safe area, and uses the same accent
+scrolls within a height-capped safe area, and uses the same
 `SectionHeader` and `MeshCard`/`ValueRow` facts as Statistics for its three
 groups: phone ↔ radio BLE link RSSI, radio latest LoRa RF stats and radio
 battery. The BLE group pairs the exact dBm with four short bars (active in

@@ -396,21 +396,7 @@ class _ConnectPageState extends State<ConnectPage> {
                         ),
                       ),
                     if (_found.isNotEmpty) ...<Widget>[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          MeshbaseSpace.xs,
-                          MeshbaseSpace.xl,
-                          MeshbaseSpace.xs,
-                          MeshbaseSpace.sm,
-                        ),
-                        child: Text(
-                          strings.radiosNearby,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: context.palette.accent,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ),
+                      SectionHeader(strings.radiosNearby, gutter: false),
                       MeshCard(
                         margin: EdgeInsets.zero,
                         children: <Widget>[

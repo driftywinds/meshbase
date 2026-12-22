@@ -26,7 +26,7 @@ sidebar:
 
 ## What can I infer from a message?
 
-Choose **Settings → App → Chat → Delivery status display → Descriptive** to put words beside the icons. For a numbered draft, inspect each part.
+Choose **Settings → App → Chats → Delivery status display → Descriptive** to put words beside the icons. For a numbered draft, inspect each part.
 
 | Symbol on the outgoing bubble | Status | What you can do |
 | --- | --- | --- |

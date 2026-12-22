@@ -1,7 +1,10 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/app/widgets/adaptive_title.dart';
+import 'package:meshbase/app/widgets/mesh_widgets.dart';
 import 'package:meshbase/app/widgets/result_sheet.dart';
 import 'package:meshbase/core/app_model.dart';
 import 'package:meshbase/core/app_store.dart';
@@ -110,6 +113,30 @@ List<int> _newAdvertFrame({
   ...le32(lastmod),
 ];
 
+Future<void> _pushHeardPage(
+  WidgetTester tester, {
+  required RadioController controller,
+  double textScale = 1,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: MeshbaseTheme.dark(),
+      builder: (BuildContext context, Widget? child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      initialRoute: '/heard',
+      routes: <String, WidgetBuilder>{
+        '/': (_) => const Scaffold(),
+        '/heard': (_) =>
+            HeardPage(model: controller.model, controller: controller),
+      },
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -191,29 +218,38 @@ void main() {
         await tester.pumpWidget(_app(HeardPage(model: model)));
 
         expect(find.text('North repeater'), findsOneWidget);
-        expect(find.text('Repeater · 1h ago · Sender clock'), findsOneWidget);
-        expect(find.text(strings.heardRadioRetained), findsOneWidget);
-        expect(find.text(strings.heardInContacts), findsOneWidget);
+        // One metadata line keeps the distinct facts: the age clock, the
+        // radio contact-table source and current contact membership.
+        expect(
+          find.text(
+            'Repeater · 1h ago · Sender clock · '
+            '${strings.heardRadioRetained} · ${strings.heardInContacts}',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(MeshChip), findsNothing);
         expect(
           find.text('Route: Direct · 2 hops · Location: 0.22357, 11.41692'),
           findsOneWidget,
         );
 
         expect(find.text('Falroth'), findsOneWidget);
+        // appObserved and the phone-observation clock are one fact: say
+        // "Heard live" once instead of repeating it in a chip.
         expect(
-          find.text('Chat · 2m ago · Observed by this phone'),
+          find.text(
+            'Chat · 2m ago · ${strings.heardAppObserved} · '
+            '${strings.heardNotInContacts}',
+          ),
           findsOneWidget,
         );
-        expect(find.text(strings.heardAppObserved), findsOneWidget);
-        expect(find.text(strings.heardNotInContacts), findsOneWidget);
+        expect(find.textContaining('Observed by this phone'), findsNothing);
+        expect(find.textContaining('Heard by this app'), findsNothing);
         expect(
           find.text('Route: Flood (unknown) · Location: Not advertised'),
           findsOneWidget,
         );
-        expect(
-          find.text('${strings.heardScopeCaveat}. ${strings.heardScopeNote}'),
-          findsOneWidget,
-        );
+        expect(find.text(strings.heardScopeNote), findsOneWidget);
         // No signal strength or completeness claim is shown.
         expect(find.textContaining('RSSI'), findsNothing);
         expect(find.textContaining('SNR'), findsNothing);
@@ -244,6 +280,117 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'the three app bar actions stay on the title row at 360 dp and 1x text',
+      (tester) async {
+        _phone(tester);
+        final db = await databaseFactoryFfiNoIsolate.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: AppStore.schemaVersion,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        addTearDown(store.close);
+        final (controller, _) = (await tester.runAsync(
+          () => menuRadio(store: store),
+        ))!;
+        final model = controller.model;
+        await _pushHeardPage(tester, controller: controller);
+        expect(model.heardNodes, isNotEmpty);
+        // A pushed page has the usual back button in the leading slot.
+        expect(find.byType(BackButton), findsOneWidget);
+
+        // Manual help, node watchlist and clear heard are all present.
+        final actions = <Finder>[
+          find.byIcon(Icons.help_outline),
+          find.byIcon(Icons.visibility_outlined),
+          find.byKey(const ValueKey<String>('heard-clear')),
+        ];
+        final title = find.text(strings.heardTitle);
+        final bar = tester.getRect(find.byType(AppBar));
+        expect(bar.height, kToolbarHeight);
+        final titleRect = tester.getRect(title);
+        for (final action in actions) {
+          expect(action.hitTestable(), findsOneWidget);
+          final rect = tester.getRect(action);
+          // The action sits in the 56 dp title row, not an AppBar bottom.
+          expect(rect.top, greaterThanOrEqualTo(bar.top));
+          expect(rect.bottom, lessThanOrEqualTo(bar.top + kToolbarHeight));
+          expect(rect.overlaps(titleRect), isFalse);
+          expect(rect.center.dy, closeTo(titleRect.center.dy, 8));
+        }
+        // AdaptiveTitle measured the width left by the actions: the title is
+        // complete at 1x, not clipped or moved into the horizontal fallback.
+        expect(
+          tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+          isFalse,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AdaptiveTitle),
+            matching: find.byType(SingleChildScrollView),
+          ),
+          findsNothing,
+        );
+        expect(
+          titleRect.right,
+          lessThanOrEqualTo(tester.getRect(actions.first).left),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.runAsync(() => controller.disconnect());
+      },
+    );
+
+    testWidgets(
+      'at 2x text the actions stack so the title stays fully readable',
+      (tester) async {
+        _phone(tester);
+        final db = await databaseFactoryFfiNoIsolate.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(
+            version: AppStore.schemaVersion,
+            onCreate: (Database db, int version) => AppStore.createSchema(db),
+          ),
+        );
+        final store = AppStore(db);
+        addTearDown(store.close);
+        final (controller, _) = (await tester.runAsync(
+          () => menuRadio(store: store),
+        ))!;
+        await _pushHeardPage(tester, controller: controller, textScale: 2);
+
+        final title = find.text(strings.heardTitle);
+        final bar = tester.getRect(find.byType(AppBar));
+        // The actions moved to the AppBar bottom row instead of leaving the
+        // title to scroll horizontally.
+        expect(bar.height, greaterThan(kToolbarHeight));
+        expect(
+          find.descendant(
+            of: find.byType(AdaptiveTitle),
+            matching: find.byType(SingleChildScrollView),
+          ),
+          findsNothing,
+        );
+        expect(
+          tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+          isFalse,
+        );
+        expect(find.byIcon(Icons.help_outline).hitTestable(), findsOneWidget);
+        expect(
+          find.byIcon(Icons.visibility_outlined).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('heard-clear')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.runAsync(() => controller.disconnect());
+      },
+    );
 
     testWidgets('a saved row opens the normal contact details', (tester) async {
       _phone(tester);

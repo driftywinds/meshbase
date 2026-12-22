@@ -29,7 +29,7 @@ Tap a known row for contact details. Where available, use **Show on map** to ins
 
 ## Radio activity
 
-Open **Settings → MeshCore → Tools → Radio activity**. **Recent events** shows the newest entries first with the phone's local time. You can review the log after disconnecting. Meshbase holds up to 200 entries in memory. **Clear** removes the displayed history.
+Open **Settings → MeshCore → Diagnostics → Radio activity**. **Recent events** shows the newest entries first with the phone's local time. You can review the log after disconnecting. Meshbase holds up to 200 entries in memory. **Clear** removes the displayed history.
 
 | If you are checking | Look for |
 | --- | --- |

@@ -6,6 +6,7 @@ import 'package:meshbase/app/widgets/manual_help.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/chats/chats_page.dart';
 import 'package:meshbase/features/contacts/contacts_page.dart';
+import 'package:meshbase/features/map/map_tiles.dart';
 import 'package:meshbase/features/settings/settings_page.dart';
 
 import 'fixtures.dart';
@@ -99,5 +100,34 @@ void main() {
     await tester.tap(find.text(strings.manualCopyLink));
     await tester.pumpAndSettle();
     expect(copied, 'https://meshbase.drifty.win/maps/offline-maps/');
+  });
+
+  testWidgets('the map credit opens the fixed OpenStreetMap page', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    var opens = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return opens;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MeshbaseTheme.dark(),
+        home: const Scaffold(body: Builder(builder: buildMapAttribution)),
+      ),
+    );
+    await tester.tap(find.text(strings.mapAttribution));
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'openMapCopyright');
+    expect(calls.single.arguments, isNull);
+    expect(find.byType(SnackBar), findsNothing);
+
+    opens = false;
+    await tester.tap(find.text(strings.mapAttribution));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.manualCopyLink), findsOneWidget);
   });
 }

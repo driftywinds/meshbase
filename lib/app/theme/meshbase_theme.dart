@@ -185,6 +185,10 @@ class MeshbasePalette {
   final Color mapRoomServer;
   final Color mapSensor;
 
+  /// The favourite star, kept apart from [accent] so green keeps meaning
+  /// action, selection and connection.
+  Color get favourite => warning;
+
   /// Shadows under floating map controls.
   final Color shadow;
 
@@ -533,7 +537,10 @@ abstract final class MeshbaseTheme {
     );
   }
 
-  static ThemeData _build(MeshbasePalette p, String? font) {
+  static ThemeData _build(MeshbasePalette p, String? customFont) {
+    // Styles without a family fall back to the phone maker's system font, while
+    // the Material text theme names Roboto. Name it so one screen never mixes two.
+    final font = customFont ?? 'Roboto';
     final scheme =
         ColorScheme.fromSeed(
           seedColor: p.accent,
@@ -669,6 +676,7 @@ abstract final class MeshbaseTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
           (Set<WidgetState> states) => TextStyle(
+            fontFamily: font,
             fontSize: 12,
             height: 1.2,
             fontWeight: states.contains(WidgetState.selected)
@@ -687,8 +695,13 @@ abstract final class MeshbaseTheme {
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: p.outline,
         dividerHeight: 1,
-        labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: const TextStyle(
+        labelStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontFamily: font,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
@@ -716,7 +729,14 @@ abstract final class MeshbaseTheme {
         ),
         minVerticalPadding: 10,
         iconColor: p.textSecondary,
-        textColor: p.textPrimary,
+        // No `textColor` here: ListTile paints it over the subtitle too, which
+        // would discard the quieter subtitle colour below.
+        titleTextStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 16,
+          height: 1.35,
+          color: p.textPrimary,
+        ),
         subtitleTextStyle: TextStyle(
           fontFamily: font,
           fontSize: 13,
@@ -846,7 +866,11 @@ abstract final class MeshbaseTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 48),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(
+            fontFamily: font,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -854,12 +878,20 @@ abstract final class MeshbaseTheme {
           minimumSize: const Size(64, 48),
           foregroundColor: p.textPrimary,
           side: BorderSide(color: p.outlineStrong),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(
+            fontFamily: font,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(
+            fontFamily: font,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       checkboxTheme: CheckboxThemeData(

@@ -15,7 +15,7 @@ For a useful first test, put two companion radios within direct range and have e
 
 ## Try a channel
 
-1. Select **Chats**, then the channel under **Channels**. If it’s missing, check **Settings → MeshCore → Tools → Channels**. A full radio needs a free slot before you can add a new channel.
+1. Select **Chats**, then the channel under **Channels**. If it’s missing, check **Settings → MeshCore → Manage → Channels**. A full radio needs a free slot before you can add a new channel.
 2. Type a short message such as **Oak 1, radio check**. Watch the byte count below the typing pill. Keep this first test to one part.
 3. Tap **Send** once. Look in **Chats → Outbox** if the message waits. The phone can queue work while the radio is busy.
 4. Ask the other person to reply with the phrase you agreed on. A channel send can finish when your own radio accepts it. You need a reply or confirmation from the listener to know they heard it.

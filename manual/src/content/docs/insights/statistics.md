@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Open **Settings → MeshCore → Tools → Statistics** with the companion connected. The entry requires a radio reporting protocol version 8 or later. Use refresh to get another snapshot. The radio may support some groups and leave others unavailable.
+Open **Settings → MeshCore → Diagnostics → Statistics** with the companion connected. The entry requires a radio reporting protocol version 8 or later. Use refresh to get another snapshot. The radio may support some groups and leave others unavailable.
 
 ## What each group measures
 
@@ -16,6 +16,8 @@ Open **Settings → MeshCore → Tools → Statistics** with the companion conne
 | Packets | Received, sent, flood, direct and receive-error counters | Did the radio observe any traffic between checks? |
 
 Radio counters describe radio activity. A chat message can span multiple packets. Forwarded traffic can contribute without appearing in Chats. The radio’s outbound queue is separate from **Chats → Outbox**, which tracks work and delivery on the phone.
+
+The battery row is read from the radio with this Statistics request. Signal info and Settings show the last device-info reading instead.
 
 To compare periods, note uptime and the counter you care about. Refresh after the same interval in each location. If uptime decreases or the counter resets, begin a fresh comparison. For an unfamiliar error flag, record the displayed value and firmware version rather than guessing its meaning.
 

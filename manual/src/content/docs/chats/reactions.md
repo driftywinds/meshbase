@@ -35,15 +35,16 @@ Meshbase needs one matching original in the loaded conversation. Try **Load olde
 
 ## Read the radio details
 
-Tap an ordinary bubble to show its time. Hold it for more detail, including **Time**, message size in bytes, sender context and the status of your own sends. A failed bubble may offer retry on tap, so hold it first if you only want details.
+Tap an ordinary bubble to show its time. Hold it for reactions and the message preview first, then the pinned actions and the details: **Time**, message size in bytes, sender context and the status of your own sends. A failed bubble may offer retry on tap, so hold it first if you only want details.
 
 | Detail | How to read it |
 | --- | --- |
 | **Received on this phone** | Local receipt time, when recorded. Compare it with the sender's time if the conversation looks out of order. |
-| **Received SNR** | Signal relative to noise at the receiving radio, in decibels. This describes a received packet, separate from phone Bluetooth strength. |
-| **Incoming path metadata** | Direct or flooded route information reported by the radio. It can't identify every repeater by itself. |
+| **Attempt** | For an outbound direct message, the total number of tries in words, such as **Sent once** or **Sent 3 times**. |
+| **Received SNR** | Signal relative to noise at the receiving radio, in decibels, measured by this radio. This describes a received packet, separate from phone Bluetooth strength. Outbound messages don't show this row. |
+| **Incoming path metadata** | Direct or flooded route information reported by the radio for a received message. It can't identify every repeater by itself. Outbound messages don't show this row. |
 | **ACK trip time** | Milliseconds reported for a matched direct acknowledgement. This measures radio timing, never how quickly someone read a message. |
 
-**Not reported** means that measurement wasn't available. A channel sender name or a short sender key prefix alone cannot verify a person's identity.
+**Not reported** means that measurement wasn't available on a received message. An acknowledgement matched by the radio is not a read receipt. A channel sender name or a short sender prefix alone cannot verify a person's identity.
 
 In a channel, **More → Signed messages** explains a receiving capability. The companion can pass along a sender prefix with signed direct text. Meshbase has no signed-send switch, and a prefix by itself doesn't prove who wrote the text.

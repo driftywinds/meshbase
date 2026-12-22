@@ -38,15 +38,15 @@ A mention is ordinary channel text. Everyone with access to the channel can read
 
 In **Settings → App**, enable **Open keyboard in chats** to focus the field when entering a conversation. Turn it off if you usually open chats to read. **Capitalize sentences** asks your keyboard to capitalize the first letter of new sentences.
 
-To enlarge the text inside bubbles, choose **Settings → App → Chat → Text size** and select **Small**, **Default**, **Large** or **Extra large**. This changes message text independently of the rest of the app.
+To enlarge the text inside bubbles, choose **Settings → App → Chats → Text size** and select **Small**, **Default**, **Large** or **Extra large**. This changes message text independently of the rest of the app.
 
 ## Customize every quick reply
 
-1. Open **Settings → App → Quick replies**.
+1. Open **Settings → App → Quick replies**, or in a chat tap **+** and choose **Edit** beside the **Quick replies** heading. Editing from the composer keeps your unsent draft, and the insertion sheet reopens with the updated replies.
 2. Edit any row, remove unwanted replies or choose **Add reply**. For example, save `At the meeting point. Waiting for your update.`
 3. Tap **Save replies**. Return to a chat, tap **+** and choose the reply to insert it at the cursor. Review before sending.
 
-Removing every row and saving hides quick replies. To get the original set back, choose **Restore defaults** and **Save replies**. These preferences apply across chats on the phone. For longer reusable notes, use [Saved Messages](/chats/search/).
+Removing every row and saving hides quick replies. To get the original set back, choose **Restore defaults** and **Save replies**. These preferences apply across chats on the phone. For longer reusable notes, use [Saved messages](/chats/search/).
 
 ## Share a point, contact or text
 

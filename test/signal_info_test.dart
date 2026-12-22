@@ -180,6 +180,7 @@ void main() {
     // Radio battery: volts from the latest batteryMv, never a percentage.
     expect(find.text('4.15 V'), findsOneWidget);
     expect(find.text(strings.signalBatteryProvenance), findsOneWidget);
+    expect(find.textContaining('last device info read'), findsOneWidget);
     expect(find.text(strings.signalBatteryScope), findsNothing);
     expect(find.text(strings.signalBatteryFreshness), findsNothing);
     final batteryInfo = find.byKey(

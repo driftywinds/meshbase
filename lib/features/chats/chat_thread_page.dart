@@ -26,6 +26,7 @@ import '../../core/numbered_parts.dart';
 import '../../core/reactions.dart';
 import '../../core/strings.dart';
 import '../map/location_picker_page.dart';
+import '../settings/quick_replies_page.dart';
 import 'composer_drafts.dart';
 import 'message_shortcuts.dart';
 import 'saved_messages.dart';
@@ -860,7 +861,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           if (!widget.isChannel && message.isOutbound && message.txtType == 0)
             _MessageInfoRow(
               label: strings.messageInfoAttemptLabel,
-              value: '${message.attempt}',
+              // The firmware attempt byte is zero-based: ChatMessageView.attempt
+              // defaults to 0 (lib/core/chat_message.dart:42) and the protocol
+              // sends attempt 0 for the first try
+              // (packages/meshcore_protocol/lib/src/commands.dart:208).
+              // AppModel.retryMessage increments it on every retry, so the
+              // number of tries is the stored retry count plus one.
+              value:
+                  message.attempt == 0 && message.status == MessageStatus.queued
+                  ? strings.messageInfoNotSentYet
+                  : strings.messageInfoAttemptValue(message.attempt + 1),
             ),
           if (widget.isChannel)
             if (message.isOutbound)
@@ -910,24 +920,27 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 provenance: strings.messageInfoSenderPrefixProvenance,
               ),
           ],
-          _MessageInfoRow(
-            label: strings.messageInfoSnrLabel,
-            value: message.snr == null
-                ? strings.notReported
-                : strings.messageInfoSnrValue(message.snr!),
-            provenance: message.snr == null
-                ? strings.messageInfoSnrUnavailable
-                : strings.messageInfoSnrProvenance,
-          ),
-          _MessageInfoRow(
-            label: strings.messageInfoPathLabel,
-            value: pathValue ?? strings.notReported,
-            provenance: isDirectRoute
-                ? strings.messageInfoPathDirectProvenance
-                : pathValue != null
-                ? strings.messageInfoPathProvenance
-                : strings.messageInfoPathUnavailable,
-          ),
+          // SNR and incoming route metadata exist only on received messages.
+          if (!message.isOutbound) ...<Widget>[
+            _MessageInfoRow(
+              label: strings.messageInfoSnrLabel,
+              value: message.snr == null
+                  ? strings.notReported
+                  : strings.messageInfoSnrValue(message.snr!),
+              provenance: message.snr == null
+                  ? strings.messageInfoSnrUnavailable
+                  : strings.messageInfoSnrProvenance,
+            ),
+            _MessageInfoRow(
+              label: strings.messageInfoPathLabel,
+              value: pathValue ?? strings.notReported,
+              provenance: isDirectRoute
+                  ? strings.messageInfoPathDirectProvenance
+                  : pathValue != null
+                  ? strings.messageInfoPathProvenance
+                  : strings.messageInfoPathUnavailable,
+            ),
+          ],
           _MessageInfoRow(
             label: strings.messageInfoAckTripLabel,
             value: showAckTrip
@@ -1749,53 +1762,80 @@ class _ComposerState extends State<_Composer> {
   final FocusNode _focusNode = FocusNode();
   Future<void> _insert() async {
     final key = widget.draftKey;
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.bookmarks_outlined),
-                title: Text(strings.savedMessages),
-                onTap: () => Navigator.pop(sheet, 'saved'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.location_on_outlined),
-                title: Text(strings.insertLocation),
-                onTap: () => Navigator.pop(sheet, 'location'),
-              ),
-              if (widget.shareContacts.isNotEmpty)
+    String? chosen;
+    while (true) {
+      chosen = await showModalBottomSheet<String>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 ListTile(
-                  leading: const Icon(Icons.contact_page_outlined),
-                  title: Text(strings.shareContactAction),
-                  onTap: () => Navigator.pop(sheet, 'contact'),
+                  leading: const Icon(Icons.bookmarks_outlined),
+                  title: Text(strings.savedMessages),
+                  onTap: () => Navigator.pop(sheet, 'saved'),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MeshbaseSpace.gutter,
-                  MeshbaseSpace.md,
-                  MeshbaseSpace.gutter,
-                  MeshbaseSpace.sm,
-                ),
-                child: Text(
-                  strings.templateNotice,
-                  style: Theme.of(sheet).textTheme.bodySmall,
-                ),
-              ),
-              for (final text in widget.library.templates)
                 ListTile(
-                  leading: const Icon(Icons.short_text),
-                  title: Text(text),
-                  onTap: () => Navigator.pop(sheet, 'text:$text'),
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: Text(strings.insertLocation),
+                  onTap: () => Navigator.pop(sheet, 'location'),
                 ),
-            ],
+                if (widget.shareContacts.isNotEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.contact_page_outlined),
+                    title: Text(strings.shareContactAction),
+                    onTap: () => Navigator.pop(sheet, 'contact'),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    MeshbaseSpace.gutter,
+                    MeshbaseSpace.md,
+                    MeshbaseSpace.sm,
+                    MeshbaseSpace.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          strings.templateTitle,
+                          style: Theme.of(sheet).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.square(
+                            MeshbaseTarget.minSize,
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(sheet, 'edit'),
+                        child: Text(strings.editAction),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final text in widget.library.templates)
+                  ListTile(
+                    leading: const Icon(Icons.short_text),
+                    title: Text(text),
+                    onTap: () => Navigator.pop(sheet, 'text:$text'),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    if (!mounted || widget.draftKey != key || chosen == null) return;
+      );
+      if (!mounted || widget.draftKey != key) return;
+      if (chosen != 'edit') break;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => QuickRepliesPage(library: widget.library),
+        ),
+      );
+      if (!mounted || widget.draftKey != key) return;
+    }
+    if (chosen == null) return;
     if (chosen == 'contact') {
       final recipient = widget.contactDestination;
       final destination = widget.title;

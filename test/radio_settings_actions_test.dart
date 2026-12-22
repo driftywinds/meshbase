@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshbase/app/theme/meshbase_theme.dart';
+import 'package:meshbase/core/chat_message.dart';
 import 'package:meshbase/core/strings.dart';
 import 'package:meshbase/features/settings/radio_settings_page.dart';
 import 'package:meshcore_protocol/meshcore_protocol.dart';
@@ -81,7 +82,7 @@ void main() {
     );
     await _drainSnackbars(tester);
 
-    // Coding rate: the editor asks for the displayed fraction (6/5), not the
+    // Coding rate: the editor asks for the displayed fraction (4/6), not the
     // stored integer; a wrong denominator stays in the prompt. Fractions with
     // whitespace around the slash pass validation and must save the parsed
     // integer rather than throwing after the prompt closed.
@@ -128,22 +129,22 @@ void main() {
 
     await tester.tap(find.text(strings.codingRateLabel));
     await tester.pumpAndSettle();
-    expect(find.textContaining('now 5/5'), findsOneWidget);
-    for (final wrong in <String>['6/6', '4 / 5', '9/5', '6/5/5', '6 / 6']) {
+    expect(find.textContaining('now 4/5'), findsOneWidget);
+    for (final wrong in <String>['6/6', '5 / 4', '4/9', '4/5/5', '8/5']) {
       await _save(tester, wrong);
       expect(find.text(strings.invalidValue), findsOneWidget, reason: wrong);
       expect(find.byType(TextField), findsOneWidget, reason: wrong);
     }
     for (final (draft, stored) in <(String, int)>[
-      ('6 / 5', 6),
-      ('6/ 5', 6),
-      (' 6/5 ', 6),
+      ('4 / 6', 6),
+      ('4/ 6', 6),
+      (' 4/6 ', 6),
       ('6', 6),
       (' 7 ', 7),
-      (' 8/5 ', 8),
-      ('8 / 5', 8),
+      (' 4/8 ', 8),
+      ('4 / 8', 8),
       ('5', 5),
-      (' 5 / 5 ', 5),
+      (' 4 / 5 ', 5),
     ]) {
       await expectCodingRateSaved(draft, stored);
     }
@@ -172,9 +173,7 @@ void main() {
         .where((Uint8List f) => f[0] == Command.setDeviceTime)
         .length;
     final clock = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
-    String formatClock(DateTime t) =>
-        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+    String formatClock(DateTime t) => formatDateTime(t, seconds: true);
     await tester.tap(find.text(strings.deviceTimeRow));
     await tester.pumpAndSettle();
     expect(find.text(strings.timeReadTitle), findsOneWidget);
@@ -459,7 +458,7 @@ void main() {
 
     await tester.tap(find.text(strings.codingRateLabel));
     await tester.pumpAndSettle();
-    for (final draft in <String>['6/6', '4/5', '9/5', '6/5/5', '6 / 6']) {
+    for (final draft in <String>['6/6', '5/4', '4/9', '4/5/5', '8/5']) {
       await _save(tester, draft);
       expect(find.byType(TextField), findsOneWidget, reason: draft);
       expect(find.text(strings.invalidValue), findsOneWidget, reason: draft);
@@ -475,9 +474,7 @@ void main() {
   });
 
   group('radio clock state', () {
-    String formatClock(DateTime t) =>
-        '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+    String formatClock(DateTime t) => formatDateTime(t, seconds: true);
 
     testWidgets('an acknowledged SET is not shown as a clock reading', (
       tester,

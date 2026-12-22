@@ -6,7 +6,7 @@ sidebar: { order: 4 }
 
 Use these controls when you already have a documented data format for the receiving application. For ordinary messages use Chats. For sensor readings use [Request telemetry](/telemetry/readings/).
 
-**Settings → MeshCore → Tools → Advanced tools** contains **Sign data**, **Self telemetry** and the three raw send actions. Contact requests and channel data open from the intended recipient instead.
+**Settings → MeshCore → Diagnostics → Advanced tools** contains **Sign data**, **Self telemetry** and the three raw send actions. Contact requests and channel data open from the intended recipient instead.
 
 :::caution
 In a send workflow, **Save** on the final input can transmit immediately. The keyboard's Done action can submit a raw hex field too. Cancel if the format or destination is uncertain. The app checks byte counts and some structural rules. It cannot determine what the receiver will do with your data.
@@ -42,7 +42,7 @@ Signing uses the companion's identity. It does not conceal the bytes or send a m
 
 ## Send channel data
 
-Open **Settings → MeshCore → Tools → Channels**. Check the name, key identifier and slot, then tap the paper-plane **Send channel data** icon beside the channel. Tapping the channel name opens its editor.
+Open **Settings → MeshCore → Manage → Channels**. Check the name, key identifier and slot, then tap the paper-plane **Send channel data** icon beside the channel. Tapping the channel name opens its editor.
 
 1. Enter **Data type** in hexadecimal from `1` through `FFFF`. The initial value is `1`. Use the value agreed with the receiving application.
 2. Enter **Payload** as hex, up to 165 bytes. The type belongs in the previous field.
