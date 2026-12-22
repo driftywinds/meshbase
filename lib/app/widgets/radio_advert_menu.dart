@@ -38,16 +38,20 @@ class RadioAdvertMenu extends StatelessWidget {
           <PopupMenuEntry<RadioAdvertAction>>[
             PopupMenuItem<RadioAdvertAction>(
               value: RadioAdvertAction.zeroHop,
+              height: 64,
               child: _MenuRow(
                 icon: Icons.podcasts,
                 label: strings.advertZeroHopOption,
+                subtitle: strings.advertZeroHopSubtitle,
               ),
             ),
             PopupMenuItem<RadioAdvertAction>(
               value: RadioAdvertAction.flood,
+              height: 64,
               child: _MenuRow(
                 icon: Icons.cell_tower,
                 label: strings.advertFloodRoutedOption,
+                subtitle: strings.advertFloodRoutedSubtitle,
               ),
             ),
             PopupMenuItem<RadioAdvertAction>(
@@ -183,10 +187,11 @@ class RadioAdvertMenu extends StatelessWidget {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.icon, required this.label});
+  const _MenuRow({required this.icon, required this.label, this.subtitle});
 
   final IconData icon;
   final String label;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +199,21 @@ class _MenuRow extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 20, color: context.palette.textSecondary),
         const SizedBox(width: MeshbaseSpace.md),
-        Expanded(child: Text(label)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label),
+              if (subtitle case final subtitle?)
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: context.palette.textSecondary),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

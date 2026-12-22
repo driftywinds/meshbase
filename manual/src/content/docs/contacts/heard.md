@@ -44,4 +44,4 @@ Watch alerts for the same node are spaced at least five minutes apart, or longer
 
 ## Announce your own radio
 
-On a main tab, open the three-dot **Advert actions** menu. **Advert · Zero Hop** sends an announcement for nearby listeners. **Advert · Flood Routed** allows it to travel through repeaters and uses more airtime. Choose the shortest reach that serves your purpose. A queued advert gives no guarantee that anyone received it.
+On a main tab, open the three-dot **Advert actions** menu. **Advert to nearby radios** (**Zero hop**) sends an announcement for nearby listeners. **Advert through the mesh** (**Flood**) allows it to travel through repeaters and uses more airtime. Choose the shortest reach that serves your purpose. A queued advert gives no guarantee that anyone received it.

@@ -116,3 +116,12 @@ Checked items have a published illustration in the guide. Some show a simpler st
 - [ ] **49 · Android launcher** — Hold the Meshbase icon to reveal shortcuts. Crop unrelated personal items. [Guide](src/content/docs/settings/android.md)
 
 - [x] **50 · Settings → MeshCore → Maintenance** — Only the menu of available actions. Do not open an identity, PIN or reset dialog. [Guide](src/content/docs/settings/maintenance.md)
+
+## Outdated after the 2026-12-22 Chats UI review
+
+These published captures show the earlier layout. Recapture them (sanitised, same states) when a device build is available:
+
+- **03 · Chats home** (`chats/inbox.md`, `inbox.webp`) — chat rows with the timestamp on the title line, the favourite star beside the name and the tightened section spacing.
+- **22 · Chats → Unread** (`chats/inbox.md`, `unread.webp`) — the filtered list with the updated row layout and section spacing.
+- **23 · Chat insertion menu** (`chats/compose.md`, `insert.webp`) — the **Quick replies** heading and **Edit** button in place of the old settings sentence.
+- **24 · Incoming message** (`chats/reactions.md`, `reactions.webp`) — the long-press sheet with reactions and preview first, pinned actions, then the shortened facts.

@@ -84,8 +84,8 @@ class _ChatsPageState extends State<ChatsPage> {
         Widget heading(String title, {required bool first}) => SectionHeader(
           title,
           topPadding: first && archived.isEmpty
-              ? MeshbaseSpace.xs
-              : MeshbaseSpace.xl,
+              ? MeshbaseSpace.sm
+              : MeshbaseSpace.md,
         );
         return Scaffold(
           appBar: AppBar(
@@ -187,7 +187,11 @@ class _ChatsPageState extends State<ChatsPage> {
                                   Icons.mark_chat_unread_outlined,
                                   size: 18,
                                 ),
-                          label: Text(strings.chatsUnread(unread.length)),
+                          label: Text(
+                            unread.isEmpty
+                                ? strings.chatsUnreadNone
+                                : strings.chatsUnread(unread.length),
+                          ),
                           selected: _unreadOnly,
                           onSelected: (value) =>
                               setState(() => _unreadOnly = value),
@@ -548,21 +552,45 @@ class _ThreadRow extends StatelessWidget {
     final previewStatus = message != null && message.isOutbound
         ? message.status
         : null;
+    final reaction = message == null || isCli
+        ? null
+        : Reaction.parse(message, channel: isChannel);
     final displayText = message == null || isCli
         ? message?.text ?? ''
         : Reaction.preview(message, channel: isChannel);
-    final ownPreview = message == null
-        ? strings.noMessagesYet
-        : message.isOutbound
-        ? '${strings.you}: $displayText'
-        : displayText;
-    final preview = message == null
-        ? strings.noMessagesYet
-        : isChannel && message.senderName != null && !message.isOutbound
-        ? '${model.channelSenderLabel(message.senderName!)}: $displayText'
-        : previewStatus == null || previewStatus == MessageStatus.acknowledged
-        ? ownPreview
-        : '$ownPreview · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? strings.chatsWaitingForACK : ''}';
+    final deliverySuffix =
+        previewStatus == null || previewStatus == MessageStatus.acknowledged
+        ? ''
+        : ' · ${deliveryStatusText(previewStatus)}${!isChannel && (previewStatus == MessageStatus.sent || previewStatus == MessageStatus.queued) ? strings.chatsWaitingForACK : ''}';
+    final String preview;
+    if (message == null) {
+      preview = strings.noMessagesYet;
+    } else if (reaction != null) {
+      final emoji = reaction.emoji;
+      if (message.isOutbound) {
+        preview = '${strings.reactionsYouReacted(emoji)}$deliverySuffix';
+      } else if (isChannel) {
+        final sender = message.senderName;
+        preview = sender == null
+            ? '${strings.reactionsReacted(emoji)}$deliverySuffix'
+            : '${model.channelSenderLabel(sender)}: ${strings.reactionsReacted(emoji)}$deliverySuffix';
+      } else if (contact != null) {
+        preview =
+            '${strings.reactionsContactReacted(contact.displayName, emoji)}$deliverySuffix';
+      } else {
+        // An unresolved contact has no name this app can trust; keep the
+        // reaction fact without guessing who made it.
+        preview = '${strings.reactionsReacted(emoji)}$deliverySuffix';
+      }
+    } else if (isChannel && message.senderName != null && !message.isOutbound) {
+      preview =
+          '${model.channelSenderLabel(message.senderName!)}: $displayText$deliverySuffix';
+    } else {
+      final ownPreview = message.isOutbound
+          ? '${strings.you}: $displayText'
+          : displayText;
+      preview = '$ownPreview$deliverySuffix';
+    }
 
     final marked = library?.marked(key) == true;
     final hasUnread = unread > 0 || marked;
@@ -609,46 +637,48 @@ class _ThreadRow extends StatelessWidget {
               ),
             ),
       title: Row(
-        children: <Widget>[
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: hasUnread
-                  ? theme.textTheme.titleSmall
-                  : theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-            ),
-          ),
-          if (contact?.favourite ?? false) ...<Widget>[
-            const SizedBox(width: 4),
-            Icon(Icons.star, size: 14, color: context.palette.accent),
-          ],
-        ],
-      ),
-      subtitle: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Expanded(
-            child: Text(
-              preview,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: hasUnread
-                    ? context.palette.textPrimary
-                    : context.palette.textSecondary,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: hasUnread
+                        ? theme.textTheme.titleSmall
+                        : theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                  ),
+                ),
+                if (contact?.favourite ?? false) ...<Widget>[
+                  const SizedBox(width: MeshbaseSpace.xs),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 2),
+                    child: Icon(
+                      Icons.star,
+                      size: 14,
+                      color: context.palette.favourite,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           if (message != null) ...<Widget>[
             const SizedBox(width: MeshbaseSpace.sm),
             if (failed) ...<Widget>[
-              Icon(
-                Icons.error_outline,
-                size: 14,
-                color: context.palette.danger,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 2),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 14,
+                  color: context.palette.danger,
+                ),
               ),
               const SizedBox(width: 3),
             ],
@@ -662,6 +692,16 @@ class _ThreadRow extends StatelessWidget {
             ),
           ],
         ],
+      ),
+      subtitle: Text(
+        preview,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: hasUnread
+              ? context.palette.textPrimary
+              : context.palette.textSecondary,
+        ),
       ),
       trailing: canRetry && !hasUnread
           ? IconButton(
