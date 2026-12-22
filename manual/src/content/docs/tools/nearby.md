@@ -17,6 +17,8 @@ sidebar: { order: 1 }
 
 **Answered scan** lists repeaters, room servers and sensors that replied to this request. A normal chat contact can be active without appearing here.
 
+![Completed nearby scan with one answering repeater and one recently heard contact. Names hidden](/screens/nearby-results.webp)
+
 - **RSSI** measures received signal strength in dBm.
 - **Local SNR** measures the answer as received by your companion. **Remote SNR** is the other node's measurement of your request. Both use dB. Different values are expected because you are measuring two directions.
 - The reply path describes how the answer came back. A direct reply has zero hops.

@@ -23,6 +23,8 @@ For the battery voltage of your own companion radio, you can also use [Field mod
 
 Open the node’s **Telemetry history** and choose a measurement in the graph selector. The large value is the latest reading for that measurement. After a second sample, the chart shows how it changed and the range of recorded values. Scroll to **Received on this phone** for individual reports.
 
+![Telemetry history with a first sample, the measurement selector and a prompt to request another reading for a trend](/screens/reading-history.webp)
+
 For example, request a reading from a garden sensor before watering. Request another afterward. Select the same channel both times, then check the two receipt times before attributing a change to watering.
 
 - Times refer to receipt on this phone. A node can send a measurement it took earlier.

@@ -14,6 +14,8 @@ Open [Telemetry history](/telemetry/readings/) for the node you want to examine,
 4. Meshbase selects a matching pair by measurement type. Check the selected labels. For example, two temperature channels might measure air and enclosure temperature. Change the selections if needed.
 5. Choose **24h**, **7d** or **30d** to narrow the time window. Use **Remove comparison** to return to the original node.
 
+![Compare readings with one node, two measurements and Compare another node](/screens/compare-readings.webp)
+
 Matching measurement types share a scale and timeline. Different units need different scales. Two lines at the same height do not necessarily represent equal values.
 
 :::tip

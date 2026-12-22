@@ -9,6 +9,8 @@ sidebar:
 
 Touch and hold the Meshbase icon on a launcher that supports app shortcuts. Choose **Radio connection**, **Search chats** or **Outbox**. A launcher may let you drag one shortcut to the home screen. If these entries are unavailable, use the Bluetooth icon or the Search and Outbox buttons in Chats.
 
+![Meshbase launcher shortcuts for Radio connection, Search chats and Outbox](/screens/launcher-shortcuts.webp)
+
 ## Add the connection tile
 
 1. Expand Android Quick Settings and choose the edit control.

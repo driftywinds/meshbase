@@ -39,6 +39,8 @@ Anyone who gets the channel key or QR code can read and send channel traffic wit
 
 Tap the channel name or avatar for **Channel info**. A connected radio can return the key, so opening this view may ask for screen-lock verification. Use **More → Channel settings** for [alerts, filtering and retention](/chats/filters/) without reading the key.
 
+![Public channel info while disconnected, with Message retention and the channel sender warning](/screens/channel-info.webp)
+
 **Participants** lists names seen in channel traffic on this phone. A person who hasn't posted can be absent, and two people can use the same name. The shield beside a sender warns that the name is unverified.
 
 If someone writes `#trail`, tap its shortcut to open that channel when exactly one other joined channel matches. An unknown hashtag won't join a channel.

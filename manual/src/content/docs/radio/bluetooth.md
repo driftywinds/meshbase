@@ -14,6 +14,8 @@ Use a radio running **MeshCore companion firmware with Bluetooth enabled**. A st
 4. If Android requests pairing, enter the PIN shown by your radio. Meshbase lists `123456` as the default. A displayed or previously configured PIN takes precedence.
 5. Wait for the connection to finish. Under **Settings → MeshCore → Device**, check **Connection**, **Node name** and the public key prefix. The settings page can show stored details even when disconnected. Look for **Connected** before making changes.
 
+![Connect radio scanning for nearby companions, with Bluetooth names and addresses hidden](/screens/bluetooth-scan.webp)
+
 :::tip
 The phone link and the over-the-air mesh are separate. A connected phone can configure the radio even if no other nodes are within range. If a friend cannot hear you, compare [radio settings](/radio/tuning/) before repeating the Bluetooth setup.
 :::
