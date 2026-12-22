@@ -1108,7 +1108,7 @@ class _MeshCoreTab extends StatelessWidget {
                   ),
                   ValueRow(
                     label: strings.codingRateLabel,
-                    value: '${device.cr}/5',
+                    value: device.codingRateLabel,
                   ),
                   ValueRow(
                     label: strings.txPowerLabel,

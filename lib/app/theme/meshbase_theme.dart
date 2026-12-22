@@ -185,6 +185,10 @@ class MeshbasePalette {
   final Color mapRoomServer;
   final Color mapSensor;
 
+  /// The favourite star, kept apart from [accent] so green keeps meaning
+  /// action, selection and connection.
+  Color get favourite => warning;
+
   /// Shadows under floating map controls.
   final Color shadow;
 
@@ -716,7 +720,14 @@ abstract final class MeshbaseTheme {
         ),
         minVerticalPadding: 10,
         iconColor: p.textSecondary,
-        textColor: p.textPrimary,
+        // No `textColor` here: ListTile paints it over the subtitle too, which
+        // would discard the quieter subtitle colour below.
+        titleTextStyle: TextStyle(
+          fontFamily: font,
+          fontSize: 16,
+          height: 1.35,
+          color: p.textPrimary,
+        ),
         subtitleTextStyle: TextStyle(
           fontFamily: font,
           fontSize: 13,

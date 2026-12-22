@@ -23,7 +23,7 @@ Ask someone on the intended mesh for their frequency, bandwidth, spreading facto
 | **Frequency** | Decimal MHz from 150.000 through 2500.000. Meshbase rounds to the nearest kHz. |
 | **Bandwidth** | Decimal kHz from 7 through 500. A profile showing 62500 Hz corresponds to `62.5` here. |
 | **Spreading factor** | Integer 5–12. Enter `7` for SF7. |
-| **Coding rate** | Integer 5–8. The editor also accepts the displayed form, for example `7/5` for a value of 7. |
+| **Coding rate** | Shown as `4/5` to `4/8`. The editor accepts that form or just the last number, 5–8. |
 | **TX power** | Whole dBm from −9 to the maximum reported by the board. If the maximum is unavailable, check the board before setting power. |
 
 These are input limits. They do not establish which settings work on your hardware or on a particular network.

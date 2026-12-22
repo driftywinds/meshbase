@@ -10,6 +10,7 @@ import '../../app/widgets/adaptive_title.dart';
 import '../../app/widgets/manual_help.dart';
 import '../../app/widgets/mesh_widgets.dart';
 import '../../core/app_model.dart';
+import '../../core/chat_message.dart';
 import '../../core/error_text.dart';
 import '../../core/location/coordinates.dart';
 import '../../core/location/device_location.dart';
@@ -462,20 +463,20 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     Future<void> Function(int value) onSave, {
     bool codingRate = false,
   }) async {
-    // Coding rate is stored 5..8 and shown as value/5 (e.g. 6/5) on the row;
-    // accept either the displayed fraction or the stored integer. The same
+    // The radio stores the coding rate as its denominator, 5..8, shown as 4/5
+    // to 4/8 (see `RadioDevice.codingRateLabel`); accept either form. The same
     // parser both validates and produces the saved integer, so input like
-    // `6 / 5` (accepted by the validator) can never fail the later parse.
+    // `4 / 6` (accepted by the validator) can never fail the later parse.
     int? parse(String value) {
       final text = value.trim();
       if (!codingRate) return int.tryParse(text);
       // ASCII digits only: `int.tryParse` also accepts some Unicode digits.
       final parts = text.split('/');
       if (parts.length > 2) return null;
-      if (parts.length == 2 && parts[1].trim() != '5') return null;
-      final whole = parts[0].trim();
-      if (!RegExp(r'^\d{1,2}$').hasMatch(whole)) return null;
-      final parsed = int.parse(whole);
+      if (parts.length == 2 && parts[0].trim() != '4') return null;
+      final denominator = parts.last.trim();
+      if (!RegExp(r'^\d{1,2}$').hasMatch(denominator)) return null;
+      final parsed = int.parse(denominator);
       return parsed >= 5 && parsed <= 8 ? parsed : null;
     }
 
@@ -568,10 +569,10 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                   ),
                   _row(
                     strings.codingRateLabel,
-                    '${device.cr}/5',
+                    device.codingRateLabel,
                     () => _editInt(
                       strings.codingRateLabel,
-                      '${device.cr}/5',
+                      device.codingRateLabel,
                       strings.codingRateUnit,
                       strings.codingRateRangeInUnit,
                       (int v) => _setParams(cr: v),
@@ -596,7 +597,7 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
                         ? (_readingClockLink == _controller.model.linkGeneration
                               ? '…'
                               : '—')
-                        : _formatDateTime(_radioTime!.time),
+                        : formatDateTime(_radioTime!.time, seconds: true),
                     () => _showDeviceTime(),
                   ),
                 ],
@@ -704,33 +705,12 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
     bool enabled = true,
     bool monospace = false,
   }) {
-    return ListTile(
-      title: Text(title),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (value.isNotEmpty)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 170),
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: context.palette.textSecondary,
-                  fontFamily: monospace ? 'monospace' : null,
-                ),
-              ),
-            ),
-          const SizedBox(width: MeshbaseSpace.xs),
-          Icon(
-            Icons.chevron_right,
-            size: 20,
-            color: context.palette.textSecondary,
-          ),
-        ],
-      ),
+    return ValueRow(
+      label: title,
+      value: value,
+      monospace: monospace,
       enabled: enabled && !_busy,
+      showChevron: true,
       onTap: enabled && !_busy ? onTap : null,
     );
   }
@@ -889,8 +869,9 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
         content: Text(
           zero
               ? strings.timeZeroLabel
-              : _formatDateTime(
+              : formatDateTime(
                   DateTime.fromMillisecondsSinceEpoch(seconds! * 1000),
+                  seconds: true,
                 ),
         ),
         actions: <Widget>[
@@ -968,12 +949,6 @@ class _RadioSettingsPageState extends State<RadioSettingsPage> {
   Future<void> _editSessionScope() async {
     await showFloodScopeDialog(context, _controller);
     await _loadExtras();
-  }
-
-  String _formatDateTime(DateTime time) {
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${time.year}-${two(time.month)}-${two(time.day)} '
-        '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
   }
 
   Future<void> _editNodeName(String initial) async {

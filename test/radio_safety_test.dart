@@ -138,7 +138,7 @@ void main() {
         ),
         (
           strings.codingRateLabel,
-          '6/5',
+          '4/6',
           device.freqKhz,
           device.bwHz,
           device.sf,

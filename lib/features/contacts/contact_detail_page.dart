@@ -234,13 +234,13 @@ class ContactDetailPage extends StatelessWidget {
                     label: strings.lastHeardLabel,
                     value: contact.lastAdvert == null
                         ? '—'
-                        : _formatDateTime(contact.lastAdvert!),
+                        : formatDateTime(contact.lastAdvert!),
                   ),
                   _InfoRow(
                     label: strings.lastModifiedLabel,
                     value: contact.lastmod == 0
                         ? '—'
-                        : _formatDateTime(
+                        : formatDateTime(
                             DateTime.fromMillisecondsSinceEpoch(
                               contact.lastmod * 1000,
                             ),
@@ -987,10 +987,4 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatDateTime(DateTime time) {
-  String two(int value) => value.toString().padLeft(2, '0');
-  return '${time.year}-${two(time.month)}-${two(time.day)} '
-      '${two(time.hour)}:${two(time.minute)}';
 }

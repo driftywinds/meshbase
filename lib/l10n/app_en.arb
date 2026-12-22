@@ -4263,6 +4263,24 @@
       }
     }
   },
+  "durationSeconds": "{count}s",
+  "@durationSeconds": {
+    "description": "Compact duration in seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationDays": "{count}d",
+  "@durationDays": {
+    "description": "Compact duration in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "compactMinutes": "{count}m",
   "@compactMinutes": {
     "description": "Compact elapsed minutes in a contact row.",

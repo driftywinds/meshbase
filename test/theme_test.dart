@@ -644,7 +644,7 @@ void main() {
     expect(cardMaterial.color, palette.surface);
 
     final section = tester.widget<Text>(find.text('Section'));
-    expect(section.style?.color, palette.accent);
+    expect(section.style?.color, palette.textSecondary);
     final neutral = tester.widget<Text>(find.text('Neutral'));
     expect(neutral.style?.color, palette.textSecondary);
     final warning = tester.widget<Text>(find.text('Warning'));

@@ -179,7 +179,7 @@ void main() {
       expect(find.text('867.200 MHz'), findsOneWidget);
       expect(find.text('62.5 kHz'), findsOneWidget);
       expect(find.text('SF7'), findsOneWidget);
-      expect(find.text('5/5'), findsOneWidget);
+      expect(find.text('4/5'), findsOneWidget);
       expect(find.text('22 dBm'), findsOneWidget);
       expect(find.text('4.15 V'), findsOneWidget);
       expect(find.text('128 / 2048 KB'), findsOneWidget);
