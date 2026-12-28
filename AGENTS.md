@@ -169,7 +169,7 @@ One agent may hold several roles. The lead always owns the final answer.
 | Lane | Path |
 | --- | --- |
 | **Code** | Branch → PR → CI → review → squash-merge by default, or rebase-merge when commit history is explicitly required. |
-| **Docs** | Branch → PR → merge. Nothing runs, but links and tables are checked. |
+| **Docs** | Branch → PR → merge straight away. Check links and tables locally, and do not wait for CI. Applies only when the diff is documentation alone. |
 | **Research** | Primary sources, then a note under `_research/` (git-ignored) or `docs/`. No code. |
 | **Release** | Tag on `main`, dispatch the workflow, verify assets and notes. |
 
