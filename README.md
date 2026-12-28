@@ -84,6 +84,7 @@ It ships Dark (default), Light and System themes with six curated accents
 <details>
 <summary><strong>Local storage, backups and privacy</strong></summary>
 
+- Read the [privacy policy](https://meshbase.drifty.win/reference/privacy/) for what stays on your phone and what leaves it.
 - Android automatic backup and device transfer are disabled. Choose what to include in an [encrypted backup](docs/backup.md) for the same radio. Keep the passphrase separately. Backups exclude radio credentials, private keys and channel configuration.
 - Private-key export requires the phone’s screen lock and blocks screenshots. Remembered admin passwords use Android Keystore-backed storage after successful login.
 - Channel sender names can be spoofed. The companion protocol supplies no signature for Meshbase to verify a direct sender either.
