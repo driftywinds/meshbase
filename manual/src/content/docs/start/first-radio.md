@@ -15,13 +15,30 @@ Allow about ten minutes with your phone and a powered MeshCore companion radio. 
 
 ## Install the Android app
 
+Choose Google Play or a GitHub APK. Using one source for later updates is simplest.
+
+### From Google Play (closed testing)
+
+Use the same Google account for every step.
+
+1. Join the Google Group [meshbase-closed-testing@googlegroups.com](https://groups.google.com/g/meshbase-closed-testing).
+2. Open the [Meshbase testing page](https://play.google.com/apps/testing/com.dw.meshbase) and tap **Become a tester**.
+3. Follow the link on that page to install Meshbase from Google Play.
+
+If the page says the app isn’t available, check that you joined the group with the Google account you are signed in with. A new membership can take a while to be recognised.
+
+### From GitHub
+
 1. Open the [v2.0.2 release](https://github.com/driftywinds/meshbase/releases/tag/v2.0.2) on the phone and expand **Assets**. Most current phones use [arm64-v8a](https://github.com/driftywinds/meshbase/releases/download/v2.0.2/meshbase-2.0.2-arm64-v8a.apk). Choose **armeabi-v7a** for 32-bit ARM Android or **x86_64** for a compatible Intel or AMD Android environment. Check the device specification if unsure.
 2. Download the matching **.apk**. The **.aab** is an app bundle for distribution. Source archives contain project files. **SHA256SUMS** lists checksums for verifying downloads.
 3. Open the APK from Downloads. If Android requires permission to install from this source, review the source and grant it to the browser or file manager you used. Select **Install**. You can turn that permission off again afterwards.
-4. Open Meshbase. Allow nearby device access for Bluetooth discovery when requested. Older Android versions may ask for location access to scan. Notification permission lets Meshbase alert you to incoming messages.
+
+### Open the app for the first time
+
+Open Meshbase. Allow nearby device access for Bluetooth discovery when requested. Older Android versions may ask for location access to scan. Notification permission lets Meshbase alert you to incoming messages.
 
 :::tip[Updating an existing installation]
-Make an [encrypted backup](/settings/backups/) first. Install the newer APK over your existing copy. If Android refuses the update, check the architecture, signing source and whether you already have a newer build. Uninstalling or clearing app data can erase history that the radio cannot restore.
+Make an [encrypted backup](/settings/backups/) first. Update from Google Play, or install the newer APK over a copy that came from GitHub. If Android refuses the update, check the architecture, signing source and whether you already have a newer build. Uninstalling or clearing app data can erase history that the radio cannot restore.
 :::
 
 ## Complete the setup screens

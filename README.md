@@ -100,9 +100,27 @@ Screenshots of the app are coming soon.
 
 ## Install
 
+### Google Play (closed testing)
+
+Meshbase is in closed testing on Google Play. Use the same Google account for
+every step:
+
+1. Join the Google Group [meshbase-closed-testing@googlegroups.com](https://groups.google.com/g/meshbase-closed-testing).
+2. Open the [testing page](https://play.google.com/apps/testing/com.dw.meshbase) and tap
+   **Become a tester**.
+3. Follow the link on that page to install Meshbase from Google Play.
+
+If the page says the app isn't available, check that you joined the group with
+the Google account you are signed in with. A new membership can take a while to
+be recognised.
+
+### APK from GitHub
+
 Download an APK from the [Releases page](https://github.com/driftywinds/meshbase/releases).
 Releases marked **stable** are the latest promoted build; a suffix such as
-`-dev.N` marks a prerelease. There is no Play Store listing.
+`-dev.N` marks a prerelease.
+
+### Radio
 
 Use a **MeshCore companion-firmware** radio, not a standalone repeater, sensor
 or room-server build. Meshbase's pinned reference is companion firmware
